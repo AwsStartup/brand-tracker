@@ -1,0 +1,85 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace TopProblem.Core;
+
+// Transparent candidate signals, deliberately not AI classifications or validated problems.
+public static partial class SignalFilter
+{
+    public const string Version = "rules-v1";
+    public static FilterResult Evaluate(Content content)
+    {
+        if (content.Availability != "Available") return new("Purge", ["source-unavailable"], []);
+        var text = string.Join(' ', content.Title, content.Body).Trim();
+        if (text.Length == 0) return new("SkipAnalysis", ["empty"], []);
+        var reasons = new List<string>();
+        var signals = new List<string>();
+        if (text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length < 5)
+            reasons.Add("short-keep-with-parent");
+        if (Question().IsMatch(text)) signals.Add("QUESTION_CANDIDATE");
+        if (Problem().IsMatch(text)) signals.Add("PROBLEM_CANDIDATE");
+        if (Attempt().IsMatch(text)) signals.Add("ATTEMPT_CANDIDATE");
+        if (Money().IsMatch(text)) signals.Add("MONEY_MENTION");
+        if (TimeCost().IsMatch(text)) signals.Add("TIME_MENTION");
+        if (Confirmation().IsMatch(text)) signals.Add("CONTEXT_REQUIRED");
+        if (Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+            return new("ContextOnly", ["link-only"], signals.ToArray());
+        return new("Keep", reasons.ToArray(), signals.ToArray());
+    }
+    public static void Apply(Content content)
+    {
+        var result = Evaluate(content);
+        content.FilterDecision = result.Decision;
+        content.FilterReasons = JsonSerializer.Serialize(result.Reasons);
+        content.SignalLabels = JsonSerializer.Serialize(result.Signals);
+    }
+    [GeneratedRegex(@"\?|\b(how|why|what|which)\b", RegexOptions.IgnoreCase)] private static partial Regex Question();
+    [GeneratedRegex(@"\b(problem|issue|broken|cannot|can't|frustrat\w*|waiting|wait|failed)\b", RegexOptions.IgnoreCase)] private static partial Regex Problem();
+    [GeneratedRegex(@"\b(tried|workaround|switched|instead|fixed)\b", RegexOptions.IgnoreCase)] private static partial Regex Attempt();
+    [GeneratedRegex(@"[$€£]|\b(paid|cost|price|dollars)\b", RegexOptions.IgnoreCase)] private static partial Regex Money();
+    [GeneratedRegex(@"\b\d+\s*(minutes?|hours?|days?)\b", RegexOptions.IgnoreCase)] private static partial Regex TimeCost();
+    [GeneratedRegex(@"^(me too|same here|no|yes)[.!\s]*$", RegexOptions.IgnoreCase)] private static partial Regex Confirmation();
+}
+
+public static class Conversation
+{
+    public static IReadOnlyList<CommentView> Build(IReadOnlyList<Content> contents, string postId)
+    {
+        var comments = contents.Where(c => c.Kind == "Comment" && c.PostId == postId).ToDictionary(c => c.Id);
+        var depths = new Dictionary<string, int?>();
+        int? Depth(Content start)
+        {
+            if (depths.TryGetValue(start.Id, out var known)) return known;
+            var path = new List<string>();
+            var seen = new HashSet<string>();
+            var current = start;
+            int? depth;
+            while (true)
+            {
+                if (depths.TryGetValue(current.Id, out depth)) break;
+                if (!seen.Add(current.Id)) { depth = null; break; }
+                path.Add(current.Id);
+                if (current.ParentId == postId) { depth = 0; break; }
+                if (current.ParentId is null || !comments.TryGetValue(current.ParentId, out var parent))
+                { depth = null; break; }
+                current = parent;
+            }
+            for (var i = path.Count - 1; i >= 0; i--) { if (depth.HasValue) depth++; depths[path[i]] = depth; }
+            return depths[start.Id];
+        }
+        return comments.Values.Select(c => new CommentView(c.Id, c.ParentId, Depth(c),
+            c.ParentId == postId ? "RootPost" : c.ParentId is not null && comments.ContainsKey(c.ParentId) ? "Resolved" : "Missing",
+            c.Availability == "Available" ? c.Body : null, c.Author, c.Score, c.CreatedUtc,
+            c.Permalink, c.FilterDecision, JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [],
+            c.RetrievedUtc, c.SourceObservedUtc, YouTubeMetadata.From(c)))
+            .OrderBy(c => c.CreatedUtc).ThenBy(c => c.Id).ToArray();
+    }
+    public static ThreadMetrics Metrics(IReadOnlyList<CommentView> comments)
+    {
+        var replies = comments.Count(c => c.ParentState == "Resolved");
+        return new(comments.Count, comments.Where(c => c.Author != null).Select(c => c.Author).Distinct().Count(),
+            comments.Count(c => c.Author == null), replies, comments.Count(c => c.Depth == null),
+            comments.Where(c => c.Depth != null).Select(c => c.Depth).DefaultIfEmpty(null).Max(),
+            comments.Count == 0 ? null : (double)replies / comments.Count);
+    }
+}

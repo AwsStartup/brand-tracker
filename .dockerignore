@@ -1,0 +1,12 @@
+.git
+.upstream
+.env
+.env.*
+**/bin
+**/obj
+**/appsettings.Local.json
+**/*.user
+artifacts
+TestResults
+tests
+docs

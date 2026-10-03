@@ -1,0 +1,78 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using TopProblem.Core;
+
+namespace TopProblem.Infrastructure;
+
+public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEnumerable<IConversationSource> sources, ILogger<SourceCollector> logger)
+{
+    public async Task CollectAsync(Guid runId, CancellationToken token)
+    {
+        var run = await db.CrawlRuns.SingleAsync(r => r.Id == runId, token);
+        if (run.State is not ("Queued" or "Running")) return;
+        var source = sources.SingleOrDefault(s => s.Name == run.Source) ?? throw new SourceException("UnknownSource");
+        run.State = "Running"; run.ErrorCode = null; run.UpdatedUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(token);
+        var previousRequests = run.RequestCount;
+        var budget = new RequestBudget(Math.Max(0, run.MaxRequests - previousRequests));
+        var postKey = SourceIds.PostKey(run.Source, run.PostExternalId);
+        var seenCursors = new HashSet<string>();
+        try
+        {
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                if (await db.CrawlRuns.Where(r => r.Id == runId).Select(r => r.CancelRequested).SingleAsync(token))
+                { run.State = "Cancelled"; break; }
+                var known = (await db.Contents.Where(c => c.PostId == postKey && c.Kind == "Comment").Select(c => c.Id).ToListAsync(token)).ToHashSet();
+                run.ObservedComments = known.Count;
+                if (known.Count >= run.MaxComments) { run.State = "Partial"; run.ErrorCode = "CommentBudget"; break; }
+                if (!seenCursors.Add(run.CursorJson ?? "initial")) throw new SourceException("SourceCursorRepeated");
+                var page = await source.FetchAsync(run.PostExternalId, run.CursorJson, budget, token);
+                if (page.Contents.Any(c => c.Source != run.Source || c.PostId != postKey || c.Kind == "Post" && c.Id != postKey))
+                    throw new SourceException("CrossThreadPayload");
+                if (!run.InitialFetched && !page.Contents.Any(c => c.Id == postKey && c.Kind == "Post")) throw new SourceException("SourcePostMissing");
+                var overflow = false;
+                await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
+                foreach (var content in page.Contents.DistinctBy(c => c.Id))
+                {
+                    if (content.Kind == "Comment" && !known.Contains(content.Id))
+                    {
+                        if (known.Count >= run.MaxComments) { overflow = true; continue; }
+                        known.Add(content.Id);
+                    }
+                    if (content.Kind == "Post") content.Topic = run.Topic ?? TopicClassifier.Classify(content.Title, content.Body);
+                    await store.UpsertAsync(content, token);
+                }
+                run.InitialFetched = true;
+                run.ObservedComments = known.Count;
+                // A partly consumed page is re-fetched on resume and deduplicated. Never skip its remaining comments.
+                if (!overflow) run.CursorJson = page.NextCursor;
+                run.PendingJson = overflow || page.NextCursor != null ? "[{\"Id\":\"page\",\"Kind\":\"cursor\"}]" : "[]";
+                run.RequestCount = previousRequests + budget.Used;
+                run.UpdatedUtc = DateTime.UtcNow;
+                if (overflow || page.Warning != null) { run.State = "Partial"; run.ErrorCode = overflow ? "CommentBudget" : page.Warning; }
+                else if (page.NextCursor == null) run.State = "Complete";
+                await db.SaveChangesAsync(token);
+                await tx.CommitAsync(token);
+                if (run.State != "Running") break;
+            }
+        }
+        catch (BudgetExceededException) { run.State = "Partial"; run.ErrorCode = "RequestBudget"; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { run.State = "Queued"; throw; }
+        catch (SourceException e) { run.State = run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = e.Code; }
+        catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException)
+        { run.State = run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = "SourceTransportFailure"; }
+        catch (Exception e)
+        { run.State = "Failed"; run.ErrorCode = "PersistenceFailure"; logger.LogError("Source crawl {RunId}: {Type}", runId, e.GetType().Name); throw; }
+        finally
+        {
+            run.RequestCount = previousRequests + budget.Used;
+            await db.CrawlRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(p => p.SetProperty(r => r.State, run.State)
+                .SetProperty(r => r.ErrorCode, run.ErrorCode).SetProperty(r => r.RequestCount, run.RequestCount)
+                .SetProperty(r => r.UpdatedUtc, DateTime.UtcNow), CancellationToken.None);
+            logger.LogInformation("Source crawl {RunId}: {Source} {State}, {Count} comments", runId, run.Source, run.State, run.ObservedComments);
+        }
+    }
+}
