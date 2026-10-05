@@ -72,7 +72,9 @@ async function loadIntelligence(id) {
     : 'Cấu hình AI chưa đầy đủ. Kiểm tra model và API key OpenAI/Gemini, cùng key TypeSafe riêng nếu đã bật Jev.';
   $('analyze-thread').disabled = !sourceStatus?.intelligence?.configured;
   $('cancel-analysis').hidden = true;
-  const data = await api('/api/threads/' + encodeURIComponent(id) + '/intelligence');
+  let data;
+  try{data=await api('/api/threads/' + encodeURIComponent(id) + '/intelligence');}
+  catch(error){if(error.message!=='ThreadScopeTooLarge')throw error;data={status:'ScopeLimited',problems:[],run:null};}
   const member=!!window.businessSession?.enabled&&window.businessSession?.user?.role!=='Admin';
   $('ai-ready').hidden=member;$('analysis-metrics').hidden=member;
   if (currentThreadId !== id || version !== analysisVersion) return;
@@ -91,12 +93,11 @@ async function loadIntelligence(id) {
   if (!data.problems.length && data.status === 'Complete') $('analysis-results').append(el('p', 'Không tìm thấy vấn đề có trích dẫn hợp lệ trong phần đã phân tích.'));
   const running = ['Queued', 'Running'].includes(data.status);
   $('analyze-thread').disabled ||= running; $('cancel-analysis').hidden = member || !running;
-  if (data.problems.length) {
+  {
     const graph = await api('/api/threads/' + encodeURIComponent(id) + '/problem-graph');
     if (currentThreadId !== id || version !== analysisVersion) return;
     $('graph-empty').hidden = graph.nodes.length > 0;
     renderEvidenceGraph(graph, id);
-    if (graph.truncated) $('problem-graph').append(el('p', 'Graph giới hạn 30 vấn đề.', 'hint'));
   }
   if (running) analysisTimer = setTimeout(() => perform(() => loadIntelligence(id)), 3000);
 }

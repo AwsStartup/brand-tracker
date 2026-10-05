@@ -37,3 +37,7 @@ SOFTWARE.
 ## Arctic Shift
 
 ArcticShiftClient.cs is an independently written client for the public API documented at https://github.com/ArthurHeitmann/arctic_shift/blob/master/api/README.md. No Arctic Shift server source is bundled. Access to the service and rights to underlying data are separate from this application.
+
+## D3 7.9.0
+
+The information network uses the locally bundled D3 distribution (`wwwroot/vendor/d3.v7.9.0.min.js`), obtained from the pinned npm package via https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js. D3 is copyright 2010–2023 Mike Bostock, ISC license. The full license is retained in `wwwroot/vendor/d3.LICENSE`. No graph data is sent to a CDN; all rendering happens in the browser.

@@ -66,6 +66,7 @@ builder.Services.AddSingleton<TopProblem.Core.IProblemExtractor>(sp => sp.GetReq
 builder.Services.AddSingleton<TopProblem.Core.IEmbeddingProvider>(sp =>
     new CachedQueryEmbeddingProvider(sp.GetRequiredService<AiProvider>(), intelligenceOptions));
 builder.Services.AddScoped<ThreadIntelligence>();
+builder.Services.AddScoped<ConversationGraph>();
 builder.Services.AddScoped<IVectorStore, SqlExactVectorStore>();
 builder.Services.AddScoped<ProblemDiscovery>();
 builder.Services.AddScoped<ResearchAudiences>();
