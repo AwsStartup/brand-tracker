@@ -1,5 +1,7 @@
 # SQL Server logical schema — TopProblem MVP
 
+**Thứ tự migration cập nhật 04/10/2026:** xem [kiến trúc ProblemRadar](problemradar-architecture.vi.md), mục schema. Blueprint dưới đây giữ làm tham khảo; không tạo toàn bộ bảng trong một bước hoặc coi chúng là migration đã có.
+
 Đây là schema mục tiêu, không phải migration đã chạy. Bản crawler/search hiện tại triển khai 3 bảng `Contents`, `CrawlRuns`, `MetricSnapshots` và schema Hangfire; source thực tế nằm ở `src/TopProblem.Infrastructure/Migrations`. Chưa triển khai toàn bộ version/evidence/problem model dưới đây. Tham chiếu [kế hoạch 15 phần](research-and-mvp-plan.vi.md) và [phạm vi nâng cấp](reddit-crawler-upgrade.vi.md).
 
 ## Quy ước

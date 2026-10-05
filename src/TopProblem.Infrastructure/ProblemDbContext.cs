@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using TopProblem.Core;
@@ -7,12 +7,45 @@ namespace TopProblem.Infrastructure;
 
 public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options) : DbContext(options)
 {
+    public bool PublicCatalogOnly { get; set; }
+    public DbSet<BusinessUser> BusinessUsers => Set<BusinessUser>();
+    public DbSet<BusinessPlan> BusinessPlans => Set<BusinessPlan>();
+    public DbSet<BusinessOrder> BusinessOrders => Set<BusinessOrder>();
+    public DbSet<BusinessPayment> BusinessPayments => Set<BusinessPayment>();
+    public DbSet<BusinessUsage> BusinessUsage => Set<BusinessUsage>();
+    public DbSet<BusinessAudit> BusinessAudit => Set<BusinessAudit>();
     public DbSet<Content> Contents => Set<Content>();
     public DbSet<CrawlRun> CrawlRuns => Set<CrawlRun>();
     public DbSet<MetricSnapshot> MetricSnapshots => Set<MetricSnapshot>();
+    public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
+    public DbSet<AnalysisUnit> AnalysisUnits => Set<AnalysisUnit>();
+    public DbSet<ProblemMention> ProblemMentions => Set<ProblemMention>();
+    public DbSet<MentionEmbedding> MentionEmbeddings => Set<MentionEmbedding>();
+    public DbSet<ResearchAudience> ResearchAudiences => Set<ResearchAudience>();
+    public DbSet<CollectionSchedule> CollectionSchedules => Set<CollectionSchedule>();
+    public DbSet<CollectionCheck> CollectionChecks => Set<CollectionCheck>();
     protected override void OnModelCreating(ModelBuilder b)
     {
+        BusinessModel.Configure(b);
+        var schedule = b.Entity<CollectionSchedule>();
+        schedule.HasKey(x => x.Id);
+        schedule.Property(x => x.Name).HasMaxLength(120);
+        schedule.Property(x => x.Source).HasMaxLength(24);
+        schedule.Property(x => x.Community).HasMaxLength(128);
+        schedule.Property(x => x.Sort).HasMaxLength(16);
+        schedule.HasIndex(x => new { x.Enabled, x.NextRunUtc });
+        var check = b.Entity<CollectionCheck>();
+        check.HasKey(x => x.Id);
+        check.Property(x => x.State).HasMaxLength(24);
+        check.Property(x => x.ErrorCode).HasMaxLength(64);
+        check.HasIndex(x => new { x.ScheduleId, x.StartedUtc });
+        check.HasOne<CollectionSchedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Cascade);
+        var audience = b.Entity<ResearchAudience>();
+        audience.HasKey(x => x.Id);
+        audience.Property(x => x.Name).HasMaxLength(120);
+        audience.Property(x => x.MembersJson).HasMaxLength(40000);
         var c = b.Entity<Content>();
+        c.HasQueryFilter(x => !PublicCatalogOnly || x.Source == "reddit" || x.Source == "reddit-archive" || x.Source == "hackernews" || x.Source == "youtube");
         c.HasKey(x => x.Id);
         c.Property(x => x.Id).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
         c.Property(x => x.Id).Metadata.SetValueComparer(new ValueComparer<string>((a, b) => a == b, v => v.GetHashCode(), v => v));
@@ -52,6 +85,44 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         m.Property(x => x.ContentId).Metadata.SetValueComparer(new ValueComparer<string>((a, b) => a == b, v => v.GetHashCode(), v => v));
         m.HasIndex(x => new { x.ContentId, x.ObservedUtc });
         m.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).OnDelete(DeleteBehavior.Cascade);
+        var a = b.Entity<AnalysisRun>();
+        a.HasKey(x => x.Id);
+        a.Property(x => x.PostId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        a.Property(x => x.IdempotencyKey).HasMaxLength(128);
+        a.HasIndex(x => x.IdempotencyKey).IsUnique();
+        a.HasIndex(x => new { x.PostId, x.CreatedUtc });
+        a.HasIndex(x => new { x.State, x.LeaseUntilUtc });
+        a.Property(x => x.RequestHash).HasMaxLength(64);
+        a.Property(x => x.ContextHash).HasMaxLength(64);
+        a.Property(x => x.Provider).HasMaxLength(20);
+        a.Property(x => x.Model).HasMaxLength(160);
+        a.Property(x => x.EmbeddingSpace).HasMaxLength(250);
+        a.Property(x => x.PipelineVersion).HasMaxLength(200);
+        a.Property(x => x.State).HasMaxLength(24);
+        a.Property(x => x.ErrorCode).HasMaxLength(64);
+        var u = b.Entity<AnalysisUnit>();
+        u.HasKey(x => x.Id);
+        u.Property(x => x.AnchorId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        u.Property(x => x.ContextHash).HasMaxLength(64);
+        u.Property(x => x.State).HasMaxLength(24);
+        u.Property(x => x.ErrorCode).HasMaxLength(64);
+        u.HasIndex(x => new { x.RunId, x.AnchorId }).IsUnique();
+        u.HasOne<AnalysisRun>().WithMany().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Cascade);
+        var p = b.Entity<ProblemMention>();
+        p.HasKey(x => x.Id);
+        p.Property(x => x.Pain).HasMaxLength(700);
+        p.Property(x => x.Category).HasMaxLength(32);
+        p.Property(x => x.Industry).HasMaxLength(160);
+        p.Property(x => x.Audience).HasMaxLength(300);
+        p.Property(x => x.Job).HasMaxLength(500);
+        p.Property(x => x.Stance).HasMaxLength(32);
+        p.Property(x => x.Sentiment).HasMaxLength(16);
+        p.HasOne<AnalysisUnit>().WithMany().HasForeignKey(x => x.UnitId).OnDelete(DeleteBehavior.Cascade);
+        var v = b.Entity<MentionEmbedding>();
+        v.HasKey(x => x.MentionId);
+        v.Property(x => x.Space).HasMaxLength(250);
+        v.HasIndex(x => x.Space);
+        v.HasOne<ProblemMention>().WithOne().HasForeignKey<MentionEmbedding>(x => x.MentionId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

@@ -5,6 +5,9 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TopProblem.Api;
 using TopProblem.Infrastructure;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using System.Threading.RateLimiting;
 
 if (args.Contains("--healthcheck"))
 {
@@ -27,14 +30,47 @@ var redditOptions = builder.Configuration.GetSection("Reddit").Get<RedditOptions
 if (redditOptions.RetentionHours is < 1 or > 48) throw new InvalidOperationException("This MVP supports Reddit retention between 1 and 48 hours.");
 if (redditOptions.Mode is not ("OAuth" or "PublicJson")) throw new InvalidOperationException("Reddit:Mode must be OAuth or PublicJson.");
 var searchOptions = builder.Configuration.GetSection("Search").Get<SearchOptions>() ?? new();
+var intelligenceOptions = builder.Configuration.GetSection("Intelligence").Get<IntelligenceOptions>() ?? new();
+intelligenceOptions.Validate();
 var sourceOptions = builder.Configuration.GetSection("Sources").Get<ConversationSourceOptions>() ?? new();
 if (sourceOptions.RetentionHours is < 1 or > 48 || sourceOptions.RequestsPerMinute is < 1 or > 30)
     throw new InvalidOperationException("Sources retention must be 1–48 hours; request rate 1–30 per minute.");
 var apiKey = builder.Configuration["Security:ApiKey"];
-if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(apiKey) && !args.Contains("--migrate"))
+var businessOptions=builder.Configuration.GetSection("Business").Get<BusinessOptions>()??new();
+if(businessOptions.FreeSearchLimit is < 0 or > 1000)throw new InvalidOperationException("Business:FreeSearchLimit must be 0–1000.");
+if (!builder.Environment.IsDevelopment() && !businessOptions.Enabled && string.IsNullOrWhiteSpace(apiKey) && !args.Contains("--migrate"))
     throw new InvalidOperationException("Set Security__ApiKey outside local Development.");
+builder.Services.AddSingleton(businessOptions);
+builder.Services.AddScoped<BusinessService>();builder.Services.AddScoped<AccountService>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o=>
+{
+    o.Cookie.Name="ProblemRadar.Session";o.Cookie.HttpOnly=true;o.Cookie.SameSite=SameSiteMode.Strict;
+    o.Cookie.SecurePolicy=builder.Environment.IsDevelopment()?CookieSecurePolicy.SameAsRequest:CookieSecurePolicy.Always;
+    o.ExpireTimeSpan=TimeSpan.FromHours(8);o.SlidingExpiration=false;
+    o.Events.OnRedirectToLogin=c=>{c.Response.StatusCode=401;return Task.CompletedTask;};
+    o.Events.OnRedirectToAccessDenied=c=>{c.Response.StatusCode=403;return Task.CompletedTask;};
+});
+builder.Services.AddAntiforgery(o=>{o.HeaderName="X-CSRF-Token";o.Cookie.SameSite=SameSiteMode.Strict;o.Cookie.HttpOnly=true;
+    o.Cookie.SecurePolicy=builder.Environment.IsDevelopment()?CookieSecurePolicy.SameAsRequest:CookieSecurePolicy.Always;});
+builder.Services.AddRateLimiter(o=>{o.RejectionStatusCode=429;o.AddPolicy("accounts",c=>RateLimitPartition.GetFixedWindowLimiter(
+    c.Connection.RemoteIpAddress?.ToString()??"unknown",_=>new FixedWindowRateLimiterOptions{PermitLimit=10,Window=TimeSpan.FromMinutes(1),QueueLimit=0}));});
+// Persist outside wwwroot; the host account must be the only writer to this directory.
+var keyDirectory=builder.Configuration["Business:DataProtectionPath"];
+if(!string.IsNullOrWhiteSpace(keyDirectory))builder.Services.AddDataProtection().SetApplicationName("ProblemRadar").PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
 builder.Services.AddSingleton(redditOptions);
 builder.Services.AddSingleton(searchOptions);
+builder.Services.AddSingleton(intelligenceOptions);
+builder.Services.AddSingleton<AiProvider>(_ => new(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+    { Timeout = Timeout.InfiniteTimeSpan }, intelligenceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IProblemExtractor>(sp => sp.GetRequiredService<AiProvider>());
+builder.Services.AddSingleton<TopProblem.Core.IEmbeddingProvider>(sp =>
+    new CachedQueryEmbeddingProvider(sp.GetRequiredService<AiProvider>(), intelligenceOptions));
+builder.Services.AddScoped<ThreadIntelligence>();
+builder.Services.AddScoped<IVectorStore, SqlExactVectorStore>();
+builder.Services.AddScoped<ProblemDiscovery>();
+builder.Services.AddScoped<ResearchAudiences>();
+builder.Services.AddScoped<ITrendingPosts, TrendingPosts>();
+builder.Services.AddScoped<CollectionSchedules>();
 builder.Services.AddSingleton(sourceOptions);
 builder.Services.AddDbContext<ProblemDbContext>(o => o.UseSqlServer(cs));
 builder.Services.AddScoped<ContentStore>();
@@ -47,6 +83,8 @@ SourceHttp CreateSourceHttp(IServiceProvider sp) => new(new HttpClient(new Socke
     AutomaticDecompression = System.Net.DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 },
     sp.GetRequiredService<IRedditDelay>(), sourceOptions.RequestsPerMinute);
 builder.Services.AddSingleton<ArcticShiftClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
+builder.Services.AddSingleton<HackerNewsClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<HackerNewsClient>());
 builder.Services.AddSingleton<YouTubeClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ArcticShiftClient>());
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<YouTubeClient>());
@@ -56,10 +94,10 @@ builder.Services.AddSingleton<TopProblem.Core.IRedditClient>(sp => sp.GetRequire
 builder.Services.AddSingleton<IRedditListingClient>(sp => sp.GetRequiredService<RedditClient>());
 builder.Services.AddHangfire(config => config.UseSimpleAssemblyNameTypeSerializer().UseRecommendedSerializerSettings()
     .UseSqlServerStorage(cs, new SqlServerStorageOptions { PrepareSchemaIfNecessary = true, QueuePollInterval = TimeSpan.FromSeconds(2) }));
-if (!args.Contains("--migrate")) builder.Services.AddHangfireServer(o => o.WorkerCount = 1);
+if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled",true)) builder.Services.AddHangfireServer(o => o.WorkerCount = 1);
 builder.Services.AddProblemDetails();
 var app = builder.Build();
-if (builder.Configuration.GetValue<bool>("Database:AutoMigrate") || args.Contains("--migrate"))
+if (builder.Configuration.GetValue<bool>("Database:AutoMigrate") || args.Contains("--migrate") || args.Contains("--bootstrap-admin"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ProblemDbContext>();
@@ -70,19 +108,36 @@ if (builder.Configuration.GetValue<bool>("Database:AutoMigrate") || args.Contain
                 THROW 51000, 'Full-Text Search is not installed; disable Search:FullTextEnabled or install it.', 1;
             IF NOT EXISTS (SELECT 1 FROM sys.fulltext_catalogs WHERE name = 'TopProblemSearch') CREATE FULLTEXT CATALOG TopProblemSearch;
             IF NOT EXISTS (SELECT 1 FROM sys.fulltext_indexes WHERE object_id = OBJECT_ID('Contents'))
-                CREATE FULLTEXT INDEX ON Contents(Title LANGUAGE 1033, Body LANGUAGE 1033) KEY INDEX PK_Contents ON TopProblemSearch WITH CHANGE_TRACKING AUTO;
+                CREATE FULLTEXT INDEX ON Contents(Title LANGUAGE 1033, Body LANGUAGE 1033) KEY INDEX PK_Contents ON TopProblemSearch WITH CHANGE_TRACKING AUTO, STOPLIST = OFF;
             """);
 }
 if (args.Contains("--migrate")) return;
+if(args.Contains("--bootstrap-admin"))
+{
+    using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<ProblemDbContext>();
+    if(await db.BusinessUsers.AnyAsync(x=>x.Role=="Admin"))throw new InvalidOperationException("Admin already exists; bootstrap refused.");
+    var password=Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+    var account=await scope.ServiceProvider.GetRequiredService<AccountService>().Register(new("admin@problemradar.local","Quản trị ProblemRadar",password),default,"Admin");
+    var output=Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath,"../../artifacts/admin-bootstrap.txt"));Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+    await File.WriteAllTextAsync(output,$"Local administrator\nEmail: {account.Email}\nPassword: {password}\nChange your password in /#account after first login. Do not commit or share this file.\n");
+    Console.WriteLine($"Admin created. Credentials saved to {output}");return;
+}
 app.UseExceptionHandler(handler => handler.Run(async context =>
 {
     var ex = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-    var status = ex is ArgumentException or System.Text.Json.JsonException or BadHttpRequestException ? 400 : ex is TopProblem.Core.SourceException ? 409 : 500;
+    var status = ex is BusinessException businessError ? businessError.Status : ex is ArgumentException or System.Text.Json.JsonException or BadHttpRequestException ? 400 :
+        ex is TopProblem.Core.AnalysisException { Message: "AudienceNotFound" } ? 404 :
+        ex is TopProblem.Core.AnalysisException { Message: "AnalysisUnavailable" or "EmbeddingUnavailable" } ? 503 :
+        ex is TopProblem.Core.SourceException or TopProblem.Core.AnalysisException ? 409 : 500;
     await Results.Problem(statusCode: status, title: status == 500 ? "Unexpected server error" : ex?.Message).ExecuteAsync(context);
 }));
+app.UseAuthentication();
+app.UseRateLimiter();
+app.Use(async(context,next)=>await BusinessAccess.Invoke(context,_=>next(),businessOptions,
+    context.RequestServices.GetRequiredService<ProblemDbContext>(),context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()));
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/api") && !string.IsNullOrEmpty(apiKey) && context.Request.Headers["X-Api-Key"] != apiKey)
+    if (!businessOptions.Enabled && context.Request.Path.StartsWithSegments("/api") && !string.IsNullOrEmpty(apiKey) && context.Request.Headers["X-Api-Key"] != apiKey)
     { context.Response.StatusCode = 401; return; }
     await next();
 });
@@ -96,17 +151,30 @@ app.MapGet("/health/ready", async (ProblemDbContext db, CancellationToken ct) =>
 });
 app.MapGet("/api/status", () => new { redditEnabled = redditOptions.IsConfigured,
     redditMode = redditOptions.Mode, redditRequestsPerMinute = redditOptions.EffectiveRequestsPerMinute,
-    searchEngine = searchOptions.FullTextEnabled ? "sql-full-text" : "sql-substring", analysisMode = "rule-signals-only",
-    externalAiEnabled = false, retentionHours = redditOptions.RetentionHours,
+    searchEngine = searchOptions.FullTextEnabled ? "sql-full-text" : "sql-substring", analysisMode = intelligenceOptions.Ready ? "structured-evidence-extraction" : "rule-signals-only",
+    externalAiEnabled = intelligenceOptions.Ready, retentionHours = redditOptions.RetentionHours,
+    intelligence = new { configured = intelligenceOptions.Ready, provider = intelligenceOptions.Extraction.Provider,
+        model = intelligenceOptions.Extraction.Model, embeddingConfigured = intelligenceOptions.VectorReady,
+        triageProvider = intelligenceOptions.Jev.Enabled ? "TypeSafe" : intelligenceOptions.Extraction.Provider,
+        triageModel = intelligenceOptions.Jev.Enabled ? intelligenceOptions.Jev.Model : intelligenceOptions.Extraction.Model,
+        vectorStore = "sql-exact-float32", fullTextIsRequiredForVectors = false },
     topicMode = TopProblem.Core.TopicClassifier.Version,
     sources = new[] { new { id = "reddit-archive", enabled = sourceOptions.ArcticShiftEnabled, label = "Reddit · Arctic Shift archive" },
+        new { id = "hackernews", enabled = sourceOptions.HackerNewsEnabled, label = "Hacker News · Official API" },
         new { id = "youtube", enabled = sourceOptions.YouTubeEnabled, label = "YouTube · Public comments" },
         new { id = "reddit", enabled = redditOptions.IsConfigured, label = "Reddit · " + redditOptions.Mode } } });
 app.MapTopProblemEndpoints();
+app.MapIntelligenceEndpoints();
+app.MapResearchEndpoints();
+app.MapCollectionEndpoints();
+app.MapBusinessEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
+    if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<MaintenanceJob>("content-lifecycle",
+        j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ScheduledCollectionJob>("scheduled-collection-no-ai",
         j => j.RunAsync(CancellationToken.None), Cron.Minutely());
 });
 app.Run();

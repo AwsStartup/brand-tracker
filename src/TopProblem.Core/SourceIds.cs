@@ -8,9 +8,18 @@ public static class SourceIds
     {
         "reddit" or "reddit-archive" => RedditUrl.ParsePostId(url),
         "youtube" => YouTubeId(url),
+        "hackernews" => HackerNewsId(url),
         _ => throw new ArgumentException("Unknown source.")
     };
     public static string PostKey(string source, string id) => source == "youtube" ? $"youtube:v_{id}" : $"{source}:t3_{id}";
+    private static string HackerNewsId(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||
+            uri.Host != "news.ycombinator.com" || uri.AbsolutePath != "/item") throw new ArgumentException("Use an HTTPS Hacker News item URL.");
+        var ids = uri.Query.TrimStart('?').Split('&').Where(p => p.StartsWith("id=", StringComparison.Ordinal)).ToArray();
+        if (ids.Length != 1 || !Regex.IsMatch(ids[0][3..], "^[1-9][0-9]{0,17}$")) throw new ArgumentException("Invalid Hacker News item URL.");
+        return ids[0][3..];
+    }
     private static string YouTubeId(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0)

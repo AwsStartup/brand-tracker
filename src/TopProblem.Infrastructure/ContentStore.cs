@@ -19,10 +19,12 @@ public sealed class ContentStore(ProblemDbContext db)
             if (incoming.Source == "reddit-archive" && await db.Contents.AnyAsync(c => c.ExternalId == incoming.ExternalId &&
                 c.Source == "reddit" && (c.Availability == "Deleted" || c.Availability == "Removed"), token)) return;
         }
+        if (existing != null) incoming.Version = existing.Version + (incoming.ContentHash == existing.ContentHash ? 0 : 1);
+        if (existing == null || Intelligence.Revision(existing) != Intelligence.Revision(incoming))
+            await IntelligenceLifecycle.InvalidatePostAsync(db, incoming.Kind == "Post" ? incoming.Id : incoming.PostId ?? incoming.Id, token);
         if (existing == null) db.Contents.Add(incoming);
         else
         {
-            incoming.Version = existing.Version + (incoming.ContentHash == existing.ContentHash ? 0 : 1);
             if (incoming.Availability == "Available") incoming.Topic ??= existing.Topic;
             db.Entry(existing).CurrentValues.SetValues(incoming);
         }
@@ -38,6 +40,7 @@ public sealed class ContentStore(ProblemDbContext db)
         var now = DateTime.UtcNow;
         var expired = db.Contents.Where(c => c.ExpiresUtc <= now && c.Availability != "Expired" && c.Availability != "Suppressed");
         await using var tx = await db.Database.BeginTransactionAsync(token);
+        await IntelligenceLifecycle.InvalidateAsync(db, expired, token);
         var oldestMetric = now.AddHours(-metricRetentionHours);
         await db.MetricSnapshots.Where(m => m.ObservedUtc <= oldestMetric || expired.Select(c => c.Id).Contains(m.ContentId)).ExecuteDeleteAsync(token);
         var count = await PurgeQuery(expired, "Expired", token);
@@ -51,6 +54,7 @@ public sealed class ContentStore(ProblemDbContext db)
         var content = await db.Contents.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, token);
         var targets = content?.Source is "reddit" or "reddit-archive" ? db.Contents.Where(c => c.ExternalId == content.ExternalId &&
             (c.Source == "reddit" || c.Source == "reddit-archive")) : db.Contents.Where(c => c.Id == id);
+        await IntelligenceLifecycle.InvalidateAsync(db, targets, token);
         await db.MetricSnapshots.Where(x => targets.Select(c => c.Id).Contains(x.ContentId)).ExecuteDeleteAsync(token);
         var count = await PurgeQuery(targets, "Suppressed", token);
         await tx.CommitAsync(token);

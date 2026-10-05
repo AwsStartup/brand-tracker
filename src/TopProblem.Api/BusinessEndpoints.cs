@@ -1,0 +1,115 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+using TopProblem.Core;
+using TopProblem.Infrastructure;
+
+namespace TopProblem.Api;
+public sealed record OrderInput(Guid PlanId);
+public sealed record UserAdminInput(string Role,bool Disabled);
+public sealed record NoteInput(string Note);
+public sealed record ReconcileInput(string OrderCode,string Note);
+public static class BusinessEndpoints
+{
+    public static Guid UserId(HttpContext context)=>Guid.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    public static bool IsAdmin(HttpContext context)=>context.Items["business-user"] is BusinessUser {Role:"Admin"};
+    public static object UserView(BusinessUser u)=>new{u.Id,u.Email,u.Name,u.Role,u.Disabled,u.CreatedUtc};
+    public static object OrderView(BusinessOrder o)=>new{o.Id,o.UserId,o.PlanId,o.Code,o.PlanName,o.AmountVnd,o.DurationDays,o.SearchLimit,
+        state=o.State=="Pending"&&o.ExpiresUtc<DateTime.UtcNow?"Expired":o.State,o.CreatedUtc,o.ExpiresUtc,o.PaidUtc,o.StartsUtc,o.EndsUtc,o.ResolutionNote};
+    public static void MapBusinessEndpoints(this WebApplication app)
+    {
+        app.MapGet("/api/account/csrf",(HttpContext c,IAntiforgery anti)=> {c.Response.Headers.CacheControl="no-store";return new{token=anti.GetAndStoreTokens(c).RequestToken};});
+        app.MapGet("/api/account/me",async(HttpContext c,BusinessOptions o,BusinessService service,CancellationToken ct)=>
+        {
+            c.Response.Headers.CacheControl="no-store";
+            return c.Items["business-user"] is BusinessUser u?Results.Ok(new{enabled=o.Enabled,user=UserView(u),entitlement=await service.Entitlements(u.Id,ct)}):Results.Ok(new{enabled=o.Enabled,user=(object?)null});
+        });
+        app.MapPost("/api/account/register",async(RegisterInput input,AccountService accounts,BusinessOptions o,HttpContext c,CancellationToken ct)=>
+        {
+            if(!o.RegistrationEnabled)throw new BusinessException(403,"Đăng ký đang tạm đóng.");
+            var user=await accounts.Register(input,ct);await AccountService.SignIn(c,user);return Results.Ok(UserView(user));
+        }).RequireRateLimiting("accounts");
+        app.MapPost("/api/account/login",async(LoginInput input,AccountService accounts,HttpContext c,CancellationToken ct)=>
+        {var user=await accounts.Login(input,ct);await AccountService.SignIn(c,user);return Results.Ok(UserView(user));}).RequireRateLimiting("accounts");
+        app.MapPost("/api/account/logout",async(HttpContext c)=>{await c.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);return Results.NoContent();});
+        app.MapPost("/api/account/password",async(PasswordInput input,AccountService accounts,HttpContext c,CancellationToken ct)=>
+        {await accounts.ChangePassword(UserId(c),input,ct);await c.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);return Results.NoContent();}).RequireRateLimiting("accounts");
+        app.MapPost("/api/account/reset",async(ResetInput input,AccountService accounts,CancellationToken ct)=>{await accounts.Reset(input,ct);return Results.NoContent();}).RequireRateLimiting("accounts");
+        app.MapGet("/api/billing/plans",async(ProblemDbContext db,BusinessOptions o,CancellationToken ct)=>new
+        {plans=await db.BusinessPlans.AsNoTracking().Where(x=>x.Published).OrderBy(x=>x.PriceVnd).ToListAsync(ct),freeSearchLimit=o.FreeSearchLimit,checkoutEnabled=o.CheckoutEnabled&&o.PaymentReady,
+            billingMode="prepaid-bank-transfer",renewal="manual-purchase-auto-activation"});
+        app.MapGet("/api/billing/subscription",async(HttpContext c,BusinessService service,CancellationToken ct)=>
+            await service.Subscription(UserId(c),ct));
+        app.MapGet("/api/billing/orders",async(HttpContext c,ProblemDbContext db,CancellationToken ct)=>
+            (await db.BusinessOrders.AsNoTracking().Where(x=>x.UserId==UserId(c)).OrderByDescending(x=>x.CreatedUtc).Take(100).ToListAsync(ct)).Select(OrderView));
+        app.MapPost("/api/billing/orders",async(OrderInput input,HttpContext c,BusinessService service,BusinessOptions o,CancellationToken ct)=>
+        {var order=await service.CreateOrder(UserId(c),input.PlanId,ct);return Results.Ok(new{order=OrderView(order),bank=new{o.BankName,o.BankAccount,o.BankAccountName}});});
+        app.MapGet("/api/billing/orders/{id:guid}",async(Guid id,HttpContext c,ProblemDbContext db,BusinessOptions o,CancellationToken ct)=>
+        {var order=await db.BusinessOrders.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id&&x.UserId==UserId(c),ct);return order==null?Results.NotFound():Results.Ok(new{order=OrderView(order),bank=new{o.BankName,o.BankAccount,o.BankAccountName}});});
+        app.MapPost("/api/billing/orders/{id:guid}/cancel",async(Guid id,HttpContext c,BusinessService service,CancellationToken ct)=>{await service.Cancel(UserId(c),id,ct);return Results.NoContent();});
+        app.MapPost("/api/billing/sepay/webhook",async(SePayEvent input,HttpContext c,BusinessOptions o,BusinessService service,CancellationToken ct)=>
+        {
+            if(!o.PaymentReady)return Results.StatusCode(503);
+            if(!BusinessService.CheckWebhookKey(c.Request.Headers.Authorization.ToString(),o.SePayWebhookKey))return Results.Unauthorized();
+            await service.Receive(input,ct);return Results.Ok(new{success=true});
+        });
+        app.MapGet("/api/admin/overview",async(ProblemDbContext db,BusinessOptions o,CancellationToken ct)=>
+        {
+            var now=DateTime.UtcNow;var month=new DateTime(now.Year,now.Month,1);
+            return new {customers=await db.BusinessUsers.CountAsync(x=>x.Role=="Member",ct),activeSubscriptions=await db.BusinessOrders.CountAsync(x=>x.State=="Paid"&&x.StartsUtc<=now&&x.EndsUtc>now,ct),
+                collectedVnd=await db.BusinessOrders.Where(x=>x.PaidUtc!=null).SumAsync(x=>(long?)x.AmountVnd,ct)??0,
+                collectedThisMonthVnd=await db.BusinessOrders.Where(x=>x.PaidUtc>=month).SumAsync(x=>(long?)x.AmountVnd,ct)??0,
+                pendingOrders=await db.BusinessOrders.CountAsync(x=>x.State=="Pending"&&x.ExpiresUtc>now,ct),paymentsToReview=await db.BusinessPayments.CountAsync(x=>x.State=="Review",ct),
+                searchesThisMonth=await db.BusinessUsage.CountAsync(x=>!x.Refunded&&x.CreatedUtc>=month,ct),crawlBacklog=await db.CrawlRuns.CountAsync(x=>x.State=="Queued"||x.State=="Running",ct),
+                paymentConfigured=o.PaymentReady,checkoutEnabled=o.CheckoutEnabled,registrationEnabled=o.RegistrationEnabled};
+        });
+        app.MapGet("/api/admin/users",async(string? q,int? page,ProblemDbContext db,CancellationToken ct)=>
+        {
+            var skip=(Math.Clamp(page??1,1,10000)-1)*50;var query=db.BusinessUsers.AsNoTracking();
+            if(!string.IsNullOrWhiteSpace(q)){if(q.Length>120)throw new ArgumentException("Từ khóa quá dài.");query=query.Where(x=>x.Email.Contains(q)||x.Name.Contains(q));}
+            return new{total=await query.CountAsync(ct),items=(await query.OrderByDescending(x=>x.CreatedUtc).ThenBy(x=>x.Id).Skip(skip).Take(50).ToListAsync(ct)).Select(UserView)};
+        });
+        app.MapPost("/api/admin/users/{id:guid}",async(Guid id,UserAdminInput input,HttpContext c,ProblemDbContext db,BusinessService service,CancellationToken ct)=>
+        {
+            if(input.Role is not("Admin" or "Member"))throw new ArgumentException("Vai trò không hợp lệ.");
+            if(id==UserId(c))throw new BusinessException(409,"Không tự thay đổi quyền hoặc khóa tài khoản đang quản trị.");
+            await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+            var user=await db.BusinessUsers.SingleOrDefaultAsync(x=>x.Id==id,ct)??throw new BusinessException(404,"Không tìm thấy tài khoản.");
+            if(user.Role=="Admin"&&(!input.Role.Equals("Admin")||input.Disabled)&&await db.BusinessUsers.CountAsync(x=>x.Role=="Admin"&&!x.Disabled,ct)<=1)
+                throw new BusinessException(409,"Phải giữ ít nhất một admin đang hoạt động.");
+            user.Role=input.Role;user.Disabled=input.Disabled;user.SecurityStamp=Guid.NewGuid().ToString("N");service.Audit(UserId(c),"AccountUpdated",id.ToString(),$"{input.Role}; disabled={input.Disabled}");
+            await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return Results.NoContent();
+        });
+        app.MapPost("/api/admin/users/{id:guid}/reset",async(Guid id,HttpContext c,AccountService accounts,CancellationToken ct)=>
+            new{token=await accounts.IssueReset(UserId(c),id,ct),expiresInMinutes=30});
+        app.MapGet("/api/admin/plans",async(ProblemDbContext db,CancellationToken ct)=>await db.BusinessPlans.AsNoTracking().OrderBy(x=>x.PriceVnd).ToListAsync(ct));
+        app.MapPost("/api/admin/plans",async(PlanInput input,HttpContext c,ProblemDbContext db,BusinessService service,CancellationToken ct)=>
+        {
+            BusinessService.ValidatePlan(input);var p=new BusinessPlan{Name=input.Name.Trim(),Description=input.Description,PriceVnd=input.PriceVnd,DurationDays=input.DurationDays,SearchLimit=input.SearchLimit,Published=input.Published};
+            db.BusinessPlans.Add(p);service.Audit(UserId(c),"PlanCreated",p.Id.ToString(),p.Name);await db.SaveChangesAsync(ct);return Results.Ok(p);
+        });
+        app.MapPut("/api/admin/plans/{id:guid}",async(Guid id,PlanInput input,HttpContext c,ProblemDbContext db,BusinessService service,CancellationToken ct)=>
+        {
+            BusinessService.ValidatePlan(input);var p=await db.BusinessPlans.SingleOrDefaultAsync(x=>x.Id==id,ct)??throw new BusinessException(404,"Không tìm thấy gói.");
+            p.Name=input.Name.Trim();p.Description=input.Description;p.PriceVnd=input.PriceVnd;p.DurationDays=input.DurationDays;p.SearchLimit=input.SearchLimit;p.Published=input.Published;
+            service.Audit(UserId(c),"PlanUpdated",id.ToString(),$"{p.Name}; {p.PriceVnd} VND; {p.DurationDays} days; {p.SearchLimit} searches; published={p.Published}");await db.SaveChangesAsync(ct);return Results.Ok(p);
+        });
+        app.MapGet("/api/admin/orders",([AsParameters] BillingFilter filter,ProblemDbContext db,CancellationToken ct)=>new BillingQueries(db).Orders(filter,ct));
+        app.MapPost("/api/admin/orders/{id:guid}/revoke",async(Guid id,NoteInput input,HttpContext c,BusinessService service,CancellationToken ct)=>
+        {await service.Revoke(UserId(c),id,input.Note,ct);return Results.NoContent();});
+        app.MapGet("/api/admin/payments",([AsParameters] BillingFilter filter,ProblemDbContext db,CancellationToken ct)=>new BillingQueries(db).Payments(filter,ct));
+        app.MapGet("/api/admin/payments/{id:long}/preview",(long id,string orderCode,BusinessService service,CancellationToken ct)=>service.PreviewReconcile(id,orderCode,ct));
+        app.MapPost("/api/admin/payments/{id:long}/apply",async(long id,ReconcileInput input,HttpContext c,BusinessService service,CancellationToken ct)=>
+        {
+            await service.Reconcile(UserId(c),id,input.OrderCode,input.Note,ct);return Results.NoContent();
+        });
+        app.MapPost("/api/admin/payments/{id:long}/review",async(long id,NoteInput input,HttpContext c,BusinessService service,CancellationToken ct)=>
+        {
+            await service.ReviewPayment(UserId(c),id,input.Note,ct);return Results.NoContent();
+        });
+        app.MapGet("/api/admin/audit",async(int? page,ProblemDbContext db,CancellationToken ct)=>
+            await db.BusinessAudit.AsNoTracking().OrderByDescending(x=>x.Id).Skip((Math.Clamp(page??1,1,10000)-1)*50).Take(50).ToListAsync(ct));
+    }
+}

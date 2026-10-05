@@ -1,0 +1,42 @@
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.EntityFrameworkCore;
+using TopProblem.Infrastructure;
+
+namespace TopProblem.Api;
+public static class BusinessAccess
+{
+    private static readonly HashSet<string> Public = ["/api/account/me","/api/account/csrf","/api/account/login","/api/account/register","/api/account/reset","/api/billing/plans","/api/billing/sepay/webhook"];
+    public static bool MemberRoute(string method,string path) =>
+        (method=="GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" ||
+            Regex.IsMatch(path,@"^/api/threads/[^/]+(?:/(?:intelligence|graph|problem-graph|export))?$"))) ||
+        method=="POST"&&path=="/api/discovery/search" || path.StartsWith("/api/account/",StringComparison.Ordinal)||
+        path.StartsWith("/api/billing/",StringComparison.Ordinal)&&path!="/api/billing/sepay/webhook";
+    public static async Task Invoke(HttpContext c,RequestDelegate next,BusinessOptions options,ProblemDbContext db,IAntiforgery antiforgery)
+    {
+        var path=c.Request.Path.Value??"";
+        if(!path.StartsWith("/api/",StringComparison.OrdinalIgnoreCase)){await next(c);return;}
+        if(!options.Enabled)
+        {
+            if(path.StartsWith("/api/account/")||path.StartsWith("/api/billing/")||path.StartsWith("/api/admin/"))throw new BusinessException(503,"Chế độ kinh doanh chưa bật.");
+            await next(c);return;
+        }
+        c.Response.Headers.CacheControl="no-store";
+        var userId=c.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user=Guid.TryParse(userId,out var id)?await db.BusinessUsers.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id,c.RequestAborted):null;
+        if(user?.Disabled==true||user?.SecurityStamp!=c.User.FindFirstValue("stamp"))user=null;
+        if(user!=null)c.Items["business-user"]=user;
+        if(!Public.Contains(path))
+        {
+            if(user==null)throw new BusinessException(401,"Vui lòng đăng nhập để tiếp tục.");
+            if(user.Role!="Admin"&&!MemberRoute(c.Request.Method,path))throw new BusinessException(403,"Chức năng này dành cho quản trị viên.");
+        }
+        if(c.Request.Method is not("GET" or "HEAD" or "OPTIONS")&&path!="/api/billing/sepay/webhook")
+        {
+            try{await antiforgery.ValidateRequestAsync(c);}catch(AntiforgeryValidationException){throw new BusinessException(400,"Phiên xác nhận đã hết hạn. Hãy tải lại trang.");}
+        }
+        db.PublicCatalogOnly=user?.Role!="Admin";
+        await next(c);
+    }
+}

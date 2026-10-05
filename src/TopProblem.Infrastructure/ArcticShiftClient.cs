@@ -63,7 +63,7 @@ public sealed class ArcticShiftClient(SourceHttp http, ConversationSourceOptions
         var rows = Data(doc.RootElement).EnumerateArray().ToArray();
         var oldest = rows.Select(c => RedditParser.Timestamp(c, "created_utc")).Where(d => d.HasValue).Min();
         return new { posts = rows.Select(c => new { id = RedditParser.Text(c, "id"), title = RedditParser.Text(c, "title"),
-            url = $"https://www.reddit.com/comments/{RedditParser.Text(c, "id")}/" }),
+            url = $"https://www.reddit.com/comments/{RedditParser.Text(c, "id")}/" }).ToArray(),
             after = rows.Length < request.Limit || oldest == null ? null : ((long)(oldest.Value - DateTime.UnixEpoch).TotalSeconds).ToString(),
             requestsUsed = budget.Used, source = Name, coverage = "Archive snapshot; date pagination may omit posts sharing the boundary second." };
     }

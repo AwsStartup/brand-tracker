@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 let page = 1, key = '', runTimer, queueTimer, discoveryCursor = null, discoveryScope = '', currentThreadId;
-let batchKey = null, batchSignature = null, sourceStatus;
+let batchKey = null, batchSignature = null, sourceStatus, searchVersion = 0;
 const selectedSource = () => $('crawl-source').value;
 const friendlyErrors = {
   SourceAccessDenied: 'Nguồn từ chối truy cập. Job đã dừng và giữ tiến độ.',
@@ -12,41 +12,46 @@ const friendlyErrors = {
   YouTubeVideoUnavailable: 'Không truy cập được thông tin video công khai.',
   SourceDisabled: 'Nguồn chưa được bật trên server.',
   PublicJsonAccessDenied: 'Reddit từ chối truy cập Public JSON (401/403). Job đã dừng; không tự chuyển host hoặc thử vượt chặn.',
-  UnexpectedSourcePayload: 'Reddit không trả về JSON mong đợi. Phần chưa tải vẫn được giữ để kiểm tra hoặc tiếp tục.',
+  UnexpectedSourcePayload: 'Nguồn không trả về JSON mong đợi. Phần chưa tải vẫn được giữ để kiểm tra hoặc tiếp tục.',
   SourceTransportFailure: 'Không kết nối được nguồn hoặc kết nối hết thời gian chờ.',
   RedditAccessNotConfigured: 'Chưa bật nguồn Reddit hoặc cấu hình chế độ truy cập chưa đủ.'
 };
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 async function api(path, method = 'GET', body) {
-  const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Api-Key': key } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const csrf = !['GET','HEAD'].includes(method) && typeof businessCsrf === 'function' ? await businessCsrf() : null;
+  const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...(csrf ? {'X-CSRF-Token':csrf} : {}), ...(key ? { 'X-Api-Key': key } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!response.ok) { const problem = await response.json().catch(() => ({})); const reason = problem.title || problem.error; throw Error(friendlyErrors[reason] || reason || `HTTP ${response.status}`); }
   return response.status === 204 ? null : response.json();
 }
 async function perform(work) { $('message').textContent = ''; try { await work(); } catch (e) { $('message').textContent = e.message; } }
 async function status() {
   sourceStatus = await api('/api/status');
-  $('status').textContent = `● ${sourceStatus.sources.filter(s => s.enabled).length} nguồn đã bật · ${sourceStatus.searchEngine}`;
+  $('status').textContent = `${sourceStatus.sources.filter(s => s.enabled).length} nguồn đã bật · Tìm trong dữ liệu đã thu thập`;
   updateSource();
 }
 function updateSource() {
   const source = selectedSource();
   const enabled = sourceStatus?.sources.find(s => s.id === source)?.enabled;
   $('crawl-button').disabled = $('batch-button').disabled = !enabled;
-  $('discover-button').disabled = !enabled || source === 'youtube';
+  $('discover-button').disabled = !enabled || !['reddit','reddit-archive'].includes(source);
   $('discover-next').disabled = true; discoveryCursor = null; discoveryScope = '';
   $('discover-sort').disabled = $('discover-time').disabled = source !== 'reddit';
-  $('url').placeholder = source === 'youtube' ? 'https://www.youtube.com/watch?v=…' : 'https://www.reddit.com/comments/…/';
-  $('crawl-help').textContent = source === 'reddit-archive'
+  $('url').placeholder = source === 'hackernews' ? 'https://news.ycombinator.com/item?id=…' : source === 'youtube' ? 'https://www.youtube.com/watch?v=…' : 'https://www.reddit.com/comments/…/';
+  $('crawl-help').textContent = source === 'hackernews' ? 'API chính thức, không cần OAuth · 1 lượt tải cho mỗi bài hoặc bình luận. Dừng theo ngân sách và có thể tiếp tục. Dùng URL bài viết, không dùng URL bình luận.' : source === 'reddit-archive'
     ? 'Không cần OAuth · dữ liệu lịch sử từ Arctic Shift. Lưu riêng với Reddit live; Complete chỉ là đã xử lý phần nguồn trả về.'
     : source === 'youtube' ? 'Không cần OAuth · dán URL video, Shorts hoặc livestream công khai. Comment được lấy theo thứ tự nguồn trả về; có thể thiếu reply.'
     : 'Reddit live · khả năng truy cập phụ thuộc nguồn. Nếu gặp 403, chọn Reddit archive để thu thập dữ liệu lịch sử.';
 }
 $('crawl-source').onchange = updateSource;
-function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/www\.(reddit|youtube)\.com\//.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
+function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
 async function search() {
+  const version = ++searchVersion;
   const params = new URLSearchParams({ q: $('query').value, page, pageSize: 20 });
   for (const [field, id] of [['source','source'],['kind','kind'],['community','community'],['topic','topic-filter']]) if ($(id).value) params.set(field, $(id).value);
-  const data = await api('/api/search?' + params); $('results').replaceChildren(); $('result-count').textContent = `${data.total} kết quả · mới nhất trước`;
+  const data = await api('/api/search?' + params);
+  if (version !== searchVersion) return;
+  if (typeof renderHomeRecent === 'function') renderHomeRecent(data.items);
+  $('results').replaceChildren(); $('result-count').textContent = `${data.total} kết quả · theo thời gian nguồn nếu có`;
   for (const item of data.items) {
     const card = el('article', null, 'result'); const meta = el('div', null, 'meta');
     for (const value of [item.source === 'fixture' ? 'MÔ PHỎNG' : item.source.toUpperCase(), item.kind, item.community || 'Chưa rõ cộng đồng', item.createdUtc ? new Date(item.createdUtc + (item.createdUtc.endsWith('Z') ? '' : 'Z')).toLocaleString('vi-VN') : item.youTube?.publishedTime ? item.youTube.publishedTime + ' (theo nguồn)' : 'Thiếu timestamp']) meta.append(el('span', value));
@@ -65,7 +70,9 @@ async function search() {
 }
 async function openThread(id, focus) {
   currentThreadId = id;
-  const t = await api('/api/threads/' + encodeURIComponent(id)); $('thread').hidden = false; $('thread-title').textContent = t.post.title || 'Bài viết không còn khả dụng';
+  const t = await api('/api/threads/' + encodeURIComponent(id)); if (currentThreadId !== id) return;
+  if (typeof showPage === 'function') showPage('thread');
+  $('thread').hidden = false; $('thread-title').textContent = t.post.title || 'Bài viết không còn khả dụng';
   $('thread-body').textContent = t.post.body || '';
   $('thread-coverage').textContent = `${t.post.source} · ${t.post.topic || 'Chưa phân loại'} · ${t.coverage} · ${t.pendingExpansions} phần chưa mở rộng${t.truncated ? ' · cây hiển thị bị giới hạn' : ''} · số liệu chỉ trên nội dung đã quan sát`;
   if (t.post.sourceObservedUtc) $('thread-coverage').textContent += ' · Archive ghi nhận: ' + new Date(t.post.sourceObservedUtc + (t.post.sourceObservedUtc.endsWith('Z') ? '' : 'Z')).toLocaleString('vi-VN');
@@ -89,6 +96,7 @@ async function openThread(id, focus) {
     path.reverse().forEach(render);
   }
   const target = focus && document.getElementById('comment-' + focus); (target || $('thread')).scrollIntoView({behavior:'smooth',block:'start'});
+  await loadIntelligence(id);
 }
 async function trackRun(id) {
   clearTimeout(runTimer);
@@ -112,8 +120,8 @@ $('crawl-form').onsubmit = e => { e.preventDefault(); perform(async () => {
 }); };
 async function importFile(save) { const file = $('import-file').files[0]; if (!file) throw Error('Chọn file NDJSON trước.'); if (file.size > 5_000_000) throw Error('File tối đa 5 MB.'); const result = await api('/api/imports/legacy' + (save ? '' : '/preview'),'POST',{ndjson:await file.text(),rightsConfirmed:$('rights').checked}); $('import-result').textContent = JSON.stringify(result,null,2); if(save) { page=1; await search(); } }
 $('import-preview').onclick = () => perform(() => importFile(false)); $('import-save').onclick = () => perform(() => importFile(true));
-$('close-thread').onclick = () => { $('thread').hidden=true; };
-$('connect').onclick = () => perform(async () => { key=$('api-key').value; await status(); await search(); await refreshRuns(); });
+$('close-thread').onclick = () => { $('thread').hidden=true; currentThreadId = null; clearTimeout(analysisTimer); };
+$('connect').onclick = () => perform(async () => { key=$('api-key').value; await status(); await search(); await refreshRuns(); await loadResearch(); await loadSchedules(); });
 function batchUrls() { return $('batch-urls').value.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')); }
 $('batch-button').onclick = () => perform(async () => {
   const body = { source: selectedSource(), urls: batchUrls(), topic: $('topic').value || null, maxComments: Number($('max-comments').value), maxRequests: Number($('max-requests').value) };
@@ -163,4 +171,4 @@ $('export-thread').onclick = () => perform(async () => {
   if (!response.ok) throw Error(`Không tải được hội thoại: HTTP ${response.status}`);
   const url = URL.createObjectURL(await response.blob()), link = el('a'); link.href = url; link.download = 'thread-' + currentThreadId.replace(':', '_') + '.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-perform(async () => { await status(); await search(); await refreshRuns(); });
+// business.js initializes public/account state before loading protected research APIs.

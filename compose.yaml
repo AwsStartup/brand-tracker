@@ -10,8 +10,24 @@ x-app: &app
     Db__Password: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env}
     Db__TrustServerCertificate: "true"
     Security__ApiKey: ${TOPPROBLEM_API_KEY:?Set TOPPROBLEM_API_KEY in .env}
+    # This compose profile serves local HTTP. Enable accounts only behind HTTPS with persistent protection keys.
+    Business__Enabled: ${BUSINESS_ENABLED:-false}
+    Business__CheckoutEnabled: "false"
     Database__AutoMigrate: "false"
     Search__FullTextEnabled: "false"
+    Intelligence__Enabled: ${AI_ENABLED:-false}
+    Intelligence__Extraction__Provider: ${AI_PROVIDER:-OpenAI}
+    Intelligence__Extraction__Model: ${AI_MODEL:-}
+    Intelligence__Extraction__ApiKey: ${AI_API_KEY:-}
+    Intelligence__Extraction__Revision: ${AI_MODEL_REVISION:-1}
+    Intelligence__Embedding__Provider: ${EMBEDDING_PROVIDER:-OpenAI}
+    Intelligence__Embedding__Model: ${EMBEDDING_MODEL:-}
+    Intelligence__Embedding__ApiKey: ${EMBEDDING_API_KEY:-}
+    Intelligence__Embedding__Revision: ${EMBEDDING_MODEL_REVISION:-1}
+    Intelligence__Jev__Enabled: ${JEV_ENABLED:-false}
+    Intelligence__Jev__Model: ${JEV_MODEL:-jev-1.13.0}
+    Intelligence__Jev__ApiKey: ${JEV_API_KEY:-}
+    Intelligence__Jev__MinConfidence: ${JEV_MIN_CONFIDENCE:-0.8}
     Reddit__Enabled: ${REDDIT_ENABLED:-true}
     Reddit__Mode: ${REDDIT_MODE:-PublicJson}
     Reddit__AccessApproved: ${REDDIT_ACCESS_APPROVED:-false}

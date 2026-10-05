@@ -20,9 +20,34 @@ public sealed class MaintenanceJob(ProblemDbContext db, ContentStore store, IBac
     [DisableConcurrentExecution(600)]
     public async Task RunAsync(CancellationToken token)
     {
+        await db.BusinessOrders.Where(o=>o.State=="Pending"&&o.ExpiresUtc<DateTime.UtcNow)
+            .ExecuteUpdateAsync(p=>p.SetProperty(o=>o.State,"Expired"),token);
         await store.PurgeExpiredAsync(token, options.RetentionHours);
         var queued = await db.CrawlRuns.Where(r => r.State == "Queued" && r.UpdatedUtc < DateTime.UtcNow.AddMinutes(-2))
             .Select(r => r.Id).ToListAsync(token);
         foreach (var id in queued) jobs.Enqueue<CrawlJob>(j => j.RunAsync(id, CancellationToken.None));
+        var recoverAnalyses = await db.AnalysisRuns.Where(r => r.State == "Queued" || r.State == "Running" && r.LeaseUntilUtc < DateTime.UtcNow)
+            .OrderBy(r => r.CreatedUtc).Take(50).Select(r => r.Id).ToListAsync(token);
+        foreach (var id in recoverAnalyses) jobs.Enqueue<AnalysisJob>(j => j.RunAsync(id, CancellationToken.None));
+    }
+}
+public sealed class AnalysisJob(ThreadIntelligence intelligence)
+{
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(1200)]
+    public Task RunAsync(Guid id, CancellationToken token) => intelligence.RunAsync(id, token);
+}
+
+public sealed class ScheduledCollectionJob(ProblemDbContext db, CollectionSchedules schedules, IBackgroundJobClient jobs)
+{
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(600)]
+    public async Task RunAsync(CancellationToken token)
+    {
+        var now=DateTime.UtcNow;
+        var due=await db.CollectionSchedules.AsNoTracking().Where(s=>s.Enabled && s.NextRunUtc<=now && (s.LeaseUntilUtc==null || s.LeaseUntilUtc<now))
+            .OrderBy(s=>s.NextRunUtc).Take(3).Select(s=>s.Id).ToArrayAsync(token);
+        foreach(var id in due)
+            foreach(var run in await schedules.CheckAsync(id,token)) jobs.Enqueue<CrawlJob>(j=>j.RunAsync(run,CancellationToken.None));
     }
 }

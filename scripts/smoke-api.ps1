@@ -17,7 +17,7 @@ function Assert-Status([string]$Path, [string]$Method, $Body, [int]$Expected) {
     Assert-Condition ($actual -eq $Expected) "Expected HTTP $Expected for $Path; got $actual"
 }
 Assert-Condition ((Call-Api '/health/ready').status -eq 'ready') 'Database is not ready'
-Assert-Condition ((Call-Api '/api/status').analysisMode -eq 'rule-signals-only') 'Unexpected analysis mode'
+Assert-Condition ((Call-Api '/api/status').analysisMode -in @('rule-signals-only', 'structured-evidence-extraction')) 'Unexpected analysis mode'
 $seed = Call-Api '/api/demo/seed' 'POST' @{}
 Assert-Condition ($seed.synthetic -eq $true) 'Expected synthetic fixture'
 $search = Call-Api '/api/search?q=queue&source=fixture&kind=Comment'

@@ -1,5 +1,7 @@
 # Docker và AWS — thiết kế triển khai
 
+**Quyết định cập nhật 04/10/2026:** [kiến trúc ProblemRadar](problemradar-architecture.vi.md) là hướng triển khai mới nhất: giữ static UI và Hangfire trong API cho MVP 0, chưa yêu cầu vector service hoặc tách worker process. Các mẫu rộng hơn bên dưới không phải cấu hình runtime đang dùng.
+
 Trạng thái: **blueprint kiến trúc mục tiêu**. Hiện đã có ASP.NET application, EF migrations và cấu hình thực tế tại `Dockerfile`, `compose.yaml`, `.env.example` ở root; làm theo [README](../README.md) để chạy bản hiện tại. Local API/SQL đã kiểm thử, Docker runtime và AWS chưa kiểm thử/triển khai. Các contract/mẫu bên dưới là thiết kế rộng hơn, gồm những thành phần chưa hiện thực như AI và Razor UI; bản hiện tại dùng static UI và substring SQL mặc định. Liên kết [MVP plan](research-and-mvp-plan.vi.md) và [schema](sql-schema.vi.md).
 
 ## Runtime và hạ tầng tối thiểu

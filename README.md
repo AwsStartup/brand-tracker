@@ -1,10 +1,18 @@
-# TopProblem
+# ProblemRadar / TopProblem
 
 Công cụ tìm kiếm và phân tích hội thoại mạng xã hội: comment/reply là kết quả tìm kiếm chính; tiêu đề và nội dung bài viết cung cấp ngữ cảnh và chủ đề; reaction là metadata tương tác. Problem Intelligence là lớp phân tích có bằng chứng phía trên search.
 
-Đã có **bản chạy được cho một thread**: ASP.NET Core 10, EF Core, SQL Server, Hangfire và giao diện tiếng Việt. Điểm khởi đầu là luồng collect → index → search của [Akhan521/Reddit-Crawler](https://github.com/Akhan521/Reddit-Crawler). Backend được viết mới bằng C# theo stack dự án, có bộ nhập NDJSON tương thích dữ liệu crawler cũ; không phải bản sửa trực tiếp các script Python.
+Đã có **MVP đa nguồn: Reddit archive + YouTube + Reddit live tùy khả năng truy cập**: ASP.NET Core 10, EF Core, SQL Server, Hangfire và giao diện tiếng Việt. Điểm khởi đầu là luồng collect → index → search của [Akhan521/Reddit-Crawler](https://github.com/Akhan521/Reddit-Crawler). Backend được viết mới bằng C# theo stack dự án, có bộ nhập NDJSON tương thích dữ liệu crawler cũ; không phải bản sửa trực tiếp các script Python.
 
 ## Chạy local
+
+**Tài khoản và kinh doanh:** đã có đăng ký/đăng nhập, gói trả trước, hạn mức tìm kiếm, đơn hàng, webhook SePay và trang quản trị khách hàng/gói/đối soát/nhật ký. Local mặc định yêu cầu đăng nhập. Thông tin admin ban đầu nằm ở `artifacts/admin-bootstrap.txt`; xem [hướng dẫn tài khoản, SePay và mở bán](docs/business-subscriptions.vi.md). Checkout vẫn đóng, gói Starter là bản nháp. **153 tests .NET và 5 tests JavaScript đạt**, chưa kiểm chứng thanh toán thật. Chế độ nghiên cứu dùng chung; chưa có dữ liệu riêng từng khách hàng.
+
+**Tỷ lệ trực quan và lịch tự động:** kết quả có phần trăm tiêu cực/nhu cầu/giải pháp/phản biện kèm số đếm và nút xem bằng chứng. Có lịch lấy bài nổi bật HN/Reddit, lưu SQL và lọc quy tắc mà không gọi AI; AI chỉ chạy từ tìm kiếm hoặc thao tác phân tích của người dùng. Xem [hướng dẫn tỷ lệ, lịch thu thập và chính sách AI](docs/metrics-and-automatic-collection.vi.md).
+
+Nâng cấp theo GummySearch và `update-vip.txt`: có **Nhóm nghiên cứu** đa nguồn, sáu mục đích tìm hiểu, bản tổng hợp nhu cầu/giải pháp/phản biện và adapter **Hacker News API chính thức** không cần OAuth. Xem [phân tích chi tiết, kiến trúc, cách chạy và phần còn thiếu](docs/gummysearch-lessons-and-upgrade.vi.md). Bảng đánh giá chưa chấm điểm cơ hội hoặc phần trăm tăng trưởng khi thiếu dữ liệu kiểm chứng. Kiểm thử kỹ thuật đạt chưa đồng nghĩa nghiệm thu chất lượng nhãn AI.
+
+Giao diện mới theo thiết kế `ui-new` đã tích hợp các màn hình Khám phá, Vấn đề, Hội thoại, Đồ thị và Nguồn dữ liệu. Bộ lọc phân loại dùng nhãn đã lưu; vector câu hỏi được cache ngắn hạn. Có adapter Jev tùy chọn, mặc định tắt. Xem [hướng dẫn giao diện, các lớp lọc và cấu hình Jev](docs/ui-and-classification-layers.vi.md).
 
 Cần .NET SDK 10 và SQL Server 2019+ đang chạy. SQL account cần quyền tạo database khi migration lần đầu. Từ root repo:
 
@@ -15,9 +23,35 @@ $env:Database__AutoMigrate='true'
 dotnet run --project src/TopProblem.Api --launch-profile http
 ```
 
-Đổi SQL instance cho phù hợp. Mở **http://127.0.0.1:5188**, bấm **Tạo dữ liệu mô phỏng**, tìm `queue`, `paid` hoặc `Me too`, rồi mở hội thoại. Demo là nội dung tự tạo, không phải Reddit thật. Profile Development chỉ bind loopback.
+Đổi SQL instance cho phù hợp. Mở **http://127.0.0.1:5188**, vào **Nguồn dữ liệu → Tạo dữ liệu mô phỏng**, rồi dùng màn hình **Hội thoại** để tìm `queue`, `paid` hoặc `Me too`. Demo là nội dung tự tạo, không phải Reddit thật. Profile Development chỉ bind loopback.
 
 Cấu hình riêng có thể đặt ở `src/TopProblem.Api/appsettings.Local.json` (gitignore và loại khỏi Docker context); biến môi trường ghi đè file này. Không commit credentials.
+
+## MVP không cần OAuth
+
+Chọn **Reddit · Arctic Shift archive** hoặc **YouTube · Comment công khai** trong form thu thập. Dán một URL hoặc danh sách tối đa 50 URL cùng nguồn, đặt budget và gửi vào hàng đợi. Không cần cài Python hay đăng nhập tài khoản mạng xã hội cho hai adapter này; cả hai được tích hợp bằng C#.
+
+- Reddit archive: bài viết, comment/reply, parent IDs, score và thời điểm archive; có tìm bài theo subreddit.
+- YouTube: title/description, comment/reply, likes dạng nguồn hiển thị và creator heart khi nguồn trả về. Giữ thời gian tương đối của comment, không tự coi đó là timestamp chính xác.
+- Checkpoint SQL theo trang, resume/dedup, giới hạn tốc độ theo nguồn, retry có budget và dừng khi 403/429 kéo dài.
+- Search theo nguồn, cộng đồng/kênh, topic; xem cây hội thoại, metric và export JSON.
+- Gợi ý topic từ title/body bằng `topic-rules-v1`; topic nhập tay được ưu tiên. Phân loại vấn đề bằng AI nằm trong luồng Thread Intelligence riêng bên dưới.
+
+Cấu hình `Sources:ArcticShiftEnabled`, `Sources:YouTubeEnabled`, `Sources:RequestsPerMinute` (mặc định 20) và `Sources:RetentionHours` (24). `Reddit:Mode` chỉ ảnh hưởng adapter Reddit live.
+
+Kiểm chứng live: thử resume từ budget 25 lên 80; smoke test cuối đã lưu 100 comment mỗi nguồn (Reddit 90 reply, YouTube 75 reply). 60 tests pass, gồm SQL integration tests. Các job này là **Partial / CommentBudget**, không phải tải đủ thread. Nguồn public vẫn có thể thay đổi hoặc từ chối truy cập.
+
+Xem [hướng dẫn MVP đa nguồn](docs/multisource-mvp.vi.md) và [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Thread Intelligence và tìm kiếm vấn đề
+
+Đã triển khai adapter **OpenAI / Gemini** để trích xuất vấn đề theo ngữ cảnh comment/reply, phân loại hành vi hội thoại, category, sentiment và nhu cầu/giải pháp/tác động kèm trích dẫn. Pipeline hiện tại giữ nguyên văn anchor/claim; industry/audience/job để null, chưa tự diễn giải lại. UI có budget, progress, hủy phân tích, thẻ vấn đề và graph bằng chứng. AI mặc định tắt; điền provider/model/key trên server rồi bật `Intelligence:Enabled`.
+
+Form **Tìm vấn đề** tìm trong dữ liệu đã phân tích bằng lexical ranking + embeddings + RRF. Ví dụ “ý tưởng startup IT năm 2025” lọc năm đăng bằng chứng. Vector float32 lưu trong SQL Server hiện tại, cosine scan giới hạn 10.000 mentions/scope qua `IVectorStore`; chưa phải ANN hoặc semantic clustering. Không cần Full-Text để chạy vector. Full-Text đã cài, tạo chỉ mục và bật trên máy local ngày 04/10/2026.
+
+Xem **[hướng dẫn cấu hình, API và giới hạn MVP](docs/thread-intelligence-mvp.vi.md)**. Đã gọi OpenAI thật với extraction và embedding; HTTP contract tests và SQL integration tests dùng dữ liệu tổng hợp.
+
+**[Kiểm tra nghiệm thu MVP 0](docs/mvp0-acceptance.vi.md):** 92 tests đạt. [Đánh giá v9](docs/mvp0-v9-evaluation.vi.md): demo 7/7 nhãn/count; bộ phát triển 21/23, mẫu mới 7/8 qua tiêu chí nhãn và loại claim. Đã hỗ trợ bài dài trong ngân sách ngữ cảnh. Còn lỗi claim/selfReported; chưa nghiệm thu chất lượng MVP 0, chưa chuyển sang MVP 1 hoặc MVP 2.
 
 ## Đã triển khai
 
@@ -26,7 +60,7 @@ Cấu hình riêng có thể đặt ở `src/TopProblem.Api/appsettings.Local.js
 - Lưu post/comment/parent/time/permalink và score snapshots; giữ reply ngắn, đánh dấu parent thiếu.
 - Search title/body, metadata filters, phân trang, comment kèm tiêu đề/chủ đề của post. Mặc định SQL substring, AND tối đa 8 từ, sort mới nhất; chưa có relevance rank.
 - Thread view, graph REPLIES_TO, account/reply/depth metrics trên tập đã quan sát.
-- Rule signals cho câu hỏi, khó khăn, cách đã thử, tiền/thời gian. Chủ đề hiện gán thủ công ở post; chưa tự phân loại.
+- Rule signals cho câu hỏi, khó khăn, cách đã thử, tiền/thời gian. Chủ đề nhập tay hoặc được gợi ý bằng quy tắc từ title/body bài gốc.
 - Preview/import NDJSON cũ theo transaction, namespace legacy riêng; không đoán parent từ thứ tự dòng.
 - TTL Reddit/legacy mặc định 24 giờ, loại nội dung hết hạn khỏi search ngay; maintenance mỗi phút purge text/raw/author/score và metric cũ. Local suppression giữ tombstone chống nhập lại.
 
@@ -71,7 +105,7 @@ Compose chạy SQL Server Developer → migration → API tại port 5188. Nhậ
 
 Đây là cấu hình phát triển với SQL `sa`, certificate tự ký và image tag cập nhật. Production cần user tối thiểu quyền, TLS, secret manager, image digest, authentication người dùng và SQL edition phù hợp. Docker **chưa build/run trên máy hiện tại** vì thiếu CLI. Tham chiếu: [SQL containers](https://learn.microsoft.com/en-us/sql/linux/quickstart-install-connect-docker?view=sql-server-ver17), [.NET containers](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/docker/building-net-docker-images?view=aspnetcore-10.0).
 
-FTS tùy chọn qua `Search__FullTextEnabled=true`, chỉ bật khi SQL instance đã cài Full-Text Search; chạy `dotnet run --project src/TopProblem.Api -- --migrate` để tạo catalog/index. FTS dùng tokenizer tiếng Anh, index bất đồng bộ, chưa được kiểm thử trên instance hiện tại. Chế độ đã xác thực là substring search.
+FTS tùy chọn qua `Search__FullTextEnabled=true`, chỉ bật khi SQL instance đã cài Full-Text Search; chạy `dotnet run --project src/TopProblem.Api -- --migrate` để tạo catalog/index. FTS dùng tokenizer tiếng Anh, index bất đồng bộ. Local SQLEXPRESS01 đã bật và kiểm chứng bằng API smoke; container vẫn cần kiểm tra capability riêng.
 
 ## Kiểm thử
 
@@ -80,8 +114,11 @@ dotnet test
 # Bật SQL integration tests; account cần quyền tạo/xóa database test riêng:
 $env:TOPPROBLEM_TEST_SQL='Server=.\SQLEXPRESS01;Database=master;Integrated Security=True;TrustServerCertificate=True'
 dotnet test
+# Kiểm tra tự cập nhật thanh toán, mất kết nối và phản hồi đến chậm:
+node --test tests/business-ui.test.cjs
 # API đang chạy, chỉ tạo và tìm nội dung tổng hợp:
 ./scripts/smoke-api.ps1
+./scripts/smoke-intelligence.ps1
 ```
 
 Không có `TOPPROBLEM_TEST_SQL` thì SQL tests được skipped. Khi bật, tests tạo/xóa database `TopProblemTest_<guid>` riêng. HTTP smoke nhận `-BaseUrl`/`-ApiKey`, tạo demo và một legacy tombstone thử nghiệm trong database ứng dụng.
@@ -94,6 +131,8 @@ Nếu có `Security__ApiKey`, mọi `/api/*` cần header `X-Api-Key`. Ngoài De
 |---|---|---|
 | GET | `/health/live`, `/health/ready` | Process / database readiness |
 | GET | `/api/status` | Nguồn, chế độ search/phân tích |
+| POST | `/api/sources/{source}/threads/batch` | `source`: `reddit-archive`, `youtube`, `reddit`; `{urls,topic?,maxComments,maxRequests}` |
+| GET | `/api/archive/discover?subreddit=redditdev` | `query`, `before`, `limit`; danh sách bài archive |
 | GET | `/api/reddit/discover?subreddit=redditdev` | Listing có `sort`, `time`, `limit`, `after` |
 | POST | `/api/reddit/threads/batch` | `{urls,topic?,maxComments,maxRequests}`, tối đa 50 URL, `Idempotency-Key` |
 | GET | `/api/search?q=queue&kind=Comment` | `source`, `community`, `topic`, `from`, `to`, `page`, `pageSize` |
@@ -111,17 +150,22 @@ Nếu có `Security__ApiKey`, mọi `/api/*` cần header `X-Api-Key`. Ngoài De
 
 `to` là mốc không bao gồm, nên truyền ISO UTC. `Complete` nghĩa là đã xử lý frontier API trả về, không cam kết đã có mọi comment trên Reddit. Score không phải số người đồng ý, reaction riêng lẻ hay số người gặp vấn đề.
 
-`Core` chứa model/tree/filter/contracts; `Infrastructure` chứa client/parser/collector/storage/search; `Api` chứa routes/jobs/UI. Migration hiện có 3 bảng nghiệp vụ Contents, CrawlRuns, MetricSnapshots cộng schema Hangfire.
+`Core` chứa model/tree/filter/contracts; `Infrastructure` chứa client/parser/collector/storage/search/AI; `Api` chứa routes/jobs/UI. Ngoài Contents, CrawlRuns, MetricSnapshots, migration mới bổ sung AnalysisRuns, AnalysisUnits, ProblemMentions, MentionEmbeddings; Hangfire dùng schema riêng.
 
 ## Thiết kế và phần tiếp theo
 
-Tài liệu ngày **03/10/2026**, rộng hơn phần đã triển khai:
+**Quyết định mới nhất — ProblemRadar, 04/10/2026:**
+
+- [Rà soát research](docs/problemradar-research-review.vi.md): xác minh paper, giới hạn áp dụng, SQL/AWS và thiết kế evaluation.
+- [Kiến trúc MVP được chọn](docs/problemradar-architecture.vi.md): Thread Intelligence trước, SQL là nguồn chuẩn, evidence/version/outbox, vector qua interface ở bước discovery, graph dẫn xuất và tiêu chí nghiệm thu. Phạm vi đã triển khai và khác biệt với thiết kế được ghi tại [MVP hiện tại](docs/thread-intelligence-mvp.vi.md).
+
+Các blueprint trước đó dưới đây giữ làm tham khảo; khi khác với quyết định mới, ưu tiên tài liệu kiến trúc ProblemRadar:
 
 - [Research và MVP plan — đầy đủ 15 phần](docs/research-and-mvp-plan.vi.md): thị trường, Reddit API/quyền xử lý AI, search/filter/scoring, graph, UI, candidates dataset, roadmap và Definition of Done.
 - [Đánh giá crawler gốc và phạm vi nâng cấp](docs/reddit-crawler-upgrade.vi.md): provenance, thay đổi, semantics và giới hạn kiểm chứng.
 - [SQL Server schema](docs/sql-schema.vi.md): ERD, data dictionary, indexes, provenance, parent-child, search và deletion.
 - [Docker và AWS deployment design](docs/deployment-design.vi.md): Dockerfile/Compose/environment templates, migration contract và kiến trúc AWS; chưa build/test runtime.
 
-Sequence: **MVP 0 — một thread → MVP 1 — một subreddit/~100 posts → MVP 2 — một domain/nhiều subreddit → MVP 3 — scale có kiểm soát**.
+Sequence hiện tại: **MVP 0 — Thread Intelligence → MVP 1 — Problem Discovery (100–300 posts/domain) → MVP 2 — Temporal Intelligence khi corpus và coverage phù hợp**.
 
-Tiếp theo: source refresh/deletion reconciliation, ranking/semantic search, tự phân loại topic, AI extraction/evaluation, problem clustering/scoring, dashboard đa nguồn. Chưa có reaction cấp account, Facebook/TikTok, backup deletion workflow hay AWS deployment. TTL local chưa thay thế quy trình xóa/đối soát production. Không coi fixture demo là live Reddit MVP đã xác thực.
+Tiếp theo: cải thiện và đánh giá chất lượng AI trên mẫu VI/EN độc lập, source refresh/deletion reconciliation, semantic clustering/scoring, ANN khi vượt phạm vi pilot và dashboard đa nguồn. Chưa có reaction cấp account, Facebook/TikTok, backup deletion workflow hay AWS deployment. TTL local chưa thay thế quy trình xóa/đối soát production. Fixture demo là dữ liệu mô phỏng; kiểm chứng live Reddit hiện có qua Arctic Shift, không phải Public JSON trực tiếp.

@@ -40,6 +40,22 @@ public class MultiSourceTests
     }
 
     [Fact]
+    public async Task ArchiveDiscoveryCanSerializeAfterResponseDocumentIsDisposed()
+    {
+        var handler = new ScriptedHandler(RedditClientTests.Json("""{"data":[{"id":"abc","title":"Example","created_utc":1600000000}]}"""),
+            RedditClientTests.Json("""{"data":[]}"""));
+        var client = new ArcticShiftClient(new(new(handler), new RecordingDelay(), 20), new());
+        var result = await client.DiscoverAsync(new("redditdev", Limit: 1), default);
+        using var serialized = JsonDocument.Parse(JsonSerializer.Serialize(result));
+        Assert.Equal("https://www.reddit.com/comments/abc/", serialized.RootElement.GetProperty("posts")[0].GetProperty("url").GetString());
+        Assert.Equal("1600000000", serialized.RootElement.GetProperty("after").GetString());
+        var empty = await client.DiscoverAsync(new("redditdev"), default);
+        using var emptyJson = JsonDocument.Parse(JsonSerializer.Serialize(empty));
+        Assert.Empty(emptyJson.RootElement.GetProperty("posts").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, emptyJson.RootElement.GetProperty("after").ValueKind);
+    }
+
+    [Fact]
     public async Task ArchiveMissingIdsRemainResumable()
     {
         var handler = new ScriptedHandler(RedditClientTests.Json("""{"data":[]}"""));

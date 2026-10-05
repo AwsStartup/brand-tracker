@@ -1,5 +1,7 @@
 # TopProblem — Conversation Search & Intelligence
 
+**Cập nhật 04/10/2026:** đọc [research review ProblemRadar](problemradar-research-review.vi.md) và [kiến trúc MVP được chọn](problemradar-architecture.vi.md) trước khi triển khai. Bản dưới đây là kế hoạch gốc; thứ tự hiện tại là Thread Intelligence → Problem Discovery → Temporal Intelligence.
+
 Ngày nghiên cứu: **03/10/2026**, múi giờ Asia/Bangkok. Phạm vi: research, product planning và technical planning trước khi viết backend. Repository tại thời điểm khảo sát chỉ có README.
 
 Định hướng cập nhật theo yêu cầu mới: **tìm kiếm comment/reply theo ngữ cảnh hội thoại; sử dụng tiêu đề và nội dung bài viết để phân loại chủ đề; dùng reaction/engagement làm metadata; phân tích vấn đề là một lớp phía trên search**. Không giới hạn index vào những nội dung AI đã nhận định là complaint.

@@ -1,0 +1,28 @@
+using Microsoft.EntityFrameworkCore;
+using TopProblem.Infrastructure;
+
+namespace TopProblem.Api;
+
+public sealed record ScheduleEnabled(bool Enabled);
+public static class CollectionEndpoints
+{
+    public static void MapCollectionEndpoints(this WebApplication app)
+    {
+        app.MapPost("/api/collection/schedules",async(ScheduleRequest request,CollectionSchedules service,CancellationToken ct)=>
+        {
+            var row=await service.CreateAsync(request,ct);return Results.Created($"/api/collection/schedules/{row.Id}",row);
+        });
+        app.MapGet("/api/collection/schedules",async(ProblemDbContext db,CancellationToken ct)=>
+        {
+            var schedules=await db.CollectionSchedules.AsNoTracking().OrderByDescending(s=>s.CreatedUtc).ToListAsync(ct);
+            var ids=schedules.Select(s=>s.Id).ToArray();
+            var latest=await db.CollectionChecks.AsNoTracking().Where(c=>ids.Contains(c.ScheduleId) &&
+                c.Id==db.CollectionChecks.Where(x=>x.ScheduleId==c.ScheduleId).OrderByDescending(x=>x.StartedUtc).ThenByDescending(x=>x.Id).Select(x=>x.Id).First()).ToListAsync(ct);
+            return schedules.Select(s=>new {schedule=s,lastCheck=latest.SingleOrDefault(c=>c.ScheduleId==s.Id),aiPolicy="manual-action-only"});
+        });
+        app.MapGet("/api/collection/schedules/{id:guid}/checks",async(Guid id,ProblemDbContext db,CancellationToken ct)=>
+            await db.CollectionChecks.AsNoTracking().Where(c=>c.ScheduleId==id).OrderByDescending(c=>c.StartedUtc).ThenByDescending(c=>c.Id).Take(30).ToListAsync(ct));
+        app.MapPost("/api/collection/schedules/{id:guid}/enabled",async(Guid id,ScheduleEnabled request,CollectionSchedules service,CancellationToken ct)=>
+            await service.SetEnabledAsync(id,request.Enabled,ct)?Results.NoContent():Results.NotFound());
+    }
+}
