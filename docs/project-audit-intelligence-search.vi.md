@@ -2,6 +2,8 @@
 
 Ngày kiểm tra: **07/10/2026**, khoảng 16:50–16:56, UTC+7. Phạm vi: mã nguồn hiện tại tại `D:\APP\laragon\www\problem`, cấu hình local đã lọc thông tin nhạy cảm, dữ liệu SQL đọc trực tiếp và các kiểm thử liên quan.
 
+Định hướng nâng cấp sau khi chủ sản phẩm trả lời các câu hỏi: [đặc tả hai luồng Ý tưởng startup và Phản hồi doanh nghiệp](problemradar-research-product-spec.vi.md). Tài liệu đó mô tả thiết kế tiếp theo, không thay đổi các kết luận về hiện trạng trong báo cáo này.
+
 ## 1. Kết luận chính
 
 **Cảm giác “phân tích không đưa ra được vấn đề chung” có cơ sở trong thiết kế và dữ liệu hiện tại.** Hệ thống đã có phần thu thập, phân loại từng nội dung, lưu bằng chứng và tìm kiếm vector. Nhưng chưa có một quy trình hoàn chỉnh biến các comment thành các nhóm vấn đề có tên rõ ràng, kết luận cấp bài viết và thứ tự ưu tiên đáng tin cậy.

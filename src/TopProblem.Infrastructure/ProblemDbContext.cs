@@ -24,9 +24,20 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<ResearchAudience> ResearchAudiences => Set<ResearchAudience>();
     public DbSet<CollectionSchedule> CollectionSchedules => Set<CollectionSchedule>();
     public DbSet<CollectionCheck> CollectionChecks => Set<CollectionCheck>();
+    public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         BusinessModel.Configure(b);
+        var answer = b.Entity<ResearchAnswerRun>();
+        answer.HasKey(x => x.Id);
+        answer.Property(x => x.OwnerKey).HasMaxLength(64);
+        answer.Property(x => x.RequestKey).HasMaxLength(128);
+        answer.Property(x => x.RequestHash).HasMaxLength(64);
+        answer.Property(x => x.State).HasMaxLength(24);
+        answer.Property(x => x.ErrorCode).HasMaxLength(64);
+        answer.Property(x => x.PostKeys).HasMaxLength(8000);
+        answer.HasIndex(x => new { x.OwnerKey, x.RequestKey }).IsUnique();
+        answer.HasIndex(x => x.ExpiresUtc);
         var schedule = b.Entity<CollectionSchedule>();
         schedule.HasKey(x => x.Id);
         schedule.Property(x => x.Name).HasMaxLength(120);

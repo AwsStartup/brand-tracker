@@ -71,6 +71,10 @@ builder.Services.AddScoped<DiscoveryNetwork>();
 builder.Services.AddScoped<IVectorStore, SqlExactVectorStore>();
 builder.Services.AddScoped<ProblemDiscovery>();
 builder.Services.AddScoped<ResearchAudiences>();
+builder.Services.AddSingleton<TopProblem.Core.IResearchSynthesizer>(sp => sp.GetRequiredService<AiProvider>());
+builder.Services.AddScoped<ResearchAnswers>();
+builder.Services.AddScoped<ResearchRetrieval>();
+builder.Services.AddScoped<ResearchAnswerService>();
 builder.Services.AddScoped<ITrendingPosts, TrendingPosts>();
 builder.Services.AddScoped<CollectionSchedules>();
 builder.Services.AddSingleton(sourceOptions);
@@ -168,6 +172,7 @@ app.MapGet("/api/status", () => new { redditEnabled = redditOptions.IsConfigured
 app.MapTopProblemEndpoints();
 app.MapIntelligenceEndpoints();
 app.MapResearchEndpoints();
+app.MapResearchAnswerEndpoints();
 app.MapCollectionEndpoints();
 app.MapBusinessEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>

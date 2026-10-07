@@ -40,6 +40,11 @@ public sealed class ContentStore(ProblemDbContext db)
         var now = DateTime.UtcNow;
         var expired = db.Contents.Where(c => c.ExpiresUtc <= now && c.Availability != "Expired" && c.Availability != "Suppressed");
         await using var tx = await db.Database.BeginTransactionAsync(token);
+        var expiredAnswers = db.ResearchAnswerRuns.Where(r => r.ExpiresUtc <= now);
+        var interruptedUsage = expiredAnswers.Where(r => r.State == "Running").Select(r => r.UsageId);
+        await db.BusinessUsage.Where(u => interruptedUsage.Contains(u.Id)).ExecuteUpdateAsync(p => p.SetProperty(u => u.Refunded, true), token);
+        await expiredAnswers.ExecuteUpdateAsync(p => p.SetProperty(r => r.State, "Stale")
+            .SetProperty(r => r.AnswerJson, (string?)null).SetProperty(r => r.DependenciesJson, "[]"), token);
         await IntelligenceLifecycle.InvalidateAsync(db, expired, token);
         var oldestMetric = now.AddHours(-metricRetentionHours);
         await db.MetricSnapshots.Where(m => m.ObservedUtc <= oldestMetric || expired.Select(c => c.Id).Contains(m.ContentId)).ExecuteDeleteAsync(token);

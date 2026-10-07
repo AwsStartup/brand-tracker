@@ -1,6 +1,8 @@
 # ProblemRadar / TopProblem
 
-Công cụ tìm kiếm và phân tích hội thoại mạng xã hội: comment/reply là kết quả tìm kiếm chính; tiêu đề và nội dung bài viết cung cấp ngữ cảnh và chủ đề; reaction là metadata tương tác. Problem Intelligence là lớp phân tích có bằng chứng phía trên search.
+Công cụ nghiên cứu vấn đề từ hội thoại mạng xã hội. Màn hình Khám phá có hai mục tiêu: **ý tưởng startup** và **phản hồi doanh nghiệp**. Luồng mới tổng hợp một mẫu hội thoại thành góc nhìn chung, tách bằng chứng / suy luận / giả thuyết cần kiểm chứng, và cho mở trích dẫn về bài gốc. Màn hình Hội thoại vẫn dùng để duyệt bài và cây bình luận.
+
+**Nghiên cứu có dẫn chứng (07/10/2026):** tìm ứng viên trong nội dung gốc trên toàn phạm vi đã chọn, kết hợp vector đã lưu còn hiệu lực và bài mới; AI chọn hội thoại theo nghĩa, tổng hợp và kiểm tra kết luận. Bình luận ít tương tác có thể đưa bài cũ vào danh sách. Dùng hạn mức hiện có, lưu kết quả ngắn hạn theo từng người dùng. Lượt nhanh vẫn giới hạn 24 bài ứng viên/4 bài được chọn; chưa nhúng toàn bộ kho hay chạy nghiên cứu sâu nền. Xem [cách vận hành, kiểm thử và giới hạn](docs/research-answer-mvp.vi.md) cùng [đặc tả phát triển tiếp](docs/problemradar-research-product-spec.vi.md).
 
 Đã có **MVP đa nguồn: Reddit archive + YouTube + Reddit live tùy khả năng truy cập**: ASP.NET Core 10, EF Core, SQL Server, Hangfire và giao diện tiếng Việt. Điểm khởi đầu là luồng collect → index → search của [Akhan521/Reddit-Crawler](https://github.com/Akhan521/Reddit-Crawler). Backend được viết mới bằng C# theo stack dự án, có bộ nhập NDJSON tương thích dữ liệu crawler cũ; không phải bản sửa trực tiếp các script Python.
 

@@ -117,7 +117,9 @@ $('cancel-analysis').onclick = () => perform(async () => {
   await api('/api/analyses/' + activeAnalysis + '/cancel', 'POST', {});
   if (currentThreadId === id) await loadIntelligence(id);
 });
-$('discovery-form').onsubmit = e => { e.preventDefault(); if ($('discovery-submit').disabled) return; perform(async () => {
+$('discovery-form').onsubmit = e => { e.preventDefault(); if ($('discovery-submit').disabled) return;
+  if (window.submitResearchQuestion) { perform(window.submitResearchQuestion); return; }
+  perform(async () => {
   showPage('problems');
   $('discovery-submit').disabled = true;
   $('discovery-submit').textContent = 'Đang tìm…';

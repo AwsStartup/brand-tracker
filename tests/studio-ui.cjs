@@ -1,4 +1,6 @@
-// Browser regression of studio interactions. All research responses are synthetic;
+// Legacy discovery fallback + shared studio shell regression. The default synthesized
+// research flow is covered in research-answer-ui.cjs; this deliberately omits its script.
+// All research responses are synthetic;
 // the test neither writes server data nor invokes AI or payment endpoints.
 const {chromium}=require('../artifacts/ui-check/node_modules/playwright');
 const assert=require('node:assert/strict');
@@ -15,6 +17,7 @@ const graph={status:'Complete',nodes:[node('post','Post','Công cụ lập trìn
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/research-answer.js*',route=>route.fulfill({contentType:'application/javascript',body:'/* legacy fallback regression */'}));
  let searchMode='results',payload;
  await page.route('**/api/**',async route=>{
    const url=new URL(route.request().url());const p=url.pathname;let json;
@@ -32,6 +35,7 @@ const graph={status:'Complete',nodes:[node('post','Post','Công cụ lập trìn
    }
    else if(p.endsWith('/intelligence'))json={status:'NotAnalyzed',problems:[],run:null};
    else if(p.endsWith('/problem-graph')||p==='/api/discovery/network')json=graph;
+   else if(p.endsWith('/comments'))json={post:{id:'fixture:studio',title:'[MÔ PHỎNG] Trải nghiệm sử dụng công cụ lập trình AI',body:'Hội thoại tổng hợp dành riêng cho kiểm tra giao diện.',source:'fixture'},comments:snippets.map((body,i)=>({comment:{id:'c'+i,body,author:'demo-'+i,depth:i?2:1,parentId:i?'c0':null,parentState:'Known',signals:[]},displayDepth:i?1:0})),offset:0,nextOffset:null,totalComments:4,metrics:{comments:4},truncated:false};
    else if(p.startsWith('/api/threads/'))json={post:{title:'[MÔ PHỎNG] Trải nghiệm sử dụng công cụ lập trình AI',body:'Hội thoại tổng hợp dành riêng cho kiểm tra giao diện.',source:'fixture',topic:'Công cụ AI'},coverage:'Complete',pendingExpansions:0,metrics:{comments:4,knownParticipants:4,replies:3,maxDepth:2,unresolvedParents:0},comments:snippets.map((body,i)=>({id:'c'+i,body,author:'demo-'+i,depth:i?2:1,parentId:i?'c0':null,parentState:'Known',signals:[]}))};
    else throw Error('Unexpected request: '+p);
    await route.fulfill({json});

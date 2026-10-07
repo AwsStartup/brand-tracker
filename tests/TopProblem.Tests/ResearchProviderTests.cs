@@ -1,0 +1,36 @@
+using System.Text.Json;
+using TopProblem.Core;
+using TopProblem.Infrastructure;
+
+namespace TopProblem.Tests;
+
+public class ResearchProviderTests
+{
+    [Theory]
+    [InlineData("OpenAI")]
+    [InlineData("Gemini")]
+    public async Task ThreeStageContractsUseOriginalSourcesAndRecordUsage(string provider)
+    {
+        var options = IntelligenceTests.Options(false); options.Extraction.Provider = provider;
+        var draft = new ResearchDraft("Có khó khăn nhập đơn.", [new("Nhập đơn", "Người viết mất thời gian nhập lại.", "", "", "Phỏng vấn", [new("s0", "Tôi nhập đơn thủ công.")], [])]);
+        var handler = new SequenceAiHandler(provider, """{"ids":["p"]}""", JsonSerializer.Serialize(draft, Intelligence.Json), """{"overviewSupported":true,"supportedFindings":[0]}""");
+        var model = new AiProvider(new(handler), options); var calls = 0; long input = 0;
+        var observer = new ExtractionObserver(_ => { calls++; return Task.CompletedTask; }, (i, _, _) => { input += i ?? 0; return Task.CompletedTask; });
+        var question = new ResearchQuestion("Khó khăn nhập đơn?", Focus: "Cửa hàng nhỏ");
+        ResearchSource[] sources = [new("s0", "c", "p", "body", "Tôi nhập đơn thủ công.", "reddit", "p", null, null, false)];
+        Assert.Equal("p", Assert.Single(await model.SelectAsync(question, [new("p", "Đơn hàng", "Cửa hàng", "reddit", "shops")], observer, default)));
+        var result = await model.SynthesizeAsync(question, sources, observer, default); ResearchAnswers.ValidateDraft(result, sources);
+        Assert.True((await model.VerifyAsync(question, sources, result, observer, default)).OverviewSupported);
+        Assert.Equal(3, calls); Assert.Equal(30, input);
+        using var body = JsonDocument.Parse(handler.Bodies[1]);
+        var schema = provider == "OpenAI" ? body.RootElement.GetProperty("text").GetProperty("format").GetProperty("schema") : body.RootElement.GetProperty("generationConfig").GetProperty("responseJsonSchema");
+        var quoteIds = schema.GetProperty("properties").GetProperty("findings").GetProperty("items").GetProperty("properties").GetProperty("evidence").GetProperty("items").GetProperty("properties").GetProperty("sourceId").GetProperty("enum");
+        Assert.Equal("s0", Assert.Single(quoteIds.EnumerateArray()).GetString());
+    }
+    [Fact] public async Task InvalidSelectionCannotReferToUnseenConversation()
+    {
+        var provider = new AiProvider(new(new SequenceAiHandler("OpenAI", """{"ids":["not-in-catalog"]}""")), IntelligenceTests.Options(false));
+        var observer = new ExtractionObserver(_ => Task.CompletedTask, (_, _, _) => Task.CompletedTask);
+        await Assert.ThrowsAsync<AnalysisException>(() => provider.SelectAsync(new("Question"), [new("p", "Title", "Text", "reddit", null)], observer, default));
+    }
+}

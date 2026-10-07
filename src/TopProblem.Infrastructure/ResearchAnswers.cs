@@ -1,0 +1,195 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using TopProblem.Core;
+
+namespace TopProblem.Infrastructure;
+
+// First bounded vertical slice: semantic selection -> grounded synthesis -> semantic audit.
+// Raw conversations are usable even when the legacy per-comment extraction has never run.
+public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval)
+{
+    public const string Version = "research-answer-v3-context";
+    public static string RequestHash(ResearchQuestion question) => Intelligence.Hash(Version + JsonSerializer.Serialize(question, Intelligence.Json));
+    public static ResearchAnswer ScopeAnswer(ResearchPlan plan) => new(null, "needs_scope", plan.Message, plan, [],
+        new(0, 0, 0, 0, 0, 0, false), [], new(0, 0, 0, false), DateTime.UtcNow);
+
+    public async Task<ResearchAnswer> ExecuteAsync(ResearchAnswerRun run, ResearchPlan plan, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var q = plan.Scope;
+        var retrieved = await retrieval.RetrieveAsync(q, async token =>
+        {
+            var changed = await db.ResearchAnswerRuns.Where(r => r.Id == run.Id && r.State == "Running" && r.ExpiresUtc > DateTime.UtcNow && r.EmbeddingRequests == 0)
+                .ExecuteUpdateAsync(p => p.SetProperty(r => r.EmbeddingRequests, 1), token);
+            if (changed == 0) throw new AnalysisException("ResearchStopped");
+        }, ct);
+        var posts = retrieved.Posts; var count = retrieved.AvailablePosts;
+        var dependencies = posts.ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var catalog = new List<ResearchCatalogItem>();
+        foreach (var post in posts)
+        {
+            var popular = await db.Contents.AsNoTracking().Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && c.Availability == "Available" && c.ExpiresUtc > now)
+                .OrderByDescending(c => c.Score).ThenBy(c => c.Id).Take(2).ToArrayAsync(ct);
+            var examples = retrieved.Seeds.Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment").Concat(popular).DistinctBy(c => c.Id).Take(4).ToArray();
+            foreach (var c in examples) dependencies[c.Id] = c;
+            catalog.Add(new(post.Id, Clip(post.Title, 180), ResearchRetrieval.Excerpt(post.Body, q, 240) + "\n" +
+                string.Join("\n", examples.Select(c => ResearchRetrieval.Excerpt(c.Body, q, 220))), post.Source, post.Community));
+        }
+        await StoreDependencies(run, dependencies.Values, ct);
+        var coverage = new ResearchCoverage(count, posts.Length, 0, 0, 0, 0, count > posts.Length, Retrieval: retrieved.Info);
+        if (posts.Length == 0) return await Finish(run, plan, [], "Chưa có hội thoại còn hiệu lực trong phạm vi này.", coverage,
+            ["Bổ sung bài viết đúng lĩnh vực hoặc doanh nghiệp; kiểm tra nguồn và khoảng thời gian đã chọn."], ct);
+
+        var observer = new ExtractionObserver(async token =>
+        {
+            var changed = await db.ResearchAnswerRuns.Where(r => r.Id == run.Id && r.State == "Running" && r.ExpiresUtc > DateTime.UtcNow && r.ProviderCalls < 3)
+                .ExecuteUpdateAsync(p => p.SetProperty(r => r.ProviderCalls, r => r.ProviderCalls + 1), token);
+            if (changed == 0) throw new AnalysisException("ResearchStopped");
+        }, async (input, output, token) =>
+            await db.ResearchAnswerRuns.Where(r => r.Id == run.Id).ExecuteUpdateAsync(p => p
+                .SetProperty(r => r.InputTokens, r => r.InputTokens + (input ?? 0))
+                .SetProperty(r => r.OutputTokens, r => r.OutputTokens + (output ?? 0))
+                .SetProperty(r => r.UsageIncomplete, r => r.UsageIncomplete || input == null || output == null), token));
+        var chosen = await model.SelectAsync(q, catalog.ToArray(), observer, ct);
+        if (chosen == null || chosen.Length > 4 || chosen.Any(id => !posts.Any(p => p.Id == id))) throw new AnalysisException("InvalidResearchSelection");
+        var selected = posts.Where(p => chosen.Contains(p.Id)).ToArray();
+        if (selected.Length == 0) return await Finish(run, plan, [], "Chưa tìm thấy hội thoại phù hợp để trả lời câu hỏi này.", coverage,
+            ["Các bài trong cửa sổ khảo sát chưa đủ liên quan. Bổ sung bài đúng chủ đề hoặc chọn một phạm vi khác."], ct);
+
+        var anchors = new List<Content>(); var availableComments = 0;
+        foreach (var post in selected)
+        {
+            var comments = db.Contents.AsNoTracking().Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && c.Availability == "Available" && c.ExpiresUtc > now);
+            availableComments += await comments.CountAsync(ct);
+            // Mix high engagement, recent and older comments; retain reply context separately.
+            var top = await comments.OrderByDescending(c => c.Score).ThenBy(c => c.Id).Take(8).ToArrayAsync(ct);
+            var recent = await comments.OrderByDescending(c => c.CreatedUtc).ThenBy(c => c.Id).Take(6).ToArrayAsync(ct);
+            var older = await comments.OrderBy(c => c.CreatedUtc).ThenBy(c => c.Id).Take(6).ToArrayAsync(ct);
+            anchors.AddRange(retrieved.Seeds.Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment").Concat(top).Concat(recent).Concat(older).DistinctBy(c => c.Id).Take(24));
+        }
+        var parentIds = anchors.Select(c => c.ParentId).Where(id => id != null).Distinct().ToArray();
+        var selectedPostIds = selected.Select(p => p.Id).ToArray();
+        var parentRows = await db.Contents.AsNoTracking().Where(c => parentIds.Contains(c.Id) && (selectedPostIds.Contains(c.PostId!) || selectedPostIds.Contains(c.Id)) &&
+            c.Availability == "Available" && c.ExpiresUtc > now).ToArrayAsync(ct);
+        bool Related(Content child, Content parent) => child.Source == parent.Source && child.Id != parent.Id &&
+            (parent.Kind == "Post" ? parent.Id == child.PostId : parent.Kind == "Comment" && parent.PostId == child.PostId);
+        var parents = parentRows.Where(p => anchors.Any(c => c.ParentId == p.Id && Related(c, p))).ToArray();
+        var sourceRows = selected.Concat(anchors).Concat(parents).DistinctBy(c => c.Id).ToDictionary(c => c.Id);
+        var anchorIds = anchors.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        var missingContext = false;
+        var sources = new List<ResearchSource>(); var added = new HashSet<string>(); var remaining = 26000;
+        void Add(Content c, int limit)
+        {
+            foreach (var field in new[] { "title", "body" })
+            {
+                var text = field == "title" ? c.Title : c.Body;
+                if (string.IsNullOrWhiteSpace(text) || added.Contains(c.Id + "/" + field) || remaining < 100) continue;
+                var excerpt = ResearchRetrieval.Excerpt(text, q, Math.Min(limit, remaining)); remaining -= excerpt.Length;
+                var parentId = c.ParentId;
+                if (parentId != null && (!sourceRows.TryGetValue(parentId, out var contextParent) || !Related(c, contextParent)))
+                { parentId = null; missingContext = true; }
+                sources.Add(new("s" + sources.Count, c.Id, c.Kind == "Post" ? c.Id : c.PostId!, field, excerpt, c.Source,
+                    parentId, c.Permalink, c.CreatedUtc, excerpt.Length < text.Length));
+                added.Add(c.Id + "/" + field); dependencies[c.Id] = c;
+            }
+        }
+        foreach (var post in selected) Add(post, 900);
+        // Round-robin across threads so one large conversation cannot consume the entire input budget.
+        var groups = anchors.GroupBy(c => c.PostId).Select(g => g.ToArray()).ToArray();
+        for (var i = 0; i < groups.Select(g => g.Length).DefaultIfEmpty().Max(); i++)
+            foreach (var group in groups.Where(g => g.Length > i))
+            {
+                var c = group[i];
+                if (c.ParentId != null && sourceRows.TryGetValue(c.ParentId, out var parent) && Related(c, parent)) Add(parent, anchorIds.Contains(parent.Id) ? 650 : 350);
+                Add(c, 650);
+            }
+        await StoreDependencies(run, dependencies.Values, ct);
+        var sampled = sources.Select(s => s.ContentId).Distinct().Count(id => sourceRows[id].Kind == "Comment");
+        coverage = new(count, posts.Length, selected.Length, availableComments, sampled,
+            sources.Select(s => s.ContentId).Distinct().Count(), count > posts.Length || availableComments > sampled || sources.Any(s => s.Truncated), Retrieval: retrieved.Info);
+        var draft = await model.SynthesizeAsync(q, sources.ToArray(), observer, ct);
+        ValidateDraft(draft, sources.ToArray());
+        var findings = Array.Empty<ResearchFinding>(); var overview = "Chưa có phát hiện đủ bằng chứng trong phần nội dung đã đọc.";
+        if (draft.Findings.Length > 0)
+        {
+            var review = await model.VerifyAsync(q, sources.ToArray(), draft, observer, ct);
+            if (review.SupportedFindings == null || review.SupportedFindings.Any(i => i < 0 || i >= draft.Findings.Length)) throw new AnalysisException("InvalidResearchVerification");
+            var sourceMap = sources.ToDictionary(s => s.Id);
+            ResearchCitation Cite(ResearchQuote quote) { var s = sourceMap[quote.SourceId]; return new(s.ContentId, s.PostId, quote.Quote, s.Field, s.Source, s.Permalink, s.PublishedUtc); }
+            findings = review.SupportedFindings.Distinct().Order().Select(i => draft.Findings[i]).Select(f => new ResearchFinding(f.Title, f.Observation,
+                f.Inference, f.Hypothesis, f.ValidationStep, f.Evidence.Select(Cite).ToArray(), f.CounterEvidence.Select(Cite).ToArray(),
+                f.Evidence.Select(e => sourceMap[e.SourceId].PostId.Replace("reddit-archive:", "reddit:", StringComparison.Ordinal)).Distinct().Count())).ToArray();
+            if (findings.Length > 0) overview = review.OverviewSupported && findings.Length == draft.Findings.Length ? draft.Overview :
+                $"Tìm thấy {findings.Length} phát hiện có dẫn chứng trong phần hội thoại đã khảo sát. Xem từng phát hiện và các điểm cần kiểm chứng bên dưới.";
+        }
+        var gaps = new List<string> { "Mẫu hội thoại mạng xã hội không đại diện cho toàn bộ thị trường hoặc người dùng Việt Nam." };
+        if (coverage.Truncated) gaps.Add("Lượt nhanh chỉ đọc một phần nội dung. Cần bổ sung các nhánh chưa đọc trước khi kết luận rộng hơn.");
+        if (missingContext || sources.Any(s => s.ParentId != null && !sources.Any(p => p.ContentId == s.ParentId)))
+            gaps.Add("Một số phản hồi chưa có đầy đủ nội dung cha trong mẫu; không suy trải nghiệm từ câu trả lời thiếu ngữ cảnh.");
+        if (selected.Length == 1) gaps.Add("Chỉ một hội thoại được chọn; chưa xác nhận vấn đề lặp lại ở các cuộc trao đổi độc lập.");
+        if (findings.Length == 0) gaps.Add("Chưa có phát hiện phù hợp vượt qua bước kiểm tra. Hãy bổ sung bài đúng đối tượng hoặc làm rõ câu hỏi.");
+        return await Finish(run, plan, findings, overview, coverage, gaps.ToArray(), ct);
+    }
+
+    private async Task StoreDependencies(ResearchAnswerRun run, IEnumerable<Content> rows, CancellationToken ct)
+    {
+        var data = rows.ToArray();
+        var hashes = data.Select(c => new ContentDependency(c.Id, c.Version, Intelligence.Revision(c))).ToArray();
+        var expiry = data.Select(c => c.ExpiresUtc).Append(run.CreatedUtc.AddMinutes(10)).Min();
+        var keys = string.Join("", data.Select(c => c.Kind == "Post" ? c.Id : c.PostId).Where(id => id != null).Distinct().Select(id => "|" + id + "|"));
+        var changed = await db.ResearchAnswerRuns.Where(r => r.Id == run.Id && r.State == "Running").ExecuteUpdateAsync(p => p
+            .SetProperty(r => r.DependenciesJson, JsonSerializer.Serialize(hashes, Intelligence.Json))
+            .SetProperty(r => r.PostKeys, keys).SetProperty(r => r.ExpiresUtc, expiry), ct);
+        if (changed == 0) throw new AnalysisException("ResearchStopped");
+    }
+
+    public async Task<bool> FreshAsync(ResearchAnswerRun run, CancellationToken ct)
+    {
+        if (run.State == "Stale" || run.ExpiresUtc <= DateTime.UtcNow) return false;
+        var dependencies = JsonSerializer.Deserialize<ContentDependency[]>(run.DependenciesJson, Intelligence.Json)!;
+        var ids = dependencies.Select(d => d.Id).ToArray();
+        var rows = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
+        return dependencies.All(d => rows.TryGetValue(d.Id, out var c) && Intelligence.Available(c, DateTime.UtcNow) && Intelligence.Revision(c) == d.Hash);
+    }
+
+    private async Task<ResearchAnswer> Finish(ResearchAnswerRun run, ResearchPlan plan, ResearchFinding[] findings, string overview,
+        ResearchCoverage coverage, string[] gaps, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var fresh = await db.ResearchAnswerRuns.AsNoTracking().SingleAsync(r => r.Id == run.Id, ct);
+        if (fresh.State != "Running" || !await FreshAsync(fresh, ct)) throw new AnalysisException("ResearchEvidenceChanged");
+        var answer = new ResearchAnswer(run.Id, findings.Length == 0 ? "insufficient" : "limited", overview, plan, findings, coverage, gaps,
+            new(fresh.ProviderCalls, fresh.InputTokens, fresh.OutputTokens, fresh.UsageIncomplete, fresh.EmbeddingRequests), DateTime.UtcNow);
+        await db.ResearchAnswerRuns.Where(r => r.Id == run.Id && r.State == "Running").ExecuteUpdateAsync(p => p
+            .SetProperty(r => r.State, "Complete").SetProperty(r => r.AnswerJson, JsonSerializer.Serialize(answer, Intelligence.Json)), ct);
+        // Publish and release an unused allowance atomically; a crash after commit must not charge an empty corpus.
+        if (fresh.ProviderCalls == 0 && fresh.UsageId.HasValue)
+            await db.BusinessUsage.Where(u => u.Id == fresh.UsageId).ExecuteUpdateAsync(p => p.SetProperty(u => u.Refunded, true), ct);
+        await tx.CommitAsync(ct);
+        return answer;
+    }
+
+    public static void ValidateDraft(ResearchDraft draft, ResearchSource[] sources)
+    {
+        if (draft.Overview == null || draft.Overview.Length > 1200 || draft.Findings == null || draft.Findings.Length > 4)
+            throw new AnalysisException("InvalidResearchAnswer");
+        var map = sources.ToDictionary(s => s.Id);
+        foreach (var f in draft.Findings)
+        {
+            if (f == null || string.IsNullOrWhiteSpace(f.Title) || f.Title.Length > 160 || string.IsNullOrWhiteSpace(f.Observation) ||
+                new[] { f.Observation, f.Inference, f.Hypothesis, f.ValidationStep }.Any(v => v == null || v.Length > 1000) ||
+                f.Evidence == null || f.Evidence.Length is < 1 or > 4 || f.CounterEvidence == null || f.CounterEvidence.Length > 3)
+                throw new AnalysisException("InvalidResearchAnswer");
+            foreach (var e in f.Evidence.Concat(f.CounterEvidence))
+                if (e == null || e.SourceId == null || !map.TryGetValue(e.SourceId, out var s) || string.IsNullOrWhiteSpace(e.Quote) ||
+                    e.Quote.Length > 500 || !s.Text.Contains(e.Quote, StringComparison.Ordinal)) throw new AnalysisException("InvalidResearchCitation");
+        }
+    }
+    private static string Clip(string? text, int count)
+    {
+        if (text == null) return "";
+        var length = Math.Min(text.Length, count);
+        if (length < text.Length && length > 0 && char.IsHighSurrogate(text[length - 1])) length--;
+        return text[..length];
+    }
+}
