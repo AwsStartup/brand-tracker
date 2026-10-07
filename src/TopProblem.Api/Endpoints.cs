@@ -137,7 +137,7 @@ public static class Endpoints
     }
     private static void EnsureSource(string source, ConversationSourceOptions sources, RedditOptions reddit)
     {
-        if (source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews")) throw new ArgumentException("Unknown source.");
+        if (source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads")) throw new ArgumentException("Unknown source.");
         if (source == "reddit" ? !reddit.IsConfigured : !sources.IsEnabled(source)) throw new SourceException("SourceDisabled");
     }
     private static void ValidateBudgets(int comments, int requests)

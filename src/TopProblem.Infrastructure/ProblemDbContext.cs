@@ -56,7 +56,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         audience.Property(x => x.Name).HasMaxLength(120);
         audience.Property(x => x.MembersJson).HasMaxLength(40000);
         var c = b.Entity<Content>();
-        c.HasQueryFilter(x => !PublicCatalogOnly || x.Source == "reddit" || x.Source == "reddit-archive" || x.Source == "hackernews" || x.Source == "youtube");
+        c.HasQueryFilter(x => !PublicCatalogOnly || x.Source == "reddit" || x.Source == "reddit-archive" || x.Source == "hackernews" || x.Source == "youtube" || x.Source == "tiktok" || x.Source == "threads");
         c.HasKey(x => x.Id);
         c.Property(x => x.Id).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
         c.Property(x => x.Id).Metadata.SetValueComparer(new ValueComparer<string>((a, b) => a == b, v => v.GetHashCode(), v => v));

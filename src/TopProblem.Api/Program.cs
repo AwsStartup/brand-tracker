@@ -91,6 +91,16 @@ SourceHttp CreateSourceHttp(IServiceProvider sp) => new(new HttpClient(new Socke
 builder.Services.AddSingleton<ArcticShiftClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<HackerNewsClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<HackerNewsClient>());
+builder.Services.AddSingleton<ThreadsClient>(sp =>
+{
+    var cookies = new System.Net.CookieContainer();
+    var client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = true, CookieContainer = cookies,
+        AutomaticDecompression = System.Net.DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 };
+    return new(new SourceHttp(client, sp.GetRequiredService<IRedditDelay>(), sourceOptions.RequestsPerMinute), cookies, sourceOptions);
+});
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ThreadsClient>());
+builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<TikTokClient>());
 builder.Services.AddSingleton<YouTubeClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ArcticShiftClient>());
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<YouTubeClient>());
@@ -168,6 +178,8 @@ app.MapGet("/api/status", () => new { redditEnabled = redditOptions.IsConfigured
     sources = new[] { new { id = "reddit-archive", enabled = sourceOptions.ArcticShiftEnabled, label = "Reddit · Arctic Shift archive" },
         new { id = "hackernews", enabled = sourceOptions.HackerNewsEnabled, label = "Hacker News · Official API" },
         new { id = "youtube", enabled = sourceOptions.YouTubeEnabled, label = "YouTube · Public comments" },
+        new { id = "tiktok", enabled = sourceOptions.TikTokEnabled, label = "TikTok · Public comments (best effort)" },
+        new { id = "threads", enabled = sourceOptions.ThreadsEnabled, label = "Threads · Public replies (best effort)" },
         new { id = "reddit", enabled = redditOptions.IsConfigured, label = "Reddit · " + redditOptions.Mode } } });
 app.MapTopProblemEndpoints();
 app.MapIntelligenceEndpoints();

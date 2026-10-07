@@ -11,7 +11,7 @@ public static class ResearchPlanning
     {
         if (string.IsNullOrWhiteSpace(request.Q) || request.Q.Length > 500 || request.Mode is not ("startup" or "feedback") ||
             request.Focus?.Length > 120 || request.Source?.Length > 24 || request.Community?.Length > 200 ||
-            !string.IsNullOrWhiteSpace(request.Source) && request.Source is not ("reddit" or "reddit-archive" or "hackernews" or "youtube") ||
+            !string.IsNullOrWhiteSpace(request.Source) && request.Source is not ("reddit" or "reddit-archive" or "hackernews" or "youtube" or "tiktok" or "threads") ||
             request.From != null && request.To != null && request.From >= request.To)
             throw new ArgumentException("Câu hỏi tối đa 500 ký tự; chọn Ý tưởng startup hoặc Phản hồi doanh nghiệp và khoảng thời gian hợp lệ.");
         var q = request with { Q = request.Q.Trim(), Focus = Clean(request.Focus), Source = Clean(request.Source), Community = Clean(request.Community) };

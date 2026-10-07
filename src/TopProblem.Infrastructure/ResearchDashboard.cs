@@ -53,7 +53,7 @@ public static class ResearchDashboardBuilder
     }
     private static string? AccountKey(ProblemCard card)
     {
-        if (card.Source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews") || string.IsNullOrWhiteSpace(card.Account) ||
+        if (card.Source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads") || string.IsNullOrWhiteSpace(card.Account) ||
             card.Account.Equals("[deleted]", StringComparison.OrdinalIgnoreCase) || card.Account.Equals("[removed]", StringComparison.OrdinalIgnoreCase)) return null;
         var account = card.Account.Trim();
         return (card.Source == "reddit-archive" ? "reddit" : card.Source) + ":" +

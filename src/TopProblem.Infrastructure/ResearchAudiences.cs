@@ -13,7 +13,7 @@ public sealed class ResearchAudiences(ProblemDbContext db)
     {
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120 || request.Members is not { Length: >= 1 and <= 30 })
             throw new ArgumentException("Use a name up to 120 characters and 1–30 source/community pairs.");
-        if (request.Members.Any(m => m == null || m.Source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews" or "fixture" or "legacy") ||
+        if (request.Members.Any(m => m == null || m.Source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads" or "fixture" or "legacy") ||
             string.IsNullOrWhiteSpace(m.Community) || m.Community.Trim().Length > 128 || m.Community.Any(char.IsControl)))
             throw new ArgumentException("Invalid source or community in audience.");
         return new(request.Name.Trim(), request.Members.Select(m => m with { Community = m.Community.Trim() })

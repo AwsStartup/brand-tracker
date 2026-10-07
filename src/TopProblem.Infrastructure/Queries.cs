@@ -86,8 +86,8 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
         foreach (var c in rows.Where(c => c.ExpiresUtc <= DateTime.UtcNow || c.Availability != "Available"))
         { c.Title = null; c.Body = null; c.Author = null; c.Permalink = null; c.Score = null; c.ReportedComments = null; c.Topic = null; c.RawJson = null; c.SignalLabels = "[]"; c.FilterDecision = "Purge"; }
         var comments = Conversation.Build(rows, id);
-        var external = post.Source == "youtube" ? post.ExternalId[2..] : post.ExternalId.Length >= 3 ? post.ExternalId[3..] : post.ExternalId;
-        var run = post.Source is "reddit" or "reddit-archive" or "youtube" or "hackernews" ? await db.CrawlRuns.AsNoTracking().Where(r => r.PostExternalId == external && r.Source == post.Source)
+        var external = post.Source is "youtube" or "tiktok" ? post.ExternalId[2..] : post.ExternalId.Length >= 3 ? post.ExternalId[3..] : post.ExternalId;
+        var run = post.Source is "reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads" ? await db.CrawlRuns.AsNoTracking().Where(r => r.PostExternalId == external && r.Source == post.Source)
             .OrderByDescending(r => r.CreatedUtc).FirstOrDefaultAsync(token) : null;
         return new(new(post.Id, post.Title, post.Body, post.Community, post.Topic, post.Permalink, post.Score,
             post.ReportedComments, post.CreatedUtc, post.ExpiresUtc <= DateTime.UtcNow ? "Expired" : post.Availability, post.Source, post.RetrievedUtc, post.SourceObservedUtc),

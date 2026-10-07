@@ -102,7 +102,7 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
             if(string.IsNullOrWhiteSpace(label))return;var id=GroupId(kind,label);
             if(Add(new(){Id=id,Kind=kind,Label=label.Trim(),Origin="shared-label"}))Edge(from,id,relation);
         }
-        string meaning=post.Source=="youtube"?"Lượt thích":post.Source is "reddit" or "reddit-archive"?"Điểm Reddit (upvote − downvote)":"Điểm do nguồn cung cấp";
+        string meaning=post.Source is "youtube" or "tiktok" or "threads"?"Lượt thích":post.Source is "reddit" or "reddit-archive"?"Điểm Reddit (upvote − downvote)":"Điểm do nguồn cung cấp";
         Add(new(){Id=post.Id,Kind="Post",Label=Clip(post.Title??post.Body),ContentId=post.Id,PostId=post.Id,Source=post.Source,Permalink=post.Permalink,Topics=Values([post.Topic]),ContextComplete=true});
         var byAnchor=validCards.GroupBy(p=>p.AnchorId).ToDictionary(g=>g.Key,g=>g.ToArray());
         foreach(var id in selected.Order(StringComparer.Ordinal))

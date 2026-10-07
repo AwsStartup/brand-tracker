@@ -10,6 +10,20 @@ const friendlyErrors = {
   YouTubeCommentsUnavailable: 'Chưa truy cập được comment: có thể bị tắt, cần consent hoặc trang đã thay đổi. Đã lưu thông tin video.',
   YouTubeLayoutChanged: 'YouTube trả cấu trúc khác dự kiến; job dừng để tránh báo lấy đủ sai.',
   YouTubeVideoUnavailable: 'Không truy cập được thông tin video công khai.',
+  TikTokCommentsUnavailable: 'TikTok chưa trả comment công khai: có thể bị giới hạn truy cập, video không khả dụng hoặc comment bị tắt. Đã giữ tiến độ; thử tiếp tục sau.',
+  TikTokLayoutChanged: 'Cấu trúc dữ liệu TikTok đã thay đổi. Job dừng để tránh báo hoàn tất sai.',
+  TikTokCursorStalled: 'Phân trang TikTok không tiến triển. Tiến độ đã lưu; có thể thử tiếp tục sau.',
+  TikTokRepliesUnverified: 'Đã tải phần nguồn trả về nhưng chưa xác định đủ các nhánh reply.',
+  TikTokTreeTooLarge: 'Cây comment TikTok vượt giới hạn xử lý an toàn.',
+  ThreadsSessionUnavailable: 'Chưa lấy được phiên truy cập Threads công khai. Hãy thử tiếp tục sau.',
+  ThreadsCommentsUnavailable: 'Threads chưa trả dữ liệu hội thoại công khai. Tiến độ đã được giữ.',
+  ThreadsQueryFailed: 'Threads báo lỗi truy vấn. Chưa thể xác nhận đủ dữ liệu.',
+  ThreadsLayoutChanged: 'Cấu trúc dữ liệu Threads đã thay đổi. Job dừng để tránh nhập sai dữ liệu.',
+  ThreadsPostUnavailable: 'Chưa xác nhận được bài Threads trong phản hồi nguồn.',
+  ThreadsPaginationUnavailable: 'Threads báo còn reply nhưng không cung cấp cursor hợp lệ. Đã lưu phần lấy được; chưa phải toàn bộ hội thoại.',
+  ThreadsRepliesUnverified: 'Đã lấy phần Threads trả về, nhưng chưa xác nhận đủ các nhánh reply.',
+  ThreadsCursorStalled: 'Phân trang Threads trả lại trang cũ. Job đã dừng và giữ tiến độ.',
+  ThreadsTreeTooLarge: 'Cây reply Threads vượt giới hạn xử lý an toàn.',
   SourceDisabled: 'Nguồn chưa được bật trên server.',
   PublicJsonAccessDenied: 'Reddit từ chối truy cập Public JSON (401/403). Job đã dừng; không tự chuyển host hoặc thử vượt chặn.',
   UnexpectedSourcePayload: 'Nguồn không trả về JSON mong đợi. Phần chưa tải vẫn được giữ để kiểm tra hoặc tiếp tục.',
@@ -36,14 +50,14 @@ function updateSource() {
   $('discover-button').disabled = !enabled || !['reddit','reddit-archive'].includes(source);
   $('discover-next').disabled = true; discoveryCursor = null; discoveryScope = '';
   $('discover-sort').disabled = $('discover-time').disabled = source !== 'reddit';
-  $('url').placeholder = source === 'hackernews' ? 'https://news.ycombinator.com/item?id=…' : source === 'youtube' ? 'https://www.youtube.com/watch?v=…' : 'https://www.reddit.com/comments/…/';
-  $('crawl-help').textContent = source === 'hackernews' ? 'API chính thức, không cần OAuth · 1 lượt tải cho mỗi bài hoặc bình luận. Dừng theo ngân sách và có thể tiếp tục. Dùng URL bài viết, không dùng URL bình luận.' : source === 'reddit-archive'
+  $('url').placeholder = source === 'threads' ? 'https://www.threads.com/@username/post/…' : source === 'tiktok' ? 'https://www.tiktok.com/@username/video/…' : source === 'hackernews' ? 'https://news.ycombinator.com/item?id=…' : source === 'youtube' ? 'https://www.youtube.com/watch?v=…' : 'https://www.reddit.com/comments/…/';
+  $('crawl-help').textContent = source === 'threads' ? 'Dán URL bài Threads công khai đầy đủ (.com hoặc .net). Giữ lời gốc, lượt thích và reply; lưu tiến độ theo ngân sách. Phiên công khai có thể không cung cấp đủ trang: dữ liệu thiếu sẽ được đánh dấu Partial. Chưa hỗ trợ tìm bài theo từ khóa hoặc nội dung ảnh/video.' : source === 'tiktok' ? 'Dán URL video TikTok công khai đầy đủ (không dùng link rút gọn). Tải comment và reply theo trang, giữ cây trả lời và lượt thích; có thể dừng/tiếp tục theo ngân sách. Phụ thuộc khả năng truy cập của TikTok, không đảm bảo lấy toàn bộ comment. Chưa đọc nội dung hình/âm thanh video.' : source === 'hackernews' ? 'API chính thức, không cần OAuth · 1 lượt tải cho mỗi bài hoặc bình luận. Dừng theo ngân sách và có thể tiếp tục. Dùng URL bài viết, không dùng URL bình luận.' : source === 'reddit-archive'
     ? 'Không cần OAuth · dữ liệu lịch sử từ Arctic Shift. Lưu riêng với Reddit live; Complete chỉ là đã xử lý phần nguồn trả về.'
     : source === 'youtube' ? 'Không cần OAuth · dán URL video, Shorts hoặc livestream công khai. Comment được lấy theo thứ tự nguồn trả về; có thể thiếu reply.'
     : 'Reddit live · khả năng truy cập phụ thuộc nguồn. Nếu gặp 403, chọn Reddit archive để thu thập dữ liệu lịch sử.';
 }
 $('crawl-source').onchange = updateSource;
-function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
+function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
 async function search() {
   const version=++searchVersion;
   const params=new URLSearchParams({q:$('query').value,page,pageSize:20,groupThreads:true});

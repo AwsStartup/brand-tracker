@@ -21,7 +21,7 @@ public static class ResearchBriefBuilder
         var sources = real.GroupBy(c => Platform(c.Source)).Select(g => new DiscoveryFacet(g.Key, g.Count()))
             .OrderByDescending(g => g.Count).ThenBy(g => g.Value, StringComparer.Ordinal).ToArray();
         // Imported data has unknown provenance; do not label it an independent platform.
-        var platforms = sources.Count(s => s.Value is "reddit" or "youtube" or "hackernews");
+        var platforms = sources.Count(s => s.Value is "reddit" or "youtube" or "hackernews" or "tiktok" or "threads");
         var months = real.Where(c => c.PublishedUtc != null).GroupBy(c => c.PublishedUtc!.Value.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture))
             .OrderBy(g => g.Key).Select(g => new ObservationMonth(g.Key, g.Count(), g.Select(c => Canonical(c.PostId)).Distinct().Count())).ToArray();
         // Keep distinct claims from every real card even when one anchor contains several classified mentions.

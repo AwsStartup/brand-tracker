@@ -8,10 +8,30 @@ public static class SourceIds
     {
         "reddit" or "reddit-archive" => RedditUrl.ParsePostId(url),
         "youtube" => YouTubeId(url),
+        "tiktok" => TikTokId(url),
+        "threads" => ThreadsCode(url),
         "hackernews" => HackerNewsId(url),
         _ => throw new ArgumentException("Unknown source.")
     };
-    public static string PostKey(string source, string id) => source == "youtube" ? $"youtube:v_{id}" : $"{source}:t3_{id}";
+    public static string PostKey(string source, string id) => source is "youtube" or "tiktok" ? $"{source}:v_{id}" : $"{source}:t3_{id}";
+    private static string ThreadsCode(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||
+            uri.Host is not ("threads.com" or "www.threads.com" or "threads.net" or "www.threads.net"))
+            throw new ArgumentException("Use a full HTTPS Threads post URL.");
+        var match = Regex.Match(uri.AbsolutePath, @"^/(?:@[A-Za-z0-9_.]+/post/|t/)([A-Za-z0-9_-]{5,11})/?$", RegexOptions.CultureInvariant);
+        if (!match.Success) throw new ArgumentException("Use a Threads /@username/post/code URL, not a profile or search URL.");
+        return match.Groups[1].Value;
+    }
+    private static string TikTokId(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||
+            uri.Host is not ("www.tiktok.com" or "tiktok.com" or "m.tiktok.com"))
+            throw new ArgumentException("Use a full HTTPS TikTok video URL, not a shortened link.");
+        var match = Regex.Match(uri.AbsolutePath, @"^/(?:@[^/]+/video/|v/)([1-9][0-9]{0,19})(?:\.html)?/?$", RegexOptions.CultureInvariant);
+        if (!match.Success) throw new ArgumentException("Use a full TikTok /@username/video/id URL.");
+        return match.Groups[1].Value;
+    }
     private static string HackerNewsId(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||

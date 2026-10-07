@@ -26,7 +26,7 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
     public static IQueryable<Content> Posts(ProblemDbContext db, ResearchQuestion q, DateTime now)
     {
         var query = db.Contents.AsNoTracking().Where(c => c.Kind == "Post" && c.Availability == "Available" && c.ExpiresUtc > now &&
-            (c.Source == "reddit" || c.Source == "reddit-archive" || c.Source == "hackernews" || c.Source == "youtube"));
+            (c.Source == "reddit" || c.Source == "reddit-archive" || c.Source == "hackernews" || c.Source == "youtube" || c.Source == "tiktok" || c.Source == "threads"));
         if (q.Source != null) query = query.Where(c => c.Source == q.Source);
         if (q.Community != null) query = query.Where(c => c.Community == q.Community);
         if (q.From != null) query = query.Where(c => c.CreatedUtc >= q.From);
