@@ -24,3 +24,13 @@ test('focus shows connected neighborhood rather than unrelated nodes',()=>{
   const result=select(graph,{focus:'category',hops:1});assert.deepEqual(new Set(result.nodes.map(n=>n.id)),new Set(['category','p']));
   assert.ok(select(graph,{focus:'category',hops:2}).nodes.some(n=>n.id==='c1'));
 });
+test('semantic links can be hidden and no longer expand focus',()=>{
+  const g={nodes:[node('a','Problem'),node('b','Problem')],edges:[edge('a','b','SIMILAR_TO')]};
+  assert.equal(select(g,{focus:'a',hops:1}).nodes.length,2);
+  const hidden=select(g,{focus:'a',hops:1,semantic:false});assert.equal(hidden.nodes.length,1);assert.equal(hidden.edges.length,0);
+});
+test('cross-thread reach is ranked before reaction count and source filter is exact',()=>{
+  const g={nodes:[node('a','Problem',{conversations:1,sourceScore:900,source:'reddit'}),node('b','Problem',{conversations:3,sourceScore:2,source:'youtube'})],edges:[]};
+  assert.equal(select(g,{sort:'reach'}).recommendations[0].id,'b');
+  assert.deepEqual(select(g,{source:'reddit'}).nodes.map(n=>n.id),['a']);
+});

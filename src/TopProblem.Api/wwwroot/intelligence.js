@@ -59,6 +59,10 @@ function problemElement(p) {
     const details = el('details'); details.append(el('summary', `${labels[c.kind] || c.kind}: ${c.text}`));
     c.evidence.forEach(e => details.append(evidenceElement(e, p.postId))); card.append(details);
   }
+  const inspect = el('button', 'Xem bằng chứng', 'inspect-problem secondary');
+  inspect.type = 'button'; inspect.setAttribute('aria-expanded', 'false');
+  inspect.onclick = () => window.studioInspectProblem?.(p, card, inspect);
+  card.append(inspect);
   return card;
 }
 async function loadIntelligence(id) {
@@ -119,6 +123,7 @@ $('discovery-form').onsubmit = e => { e.preventDefault(); if ($('discovery-submi
   $('discovery-submit').textContent = 'Đang tìm…';
   try {
   const version = ++discoveryVersion; $('discovery-status').textContent = 'Đang tìm trong bằng chứng đã phân tích…';
+  setDiscoveryNetworkItems(null);
   ['found-count','indexed-count','vector-count'].forEach(id => $(id).textContent = '—');
   $('discovery-overview').hidden = true; $('research-brief').hidden = true; $('evidence-selection').replaceChildren();
   $('discovery-results').replaceChildren(el('div', 'Đang đối chiếu câu hỏi với các bằng chứng đã lưu…', 'empty'));
@@ -135,6 +140,7 @@ $('discovery-form').onsubmit = e => { e.preventDefault(); if ($('discovery-submi
   $('discovery-results').replaceChildren();
   const q = result.interpretedQuery;
   updateDiscoverySummary(result);
+  setDiscoveryNetworkItems(result);
   renderResearchBrief(result.brief, result);
   const modes = {'hybrid-sql-exact-rrf':'Kết hợp từ khóa và ngữ nghĩa', 'lexical-mentions':'Tìm theo từ khóa trong bằng chứng'};
   const reasons = {NoEmbeddingsInScope:'Phạm vi này chưa có dữ liệu ngữ nghĩa.',EmbeddingNotConfigured:'Tìm theo ngữ nghĩa chưa được cấu hình.'};
@@ -146,6 +152,6 @@ $('discovery-form').onsubmit = e => { e.preventDefault(); if ($('discovery-submi
     $('discovery-results').replaceChildren(el('div', error.message, 'empty'));
     throw error;
   } finally {
-    $('discovery-submit').disabled = false; $('discovery-submit').textContent = 'Khám phá vấn đề →';
+    $('discovery-submit').disabled = false; $('discovery-submit').textContent = 'Tìm kiếm';
   }
 }); };

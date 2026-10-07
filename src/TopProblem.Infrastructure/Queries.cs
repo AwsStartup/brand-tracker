@@ -7,10 +7,10 @@ namespace TopProblem.Infrastructure;
 public sealed class SearchOptions { public bool FullTextEnabled { get; set; } }
 public sealed record SearchHit(string Id, string Kind, string Source, string? PostId, string? ParentId,
     string? Title, string? Snippet, string? Community, string? Permalink, int? SourceScore,
-    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null);
+    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null, int? CommentCount = null);
 public sealed record SearchResult(string Engine, int Total, int Page, int PageSize, IReadOnlyList<SearchHit> Items);
 public sealed record SearchRequest(string Q = "", string? Source = null, string? Community = null,
-    string? Kind = null, string? Topic = null, DateTime? From = null, DateTime? To = null, int Page = 1, int PageSize = 20);
+    string? Kind = null, string? Topic = null, DateTime? From = null, DateTime? To = null, int Page = 1, int PageSize = 20, bool GroupThreads = false);
 public sealed record PostOverview(string Id, string? Title, string? Body, string? Community,
     string? Topic, string? Permalink, int? SourceScore, int? ReportedComments, DateTime? CreatedUtc, string Availability,
     string Source = "reddit", DateTime? RetrievedUtc = null, DateTime? SourceObservedUtc = null);
@@ -50,20 +50,30 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
             db.Contents.Any(p => p.Id == c.PostId && p.Topic == request.Topic && p.Availability == "Available" && p.ExpiresUtc > now));
         if (request.From.HasValue) query = query.Where(c => c.CreatedUtc >= request.From.Value);
         if (request.To.HasValue) query = query.Where(c => c.CreatedUtc < request.To.Value);
+        if (request.GroupThreads)
+        {
+            var matchedPosts = query.Select(c => c.Kind == "Post" ? c.Id : c.PostId);
+            query = db.Contents.AsNoTracking().Where(c => c.Kind == "Post" && c.Availability == "Available" &&
+                c.ExpiresUtc > now && matchedPosts.Contains(c.Id));
+        }
         var count = await query.CountAsync(token);
         var rows = await query.OrderByDescending(c => c.CreatedUtc).ThenBy(c => c.Id)
             .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(token);
-        var postIds = rows.Where(c => c.PostId != null).Select(c => c.PostId).Distinct().ToArray();
+        var postIds = rows.Select(c => c.Kind == "Post" ? c.Id : c.PostId).Where(id => id != null).Distinct().ToArray();
         var posts = await db.Contents.AsNoTracking().Where(p => postIds.Contains(p.Id) && p.Kind == "Post" &&
             p.Availability == "Available" && p.ExpiresUtc > now).ToDictionaryAsync(p => p.Id, token);
+        var counts = request.GroupThreads ? await db.Contents.AsNoTracking()
+            .Where(c => c.Kind == "Comment" && postIds.Contains(c.PostId) && c.Availability == "Available" && c.ExpiresUtc > now)
+            .GroupBy(c => c.PostId!).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Count, token)
+            : new Dictionary<string, int>();
         return new(options.FullTextEnabled ? "sql-full-text" : "sql-substring", count, request.Page, request.PageSize,
             rows.Select(c =>
             {
-                posts.TryGetValue(c.PostId ?? "", out var p);
-                return new SearchHit(c.Id, c.Kind, c.Source, c.PostId, c.ParentId, c.Title ?? p?.Title,
+                posts.TryGetValue(c.Kind == "Post" ? c.Id : c.PostId ?? "", out var p);
+                return new SearchHit(c.Id, c.Kind, c.Source, c.Kind == "Post" ? c.Id : c.PostId, c.ParentId, c.Title ?? p?.Title,
                     Snippet(c.Body ?? c.Title ?? "", terms.FirstOrDefault()), c.Community ?? p?.Community,
                     c.Permalink, c.Score, c.CreatedUtc, c.Topic ?? p?.Topic, p != null,
-                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c));
+                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c), request.GroupThreads ? counts.GetValueOrDefault(c.Id) : null);
             }).ToArray());
     }
     public async Task<ThreadDetail?> ThreadAsync(string id, CancellationToken token)

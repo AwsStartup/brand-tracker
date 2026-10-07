@@ -45,57 +45,33 @@ function updateSource() {
 $('crawl-source').onchange = updateSource;
 function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
 async function search() {
-  const version = ++searchVersion;
-  const params = new URLSearchParams({ q: $('query').value, page, pageSize: 20 });
-  for (const [field, id] of [['source','source'],['kind','kind'],['community','community'],['topic','topic-filter']]) if ($(id).value) params.set(field, $(id).value);
-  const data = await api('/api/search?' + params);
-  if (version !== searchVersion) return;
-  if (typeof renderHomeRecent === 'function') renderHomeRecent(data.items);
-  $('results').replaceChildren(); $('result-count').textContent = `${data.total} kết quả · theo thời gian nguồn nếu có`;
-  for (const item of data.items) {
-    const card = el('article', null, 'result'); const meta = el('div', null, 'meta');
-    for (const value of [item.source === 'fixture' ? 'MÔ PHỎNG' : item.source.toUpperCase(), item.kind, item.community || 'Chưa rõ cộng đồng', item.createdUtc ? new Date(item.createdUtc + (item.createdUtc.endsWith('Z') ? '' : 'Z')).toLocaleString('vi-VN') : item.youTube?.publishedTime ? item.youTube.publishedTime + ' (theo nguồn)' : 'Thiếu timestamp']) meta.append(el('span', value));
-    card.append(meta, el('h3', item.title || 'Comment chưa có ngữ cảnh bài viết'), el('p', item.snippet, 'snippet'));
-    const tags = el('div', null, 'tags'); item.signals.forEach(s => tags.append(el('span', s, 'tag'))); card.append(tags);
-    const actions = el('div', null, 'actions');
-    if (item.postId && item.contextAvailable) { const button = el('button', 'Xem hội thoại →', 'secondary'); button.onclick = () => perform(() => openThread(item.postId, item.id)); actions.append(button); }
-    else actions.append(el('span', 'Thiếu liên kết hội thoại', 'hint'));
-    if (item.permalink) actions.append(sourceLink(item.permalink, 'Xem nguồn ↗'));
-    if (item.youTube?.likes) actions.append(el('span', item.youTube.likes + ' likes · theo nguồn', 'hint'));
-    if (item.sourceScore != null && !item.youTube?.likes) actions.append(el('span', `Source score ${item.sourceScore}`, 'hint'));
-    card.append(actions); $('results').append(card);
-  }
-  if (!data.items.length) $('results').append(el('div', 'Không tìm thấy nội dung trong phạm vi đã thu thập. Thử từ khóa khác hoặc tạo dữ liệu demo.', 'empty'));
-  $('prev').disabled = page <= 1; $('next').disabled = page * 20 >= data.total; $('page-label').textContent = `Trang ${page}`;
+  const version=++searchVersion;
+  const params=new URLSearchParams({q:$('query').value,page,pageSize:20,groupThreads:true});
+  for(const [field,id]of [['source','source'],['kind','kind'],['community','community'],['topic','topic-filter']])if($(id).value)params.set(field,$(id).value);
+  const data=await api('/api/search?'+params);if(version!==searchVersion)return;
+  renderHomeRecent(data.items);renderConversationResults(data.items);
+  $('result-count').textContent=`${data.total} bài viết · bấm tiêu đề để đọc bình luận`;
+  $('prev').disabled=page<=1;$('next').disabled=page*20>=data.total;$('page-label').textContent=`Trang ${page}`;
 }
+let threadOpenVersion=0, threadReader;
 async function openThread(id, focus) {
-  currentThreadId = id;
-  const t = await api('/api/threads/' + encodeURIComponent(id)); if (currentThreadId !== id) return;
-  if (typeof showPage === 'function') showPage('thread');
-  $('thread').hidden = false; $('thread-title').textContent = t.post.title || 'Bài viết không còn khả dụng';
-  $('thread-body').textContent = t.post.body || '';
-  $('thread-coverage').textContent = `${t.post.source} · ${t.post.topic || 'Chưa phân loại'} · ${t.coverage} · ${t.pendingExpansions} phần chưa mở rộng${t.truncated ? ' · cây hiển thị bị giới hạn' : ''} · số liệu chỉ trên nội dung đã quan sát`;
-  if (t.post.sourceObservedUtc) $('thread-coverage').textContent += ' · Archive ghi nhận: ' + new Date(t.post.sourceObservedUtc + (t.post.sourceObservedUtc.endsWith('Z') ? '' : 'Z')).toLocaleString('vi-VN');
-  $('metrics').replaceChildren();
-  for (const [name,value] of [['Comments',t.metrics.comments],['Accounts đã biết',t.metrics.knownParticipants],['Replies',t.metrics.replies],['Độ sâu biết được',t.metrics.maxDepth ?? '—'],['Đường cha bị thiếu',t.metrics.unresolvedParents]]) { const m = el('div', null, 'metric'); m.append(el('strong', value), el('span', name)); $('metrics').append(m); }
-  $('thread-comments').replaceChildren(); const map = new Map(t.comments.map(c => [c.id,c])); const rendered = new Set();
-  function render(c) {
-    if (rendered.has(c.id)) return; rendered.add(c.id);
-    const node = el('article', null, 'comment'); node.id = 'comment-' + c.id; node.style.marginLeft = Math.min(4, Math.max(0,(c.depth || 1)-1)) * 18 + 'px';
-    node.append(el('div', `${c.author || 'Không rõ account'} · depth ${c.depth ?? '?'} · ${c.parentState}`, 'meta'), el('p', c.body ?? '[Nội dung không còn khả dụng]'));
-    if (c.youTube?.publishedTime || c.youTube?.likes || c.score != null) node.append(el('p', [c.youTube?.publishedTime, c.youTube?.likes ? c.youTube.likes + ' likes' : c.score != null ? 'Score ' + c.score : null, c.youTube?.creatorHeart ? '♥ Tác giả đã thả tim' : null].filter(Boolean).join(' · '), 'hint'));
-    if (map.has(c.parentId)) { const a = el('a', '↑ Xem comment cha'); a.href = '#comment-' + c.parentId; node.append(a); }
-    if (c.permalink) node.append(document.createTextNode(' · '), sourceLink(c.permalink, 'Nguồn ↗'));
-    const tags = el('div', null, 'tags'); c.signals.forEach(s => tags.append(el('span', s, 'tag'))); node.append(tags); $('thread-comments').append(node);
+  const version=++threadOpenVersion;currentThreadId=id;threadReader?.dispose();
+  clearTimeout(analysisTimer);analysisVersion++;
+  showPage('thread');$('thread-title').textContent='Đang tải bài viết…';$('thread-body').textContent='';
+  $('thread-coverage').textContent='';$('metrics').replaceChildren();$('thread-comments').replaceChildren();
+  $('analysis-results').replaceChildren();$('analysis-status').textContent='';
+  const t=await ThreadReader.fetch(id,0,focus===id?null:focus);
+  if(version!==threadOpenVersion||currentThreadId!==id)return;
+  $('thread-title').textContent=t.post.title||'Bài viết không còn khả dụng';$('thread-body').textContent=t.post.body||'';
+  $('thread-coverage').textContent=`${t.post.source} · ${t.post.topic||'Chưa phân loại'} · ${t.totalComments??t.metrics.comments} bình luận đã thu thập${t.truncated?' · giới hạn 5.000 bình luận trong trình đọc':''}`;
+  for(const [name,value]of [['Bình luận',t.metrics.comments],['Tác giả đã biết',t.metrics.knownParticipants],['Phản hồi',t.metrics.replies]]){
+    const metric=el('div',null,'metric');metric.append(el('strong',value),el('span',name));$('metrics').append(metric);
   }
-  for (const comment of t.comments) {
-    const path = [], visited = new Set(); let current = comment;
-    while (current && !rendered.has(current.id) && !visited.has(current.id)) {
-      visited.add(current.id); path.push(current); current = map.get(current.parentId);
-    }
-    path.reverse().forEach(render);
+  threadReader=ThreadReader.mount($('thread-comments'),id,t);
+  if(document.body.dataset.studioPage==='thread'){
+    if(focus&&focus!==id)await threadReader.focus(focus);
+    else{$('thread-title').tabIndex=-1;$('thread-title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
   }
-  const target = focus && document.getElementById('comment-' + focus); (target || $('thread')).scrollIntoView({behavior:'smooth',block:'start'});
   await loadIntelligence(id);
 }
 async function trackRun(id) {

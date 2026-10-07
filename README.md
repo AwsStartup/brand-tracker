@@ -14,7 +14,7 @@ Nâng cấp theo GummySearch và `update-vip.txt`: có **Nhóm nghiên cứu** �
 
 Giao diện mới theo thiết kế `ui-new` đã tích hợp các màn hình Khám phá, Vấn đề, Hội thoại, Đồ thị và Nguồn dữ liệu. Bộ lọc phân loại dùng nhãn đã lưu; vector câu hỏi được cache ngắn hạn. Có adapter Jev tùy chọn, mặc định tắt. Xem [hướng dẫn giao diện, các lớp lọc và cấu hình Jev](docs/ui-and-classification-layers.vi.md).
 
-**Mạng phân tích hội thoại:** nối bình luận, phản hồi, vấn đề, chủ đề, nhu cầu và giải pháp; lọc nhiều lớp, ưu tiên tương tác, mở vùng liên quan và đọc trích dẫn ngay trên sơ đồ. Mở/lọc sơ đồ không gọi AI mới. Hiện gộp theo nhãn trong một hội thoại, chưa nối ngữ nghĩa toàn kho. Xem [cách dùng và công thức điểm](docs/conversation-network.vi.md). Kiểm tra hiện tại: **160 tests .NET (gồm SQL) và 10 tests JavaScript đạt**, không có test bị bỏ qua trong lần chạy có SQL.
+**Mạng phân tích hội thoại:** nối bình luận, phản hồi, vấn đề, chủ đề, nhu cầu và giải pháp; lọc nhiều lớp, ưu tiên tương tác, mở vùng liên quan và đọc trích dẫn ngay trên sơ đồ. Mở/lọc sơ đồ không gọi AI mới. Có mạng trong một hội thoại và mạng nhiều bài từ kết quả tìm kiếm: nối nhãn chung, so sánh vector đã lưu, giữ riêng bằng chứng và ý kiến trái chiều. Chưa gộp toàn kho. Xem [cách dùng và công thức điểm](docs/conversation-network.vi.md). Kiểm tra hiện tại: **164 tests .NET (gồm SQL) và 12 tests JavaScript đạt**, không có test bị bỏ qua trong lần chạy có SQL.
 
 Cần .NET SDK 10 và SQL Server 2019+ đang chạy. SQL account cần quyền tạo database khi migration lần đầu. Từ root repo:
 

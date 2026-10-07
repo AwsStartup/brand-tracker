@@ -2,6 +2,8 @@
 
 Mở **Hội thoại → chọn một bài → Mở mạng phân tích**. Màn hình Đồ thị kết nối bài viết, bình luận, phản hồi, vấn đề, chủ đề, nhóm người dùng, nhu cầu và giải pháp trong cùng một hội thoại.
 
+Để đối chiếu nhiều bài: **Khám phá → tìm kiếm → Xem mạng liên kết kết quả**. Nút này dùng các kết quả của lần tìm kiếm vừa xong, đọc lại bằng chứng còn hợp lệ và nối chúng theo nhãn chung hoặc độ gần nghĩa của vector đã lưu. Không chạy lại tìm kiếm hoặc gọi AI mới khi mở mạng. Tìm kiếm ban đầu vẫn có thể gọi embedding và sử dụng hạn mức tìm kiếm như trước.
+
 ## Cách dùng
 
 1. Chọn chủ đề, loại vấn đề, nhóm người dùng, góc nhìn, cảm xúc hoặc dấu hiệu. Các điều kiện được kết hợp: kết quả phải khớp tất cả điều kiện đã chọn.
@@ -42,7 +44,7 @@ Reddit cung cấp điểm upvote trừ downvote, không phải số người ph�
 
 ## Phạm vi và giới hạn
 
-- Hiện kết nối **trong một hội thoại**, chưa gộp toàn kho hoặc tự suy ra các câu gần nghĩa là cùng một vấn đề.
+- Có hai phạm vi: **một hội thoại** hoặc **các kết quả tìm kiếm đang trả về**. Chưa gộp toàn kho hoặc tự suy ra các câu gần nghĩa là cùng một vấn đề.
 - Nhãn chung được chuẩn hóa Unicode, chữ hoa/thường và khoảng trắng. Hai mô tả khác nhau vẫn là hai nút. Đường nối không xác nhận quan hệ nhân quả hoặc tính đúng của nhận định.
 - API đọc tối đa 5.000 bình luận theo điểm nguồn. Nếu vượt giới hạn, trả trạng thái `ScopeLimited`, chỉ dựng mạng nguồn trong phần được đọc và báo dữ liệu bị giới hạn; số đếm khi đó không đại diện toàn bộ bài viết.
 - Server chọn tối đa 40 vấn đề và 180 bình luận, thêm câu cha đến tối đa 220 bình luận; toàn mạng tối đa 500 nút. Ưu tiên dành chỗ cho bình luận nổi bật và bằng chứng.
@@ -56,3 +58,26 @@ API: `GET /api/threads/{postId}/problem-graph`. Trả `nodes`, `edges`, `status`
 Sơ đồ được dựng khi đọc từ SQL Server, không tạo bản sao Graph DB và không ghi kết quả mới mỗi lần đổi bộ lọc. D3 7.9.0 được phục vụ tại chỗ; giấy phép nằm trong `wwwroot/vendor/d3.LICENSE`.
 
 Kiểm tra tự động nằm ở `ConversationGraphTests.cs` và `graph-lens.test.cjs`: xếp hạng tương tác, gộp nhãn, trích dẫn phản biện, chống đếm lặp, loại dữ liệu hết hạn/ngoại lai, giới hạn kích thước, quyền xem dữ liệu, giao nhiều bộ lọc, điểm thiếu và vùng liên kết. Kiểm tra giao diện dùng hội thoại mô phỏng trong database thử riêng, không dùng làm bằng chứng nghiên cứu thị trường.
+
+## Nối nhiều hội thoại bằng vector đã lưu
+
+Đường tím đứt `SIMILAR_TO` gợi ý hai ý kiến gần nghĩa. Hai ý kiến vẫn giữ nội dung, nhãn góc nhìn, trích dẫn và bài gốc riêng; không hợp nhất thành một kết luận. Chọn nút và đọc phần kết nối để xem chỉ số gần nghĩa, sau đó đối chiếu bằng chứng của cả hai phía.
+
+Cách so sánh embedding bằng cosine dựa trên phương pháp được mô tả trong [Sentence-BERT](https://arxiv.org/abs/1908.10084) và [tài liệu Semantic Textual Similarity](https://www.sbert.net/docs/sentence_transformer/usage/semantic_textual_similarity.html). Dự án tái sử dụng embedding đang có, không cài thêm model SBERT. Các ràng buộc của bản triển khai này:
+
+- Chỉ nối ý kiến thuộc bài khác nhau, cùng loại vấn đề, cùng không gian embedding và cùng số chiều.
+- Chuẩn hóa vector trước khi so sánh; bỏ vector lỗi, thiếu, toàn số 0 hoặc chứa giá trị không hữu hạn.
+- Ngưỡng cosine `0.85`, tối đa 3 đường gần nghĩa cho mỗi ý kiến. Đây là lựa chọn thử nghiệm của dự án, chưa phải ngưỡng chất lượng được xác nhận cho mọi model hoặc ngôn ngữ.
+- Độ gần vector **không phải tỷ lệ đồng ý, độ tin cậy hoặc xác suất đúng**. Các ý kiến trái chiều vẫn có thể gần nghĩa.
+- Reddit live và Reddit archive có cùng mã bài chỉ tính là một hội thoại, không tạo đường gần nghĩa giữa hai bản đó.
+- Thiếu vector vẫn xem được kết nối qua nhãn, nhu cầu và bằng chứng. Không tự gọi API trả phí để bù vector thiếu.
+
+Mục **Những nhãn nối nhiều bài** cho biết số hội thoại liên quan trong tập đã tải. Chế độ ưu tiên mặc định là **Liên quan nhiều hội thoại**, dựa trên số bài khác nhau có kết nối trực tiếp với nút, kể cả bài gốc. Các số này không phải số người, quy mô thị trường hoặc cụm vấn đề đã xác minh. Khi đổi bộ lọc, số nút/đường hiển thị thay đổi; số hội thoại liên quan vẫn ghi rõ là của tập đã tải. Tắt liên kết gần nghĩa chỉ ẩn đường và loại nó khỏi thao tác xem vùng liên quan, không tính lại thống kê của tập đã tải.
+
+Điểm `/100` tiếp tục là mức nổi bật **trong từng bài gốc**, không phải điểm phổ biến chuẩn hóa giữa các nền tảng. Mạng nhiều bài không cung cấp chế độ so sánh trực tiếp số điểm Reddit với lượt thích YouTube; có bộ lọc nguồn riêng.
+
+API mới: `POST /api/discovery/network`, body `{"problemIds":["<guid>"]}`. Chấp nhận 1–50 ID, đọc tối đa 12 hội thoại theo thứ tự kết quả, giữ tối đa 600 nút. Chỉ lấy vấn đề được yêu cầu, bằng chứng, nhãn và câu cha liên quan; không mở rộng tìm kiếm ra toàn kho. Server kiểm tra lại lượt phân tích mới nhất, phiên bản nội dung, thời hạn và quyền truy cập. Kết quả hết hạn hoặc vượt giới hạn được loại và phản ánh bằng `scope` cùng `truncated`.
+
+Giao diện tìm kiếm hiện trả tối đa 10 kết quả. Khi dùng API với nhiều kết quả hơn, giới hạn 40 vấn đề mỗi hội thoại của bộ dựng mạng vẫn áp dụng. Mạng dùng được với tài khoản thành viên đã đăng nhập; POST vẫn yêu cầu CSRF và không tính thêm một lượt tìm kiếm. Không thay đổi schema SQL hoặc thêm dịch vụ vector mới.
+
+`DiscoveryNetworkTests.cs` kiểm tra gộp nhãn nhiều bài, giữ ý kiến phản biện, chặn so sánh khác không gian vector, dữ liệu lỗi, giới hạn số đường, bản Reddit trùng, ID không còn hợp lệ và quyền xem dữ liệu. Bộ JavaScript kiểm tra tắt đường gần nghĩa, vùng liên quan, xếp theo số hội thoại và lọc nguồn.

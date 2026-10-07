@@ -1,0 +1,64 @@
+:root[data-theme=light]{--surface:#fff;--surface-hover:#f7f9fc;--text:#262631;--branch-line:#d3dbea;--page:#f5f5f7}
+:root[data-theme=dark]{--surface:#141722;--surface-hover:#1a2030;--text:#dce2ef;--branch-line:#35405b;--page:#0b0d14;--line:#2a3041;--muted:#9aa6bd;--blue:#81b4ff;--lavender:#141722;background:#0b0d14;color:#dce2ef}
+:root[data-theme] body{background:var(--page);color:var(--text)}
+:root[data-theme=light] body{--line:#e5e5ea;--muted:#64646b}
+:root[data-theme=light] body .site-header{background:#f7f7f9;border-color:#e5e5ea}
+:root[data-theme=light] body .brand strong,:root[data-theme=light] body .page-heading h1{color:#1d1d1f}
+:root[data-theme=light] body .site-header nav a,:root[data-theme=light] body .header-actions a{color:#606069}
+:root[data-theme=light] body .site-header nav a[aria-current=page]{background:#e7edf6;color:#0066cc}
+:root[data-theme=light] body .site-header nav a:hover,:root[data-theme=light] body .header-actions a:hover{background:#eeeef1;color:#1d1d1f}
+:root[data-theme=light] body .studio-toolbar{background:#ffffffed;border-color:#e5e5ea;color:#1d1d1f}
+:root[data-theme=light] body .studio-icon-button,:root[data-theme=light] body .studio-quick{color:#656570}
+:root[data-theme=light] body .studio-icon-button:hover,:root[data-theme=light] body .studio-quick:hover{background:#eeeef2;color:#1d1d1f}
+:root[data-theme=light] body kbd{background:#f6f6f8;border-color:#e2e2e7;color:#686870}
+:root[data-theme=dark] body{--line:#2a3041;--muted:#9aa6bd}
+:root[data-theme=dark] h1,:root[data-theme=dark] h2,:root[data-theme=dark] h3,:root[data-theme=dark] .brand,:root[data-theme=dark] .brand strong,:root[data-theme=dark] .signal-number{color:#e8edf9}
+:root[data-theme=dark] .site-header{background:#10131c;border-color:var(--line)}
+:root[data-theme=dark] .studio-toolbar{background:#10131cf5;border-color:var(--line);color:var(--text)}
+:root[data-theme=dark] .site-header nav a,:root[data-theme=dark] .header-actions a,:root[data-theme=dark] .studio-icon-button,:root[data-theme=dark] .studio-quick{color:#a3aec3}
+:root[data-theme=dark] .site-header nav a:hover,:root[data-theme=dark] .header-actions a:hover,:root[data-theme=dark] .studio-icon-button:hover,:root[data-theme=dark] .studio-quick:hover{background:#20283a;color:#d8e6ff}
+:root[data-theme=dark] .site-header nav a[aria-current=page],:root[data-theme=dark] .header-actions a[aria-current=page]{background:#203252;color:#91bcff}
+:root[data-theme=dark] .panel,:root[data-theme=dark] .recent-grid,:root[data-theme=dark] .recent-card,:root[data-theme=dark] .result,:root[data-theme=dark] .problem-card,:root[data-theme=dark] .studio-summary,:root[data-theme=dark] .studio-inspector,:root[data-theme=dark] .inspector-heading,:root[data-theme=dark] .thread,:root[data-theme=dark] .business-row,:root[data-theme=dark] .plan-card,:root[data-theme=dark] .business-kpi,:root[data-theme=dark] .subscription-stats>div{background:var(--surface);border-color:var(--line);color:var(--text)}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#0e121d;color:var(--text);border-color:#384156}
+:root[data-theme=dark] label,:root[data-theme=dark] .hint,:root[data-theme=dark] .snippet,:root[data-theme=dark] .recent-excerpt,:root[data-theme=dark] .hero-description,:root[data-theme=dark] .business-lead,:root[data-theme=dark] .comment p,:root[data-theme=dark] .thread p,:root[data-theme=dark] blockquote p{color:#aab5ca}
+:root[data-theme=dark] button:not(.secondary):not(.studio-icon-button):not(.studio-quick):not(.comment-parent):not(.text-button):not(.filter-toggle):not(.inspect-problem):not(.studio-filter-chip){background:#336dd4;color:#fff}
+:root[data-theme=dark] button.secondary{background:#202737;color:#d1daed;border-color:#354056}
+:root[data-theme=dark] button.secondary:hover:not(:disabled){background:#2b3850;color:#fff}
+:root[data-theme=dark] .discovery-form,:root[data-theme=dark] .discovery-input,:root[data-theme=dark] .discovery-input input{background:var(--surface);border-color:var(--line);color:var(--text)}
+:root[data-theme=dark] .search-options,:root[data-theme=dark] .filters,:root[data-theme=dark] .card-bottom{border-color:var(--line)}
+:root[data-theme=dark] .suggestion,:root[data-theme=dark] .empty,:root[data-theme=dark] #thread-body,:root[data-theme=dark] .comment,:root[data-theme=dark] .metric,:root[data-theme=dark] blockquote,:root[data-theme=dark] .signal-card,:root[data-theme=dark] .account-demand,:root[data-theme=dark] .dashboard-scope,:root[data-theme=dark] .success-readiness{background:#181e2b;border-color:var(--line);color:var(--text)}
+:root[data-theme=dark] .suggestion:hover{background:#222c3e;border-color:#58739a}
+:root[data-theme=dark] .pill,:root[data-theme=dark] .pill-select,:root[data-theme=dark] .source-badge,:root[data-theme=dark] .tag,:root[data-theme=dark] .meta>span,:root[data-theme=dark] kbd{background:#232c3e;border-color:#35415a;color:#b8c9e6}
+:root[data-theme=dark] .metric strong,:root[data-theme=dark] .summary-stats strong{color:#dce6fa}
+:root[data-theme=dark] #discovery-results,:root[data-theme=dark] #discovery-results>.problem-card{background:var(--surface);border-color:var(--line)}
+:root[data-theme=dark] #discovery-results>.problem-card:hover,:root[data-theme=dark] #discovery-results>.problem-card.is-selected{background:#1c2b43}
+:root[data-theme=dark] .studio-summary>summary,:root[data-theme=dark] .insight-summary>p,:root[data-theme=dark] .search-scope-details>summary{color:#abb9d0}
+:root[data-theme=dark] .studio-filter-chip,:root[data-theme=dark] .business-notice,:root[data-theme=dark] .plan-card.featured,:root[data-theme=dark] .business-kpis .business-kpi:last-child{background:#203252;color:#bad5fb}
+:root[data-theme=dark] .filter-toggle,:root[data-theme=dark] .text-button,:root[data-theme=dark] .inspect-problem{color:#8abaff}
+:root[data-theme=dark] .empty-icon{background:#24334b;color:#9dbde9}
+:root[data-theme=dark] a{color:#8ebdff}
+/* Graph uses the same chosen theme; light mode is a true light analytical canvas. */
+:root[data-theme=light] [data-page=graph] .page-heading{border-color:#e5e5ea}
+:root[data-theme=light] .graph-canvas:has(.graph-workspace){background:#fafbfd;border-color:#dde3ed}
+:root[data-theme=light] .graph-workspace{--graph-bg:#fafbfd;--graph-panel:#f3f5f9;--graph-line:#dce2ec;--graph-text:#303c52;--graph-muted:#677690}
+:root[data-theme=light] .graph-workspace .network-main{background:radial-gradient(ellipse at center,#fff,#f4f7fc)}
+:root[data-theme=light] .graph-workspace .network-filters h3,:root[data-theme=light] .graph-workspace .network-inspector h3,:root[data-theme=light] .graph-workspace .network-inspector h4{color:#283751}
+:root[data-theme=light] .graph-workspace .network-filters label,:root[data-theme=light] .graph-workspace .network-legend span,:root[data-theme=light] .graph-workspace .network-summary{color:#586983}
+:root[data-theme=light] .graph-workspace input,:root[data-theme=light] .graph-workspace select{color-scheme:light;background:#fff;border-color:#ccd5e2;color:#33425b}
+:root[data-theme=light] .graph-workspace button.secondary{background:#fff;color:#475879;border-color:#d0d8e6}
+:root[data-theme=light] .graph-workspace button.secondary:hover{background:#edf1fa;color:#293c66;border-color:#a4b6d4}
+:root[data-theme=light] .graph-workspace .graph-mode-group{background:#edf0f7;border-color:#d7dfeb}
+:root[data-theme=light] .graph-workspace .graph-mode-group button[aria-pressed=true]{background:#7350d5;color:#fff}
+:root[data-theme=light] .graph-workspace .graph-count{background:#edf1f9;color:#667897}
+:root[data-theme=light] .graph-workspace .graph-motion-status{background:#f4faf9e8;color:#397468;border-color:#c3dbd6}
+:root[data-theme=light] .graph-workspace .network-inspector{background:#fffffff5;border-color:#cdd7e7;box-shadow:0 8px 28px #1b345216;color:#425776}
+:root[data-theme=light] .graph-workspace .network-inspector p,:root[data-theme=light] .graph-workspace .network-inspector li,:root[data-theme=light] .graph-workspace .network-connection small{color:#657792}
+:root[data-theme=light] .graph-workspace .network-connection blockquote,:root[data-theme=light] .graph-workspace .network-notice{background:#f0f4fa;color:#44597a;border-color:#d3ddec}
+:root[data-theme=light] .graph-workspace .network-node-label{fill:#475a77;stroke:#fafbfd}
+:root[data-theme=light] .graph-workspace .network-node.is-selected .network-node-label{fill:#243750;stroke:none}
+:root[data-theme=light] .graph-workspace .network-label-backplate{fill:#fffffff5}
+:root[data-theme=light] .graph-workspace .network-node.is-selected .network-dot{stroke:#3b4b68}
+:root[data-theme=light] .graph-workspace .network-filters summary,:root[data-theme=light] .graph-workspace .graph-help .hint,:root[data-theme=light] .graph-workspace .network-filters legend{color:#627494}
+:root[data-theme=light] .graph-workspace .graph-scope,:root[data-theme=light] .graph-workspace .graph-explorer,:root[data-theme=light] .graph-workspace .graph-help,:root[data-theme=light] .graph-workspace fieldset,:root[data-theme=light] .graph-workspace .network-connection{border-color:#d7dfeb}
+:root[data-theme=light] .graph-workspace .network-empty{background:#fff;color:#5b6f8e;border-color:#ccd8e9}
+:root[data-theme=dark] .graph-workspace .graph-mode-group button[aria-pressed=true]{background:#7545df}

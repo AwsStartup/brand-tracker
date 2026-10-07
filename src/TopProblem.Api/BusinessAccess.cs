@@ -10,8 +10,8 @@ public static class BusinessAccess
     private static readonly HashSet<string> Public = ["/api/account/me","/api/account/csrf","/api/account/login","/api/account/register","/api/account/reset","/api/billing/plans","/api/billing/sepay/webhook"];
     public static bool MemberRoute(string method,string path) =>
         (method=="GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" ||
-            Regex.IsMatch(path,@"^/api/threads/[^/]+(?:/(?:intelligence|graph|problem-graph|export))?$"))) ||
-        method=="POST"&&path=="/api/discovery/search" || path.StartsWith("/api/account/",StringComparison.Ordinal)||
+            Regex.IsMatch(path,@"^/api/threads/[^/]+(?:/(?:comments|intelligence|graph|problem-graph|export))?$"))) ||
+        method=="POST"&&path is ("/api/discovery/search" or "/api/discovery/network") || path.StartsWith("/api/account/",StringComparison.Ordinal)||
         path.StartsWith("/api/billing/",StringComparison.Ordinal)&&path!="/api/billing/sepay/webhook";
     public static async Task Invoke(HttpContext c,RequestDelegate next,BusinessOptions options,ProblemDbContext db,IAntiforgery antiforgery)
     {

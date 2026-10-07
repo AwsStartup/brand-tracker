@@ -8,6 +8,7 @@ function showPage(name, updateHash = true) {
   if (name === 'thread' && !currentThreadId) name = 'conversations';
   if (activePage !== 'thread' && name === 'thread') returnPage = activePage;
   activePage = name;
+  window.updateStudioRoute?.(name);
   document.querySelectorAll('.page-view').forEach(node => node.hidden = node.dataset.page !== name);
   $('discovery').hidden = !['explore', 'problems'].includes(name);
   $('discovery').classList.toggle('compact', name === 'problems');

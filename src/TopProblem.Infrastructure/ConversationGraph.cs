@@ -11,6 +11,9 @@ public sealed class AnalysisGraphNode
     public string Kind { get; init; } = "";
     public string Label { get; init; } = "";
     public string? ContentId { get; init; }
+    public string? PostId { get; init; }
+    public string? Source { get; init; }
+    public int Conversations { get; set; }
     public string? Permalink { get; init; }
     public string? Author { get; init; }
     public int? SourceScore { get; init; }
@@ -30,15 +33,16 @@ public sealed class AnalysisGraphNode
     public string[] Signals { get; init; } = [];
     public DateTime? ObservedUtc { get; init; }
 }
-public sealed record AnalysisGraphEdge(string From,string To,string Type,EvidenceView[] Evidence);
+public sealed record AnalysisGraphEdge(string From,string To,string Type,EvidenceView[] Evidence,double? Similarity=null);
 public sealed record AnalysisGraph(AnalysisGraphNode[] Nodes,AnalysisGraphEdge[] Edges,string Status,int AvailableComments,
     int AvailableProblems,int ShownComments,int ShownProblems,bool Truncated,string[] Recommendations,
-    string RankingVersion="attention-v1",string GraphType="conversation-evidence-network",string SemanticReview="unreviewed");
+    string RankingVersion="attention-v1",string GraphType="conversation-evidence-network",string SemanticReview="unreviewed",
+    NetworkScope? Scope=null);
 
 // Read projection over stored source data and already-validated extractions. Never invokes an AI provider.
 public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence intelligence)
 {
-    public async Task<AnalysisGraph> Read(string postId,CancellationToken ct)
+    public async Task<AnalysisGraph> Read(string postId,CancellationToken ct,IReadOnlySet<Guid>? selectedProblems=null)
     {
         var post=await db.Contents.AsNoTracking().SingleOrDefaultAsync(c=>c.Id==postId&&c.Kind=="Post",ct);
         if(post==null||!Intelligence.Available(post,DateTime.UtcNow))return Empty("Unavailable");
@@ -46,7 +50,7 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
         var rows=await db.Contents.AsNoTracking().Where(c=>c.PostId==postId&&c.Kind=="Comment")
             .OrderByDescending(c=>c.Score).ThenBy(c=>c.Id).Take(5000).ToListAsync(ct);
         var view=total>5000?new IntelligenceView(null,[],"ScopeLimited"):await intelligence.ViewAsync(postId,ct);
-        return Build(post,rows,view.Problems,view.Status,total>5000);
+        return Build(post,rows,selectedProblems==null?view.Problems:view.Problems.Where(p=>selectedProblems.Contains(p.Id)).ToArray(),view.Status,total>5000);
     }
     private static AnalysisGraph Empty(string status)=>new([],[],status,0,0,0,0,false,[]);
     public static string GroupId(string kind,string label)=>"group:"+kind+":"+Intelligence.Hash(Normalize(label))[..24];
@@ -99,12 +103,12 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
             if(Add(new(){Id=id,Kind=kind,Label=label.Trim(),Origin="shared-label"}))Edge(from,id,relation);
         }
         string meaning=post.Source=="youtube"?"Lượt thích":post.Source is "reddit" or "reddit-archive"?"Điểm Reddit (upvote − downvote)":"Điểm do nguồn cung cấp";
-        Add(new(){Id=post.Id,Kind="Post",Label=Clip(post.Title??post.Body),ContentId=post.Id,Permalink=post.Permalink,Topics=Values([post.Topic]),ContextComplete=true});
+        Add(new(){Id=post.Id,Kind="Post",Label=Clip(post.Title??post.Body),ContentId=post.Id,PostId=post.Id,Source=post.Source,Permalink=post.Permalink,Topics=Values([post.Topic]),ContextComplete=true});
         var byAnchor=validCards.GroupBy(p=>p.AnchorId).ToDictionary(g=>g.Key,g=>g.ToArray());
         foreach(var id in selected.Order(StringComparer.Ordinal))
         {
             var c=comments[id];var annotations=byAnchor.GetValueOrDefault(id)??[];var signals=Signals(c);var replies=replyCounts.GetValueOrDefault(id);
-            Add(new(){Id=id,Kind="Comment",Label=Clip(c.Body),ContentId=id,Permalink=c.Permalink,Author=c.Author,SourceScore=c.Score,ScoreMeaning=meaning,Replies=replies,
+            Add(new(){Id=id,Kind="Comment",Label=Clip(c.Body),ContentId=id,PostId=post.Id,Source=c.Source,Permalink=c.Permalink,Author=c.Author,SourceScore=c.Score,ScoreMeaning=meaning,Replies=replies,
                 Strength=RawStrength(c),ContextComplete=c.ParentId==post.Id||c.ParentId!=null&&c.ParentId!=id&&selected.Contains(c.ParentId),
                 Topics=Values([c.Topic??post.Topic]),Categories=Values(annotations.Select(p=>p.Category)),Audiences=Values(annotations.Select(p=>p.Audience)),
                 Stances=Values(annotations.Select(p=>p.Stance)),Sentiments=Values(annotations.Select(p=>p.Sentiment)),Signals=signals,ObservedUtc=c.SourceObservedUtc??c.RetrievedUtc,
@@ -118,7 +122,7 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
         foreach(var p in selectedProblems)
         {
             var id="problem:"+p.Id;var evidence=EvidenceComments(p);var score=EvidenceScore(p);
-            if(!Add(new(){Id=id,Kind="Problem",Label=p.Pain,Strength=ProblemStrength(p),SourceScore=score,ScoreMeaning="Điểm cao nhất trong bình luận bằng chứng",
+            if(!Add(new(){Id=id,Kind="Problem",Label=p.Pain,PostId=post.Id,ContentId=p.AnchorId,Source=p.Source,Strength=ProblemStrength(p),SourceScore=score,ScoreMeaning="Điểm cao nhất trong bình luận bằng chứng",
                 EvidenceComments=evidence.Length,KnownAccounts=Accounts(evidence),ContextComplete=p.ContextComplete==true,Origin="ai-unreviewed",
                 Topics=Values([p.Topic??post.Topic]),Categories=[p.Category],Audiences=Values([p.Audience]),Stances=[p.Stance],Sentiments=[p.Sentiment],Signals=Signals(sourceMap[p.AnchorId]),
                 Reasons=[$"{evidence.Length} bình luận được trích dẫn",$"{Accounts(evidence)} tài khoản có tên trong bằng chứng",$"Điểm tương tác cao nhất: {score?.ToString()??"chưa có"}",p.ContextComplete==true?"Ngữ cảnh trích xuất đầy đủ":"Ngữ cảnh chưa đầy đủ"]}))continue;

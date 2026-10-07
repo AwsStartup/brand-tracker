@@ -47,6 +47,8 @@ public static class IntelligenceEndpoints
         });
         app.MapGet("/api/threads/{id}/problem-graph", async (string id, ConversationGraph graph, CancellationToken ct) =>
             await graph.Read(id, ct));
+        app.MapPost("/api/discovery/network", async (NetworkRequest request, DiscoveryNetwork graph, CancellationToken ct) =>
+            await graph.Read(request, ct));
         app.MapGet("/api/database/capabilities", async (ProblemDbContext db, CancellationToken ct) =>
             await db.Database.SqlQuery<DatabaseCapabilities>($"SELECT CONVERT(nvarchar(100),SERVERPROPERTY('ProductVersion')) AS ProductVersion, CONVERT(int,FULLTEXTSERVICEPROPERTY('IsFullTextInstalled')) AS FullTextInstalled").SingleAsync(ct));
     }

@@ -1,6 +1,7 @@
 (function(root){
   const primary=n=>n.kind==='Comment'||n.kind==='Problem';
   function matches(n,f){
+    if(f.source&&n.source!==f.source)return false;
     if(f.q&&!([n.label,...n.topics,...n.categories,...n.audiences].join(' ').toLocaleLowerCase().includes(f.q.toLocaleLowerCase().trim())))return false;
     for(const [key,field]of [['topic','topics'],['category','categories'],['audience','audiences'],['stance','stances'],['sentiment','sentiments'],['signal','signals']]){
       if(f[key]==='__unknown'&&n[field].length)return false;
@@ -11,7 +12,7 @@
   function select(graph,f={}){
     const map=new Map(graph.nodes.map(n=>[n.id,n]));
     const allowed=n=>n.kind==='Comment'?f.comments!==false:n.kind==='Problem'?f.problems!==false:n.kind==='Signal'?!!f.signals:f.groups!==false;
-    const sort=(a,b)=>f.sort==='reactions'?((b.sourceScore??-Infinity)-(a.sourceScore??-Infinity)||b.strength-a.strength||a.id.localeCompare(b.id)):(b.strength-a.strength||(b.sourceScore??-Infinity)-(a.sourceScore??-Infinity)||a.id.localeCompare(b.id));
+    const sort=(a,b)=>f.sort==='reach'?((b.conversations||0)-(a.conversations||0)||b.strength-a.strength||a.id.localeCompare(b.id)):f.sort==='reactions'?((b.sourceScore??-Infinity)-(a.sourceScore??-Infinity)||b.strength-a.strength||a.id.localeCompare(b.id)):(b.strength-a.strength||(b.sourceScore??-Infinity)-(a.sourceScore??-Infinity)||a.id.localeCompare(b.id));
     const matchesAll=graph.nodes.filter(n=>primary(n)&&allowed(n)&&matches(n,f)).sort(sort);
     const limit=Math.max(10,Math.min(160,Number(f.limit)||80));
     const chosen=matchesAll.slice(0,limit),ids=new Set(chosen.map(n=>n.id)),context=new Set();
@@ -26,7 +27,7 @@
     const bridges=new Map();
     for(const e of graph.edges){const id=ids.has(e.from)?e.to:ids.has(e.to)?e.from:null;const n=map.get(id);if(n&&!primary(n)&&allowed(n))bridges.set(id,(bridges.get(id)||0)+1);}
     [...bridges].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,60).forEach(([id])=>ids.add(id));
-    let selectedEdges=graph.edges.filter(e=>ids.has(e.from)&&ids.has(e.to));
+    let selectedEdges=graph.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)&&(f.semantic!==false||e.type!=='SIMILAR_TO'));
     if(f.focus&&ids.has(f.focus)){
       const neighbors=new Set([f.focus]);for(let hop=0;hop<(f.hops===2?2:1);hop++){const before=new Set(neighbors);for(const e of selectedEdges){if(before.has(e.from))neighbors.add(e.to);if(before.has(e.to))neighbors.add(e.from);}}
       for(const id of ids)if(!neighbors.has(id))ids.delete(id);

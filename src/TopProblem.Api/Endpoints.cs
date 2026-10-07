@@ -42,6 +42,8 @@ public static class Endpoints
         app.MapGet("/api/search", async ([AsParameters] SearchRequest request, Queries queries, CancellationToken ct) => await queries.SearchAsync(request, ct));
         app.MapGet("/api/threads/{id}", async (string id, Queries queries, CancellationToken ct) =>
             await queries.ThreadAsync(id, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        app.MapGet("/api/threads/{id}/comments", async (string id, int? offset, int? pageSize, string? focus, ProblemDbContext db, CancellationToken ct) =>
+            await new ConversationReader(db).ReadAsync(id, offset ?? 0, pageSize ?? 50, focus, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         app.MapGet("/api/threads/{id}/export", async (string id, Queries queries, CancellationToken ct) =>
         {
             var thread = await queries.ThreadAsync(id, ct);
