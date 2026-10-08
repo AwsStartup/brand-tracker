@@ -13,7 +13,7 @@ public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http
     {
         var page=await inner.FetchAsync(postId,cursor,budget,token);
         var post=cursor==null?page.Contents.FirstOrDefault(c=>c.Kind=="Post"):null;
-        if(post==null)return page;
+        if(post==null || Name=="facebook" && post.Body!=null)return page;
         try{
             var url=Name=="facebook"?$"https://www.facebook.com/{postId}":$"https://www.tiktok.com/@_/video/{postId}";
             var html=await http.SendAsync(()=>new(HttpMethod.Get,url),budget,token);

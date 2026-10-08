@@ -7,10 +7,10 @@ namespace TopProblem.Infrastructure;
 public sealed class SearchOptions { public bool FullTextEnabled { get; set; } }
 public sealed record SearchHit(string Id, string Kind, string Source, string? PostId, string? ParentId,
     string? Title, string? Snippet, string? Community, string? Permalink, int? SourceScore,
-    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null, int? CommentCount = null, EngagementInfo? Engagement = null);
+    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null, int? CommentCount = null, EngagementInfo? Engagement = null, DateTime? RetrievedUtc = null);
 public sealed record SearchResult(string Engine, int Total, int Page, int PageSize, IReadOnlyList<SearchHit> Items);
 public sealed record SearchRequest(string Q = "", string? Source = null, string? Community = null,
-    string? Kind = null, string? Topic = null, DateTime? From = null, DateTime? To = null, int Page = 1, int PageSize = 20, bool GroupThreads = false);
+    string? Kind = null, string? Topic = null, DateTime? From = null, DateTime? To = null, int Page = 1, int PageSize = 20, bool GroupThreads = false, string Sort = "newest");
 public sealed record PostOverview(string Id, string? Title, string? Body, string? Community,
     string? Topic, string? Permalink, int? SourceScore, int? ReportedComments, DateTime? CreatedUtc, string Availability,
     string Source = "reddit", DateTime? RetrievedUtc = null, DateTime? SourceObservedUtc = null, EngagementInfo? Engagement = null, string? Author = null);
@@ -23,6 +23,7 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
     {
         if (request.Q == null || request.Q.Length > 200 || request.Page < 1 || request.Page > 500 || request.PageSize is < 1 or > 100)
             throw new ArgumentException("Query/page limits exceeded.");
+        if (request.Sort is not ("newest" or "collected")) throw new ArgumentException("Sort must be newest or collected.");
         var now = DateTime.UtcNow;
         IQueryable<Content> query = db.Contents.AsNoTracking();
         var terms = request.Q.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(8).ToArray();
@@ -57,7 +58,11 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
                 c.ExpiresUtc > now && matchedPosts.Contains(c.Id));
         }
         var count = await query.CountAsync(token);
-        var rows = await query.OrderByDescending(c => c.CreatedUtc).ThenBy(c => c.Id)
+        // Some platforms omit the publication date. A recent capture must not sink to
+        // an arbitrary ID order, and sorting must happen before paging the full result.
+        var ordered = request.Sort == "collected" ? query.OrderByDescending(c => c.RetrievedUtc)
+            : query.OrderByDescending(c => c.CreatedUtc ?? c.RetrievedUtc);
+        var rows = await ordered.ThenByDescending(c => c.RetrievedUtc).ThenBy(c => c.Id)
             .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(token);
         var postIds = rows.Select(c => c.Kind == "Post" ? c.Id : c.PostId).Where(id => id != null).Distinct().ToArray();
         var posts = await db.Contents.AsNoTracking().Where(p => postIds.Contains(p.Id) && p.Kind == "Post" &&
@@ -73,7 +78,7 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
                 return new SearchHit(c.Id, c.Kind, c.Source, c.Kind == "Post" ? c.Id : c.PostId, c.ParentId, c.Title ?? p?.Title,
                     Snippet(c.Body ?? c.Title ?? "", terms.FirstOrDefault()), c.Community ?? p?.Community,
                     c.Permalink, c.Score, c.CreatedUtc, c.Topic ?? p?.Topic, p != null,
-                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c), request.GroupThreads ? counts.GetValueOrDefault(c.Id) : null, Engagement.From(c));
+                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c), request.GroupThreads ? counts.GetValueOrDefault(c.Id) : null, Engagement.From(c), c.RetrievedUtc);
             }).ToArray());
     }
     public async Task<ThreadDetail?> ThreadAsync(string id, CancellationToken token)

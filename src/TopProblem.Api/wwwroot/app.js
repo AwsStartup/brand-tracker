@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 let page = 1, key = '', runTimer, queueTimer, discoveryCursor = null, discoveryScope = '', currentThreadId;
-let batchKey = null, batchSignature = null, sourceStatus, searchVersion = 0;
+let sourceStatus, searchVersion = 0;
 const selectedSource = () => $('crawl-source').value;
 const friendlyErrors = {
   SourceAccessDenied: 'Nguồn từ chối truy cập. Job đã dừng và giữ tiến độ.',
@@ -24,7 +24,7 @@ const friendlyErrors = {
   ThreadsRepliesUnverified: 'Đã lấy phần Threads trả về, nhưng chưa xác nhận đủ các nhánh reply.',
   ThreadsCursorStalled: 'Phân trang Threads trả lại trang cũ. Job đã dừng và giữ tiến độ.',
   ThreadsTreeTooLarge: 'Cây reply Threads vượt giới hạn xử lý an toàn.',
-  FacebookPublicCoverageLimited: 'Đã lấy phần bình luận Facebook công khai trả về. Nguồn có thể lọc bình luận; chưa có nội dung bài gốc.',
+  FacebookPublicCoverageLimited: 'Đã lấy phần bình luận Facebook công khai trả về. Nguồn có thể lọc bình luận; chưa xác nhận đầy đủ hội thoại.',
   FacebookRepliesUnverified: 'Đã giữ bình luận lấy được; còn nhánh reply chưa xác nhận tải đủ.',
   FacebookQueryFailed: 'Facebook từ chối truy vấn công khai hoặc giao thức đã thay đổi.',
   FacebookPostUnavailable: 'Chưa xác nhận được bài Facebook công khai từ nguồn.',
@@ -52,7 +52,7 @@ async function status() {
 function updateSource() {
   const source = selectedSource();
   const enabled = sourceStatus?.sources.find(s => s.id === source)?.enabled;
-  $('crawl-button').disabled = $('batch-button').disabled = !enabled;
+  $('crawl-button').disabled = $('batch-button').disabled = !enabled || !!window.SourceCollection?.busy;
   $('discover-button').disabled = !enabled || !['reddit','reddit-archive'].includes(source);
   $('discover-next').disabled = true; discoveryCursor = null; discoveryScope = '';
   $('discover-sort').disabled = $('discover-time').disabled = source !== 'reddit';
@@ -66,7 +66,7 @@ $('crawl-source').onchange = updateSource;
 function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads|facebook)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
 async function search() {
   const version=++searchVersion;
-  const params=new URLSearchParams({q:$('query').value,page,pageSize:20,groupThreads:true});
+  const params=new URLSearchParams({q:$('query').value,page,pageSize:20,groupThreads:true,sort:$('conversation-sort').value});
   for(const [field,id]of [['source','source'],['kind','kind'],['community','community'],['topic','topic-filter']])if($(id).value)params.set(field,$(id).value);
   const data=await api('/api/search?'+params);if(version!==searchVersion)return;
   renderHomeRecent(data.items);renderConversationResults(data.items);
@@ -82,12 +82,7 @@ async function openThread(id, focus) {
   $('analysis-results').replaceChildren();$('analysis-status').textContent='';
   const t=await ThreadReader.fetch(id,0,focus===id?null:focus);
   if(version!==threadOpenVersion||currentThreadId!==id)return;
-  $('thread-title').textContent=t.post.title||'Bài viết không còn khả dụng';$('thread-body').textContent=t.post.body||'';
-  $('thread-coverage').textContent=`${t.post.source} · ${t.post.topic||'Chưa phân loại'} · ${t.totalComments??t.metrics.comments} bình luận đã thu thập${t.truncated?' · giới hạn 5.000 bình luận trong trình đọc':''}`;
-  for(const [name,value]of [['Bình luận',t.metrics.comments],['Tác giả đã biết',t.metrics.knownParticipants],['Phản hồi',t.metrics.replies]]){
-    const metric=el('div',null,'metric');metric.append(el('strong',value),el('span',name));$('metrics').append(metric);
-  }
-  $('thread-body').append(renderEngagement(t.post.engagement,{details:true,postId:id,contentId:t.post.id}));
+  renderThreadOverview(t,id);
   threadReader=ThreadReader.mount($('thread-comments'),id,t);
   if(document.body.dataset.studioPage==='thread'){
     if(focus&&focus!==id)await threadReader.focus(focus);
@@ -107,33 +102,13 @@ async function trackRun(id) {
 $('search-form').onsubmit = e => { e.preventDefault(); page = 1; perform(search); };
 $('prev').onclick = () => { page--; perform(search); }; $('next').onclick = () => { page++; perform(search); };
 $('demo').onclick = () => perform(async () => { const d = await api('/api/demo/seed','POST',{}); page=1; $('query').value=''; $('source').value='fixture'; await search(); await openThread(d.postId); });
-$('crawl-form').onsubmit = e => { e.preventDefault(); perform(async () => {
-  const source = selectedSource(), button = $('crawl-button'); button.disabled = true;
-  try {
-    const r = await api(`/api/sources/${source}/threads/batch`, 'POST', { urls: [$('url').value], topic: $('topic').value || null,
-      maxComments: Number($('max-comments').value), maxRequests: Number($('max-requests').value) });
-    $('source').value = source; page = 1; await refreshRuns(); await trackRun(r.runIds[0]);
-  } finally { updateSource(); }
-}); };
+$('crawl-form').onsubmit = e => { e.preventDefault(); perform(()=>SourceCollection.submit('single')); };
 async function importFile(save) { const file = $('import-file').files[0]; if (!file) throw Error('Chọn file NDJSON trước.'); if (file.size > 5_000_000) throw Error('File tối đa 5 MB.'); const result = await api('/api/imports/legacy' + (save ? '' : '/preview'),'POST',{ndjson:await file.text(),rightsConfirmed:$('rights').checked}); $('import-result').textContent = JSON.stringify(result,null,2); if(save) { page=1; await search(); } }
 $('import-preview').onclick = () => perform(() => importFile(false)); $('import-save').onclick = () => perform(() => importFile(true));
 $('close-thread').onclick = () => { $('thread').hidden=true; currentThreadId = null; clearTimeout(analysisTimer); };
 $('connect').onclick = () => perform(async () => { key=$('api-key').value; await status(); await search(); await refreshRuns(); await loadResearch(); await loadSchedules(); });
 function batchUrls() { return $('batch-urls').value.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')); }
-$('batch-button').onclick = () => perform(async () => {
-  const body = { source: selectedSource(), urls: batchUrls(), topic: $('topic').value || null, maxComments: Number($('max-comments').value), maxRequests: Number($('max-requests').value) };
-  if (!body.urls.length || body.urls.length > 50) throw Error('Nhập từ 1 đến 50 URL.');
-  const signature = JSON.stringify(body);
-  if (signature !== batchSignature) { batchSignature = signature; batchKey = crypto.randomUUID(); }
-  $('batch-button').disabled = true;
-  try {
-    const response = await fetch(`/api/sources/${selectedSource()}/threads/batch`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': batchKey, ...(key ? { 'X-Api-Key': key } : {}) }, body: signature });
-    const result = await response.json();
-    if (!response.ok) throw Error(friendlyErrors[result.title] || result.title || result.error || `HTTP ${response.status}`);
-    $('batch-result').textContent = `${result.submitted} thread trong hàng đợi · bỏ ${result.duplicatesRemoved} URL trùng${result.replayed ? ' · yêu cầu đã tồn tại' : ''}.`;
-    await refreshRuns();
-  } finally { $('batch-button').disabled = false; }
-});
+$('batch-button').onclick = () => perform(()=>SourceCollection.submit('batch'));
 async function discover(next) {
   const scope = JSON.stringify([$('discover-community').value.trim(), $('discover-sort').value, $('discover-time').value]);
   const [subreddit, sort, time] = JSON.parse(scope);

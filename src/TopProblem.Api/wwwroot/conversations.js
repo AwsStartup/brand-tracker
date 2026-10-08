@@ -9,7 +9,8 @@ window.ThreadReader = {
     const seen=new Set(),list=el('div',null,'comment-tree'),footer=el('div',null,'comment-pagination');
     const status=el('p',null,'hint'),more=el('button','Xem thêm 50 bình luận','secondary'),error=el('p',null,'comment-error');
     status.setAttribute('role','status');error.setAttribute('role','alert');more.type='button';
-    footer.append(status,more,error);host.replaceChildren(list,footer);
+    const tools=createCommentTools(list);
+    footer.append(status,more,error);host.replaceChildren(tools.element,list,footer);
     const jump=async parent=>{
       const existing=[...list.children].find(n=>n.dataset.commentId===parent);
       if(existing){existing.focus({preventScroll:true});existing.scrollIntoView({block:'center',behavior:'instant'});return;}
@@ -25,7 +26,8 @@ window.ThreadReader = {
         const meta=el('div',null,'comment-meta');meta.append(el('strong',c.engagement?.authorName||c.author||'Không rõ tác giả'));
         if(!c.engagement&&c.score!=null)meta.append(el('span',`↑ ${c.score.toLocaleString('vi-VN')}`, 'comment-score'));
         else if(!c.engagement&&c.youTube?.likes)meta.append(el('span',c.youTube.likes+' lượt thích','comment-score'));
-        if(c.createdUtc)meta.append(el('time',new Date(c.createdUtc+(c.createdUtc.endsWith('Z')?'':'Z')).toLocaleDateString('vi-VN')));
+        if(c.createdUtc){const date=el('time',conversationDate(c.createdUtc));date.title=conversationDate(c.createdUtc,true);meta.append(date);}
+        if(c.permalink){const link=sourceLink(c.permalink,'Nguồn ↗');link.classList.add('comment-source');meta.append(link);}
         node.append(meta);
         if(c.parentId&&c.parentId!==id){
           const parent=el('button',`↳ Trả lời ${item.parentAuthor||'bình luận cha'}`,'comment-parent');parent.type='button';
@@ -33,13 +35,13 @@ window.ThreadReader = {
           else parent.onclick=()=>perform(()=>jump(c.parentId));node.append(parent);
         }
         if(depth>6)node.append(el('span',`Nhánh cấp ${depth+1}`,'hint'));
-        node.append(el('p',c.body??'[Nội dung không còn khả dụng]','comment-body'));
+        appendReadableText(node,c.body??'[Nội dung không còn khả dụng]','comment-body',600);
         if(c.engagement)node.append(renderEngagement(c.engagement,{details:true,postId:id,contentId:c.id}));
-        if(c.permalink)node.append(sourceLink(c.permalink,'Nguồn gốc ↗'));
         list.append(node);
       }
       next=data.nextOffset??null;more.hidden=next===null;more.disabled=false;
       status.textContent=loaded?`Đang hiển thị ${start+1}–${start+loaded} / ${data.totalComments??data.metrics?.comments??loaded} bình luận${data.truncated?' · phạm vi tối đa 5.000 bình luận đã tải':''}`:'Chưa có bình luận được thu thập.';
+      tools.update();
     };
     const load=async(offset,focus,replace=false)=>{
       const ticket=++version;more.disabled=true;error.textContent='';host.setAttribute('aria-busy','true');
@@ -104,7 +106,8 @@ window.renderConversationResults = items => {
     for(const value of [item.source==='fixture'?'MÔ PHỎNG':item.source.toUpperCase(),item.community])if(value)meta.append(el('span',value));
     heading.append(meta,el('h3',item.title||'Bài viết không còn tiêu đề'));
     const metrics=el('div',null,'conversation-key-metrics');
-    for(const [label,value]of [['Bình luận đã tải',conversationNumber(item.commentCount)],[conversationScoreLabel(item.source),conversationNumber(item.sourceScore)],['Ngày đăng',conversationDate(item.createdUtc)]]){
+    const collected=$('conversation-sort').value==='collected'||!item.createdUtc;
+    for(const [label,value]of [['Bình luận đã tải',conversationNumber(item.commentCount)],[conversationScoreLabel(item.source),conversationNumber(item.sourceScore)],[collected?'Thu thập':'Ngày đăng',conversationDate(collected?item.retrievedUtc:item.createdUtc)]]){
       const metric=el('div',null,'conversation-key-metric');metric.append(el('strong',value),el('span',label));metrics.append(metric);
     }
     summary.append(heading,metrics);card.append(summary);

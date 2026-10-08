@@ -14,7 +14,7 @@ public static class FacebookPostData
             // Relay Story IDs can encode S:_<actor>:<post>:<post>. Match complete components, never substrings.
             var relay=Engagement.Text(Engagement.At(story,"id"));
             try{var parts=relay==null?[]:Encoding.UTF8.GetString(Convert.FromBase64String(relay)).Split(':');
-                if(parts.Length!=3||!parts[0].StartsWith("S:_",StringComparison.Ordinal)||parts[1]!=postId||parts[2]!=postId)return null;
+                if(parts.Length!=4||parts[0]!="S"||!parts[1].StartsWith('_')||parts[2]!=postId||parts[3]!=postId)return null;
             }catch(FormatException){return null;}
         }
         var content=Engagement.At(story,"comet_sections","content","story");

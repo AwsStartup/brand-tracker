@@ -25,7 +25,7 @@ Trường được hỗ trợ trong parser không có nghĩa nền tảng luôn 
 
 ## Kiểm chứng
 
-- Build thành công; 289 kiểm thử backend qua, không bỏ qua. Có kiểm tra SQL → API → trình đọc, dữ liệu hết hạn/xóa, số lớn, số rút gọn, 0/chưa biết, reaction, đúng ID bài, lịch sử phân trang và bảo vệ nội dung cũ.
+- Build thành công; 295 kiểm thử backend qua, không bỏ qua. Có kiểm tra SQL → API → trình đọc, dữ liệu hết hạn/xóa, số lớn, số rút gọn, 0/chưa biết, reaction, đúng ID bài, lịch sử phân trang và bảo vệ nội dung cũ. Sáu kiểm thử mới kiểm tra làm mới khi đầy kho, cập nhật qua nhiều trang, checkpoint khi vượt giới hạn, request budget, hủy, ID bài và bảo vệ nội dung đã ẩn; kết quả ở `artifacts/refresh-tests/`.
 - Kiểm thử giao diện tương tác, Hội thoại, nghiên cứu và tìm trực tiếp qua; kiểm tra sáng/tối và mobile.
 - Facebook bài mẫu `474452582312241`: chạy thật 3 request, lưu 11 comment/reply. API trả tổng reaction và số reply; một số reply có reaction theo loại. Vẫn `Partial / FacebookRepliesUnverified`.
 - Sau cập nhật lịch sử, đã thu lại bài mẫu và đọc API lịch sử của comment: 3 bản ghi (cũ và mới), bản mới có chi tiết reaction/reply. Kết quả tóm tắt ở `artifacts/engagement-history-live-smoke.json`. Kiểm thử giao diện lịch sử xác nhận tải khi mở, retry, phân trang 20 + 2, giữ ngày giờ nội dung cũ và không tràn ngang mobile.
@@ -34,6 +34,14 @@ Trường được hỗ trợ trong parser không có nghĩa nền tảng luôn 
 ## Dữ liệu cũ, thời hạn và độ đầy đủ
 
 Bài cũ vẫn đọc được bằng trường score/metadata cũ, nhưng các chỉ số trước đây không lưu cần **thu thập lại bài** để bổ sung. Không có cách khôi phục chính xác giá trị lịch sử chưa từng lưu. Từ migration `20261008033252_EngagementObservationHistory`, mỗi lần ghi nhận lưu thêm `MetricSnapshots.EngagementJson`, gồm những chỉ số và reaction mà lần đó thực sự nhận được. Bản ghi lịch sử cũ không bị điền ngược bằng số hiện tại.
+
+### Thu thập lại khi đã chạm giới hạn bình luận
+
+Bộ thu thập chung cho Facebook, TikTok, Threads, YouTube, Hacker News và Reddit archive vẫn cập nhật bài/comment/reply đã có khi số bình luận lưu bằng hoặc vượt `MaxComments`. Trước đây, điều kiện dừng trước khi gọi nguồn khiến một lượt crawl mới không cập nhật được bất kỳ chỉ số nào trong trường hợp này. Hiện tại giới hạn này chỉ chặn thêm ID bình luận mới; các hàng đã có trên trang nhận được vẫn được cập nhật và có thêm lịch sử tương tác.
+
+Bài và bình luận có thể nằm ở các trang riêng (ví dụ YouTube). Bộ thu thập tiếp tục phân trang trong giới hạn request. Nếu gặp ID mới vượt giới hạn, nó cập nhật các ID đã biết trên cùng trang rồi dừng `Partial / CommentBudget`, giữ cursor để tiếp tục khi tăng giới hạn. Hết request dừng `Partial / RequestBudget`; các cảnh báo thiếu reply của nền tảng vẫn được giữ. Không đảm bảo đã làm mới tất cả bình luận cũ nằm ở các trang chưa tới. Mỗi request làm mới vẫn tính vào ngân sách.
+
+Để làm mới từ đầu, tạo lượt thu thập mới cho URL bài. Tiếp tục một lượt cũ chỉ chạy từ checkpoint đang lưu. Nội dung đã bị ẩn (`Suppressed`) không được khôi phục khi nguồn trả lại. Bộ thu thập Reddit trực tiếp có luồng riêng và vốn đã cho phép làm mới trang đầu của lượt mới.
 
 Mở **Chi tiết tương tác & dữ liệu → Lịch sử tương tác** tại bài viết hoặc comment/reply để xem. Lịch sử chỉ tải khi mở, mỗi lần 20 bản ghi, có nút xem thêm và thử lại khi lỗi mạng. API `GET /api/threads/{postId}/engagement?contentId={contentId}&offset=0` kiểm tra nội dung thuộc đúng bài và còn hiệu lực. Nội dung bị xóa, ẩn hoặc hết hạn không trả lịch sử; lịch sử tuân theo thời hạn lưu metric hiện có.
 

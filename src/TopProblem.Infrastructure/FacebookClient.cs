@@ -92,6 +92,9 @@ public sealed class FacebookClient(SourceHttp http, ConversationSourceOptions op
                 Permalink=$"https://www.facebook.com/{postId}?comment_id={id}",RetrievedUtc=now,SourceObservedUtc=now,
                 ExpiresUtc=now.AddHours(options.RetentionHours),RawJson=JsonSerializer.Serialize(new {reactionsDisplay=reaction,publicSource=true})});
             Engagement.Capture(rows[^1], comment, Text(Child(comment,"author"),"name"));
+            // Exact counts can exist even when the visible label is abbreviated (e.g. 1.2K).
+            FacebookCommentContext.SetRankingMetrics(rows[^1]);
+            if(cursor==null && rows[0].Body==null)FacebookCommentContext.EnrichPost(rows[0],comment,postId);
             var replies=Count(Child(f,"replies_fields"),"total_count")??Count(Child(f,"replies_fields"),"count");
             var expansion=Text(Child(f,"expansion_info"),"expansion_token");
             if(replies>0&&!expanded.Contains(id!)&&pending.All(t=>t.CommentId!=id)){
@@ -108,6 +111,7 @@ public sealed class FacebookClient(SourceHttp http, ConversationSourceOptions op
         if(pending.Count+expanded.Count>10000)throw new SourceException("FacebookTreeTooLarge");
         var next=pending.Count==0?null:JsonSerializer.Serialize(new FacebookCursor(1,postId,pending.ToArray(),expanded.ToArray(),state.PageHashes.Append(hash).TakeLast(10000).ToArray(),incomplete));
         foreach(var content in rows){
+            FacebookCommentContext.SetRankingMetrics(content);
             if(content.Author?.Length>128)content.Author=content.Author[..128];
             content.ContentHash=RedditParser.Hash(content.Title,content.Body,content.ParentId,content.Author,content.Availability);
             SignalFilter.Apply(content);

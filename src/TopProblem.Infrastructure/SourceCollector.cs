@@ -27,7 +27,9 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 { run.State = "Cancelled"; break; }
                 var known = (await db.Contents.Where(c => c.PostId == postKey && c.Kind == "Comment").Select(c => c.Id).ToListAsync(token)).ToHashSet();
                 run.ObservedComments = known.Count;
-                if (known.Count >= run.MaxComments) { run.State = "Partial"; run.ErrorCode = "CommentBudget"; break; }
+                // The storage cap limits new comments, not fresh observations of existing rows.
+                // Some sources return the post and its comments on separate pages; continue
+                // within the request budget until an unseen comment actually exceeds the cap.
                 if (!seenCursors.Add(run.CursorJson ?? "initial")) throw new SourceException("SourceCursorRepeated");
                 var page = await source.FetchAsync(run.PostExternalId, run.CursorJson, budget, token);
                 if (page.Contents.Any(c => c.Source != run.Source || c.PostId != postKey || c.Kind == "Post" && c.Id != postKey))
