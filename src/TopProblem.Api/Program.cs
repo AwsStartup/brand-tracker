@@ -74,6 +74,12 @@ builder.Services.AddScoped<ResearchAudiences>();
 builder.Services.AddSingleton<TopProblem.Core.IResearchSynthesizer>(sp => sp.GetRequiredService<AiProvider>());
 builder.Services.AddScoped<ResearchAnswers>();
 builder.Services.AddScoped<ResearchRetrieval>();
+var localSemanticOptions = builder.Configuration.GetSection("LocalSemantic").Get<LocalSemanticOptions>() ?? new();
+localSemanticOptions.Validate();
+builder.Services.AddSingleton(localSemanticOptions);
+builder.Services.AddSingleton<ILocalSemanticRanker>(_ => new LocalSemanticClient(new HttpClient(new SocketsHttpHandler {
+    AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSemanticOptions));
+builder.Services.AddScoped<LocalSemanticRetrieval>();
 builder.Services.AddScoped<ResearchAnswerService>();
 var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
 liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);

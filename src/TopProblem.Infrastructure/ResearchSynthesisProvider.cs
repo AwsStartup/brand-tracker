@@ -136,6 +136,7 @@ public sealed partial class AiProvider : IResearchSynthesizer
         s.Id, s.ContentId, s.PostId, s.Field, s.Text, s.Source, s.ParentId, s.Truncated,
         assessment = s.Assessment is not { } a ? null : new {
             a.AuthorKey, a.Roles, a.ContextComplete, a.DuplicateGroup, a.DuplicateCount,
+            languageHints = a.Reasons.Where(r => r is "vi-teencode-normalized" or "ambiguous-shorthand-preserved").ToArray(),
             method = "unvalidated-rules-not-evidence"
         }
     }).ToArray();

@@ -1,0 +1,18 @@
+[
+  {"raw":"mik thanh toán 5$ xong cũng k đc nữa 😢", "expected":"mình thanh toán 5$ xong cũng không được nữa 😢"},
+  {"raw":"tui ko dùng dc, khum hiểu ntn", "expected":"tôi không dùng được, không hiểu như thế nào"},
+  {"raw":"50k và 50 k được giảm, 300K", "expected":"50k và 50 k được giảm, 300K"},
+  {"raw":"AI IT OTP DC SP bt mk vs r đk", "expected":"AI IT OTP DC SP bt mk vs r đk"},
+  {"raw":"https://example.com/ko @khum #ko ko@example.com `ko dc` khum", "expected":"https://example.com/ko @khum #ko ko@example.com `ko dc` không"},
+  {"raw":"KHUM ko k0 đc", "expected":"KHUM không không được"},
+  {"raw":"mn cx bth thui rùi", "expected":"mọi người cũng bình thường thôi rồi"},
+  {"raw":"😀 mik ko hài lòng", "expected":"😀 mình không hài lòng"},
+  {"raw":"docker v2.1 node_id DC 200 k", "expected":"docker v2.1 node_id DC 200 k"},
+  {"raw":"\"ko đc\" :)) ❤️", "expected":"\"không được\" :)) ❤️"},
+  {"raw":"k có lỗi nhưng k biết vì sao", "expected":"không có lỗi nhưng không biết vì sao"},
+  {"raw":"dùng dc 5$ còn dc là viết tắt", "expected":"dùng được 5$ còn dc là viết tắt"},
+  {"raw":"khôm dc hem dc k0 dc", "expected":"không được không được không được"},
+  {"raw":"HTTPS://example.com/ko WWW.example.com/khum", "expected":"HTTPS://example.com/ko WWW.example.com/khum"},
+  {"raw":"k dùng đc", "expected":"không dùng được"},
+  {"raw":"Hong Kong còn hong dùng dc", "expected":"Hong Kong còn không dùng được"}
+]

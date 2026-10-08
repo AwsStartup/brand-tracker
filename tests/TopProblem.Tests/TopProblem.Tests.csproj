@@ -25,4 +25,7 @@
     <ProjectReference Include="..\..\src\TopProblem.Api\TopProblem.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../fixtures/vi-social-normalization.json" LogicalName="vi-social-normalization.json" />
+  </ItemGroup>
 </Project>

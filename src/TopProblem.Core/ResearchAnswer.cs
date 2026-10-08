@@ -43,7 +43,8 @@ public sealed record ResearchCoverage(int AvailablePosts, int CatalogPosts, int 
     int AvailableComments, int SampledComments, int ContextContents, bool Truncated,
     string Scope = "bounded-local-corpus-not-population", ResearchRetrievalInfo? Retrieval = null);
 public sealed record ResearchRetrievalInfo(string Mode, int LexicalPosts, int VectorMentions,
-    int SemanticPosts, string? DegradedReason, int CandidateLimit = 24);
+    int SemanticPosts, string? DegradedReason, int CandidateLimit = 24,
+    int LocalDocuments = 0, int LocalAvailable = 0, string? LocalError = null);
 public sealed record ResearchUsage(int Calls, long InputTokens, long OutputTokens, bool Incomplete, int EmbeddingRequests = 0);
 public sealed record ResearchAnswer(Guid? Id, string Status, string Overview, ResearchPlan Plan,
     ResearchFinding[] Findings, ResearchCoverage Coverage, string[] DataGaps, ResearchUsage Usage,

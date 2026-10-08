@@ -8,7 +8,7 @@ namespace TopProblem.Infrastructure;
 // Raw conversations are usable even when the legacy per-comment extraction has never run.
 public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval)
 {
-    public const string Version = "research-answer-v5-quote-selection";
+    public const string Version = "research-answer-v7-local-semantic";
     public static string RequestHash(ResearchQuestion question) => Intelligence.Hash(Version + JsonSerializer.Serialize(question, Intelligence.Json));
     public static ResearchAnswer ScopeAnswer(ResearchPlan plan) => new(null, "needs_scope", plan.Message, plan, [],
         new(0, 0, 0, 0, 0, 0, false), [], new(0, 0, 0, false), DateTime.UtcNow);
@@ -23,6 +23,7 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
                 .ExecuteUpdateAsync(p => p.SetProperty(r => r.EmbeddingRequests, 1), token);
             if (changed == 0) throw new AnalysisException("ResearchStopped");
         }, ct);
+        now = DateTime.UtcNow;
         var posts = retrieved.Posts; var count = retrieved.AvailablePosts;
         var dependencies = posts.ToDictionary(c => c.Id, StringComparer.Ordinal);
         var catalog = new List<ResearchCatalogItem>();
@@ -140,6 +141,10 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
         }
         var gaps = new List<string> { "Mẫu hội thoại mạng xã hội không đại diện cho toàn bộ thị trường hoặc người dùng Việt Nam." };
         gaps.Add("Comment được chọn bằng tín hiệu giá trị, phản biện và đa dạng nhánh; điểm quy tắc chưa phải độ tin cậy đã hiệu chuẩn. Like/react không chứng minh nội dung đúng.");
+        if (retrieved.Info.LocalAvailable > retrieved.Info.LocalDocuments)
+            gaps.Add($"Tìm ngữ nghĩa cục bộ chỉ xét {retrieved.Info.LocalDocuments}/{retrieved.Info.LocalAvailable} nội dung theo cửa sổ mới nhất; các nội dung ngoài cửa sổ vẫn chỉ có đường từ khóa hoặc vector trích xuất dự phòng.");
+        if (retrieved.Info.LocalError != null)
+            gaps.Add("Bộ tìm ngữ nghĩa cục bộ không hoàn tất; lượt này dùng các đường truy hồi dự phòng, không coi kết quả ít là bằng chứng không có vấn đề.");
         if (poolLimited) gaps.Add("Một bài vượt cửa sổ sàng lọc nhanh 2.000 comment cộng kết quả truy hồi. Các comment ngoài cửa sổ chưa được đánh giá.");
         if (coverage.Truncated) gaps.Add("Lượt nhanh chỉ đọc một phần nội dung. Cần bổ sung các nhánh chưa đọc trước khi kết luận rộng hơn.");
         if (missingContext || sources.Any(s => s.ParentId != null && !sources.Any(p => p.ContentId == s.ParentId)))

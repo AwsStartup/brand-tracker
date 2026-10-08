@@ -5,6 +5,7 @@ import json
 import unicodedata
 from collections import Counter
 from pathlib import Path
+from vietnamese import normalize_social, VERSION as VI_VERSION
 
 import joblib
 import numpy as np
@@ -42,7 +43,7 @@ def validate(rows, dimension):
         split, group = row.get("split"), row.get("thread_id")
         if split not in partitions or not group:
             raise ValueError("Explicit thread_id and train/validation/test split required")
-        text = normalize(row.get("text", ""))
+        text = normalize(normalize_social(row.get("text", "")))
         if not text:
             raise ValueError("Empty comment")
         for mapping, key in ((groups, group), (texts, text), (authors, row.get("author_key"))):
@@ -66,7 +67,9 @@ def validate(rows, dimension):
 
 def input_text(row):
     # Preserve diacritics/emoji/negation. Context is explicit; it is not attributed to this author.
-    return "\n".join(f"[{key}] {row.get(key, '')}" for key in ("question", "post", "parent", "text"))
+    raw = "\n".join(f"[{key}] {row.get(key, '')}" for key in ("question", "post", "parent", "text"))
+    normalized = "\n".join(f"[vi_{key}] {normalize_social(row.get(key, ''))}" for key in ("question", "post", "parent", "text"))
+    return raw + "\n" + normalized
 
 
 def train(input_path, output_dir, dimension, threshold):
@@ -95,7 +98,7 @@ def train(input_path, output_dir, dimension, threshold):
             ece += float(mask.mean() * abs(correctness[mask].mean() - confidence[mask].mean()))
     report = {
         "dimension": dimension, "data_sha256": hashlib.sha256(raw).hexdigest(),
-        "sklearn_version": sklearn.__version__, "method": "char-tfidf-logreg-sigmoid-v1",
+        "sklearn_version": sklearn.__version__, "method": "char-tfidf-logreg-sigmoid-v2-vi", "normalization_version": VI_VERSION,
         "split_counts": {k: len(v) for k, v in parts.items()},
         "class_counts": {k: dict(Counter(v)) for k, v in y.items()},
         "macro_f1": f1_score(y["test"], predictions, average="macro"),
@@ -110,7 +113,7 @@ def train(input_path, output_dir, dimension, threshold):
     directory = Path(output_dir)
     directory.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": model, "dimension": dimension, "threshold": threshold,
-                 "input_format": "question/post/parent/text-v1"}, directory / "model.joblib")
+                 "input_format": "raw+vi/question/post/parent/text-v2", "normalization_version": VI_VERSION}, directory / "model.joblib")
     (directory / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return report
 

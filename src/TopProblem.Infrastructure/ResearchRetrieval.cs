@@ -10,7 +10,8 @@ namespace TopProblem.Infrastructure;
 public sealed record ResearchCandidateSet(Content[] Posts, Content[] Seeds, int AvailablePosts, ResearchRetrievalInfo Info);
 
 // Retrieve candidate conversations, not answers. Original excerpts still pass semantic selection and review.
-public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions options, IEmbeddingProvider embeddings)
+public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions options, IEmbeddingProvider embeddings,
+    LocalSemanticRetrieval? localSemantic = null)
 {
     private const string SearchCollation = "Latin1_General_100_CI_AI";
     private sealed class Hit
@@ -51,8 +52,9 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
         var ranks = new Dictionary<string, double>(StringComparer.Ordinal);
         for (var i = 0; i < lexical.Length; i++) ranks[lexical[i].PostId] = 1d / (60 + i + 1);
         var semanticSeeds = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var local = localSemantic?.Enabled == true ? await localSemantic.RetrieveAsync(db, question, ct) : null;
         var vectorCount = 0; string? degraded = options.VectorReady ? null : "EmbeddingNotConfigured";
-        if (options.VectorReady)
+        if (options.VectorReady && local?.Seeds.Length is not > 0)
         {
             var eligible = from e in db.MentionEmbeddings.AsNoTracking()
                            join m in db.ProblemMentions on e.MentionId equals m.Id
@@ -95,7 +97,20 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
             }
         }
 
+        if (local != null)
+        {
+            var groups = local.Seeds.GroupBy(c => c.Kind == "Post" ? c.Id : c.PostId!).Take(48).ToArray();
+            for (var i = 0; i < groups.Length; i++)
+            {
+                var group = groups[i];
+                ranks[group.Key] = ranks.GetValueOrDefault(group.Key) + 1d / (61 + i);
+                semanticSeeds[group.Key] = group.Where(c => c.Kind == "Comment").Take(3).Select(c => c.Id)
+                    .Concat(semanticSeeds.GetValueOrDefault(group.Key, [])).Distinct().Take(6).ToList();
+            }
+        }
         // Reserve four slots for recent discussions; do not let one high-volume thread occupy the list.
+        now = DateTime.UtcNow;
+        posts = Posts(db, question, now);
         var ids = ranks.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal).Take(20).Select(p => p.Key).ToList();
         var recent = await posts.OrderByDescending(p => p.CreatedUtc).ThenBy(p => p.Id).Select(p => p.Id).Take(24).ToArrayAsync(ct);
         ids.AddRange(recent.Where(id => !ids.Contains(id)).Take(24 - ids.Count));
@@ -110,8 +125,9 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
             var seedRows = await contents.Where(c => seedIds.Contains(c.Id)).ToArrayAsync(ct);
             seeds.AddRange(seedRows.OrderBy(c => Array.IndexOf(seedIds, c.Id)));
         }
-        var mode = semanticSeeds.Count > 0 ? "hybrid-corpus-rrf" : "lexical-corpus-with-recency";
-        return new(candidates, seeds.ToArray(), total, new(mode, lexicalCount, vectorCount, semanticSeeds.Count, degraded));
+        var mode = local?.Seeds.Length > 0 ? "hybrid-local-semantic-rrf" : semanticSeeds.Count > 0 ? "hybrid-corpus-rrf" : "lexical-corpus-with-recency";
+        return new(candidates, seeds.ToArray(), total, new(mode, lexicalCount, vectorCount, semanticSeeds.Count, degraded,
+            LocalDocuments: local?.Documents ?? 0, LocalAvailable: local?.Available ?? 0, LocalError: local?.Error));
     }
 
     private static string Normalize(string text) => new string(text.ToLowerInvariant().Normalize(NormalizationForm.FormD)

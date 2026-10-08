@@ -5,6 +5,10 @@
     'pain-candidate':'Khó khăn','experience-candidate':'Trải nghiệm','solution-candidate':'Giải pháp',
     'counterpoint-candidate':'Phản biện','question':'Câu hỏi','agreement-context-required':'Đồng tình · cần ngữ cảnh',
     'external-reference-unverified':'Có liên kết · chưa xác minh',
+    'speculation-candidate':'Giả định / phỏng đoán', 'figurative-context-required':'Cách nói bóng / đùa · cần ngữ cảnh',
+    'quoted-context-required':'Có lời dẫn lại · cần xác định người nói',
+    'vi-teencode-normalized':'Có chuẩn hóa teencode để đọc tín hiệu',
+    'ambiguous-shorthand-preserved':'Từ viết tắt chưa rõ nghĩa · giữ nguyên',
     'cost-or-time-detail':'Có chi phí / thời gian','reason-given':'Có lý do','attempt-or-solution':'Có cách xử lý',
     'first-person-context':'Có lời kể cá nhân','missing-or-cyclic-context':'Thiếu ngữ cảnh / vòng lặp',
     'repeated-text-not-proof-of-bot':'Văn bản lặp · chưa biết nguyên nhân','empty':'Thiếu văn bản','retain-with-parent':'Đọc cùng comment cha'};

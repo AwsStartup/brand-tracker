@@ -6,7 +6,7 @@ namespace TopProblem.Core;
 // Transparent candidate signals, deliberately not AI classifications or validated problems.
 public static partial class SignalFilter
 {
-    public const string Version = "rules-v1";
+    public const string Version = "rules-v2-vi-social";
     public static FilterResult Evaluate(Content content)
     {
         if (content.Availability != "Available") return new("Purge", ["source-unavailable"], []);
@@ -14,14 +14,19 @@ public static partial class SignalFilter
         if (text.Length == 0) return new("SkipAnalysis", ["empty"], []);
         var reasons = new List<string>();
         var signals = new List<string>();
+        var language = VietnameseText.Normalize(text);
+        var vi = VietnameseSignals.Analyze(language.Text);
+        if (language.Edits.Length > 0) reasons.Add("vi-teencode-normalized");
         if (text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length < 5)
             reasons.Add("short-keep-with-parent");
-        if (Question().IsMatch(text)) signals.Add("QUESTION_CANDIDATE");
-        if (Problem().IsMatch(text)) signals.Add("PROBLEM_CANDIDATE");
-        if (Attempt().IsMatch(text)) signals.Add("ATTEMPT_CANDIDATE");
+        if (vi.Question || Question().IsMatch(text)) signals.Add("QUESTION_CANDIDATE");
+        if (vi.Pain) signals.Add("PROBLEM_CANDIDATE");
+        if (vi.Attempt) signals.Add("ATTEMPT_CANDIDATE");
+        if (vi.Speculation) signals.Add("SPECULATION_CANDIDATE");
         if (Money().IsMatch(text)) signals.Add("MONEY_MENTION");
-        if (TimeCost().IsMatch(text)) signals.Add("TIME_MENTION");
-        if (Confirmation().IsMatch(text)) signals.Add("CONTEXT_REQUIRED");
+        if (TimeCost().IsMatch(text) || Regex.IsMatch(language.Text, @"\b\d+\s*(giờ|phút|ngày|tháng)\b")) signals.Add("TIME_MENTION");
+        if (vi.Impact && Regex.IsMatch(language.Text, @"\b\d+\s*(k|tr|triệu|nghìn|đồng)\b") && !signals.Contains("MONEY_MENTION")) signals.Add("MONEY_MENTION");
+        if (vi.Agreement || vi.Humor || vi.Quoted || Confirmation().IsMatch(text)) signals.Add("CONTEXT_REQUIRED");
         if (Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
             return new("ContextOnly", ["link-only"], signals.ToArray());
         return new("Keep", reasons.ToArray(), signals.ToArray());

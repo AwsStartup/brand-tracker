@@ -84,10 +84,13 @@
       const reasons = {EmbeddingNotConfigured:'Chưa cấu hình embedding.', NoEmbeddingsInScope:'Chưa có vector phù hợp trong phạm vi này.',
         VectorScopeTooLarge:'Phần vector vượt giới hạn lượt nhanh.', NoFreshSemanticMatches:'Không có kết quả vector còn hiệu lực phù hợp.',
         SemanticRetrievalUnavailable:'Tìm vector tạm thời không khả dụng.'};
-      const text = retrieval.mode === 'hybrid-corpus-rrf'
+      const text = retrieval.mode === 'hybrid-local-semantic-rrf'
+        ? `Tìm theo nghĩa trực tiếp trong ${retrieval.localDocuments}/${retrieval.localAvailable} nội dung bằng mô hình cục bộ, kết hợp từ khóa. Cửa sổ ưu tiên nội dung mới; chưa phải tìm ngữ nghĩa toàn kho.`
+        : retrieval.mode === 'hybrid-corpus-rrf'
         ? `Tìm ứng viên trên toàn phạm vi, kết hợp nội dung gốc và vector đã lưu (${retrieval.semanticPosts} bài có tín hiệu vector).`
         : `Tìm ứng viên theo nội dung gốc trên toàn phạm vi, bổ sung bài mới. ${reasons[retrieval.degradedReason] || ''} AI chọn lại theo nghĩa trước khi tổng hợp.`;
       lead.append(el('p', text, 'hint research-retrieval'));
+      if (retrieval.localError) lead.append(el('p','Bộ tìm ngữ nghĩa cục bộ chưa hoàn tất; kết quả dùng các đường truy hồi còn hoạt động.','hint'));
     }
     area.append(lead);
     answer.findings.forEach((finding, index) => {

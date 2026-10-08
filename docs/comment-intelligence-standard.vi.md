@@ -2,6 +2,8 @@
 
 Ngày nghiên cứu: **08/10/2026**. Phạm vi tìm kiếm: paper, nguồn tác giả và repo công khai truy cập được trước ngày này. Đây là **rubric nội bộ đề xuất**, chưa phải tiêu chuẩn khoa học phổ quát hay mô hình đã được xác nhận trên dữ liệu ProblemRadar. Không tuyên bố đã khảo sát hết công bố của tháng 10.
 
+Cập nhật triển khai tiếng Việt/teencode: xem [thiết kế, paper áp dụng và giới hạn](vietnamese-comment-intelligence.vi.md). Bộ lọc mới hỗ trợ tiếng Việt theo mệnh đề; các số kiểm thử và thử nghiệm ở mục 9 dưới đây là kết quả của phiên bản trước cập nhật này.
+
 ## 1. Quyết định sản phẩm
 
 Đơn vị giá trị là một **mệnh đề có ngữ cảnh và nguồn**, không phải một comment, một từ khóa hay một điểm sentiment. Một comment có thể chứa nhiều mệnh đề; nhiều reply ngắn có thể cùng hoàn thiện một mệnh đề. Bắt đầu từ một bài và cây reply, sau đó mới so sánh các bài độc lập.

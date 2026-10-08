@@ -1,0 +1,18 @@
+{
+  "version": "vi-social-v1",
+  "tokens": {
+    "khum": "không", "khôm": "không", "hông": "không",
+    "hok": "không", "ko": "không", "k0": "không", "hem": "không",
+    "đc": "được", "đkí": "đăng ký", "mik": "mình", "mjk": "mình",
+    "tui": "tôi", "tớ": "tôi", "mn": "mọi người", "ntn": "như thế nào",
+    "bth": "bình thường", "cx": "cũng", "thui": "thôi", "rùi": "rồi",
+    "ròi": "rồi", "zậy": "vậy", "vạy": "vậy", "lun": "luôn"
+  },
+  "contextual": {
+    "hong": { "right": "^\\s+(đc|dc|được|thể|biết|thấy|hiểu|dùng|xài|có|nhận|vào|thích|hài lòng)\\b", "replacement": "không" },
+    "k": { "right": "^\\s+(đc|dc|được|thể|biết|thấy|hiểu|dùng|xài|có|nhận|vào|thích|hài lòng)\\b", "replacement": "không" },
+    "dc": { "left": "\\b(không|ko|k|k0|khum|khôm|hem|hok|hông|hong|chưa|chẳng|chả|làm|dùng|xài|nhận|vào)\\s+$", "replacement": "được" }
+  },
+  "ambiguous": ["hong", "k", "dc", "dk", "đk", "bt", "mk", "m", "t", "r", "vs", "sp"],
+  "notes": "Project-authored conservative rules. Not a pretrained model or a copy of an upstream dictionary. Uppercase acronyms, URLs, emails, mentions, hashtags, code and numeric units are protected."
+}

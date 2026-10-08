@@ -16,7 +16,7 @@ public sealed record CommentQualityReport(string PostId, string Version, int Obs
 
 public static partial class CommentQuality
 {
-    public const string Version = "comment-quality-v1";
+    public const string Version = "comment-quality-v2-vi-social";
     public const int MaxAncestors = 12;
 
     public static CommentQualityReport Assess(Content post, IEnumerable<Content> rows, DateTime now)
@@ -25,7 +25,8 @@ public static partial class CommentQuality
         var comments = rows.Where(c => c.Kind == "Comment" && c.PostId == post.Id && c.Source == post.Source && Intelligence.Available(c, now))
             .DistinctBy(c => c.Id).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
         var map = comments.ToDictionary(c => c.Id, StringComparer.Ordinal);
-        var normalized = comments.ToDictionary(c => c.Id, c => Normalize(c.Body ?? ""));
+        var language = comments.ToDictionary(c => c.Id, c => VietnameseText.Normalize(c.Body));
+        var normalized = comments.ToDictionary(c => c.Id, c => Normalize(language[c.Id].Text));
         var duplicates = comments.GroupBy(c => normalized[c.Id]).ToDictionary(g => g.Key, g => g.Count());
         var replies = comments.Where(c => c.ParentId != null).GroupBy(c => c.ParentId!).ToDictionary(g => g.Key, g => g.Count());
         var counts = comments.ToDictionary(c => c.Id, Count);
@@ -47,17 +48,13 @@ public static partial class CommentQuality
                 chain.Add(parent.Id); branch = parent.Id; current = parent;
                 if (string.IsNullOrWhiteSpace(parent.Body)) complete = false;
             }
-            var firstPerson = Match(text, @"\b(tôi|mình|tớ|em|nhà tôi|bên mình|i|my|we|our)\b");
-            var pain = Match(text, @"\b(không thể|không được|mất|lỗi|chậm|khó|tốn|đắt|hỏng|chờ|thiếu|thất nghiệp|sa thải|problem|failed|broken|cannot|waiting|expensive)\b");
-            var attempt = Match(text, @"\b(đã thử|đổi sang|chuyển sang|khắc phục|giải quyết|cách làm|thay bằng|nên dùng|tried|workaround|switched|fixed|instead)\b");
-            var counter = Match(text, @"\b(không đồng ý|không đúng|không phải|ngược lại|nhưng|tuy nhiên|disagree|however|not true)\b");
-            var explanation = Match(text, @"\b(vì|bởi|do đó|dẫn đến|khiến|nên phải|because|therefore|caused)\b");
-            var impact = Match(text, @"\b(\d+\s*(k|tr|triệu|nghìn|đồng|giờ|phút|ngày|tháng|hours?|days?|minutes?|dollars?)|chi phí|thu nhập|doanh thu|cost|price)\b") || text.Contains('$');
-            var question = (c.Body ?? "").Contains('?') || Match(text, @"\b(làm sao|tại sao|cách nào|how|why)\b");
-            var agreement = Match(text, @"^(đúng|chuẩn|đúng vậy|đồng ý|mình cũng vậy|tôi cũng vậy|same here|me too|yes)[.!\s]*$");
+            var cues = VietnameseSignals.Analyze(language[c.Id].Text);
+            var firstPerson = cues.FirstPerson; var pain = cues.Pain; var attempt = cues.Attempt;
+            var counter = cues.Counter; var explanation = cues.Explanation; var impact = cues.Impact;
+            var question = cues.Question; var agreement = cues.Agreement;
             var link = Match(text, @"https?://\S+");
             var specific = (impact ? 1 : 0) + (explanation ? 1 : 0) + (attempt ? 1 : 0);
-            var experience = firstPerson && (pain || attempt || impact) ? 2 : firstPerson ? 1 : 0;
+            var experience = cues.Experience ? 2 : firstPerson ? 1 : 0;
             var reasoning = explanation ? 2 : counter ? 1 : 0;
             var actionability = attempt ? 2 : pain || question ? 1 : 0;
             if (pain) roles.Add("pain-candidate");
@@ -65,6 +62,11 @@ public static partial class CommentQuality
             if (attempt) roles.Add("solution-candidate");
             if (counter) roles.Add("counterpoint-candidate");
             if (question) roles.Add("question");
+            if (cues.Speculation) roles.Add("speculation-candidate");
+            if (cues.Humor) roles.Add("figurative-context-required");
+            if (cues.Quoted) roles.Add("quoted-context-required");
+            if (language[c.Id].Edits.Length > 0) reasons.Add("vi-teencode-normalized");
+            if (language[c.Id].AmbiguousTokens.Length > 0) reasons.Add("ambiguous-shorthand-preserved");
             if (agreement) roles.Add("agreement-context-required");
             if (link) roles.Add("external-reference-unverified");
             if (impact) reasons.Add("cost-or-time-detail");
@@ -77,7 +79,7 @@ public static partial class CommentQuality
             // Polarity cues abstain on negation, sarcasm and unrecognized language. Absence of cues != neutral.
             var positive = Match(text, @"\b(hài lòng|rất tốt|tuyệt vời|hữu ích|yêu thích|satisfied|excellent|helpful)\b");
             var negative = Match(text, @"\b(thất vọng|bực|tệ|ghét|khó chịu|frustrated|terrible|disappointed)\b");
-            var ambiguous = Match(text, @"\b(không|chẳng|chả|đâu|not|never|no|mỉa mai)\b");
+            var ambiguous = cues.Question || cues.Speculation || cues.Humor || cues.Quoted || Match(text, @"\b(không|chẳng|chả|đâu|not|never|no|mỉa mai)\b");
             var sentiment = ambiguous ? "Unknown" : positive && negative ? "MixedCue" : positive ? "PositiveCue" : negative ? "NegativeCue" : "Unknown";
             var count = counts[c.Id]; double? percentile = count is { } v ? ranks[v] : null;
             var substantive = specific > 0 || experience == 2 || reasoning > 0 || attempt;

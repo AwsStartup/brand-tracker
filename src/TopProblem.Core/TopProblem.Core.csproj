@@ -6,4 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Language/vi-social-v1.json" LogicalName="TopProblem.vi-social-v1.json" />
+  </ItemGroup>
 </Project>
