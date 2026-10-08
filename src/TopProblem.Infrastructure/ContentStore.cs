@@ -3,7 +3,7 @@ using TopProblem.Core;
 
 namespace TopProblem.Infrastructure;
 
-public sealed class ContentStore(ProblemDbContext db)
+public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? storage=null)
 {
     // Caller controls the transaction for a page + its crawl checkpoint.
     public async Task UpsertAsync(Content incoming, CancellationToken token)
@@ -20,9 +20,21 @@ public sealed class ContentStore(ProblemDbContext db)
                 c.Source == "reddit" && (c.Availability == "Deleted" || c.Availability == "Removed"), token)) return;
         }
         ContentPreservation.Apply(existing,incoming);
-        if (existing != null) incoming.Version = existing.Version + (incoming.ContentHash == existing.ContentHash ? 0 : 1);
-        if (existing == null || Intelligence.Revision(existing) != Intelligence.Revision(incoming))
+        if(storage?.AutoExpireContent==false&&incoming.Availability=="Available"&&incoming.FilterDecision!="Purge")
+            incoming.ExpiresUtc=ContentStoragePolicy.NoExpiry;
+        if (existing != null) incoming.Version = existing.Version + (ContentRevisions.Payload(incoming) == ContentRevisions.Payload(existing) ? 0 : 1);
+        var evidenceChanged = existing == null || ContentRevisions.Evidence(existing) != ContentRevisions.Evidence(incoming) ||
+            Intelligence.Available(existing, DateTime.UtcNow) != Intelligence.Available(incoming, DateTime.UtcNow);
+        if (evidenceChanged)
+        {
             await IntelligenceLifecycle.InvalidatePostAsync(db, incoming.Kind == "Post" ? incoming.Id : incoming.PostId ?? incoming.Id, token);
+            // Moving a comment also invalidates the conversation it left.
+            if (existing?.PostId is {} previousPost && previousPost != incoming.PostId)
+                await IntelligenceLifecycle.InvalidatePostAsync(db, previousPost, token);
+        }
+        else if (ContentRevisions.Observation(existing!) != ContentRevisions.Observation(incoming))
+            await IntelligenceLifecycle.InvalidateResearchAsync(db,
+                db.Contents.Where(c => c.Id == (incoming.Kind == "Post" ? incoming.Id : incoming.PostId)), token);
         if (existing == null) db.Contents.Add(incoming);
         else
         {
@@ -41,16 +53,19 @@ public sealed class ContentStore(ProblemDbContext db)
     public async Task<int> PurgeExpiredAsync(CancellationToken token, int metricRetentionHours = 24)
     {
         var now = DateTime.UtcNow;
-        var expired = db.Contents.Where(c => c.ExpiresUtc <= now && c.Availability != "Expired" && c.Availability != "Suppressed");
         await using var tx = await db.Database.BeginTransactionAsync(token);
+        if(storage!=null)await ContentStoragePolicy.PreserveAvailableAsync(db,storage,token);
+        var autoExpire=storage?.AutoExpireContent??true; // Direct legacy callers retain their explicit TTL contract.
+        var expired = db.Contents.Where(c => autoExpire && c.ExpiresUtc <= now && c.Availability != "Expired" && c.Availability != "Suppressed");
         var expiredAnswers = db.ResearchAnswerRuns.Where(r => r.ExpiresUtc <= now);
         var interruptedUsage = expiredAnswers.Where(r => r.State == "Running").Select(r => r.UsageId);
         await db.BusinessUsage.Where(u => interruptedUsage.Contains(u.Id)).ExecuteUpdateAsync(p => p.SetProperty(u => u.Refunded, true), token);
         await expiredAnswers.ExecuteUpdateAsync(p => p.SetProperty(r => r.State, "Stale")
             .SetProperty(r => r.AnswerJson, (string?)null).SetProperty(r => r.DependenciesJson, "[]"), token);
         await IntelligenceLifecycle.InvalidateAsync(db, expired, token);
-        var oldestMetric = now.AddHours(-metricRetentionHours);
-        await db.MetricSnapshots.Where(m => m.ObservedUtc <= oldestMetric || expired.Select(c => c.Id).Contains(m.ContentId)).ExecuteDeleteAsync(token);
+        var hours=storage?.MetricRetentionHours??metricRetentionHours;
+        var oldestMetric = hours==0?DateTime.MinValue:now.AddHours(-hours);
+        await db.MetricSnapshots.Where(m => hours>0&&m.ObservedUtc <= oldestMetric || expired.Select(c => c.Id).Contains(m.ContentId)).ExecuteDeleteAsync(token);
         var count = await PurgeQuery(expired, "Expired", token);
         await tx.CommitAsync(token);
         return count;

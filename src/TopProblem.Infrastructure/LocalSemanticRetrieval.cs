@@ -7,9 +7,10 @@ namespace TopProblem.Infrastructure;
 public sealed class LocalSemanticOptions
 {
     public bool Enabled { get; set; }
+    public bool PersistentIndex { get; set; } = true;
     public string Endpoint { get; set; } = "http://127.0.0.1:5191";
     public string Token { get; set; } = "";
-    public int MaxDocuments { get; set; } = 512;
+    public int MaxDocuments { get; set; } = 256;
     public int TimeoutSeconds { get; set; } = 45;
     public void Validate()
     {
@@ -46,15 +47,16 @@ public sealed class LocalSemanticClient(HttpClient http, LocalSemanticOptions op
         return result;
     }
 }
-public sealed record LocalSemanticCandidates(Content[] Seeds, int Documents, int Available, string? Error);
+public sealed record LocalSemanticCandidates(Content[] Seeds, int Documents, int Available, string? Error, bool Indexed = false);
 
 // No generative extraction prerequisite; bounded CPU retrieval over original, eligible conversations.
-public sealed class LocalSemanticRetrieval(LocalSemanticOptions options, ILocalSemanticRanker ranker)
+public sealed class LocalSemanticRetrieval(LocalSemanticOptions options, ILocalSemanticRanker ranker, CorpusSemanticIndex? index = null)
 {
     public bool Enabled => options.Enabled;
     public async Task<LocalSemanticCandidates> RetrieveAsync(ProblemDbContext db, ResearchQuestion question, CancellationToken ct)
     {
         if (!Enabled) return new([], 0, 0, null);
+        if (options.PersistentIndex && index != null) return await index.RetrieveAsync(question, ct);
         var now = DateTime.UtcNow;
         var posts = ResearchRetrieval.Posts(db, question, now);
         var scope = db.Contents.AsNoTracking().Where(c => c.Availability == "Available" && c.ExpiresUtc > now &&

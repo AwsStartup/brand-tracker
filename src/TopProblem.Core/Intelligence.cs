@@ -115,13 +115,14 @@ public static class Intelligence
     // Include relations and presentation metadata: changes to authors/time must not leave stale metrics.
     public static string Revision(Content c) => Hash(JsonSerializer.Serialize(new { c.Id, c.Version, c.Title, c.Body,
         c.ParentId, c.PostId, c.Author, c.CreatedUtc, c.Permalink, c.Source, c.Availability, c.Score, c.RawJson }, Json));
-    public static string ThreadHash(IEnumerable<Content> rows, DateTime now) => Hash(string.Join('\n', rows
-        .Where(c => Available(c, now)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(Revision)));
+    public static string ThreadHash(IEnumerable<Content> rows, DateTime now, bool legacyRevision = false) => Hash(string.Join('\n', rows
+        .Where(c => Available(c, now)).OrderBy(c => c.Id, StringComparer.Ordinal)
+        .Select(c => legacyRevision ? Revision(c) : ContentRevisions.Evidence(c))));
     public static bool Eligible(Content c) => !string.IsNullOrWhiteSpace(c.Title + c.Body) &&
         SignalFilter.Evaluate(c).Decision is not ("Purge" or "SkipAnalysis" or "ContextOnly");
 
     public static ConversationContext Context(Content anchor, Content post, IReadOnlyDictionary<string, Content> rows,
-        DateTime now, int maxChars = 16000)
+        DateTime now, int maxChars = 16000, bool legacyRevision = false)
     {
         var parts = new List<ContextPart>(); var dependencies = new List<ContentDependency>();
         var seen = new HashSet<string>(StringComparer.Ordinal); var incomplete = false; var anchorTruncated = false; var remaining = maxChars;
@@ -129,7 +130,7 @@ public static class Intelligence
         {
             if (!seen.Add(c.Id)) return;
             if (!Available(c, now)) { incomplete = true; return; }
-            dependencies.Add(new(c.Id, c.Version, Revision(c)));
+            dependencies.Add(new(c.Id, c.Version, legacyRevision ? Revision(c) : ContentRevisions.Evidence(c)));
             string? Clip(string? text)
             {
                 if (text == null) return null;

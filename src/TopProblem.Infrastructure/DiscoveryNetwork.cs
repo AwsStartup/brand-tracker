@@ -4,7 +4,7 @@ using TopProblem.Core;
 
 namespace TopProblem.Infrastructure;
 
-public sealed record NetworkRequest(Guid[] ProblemIds);
+public sealed record NetworkRequest(Guid[]? ProblemIds=null,string[]? PostIds=null);
 public sealed record NetworkScope(int RequestedProblems,int IncludedProblems,int Conversations,int VectorProblems,
     int SimilarityLinks,double SimilarityThreshold=0.85,string Basis="selected-search-results",string RankingScope="original-conversation");
 
@@ -13,6 +13,14 @@ public sealed class DiscoveryNetwork(ProblemDbContext db,ConversationGraph conve
 {
     public async Task<AnalysisGraph> Read(NetworkRequest request,CancellationToken ct)
     {
+        if(request.PostIds is {Length:>0} postIds)
+        {
+            if(postIds.Length>8||postIds.Any(id=>string.IsNullOrWhiteSpace(id)||id.Length>180)||request.ProblemIds is {Length:>0})
+                throw new ArgumentException("Chọn tối đa 8 bài viết hoặc một tập vấn đề, không trộn hai phạm vi.");
+            var selected=new List<AnalysisGraph>();
+            foreach(var id in postIds.Distinct(StringComparer.Ordinal))selected.Add(await conversations.Read(id,ct));
+            return GraphObservations.MergePosts(selected,postIds.Distinct(StringComparer.Ordinal).Count());
+        }
         if(request.ProblemIds==null||request.ProblemIds.Length is <1 or >50||request.ProblemIds.Any(id=>id==Guid.Empty))
             throw new ArgumentException("Select 1–50 problem IDs.");
         var ids=request.ProblemIds.Distinct().ToHashSet();var now=DateTime.UtcNow;

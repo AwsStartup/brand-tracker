@@ -29,19 +29,21 @@ public sealed record ResearchPlan(string Status, string Message, ResearchQuestio
 public sealed record ResearchCatalogItem(string Id, string Title, string Excerpt, string Source, string? Community);
 public sealed record ResearchSource(string Id, string ContentId, string PostId, string Field, string Text,
     string Source, string? ParentId, string? Permalink, DateTime? PublishedUtc, bool Truncated,
-    CommentAssessment? Assessment = null);
+    CommentAssessment? Assessment = null, ResearchBranchContext? Branch = null);
 public sealed record ResearchQuote(string SourceId, string Quote);
 public sealed record ResearchFindingDraft(string Title, string Observation, string Inference, string Hypothesis,
     string ValidationStep, ResearchQuote[] Evidence, ResearchQuote[] CounterEvidence);
 public sealed record ResearchDraft(string Overview, ResearchFindingDraft[] Findings);
 public sealed record ResearchVerification(bool OverviewSupported, int[] SupportedFindings);
 public sealed record ResearchCitation(string ContentId, string PostId, string Quote, string Field,
-    string Source, string? Permalink, DateTime? PublishedUtc);
+    string Source, string? Permalink, DateTime? PublishedUtc, ResearchBranchContext? Branch = null);
 public sealed record ResearchFinding(string Title, string Observation, string Inference, string Hypothesis,
-    string ValidationStep, ResearchCitation[] Evidence, ResearchCitation[] CounterEvidence, int Conversations);
+    string ValidationStep, ResearchCitation[] Evidence, ResearchCitation[] CounterEvidence, int Conversations,
+    ResearchFindingBasis? Basis = null);
 public sealed record ResearchCoverage(int AvailablePosts, int CatalogPosts, int SelectedPosts,
     int AvailableComments, int SampledComments, int ContextContents, bool Truncated,
-    string Scope = "bounded-local-corpus-not-population", ResearchRetrievalInfo? Retrieval = null);
+    string Scope = "bounded-local-corpus-not-population", ResearchRetrievalInfo? Retrieval = null,
+    ResearchBranchCoverage? Branches = null);
 public sealed record ResearchRetrievalInfo(string Mode, int LexicalPosts, int VectorMentions,
     int SemanticPosts, string? DegradedReason, int CandidateLimit = 24,
     int LocalDocuments = 0, int LocalAvailable = 0, string? LocalError = null);

@@ -8,7 +8,7 @@ namespace TopProblem.Infrastructure;
 // Raw conversations are usable even when the legacy per-comment extraction has never run.
 public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval)
 {
-    public const string Version = "research-answer-v7-local-semantic";
+    public const string Version = "research-answer-v8-branch-evidence";
     public static string RequestHash(ResearchQuestion question) => Intelligence.Hash(Version + JsonSerializer.Serialize(question, Intelligence.Json));
     public static ResearchAnswer ScopeAnswer(ResearchPlan plan) => new(null, "needs_scope", plan.Message, plan, [],
         new(0, 0, 0, 0, 0, 0, false), [], new(0, 0, 0, false), DateTime.UtcNow);
@@ -58,6 +58,7 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
             ["Các bài trong cửa sổ khảo sát chưa đủ liên quan. Bổ sung bài đúng chủ đề hoặc chọn một phạm vi khác."], ct);
 
         var anchors = new List<Content>(); var availableComments = 0;
+        var selections = new Dictionary<string, string>(StringComparer.Ordinal);
         var assessments = new Dictionary<string, CommentAssessment>();
         var inspected = new Dictionary<string, Content>(); var poolLimited = false;
         foreach (var post in selected)
@@ -72,7 +73,8 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
             var quality = CommentQuality.Assess(post, pool, now);
             foreach (var a in quality.Comments) assessments[a.ContentId] = a;
             foreach (var c in pool) inspected[c.Id] = c;
-            anchors.AddRange(CommentQuality.Select(quality, 24, seeds.Select(c => c.Id)).Select(id => inspected[id]));
+            foreach (var pick in ResearchBranches.Select(quality, inspected, 24, seeds.Select(c => c.Id)))
+            { anchors.Add(inspected[pick.ContentId]); selections[pick.ContentId] = pick.Selection; }
         }
         var selectedPostIds = selected.Select(p => p.Id).ToArray();
         bool Related(Content child, Content parent) => child.Source == parent.Source && child.Id != parent.Id &&
@@ -88,6 +90,10 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
             frontier = found.Where(p => frontier.Any(c => c.ParentId == p.Id && Related(c, p))).ToArray();
             foreach (var p in frontier) sourceRows[p.Id] = p;
         }
+        // The scan and fetched ancestors form the structural map; only packed source text reaches the model.
+        var branchRows = inspected.Concat(sourceRows).GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Last().Value);
+        foreach (var post in selected)
+            foreach (var a in CommentQuality.Assess(post, branchRows.Values, now).Comments) assessments[a.ContentId] = a;
         var anchorIds = anchors.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         var missingContext = false;
         var sources = new List<ResearchSource>(); var added = new HashSet<string>(); var remaining = 26000;
@@ -120,10 +126,13 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
                 foreach (var parent in chain.Take(3)) Add(parent, anchorIds.Contains(parent.Id) ? 650 : 350);
                 Add(c, 650);
             }
+        sources = ResearchBranches.Annotate(sources.ToArray(), branchRows, selections).ToList();
+        var branchCoverage = ResearchBranches.Coverage(sources.ToArray(), branchRows, poolLimited);
         await StoreDependencies(run, dependencies.Values, ct);
         var sampled = sources.Select(s => s.ContentId).Distinct().Count(id => sourceRows[id].Kind == "Comment");
         coverage = new(count, posts.Length, selected.Length, availableComments, sampled,
-            sources.Select(s => s.ContentId).Distinct().Count(), count > posts.Length || availableComments > sampled || sources.Any(s => s.Truncated), Retrieval: retrieved.Info);
+            sources.Select(s => s.ContentId).Distinct().Count(), count > posts.Length || availableComments > sampled || sources.Any(s => s.Truncated),
+            Retrieval: retrieved.Info, Branches: branchCoverage);
         var draft = await model.SynthesizeAsync(q, sources.ToArray(), observer, ct);
         ValidateDraft(draft, sources.ToArray());
         var findings = Array.Empty<ResearchFinding>(); var overview = "Chưa có phát hiện đủ bằng chứng trong phần nội dung đã đọc.";
@@ -132,18 +141,24 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
             var review = await model.VerifyAsync(q, sources.ToArray(), draft, observer, ct);
             if (review.SupportedFindings == null || review.SupportedFindings.Any(i => i < 0 || i >= draft.Findings.Length)) throw new AnalysisException("InvalidResearchVerification");
             var sourceMap = sources.ToDictionary(s => s.Id);
-            ResearchCitation Cite(ResearchQuote quote) { var s = sourceMap[quote.SourceId]; return new(s.ContentId, s.PostId, quote.Quote, s.Field, s.Source, s.Permalink, s.PublishedUtc); }
+            ResearchCitation Cite(ResearchQuote quote) { var s = sourceMap[quote.SourceId]; return new(s.ContentId, s.PostId, quote.Quote, s.Field, s.Source, s.Permalink, s.PublishedUtc, s.Branch); }
             findings = review.SupportedFindings.Distinct().Order().Select(i => draft.Findings[i]).Select(f => new ResearchFinding(f.Title, f.Observation,
                 f.Inference, f.Hypothesis, f.ValidationStep, f.Evidence.Select(Cite).ToArray(), f.CounterEvidence.Select(Cite).ToArray(),
-                f.Evidence.Select(e => sourceMap[e.SourceId].PostId.Replace("reddit-archive:", "reddit:", StringComparison.Ordinal)).Distinct().Count())).ToArray();
+                f.Evidence.Select(e => sourceMap[e.SourceId].PostId.Replace("reddit-archive:", "reddit:", StringComparison.Ordinal)).Distinct().Count(),
+                ResearchBranches.Basis(f, sources.ToArray()))).ToArray();
             if (findings.Length > 0) overview = review.OverviewSupported && findings.Length == draft.Findings.Length ? draft.Overview :
                 $"Tìm thấy {findings.Length} phát hiện có dẫn chứng trong phần hội thoại đã khảo sát. Xem từng phát hiện và các điểm cần kiểm chứng bên dưới.";
         }
         var gaps = new List<string> { "Mẫu hội thoại mạng xã hội không đại diện cho toàn bộ thị trường hoặc người dùng Việt Nam." };
         gaps.Add("Comment được chọn bằng tín hiệu giá trị, phản biện và đa dạng nhánh; điểm quy tắc chưa phải độ tin cậy đã hiệu chuẩn. Like/react không chứng minh nội dung đúng.");
+        gaps.Add("Nhánh là quan hệ reply trong bài, không phải cụm chủ đề hay nguồn xác nhận độc lập. Số tài khoản và lời trùng chỉ mô tả trích dẫn, không chứng minh số người thật hoặc đồng thuận.");
+        if (branchCoverage.IncompleteSampledComments > 0)
+            gaps.Add($"{branchCoverage.IncompleteSampledComments} comment trong mẫu thiếu một phần ngữ cảnh cha hoặc chỉ có trích đoạn cha. Chỉ dùng phát biểu tự đủ nghĩa; không suy diễn câu trả lời ngắn.");
         if (retrieved.Info.LocalAvailable > retrieved.Info.LocalDocuments)
-            gaps.Add($"Tìm ngữ nghĩa cục bộ chỉ xét {retrieved.Info.LocalDocuments}/{retrieved.Info.LocalAvailable} nội dung theo cửa sổ mới nhất; các nội dung ngoài cửa sổ vẫn chỉ có đường từ khóa hoặc vector trích xuất dự phòng.");
-        if (retrieved.Info.LocalError != null)
+            gaps.Add($"Tìm ngữ nghĩa đã xét {retrieved.Info.LocalDocuments}/{retrieved.Info.LocalAvailable} nội dung hợp lệ. Phần chưa được lập chỉ mục hoặc ngoài giới hạn của chế độ dự phòng chưa được tìm bằng ngữ nghĩa cục bộ.");
+        if (retrieved.Info.LocalError == "CorpusIndexPending")
+            gaps.Add("Chỉ mục ngữ nghĩa đang được cập nhật ở nền; dữ liệu mới hoặc vừa sửa có thể chưa xuất hiện trong kết quả ngữ nghĩa.");
+        else if (retrieved.Info.LocalError != null)
             gaps.Add("Bộ tìm ngữ nghĩa cục bộ không hoàn tất; lượt này dùng các đường truy hồi dự phòng, không coi kết quả ít là bằng chứng không có vấn đề.");
         if (poolLimited) gaps.Add("Một bài vượt cửa sổ sàng lọc nhanh 2.000 comment cộng kết quả truy hồi. Các comment ngoài cửa sổ chưa được đánh giá.");
         if (coverage.Truncated) gaps.Add("Lượt nhanh chỉ đọc một phần nội dung. Cần bổ sung các nhánh chưa đọc trước khi kết luận rộng hơn.");
@@ -157,7 +172,7 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
     private async Task StoreDependencies(ResearchAnswerRun run, IEnumerable<Content> rows, CancellationToken ct)
     {
         var data = rows.ToArray();
-        var hashes = data.Select(c => new ContentDependency(c.Id, c.Version, Intelligence.Revision(c))).ToArray();
+        var hashes = data.Select(c => new ContentDependency(c.Id, c.Version, ContentRevisions.Observation(c))).ToArray();
         var expiry = data.Select(c => c.ExpiresUtc).Append(run.CreatedUtc.AddMinutes(10)).Min();
         var keys = string.Join("", data.Select(c => c.Kind == "Post" ? c.Id : c.PostId).Where(id => id != null).Distinct().Select(id => "|" + id + "|"));
         var changed = await db.ResearchAnswerRuns.Where(r => r.Id == run.Id && r.State == "Running").ExecuteUpdateAsync(p => p
@@ -172,7 +187,7 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
         var dependencies = JsonSerializer.Deserialize<ContentDependency[]>(run.DependenciesJson, Intelligence.Json)!;
         var ids = dependencies.Select(d => d.Id).ToArray();
         var rows = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
-        return dependencies.All(d => rows.TryGetValue(d.Id, out var c) && Intelligence.Available(c, DateTime.UtcNow) && Intelligence.Revision(c) == d.Hash);
+        return dependencies.All(d => rows.TryGetValue(d.Id, out var c) && Intelligence.Available(c, DateTime.UtcNow) && ContentRevisions.Observation(c) == d.Hash);
     }
 
     private async Task<ResearchAnswer> Finish(ResearchAnswerRun run, ResearchPlan plan, ResearchFinding[] findings, string overview,

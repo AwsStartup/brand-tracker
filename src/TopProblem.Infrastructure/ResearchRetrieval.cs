@@ -54,7 +54,7 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
         var semanticSeeds = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var local = localSemantic?.Enabled == true ? await localSemantic.RetrieveAsync(db, question, ct) : null;
         var vectorCount = 0; string? degraded = options.VectorReady ? null : "EmbeddingNotConfigured";
-        if (options.VectorReady && local?.Seeds.Length is not > 0)
+        if (options.VectorReady)
         {
             var eligible = from e in db.MentionEmbeddings.AsNoTracking()
                            join m in db.ProblemMentions on e.MentionId equals m.Id
@@ -125,7 +125,7 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
             var seedRows = await contents.Where(c => seedIds.Contains(c.Id)).ToArrayAsync(ct);
             seeds.AddRange(seedRows.OrderBy(c => Array.IndexOf(seedIds, c.Id)));
         }
-        var mode = local?.Seeds.Length > 0 ? "hybrid-local-semantic-rrf" : semanticSeeds.Count > 0 ? "hybrid-corpus-rrf" : "lexical-corpus-with-recency";
+        var mode = local?.Seeds.Length > 0 ? (local.Indexed ? "hybrid-corpus-index-rrf" : "hybrid-local-semantic-rrf") : semanticSeeds.Count > 0 ? "hybrid-corpus-rrf" : "lexical-corpus-with-recency";
         return new(candidates, seeds.ToArray(), total, new(mode, lexicalCount, vectorCount, semanticSeeds.Count, degraded,
             LocalDocuments: local?.Documents ?? 0, LocalAvailable: local?.Available ?? 0, LocalError: local?.Error));
     }

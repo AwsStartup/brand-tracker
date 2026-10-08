@@ -28,6 +28,18 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
     protected override void OnModelCreating(ModelBuilder b)
     {
+        var watch = b.Entity<ScheduledPost>();
+        watch.HasKey(x => new { x.ScheduleId, x.ExternalId });
+        watch.Property(x => x.ExternalId).HasMaxLength(128).UseCollation("Latin1_General_100_BIN2");
+        watch.Property(x => x.StopReason).HasMaxLength(80);
+        watch.HasIndex(x => new { x.ScheduleId, x.NextDueUtc });
+        watch.HasOne<CollectionSchedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Cascade);
+        var corpus = b.Entity<CorpusEmbedding>();
+        corpus.HasKey(x => new { x.ContentId, x.Space });
+        corpus.Property(x => x.ContentId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        corpus.Property(x => x.Space).HasMaxLength(250);
+        corpus.Property(x => x.DependencyHash).HasMaxLength(64);
+        corpus.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).OnDelete(DeleteBehavior.Cascade);
         BusinessModel.Configure(b);
         var live=b.Entity<LiveResearchRun>();live.HasKey(x=>x.Id);
         live.Property(x=>x.OwnerKey).HasMaxLength(64);live.Property(x=>x.RequestKey).HasMaxLength(128);

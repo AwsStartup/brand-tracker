@@ -25,8 +25,10 @@
         state.textContent=answer.replayed?'Kết quả đã lưu · không trừ lượt mới':answer.status==='insufficient'?'Chưa đủ bằng chứng phù hợp':'Tổng hợp có dẫn chứng · cần người đánh giá xác nhận';
         result.append(el('h3',answer.overview||'Chưa có kết luận đủ bằng chứng'));
         const c=answer.coverage;result.append(el('p',`Đã đọc ${c.sampledComments}/${c.availableComments} comment trong phạm vi bài · ${answer.usage.calls}/3 lượt gọi AI`,'hint'));
+        const branches=window.renderResearchBranchCoverage?.(c);if(branches)result.append(branches);
         for(const finding of answer.findings){
           const card=el('article',null,'research-finding');card.append(el('h4',finding.title));
+          const basis=window.renderResearchFindingBasis?.(finding);if(basis)card.append(basis);
           for(const [heading,text] of [['Bằng chứng',finding.observation],['Suy luận',finding.inference],['Giả thuyết cần kiểm chứng',finding.hypothesis],['Cách kiểm chứng',finding.validationStep]]){
             if(text){const part=el('div',null,'research-part');part.append(el('strong',heading),el('p',text));card.append(part);}
           }

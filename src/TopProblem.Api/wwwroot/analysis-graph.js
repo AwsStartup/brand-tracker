@@ -1,7 +1,8 @@
-const graphLabels={Post:'Bài viết',Comment:'Bình luận',Problem:'Vấn đề',Topic:'Chủ đề',Category:'Loại vấn đề',Audience:'Nhóm người dùng',Signal:'Dấu hiệu',Need:'Nhu cầu',Solution:'Giải pháp',Impact:'Ảnh hưởng',Entity:'Đối tượng'};
-const graphRelations={REPLIES_TO:'trả lời',IN_THREAD:'thuộc hội thoại',EVIDENCE_FOR:'là bằng chứng cho',CONTRADICTS:'nêu phản biện',IN_TOPIC:'cùng chủ đề',CLASSIFIED_AS:'thuộc loại vấn đề',AFFECTS:'liên quan nhóm người dùng',REQUIRES:'nêu nhu cầu',PROPOSES:'nêu giải pháp',MENTIONS:'đề cập',HAS_SIGNAL:'có dấu hiệu theo quy tắc',SIMILAR_TO:'gần ngữ nghĩa (cần đối chiếu)'};
+const graphLabels={Role:'Vai trò theo quy tắc',Post:'Bài viết',Comment:'Bình luận',Problem:'Vấn đề',Topic:'Chủ đề',Category:'Loại vấn đề',Audience:'Nhóm người dùng',Signal:'Dấu hiệu',Need:'Nhu cầu',Solution:'Giải pháp',Impact:'Ảnh hưởng',Entity:'Đối tượng'};
+const graphRelations={HAS_ROLE_CUE:'có dấu hiệu vai trò',REPLIES_TO:'trả lời',IN_THREAD:'thuộc hội thoại',EVIDENCE_FOR:'là bằng chứng cho',CONTRADICTS:'nêu phản biện',IN_TOPIC:'cùng chủ đề',CLASSIFIED_AS:'thuộc loại vấn đề',AFFECTS:'liên quan nhóm người dùng',REQUIRES:'nêu nhu cầu',PROPOSES:'nêu giải pháp',MENTIONS:'đề cập',HAS_SIGNAL:'có dấu hiệu theo quy tắc',SIMILAR_TO:'gần ngữ nghĩa (cần đối chiếu)'};
 const graphTerms={Cost:'Chi phí',Performance:'Hiệu năng',Reliability:'Độ ổn định',Availability:'Khả năng tiếp cận',Privacy:'Riêng tư',UX:'Trải nghiệm',Safety:'An toàn',Workflow:'Quy trình',Other:'Khác',ReportsProblem:'Kể vấn đề',Agrees:'Đồng tình',Contradicts:'Phản biện',SuggestsSolution:'Đề xuất giải pháp',Asks:'Hỏi',Unknown:'Chưa rõ',Negative:'Tiêu cực',Positive:'Tích cực',Neutral:'Trung tính',Mixed:'Trái chiều',QUESTION_CANDIDATE:'Có câu hỏi',PROBLEM_CANDIDATE:'Có dấu hiệu vấn đề',ATTEMPT_CANDIDATE:'Đã thử cách giải quyết',MONEY_MENTION:'Nhắc đến tiền',TIME_MENTION:'Nhắc đến thời gian',CONTEXT_REQUIRED:'Cần đọc câu cha'};
-const graphColors={Post:'#93c5fd',Comment:'#3b82f6',Problem:'#f5a000',Topic:'#7564f1',Category:'#d946ef',Audience:'#ec4899',Signal:'#94a3b8',Need:'#16c784',Solution:'#06b6d4',Impact:'#f97316',Entity:'#8195b8'};
+const graphColors={Role:'#8098bf',Post:'#93c5fd',Comment:'#3b82f6',Problem:'#f5a000',Topic:'#7564f1',Category:'#d946ef',Audience:'#ec4899',Signal:'#94a3b8',Need:'#16c784',Solution:'#06b6d4',Impact:'#f97316',Entity:'#8195b8'};
+Object.assign(graphTerms,GraphAnalytics.labels);
 const graphSources={fixture:'Dữ liệu mô phỏng',legacy:'Dữ liệu đã nhập',reddit:'Reddit live','reddit-archive':'Reddit archive',youtube:'YouTube',tiktok:'TikTok',threads:'Threads',facebook:'Facebook',hackernews:'Hacker News'};
 function renderEvidenceGraph(graph,postId){
   const root=$('problem-graph');root.disposeGraph?.();root.replaceChildren();if(!graph.nodes.length)return;
@@ -10,15 +11,18 @@ function renderEvidenceGraph(graph,postId){
   shell.append(filters,main,side);root.append(shell);filters.onsubmit=e=>e.preventDefault();
   const summary=el('p',null,'network-summary');summary.setAttribute('role','status');
   const toolbar=el('div',null,'network-toolbar'),canvas=el('div',null,'network-canvas'),suggestions=el('div',null,'network-suggestions');main.append(summary,toolbar,canvas,suggestions);
-  const cross=graph.graphType==='search-evidence-network';
-  const state={semantic:true,comments:true,problems:true,groups:true,signals:false,context:true,limit:80,sort:cross?'reach':'strength',focus:null,hops:1},controls=[];
+  const cross=['search-evidence-network','multi-post-network'].includes(graph.graphType), multi=graph.graphType==='multi-post-network';
+  const state={colorLayer:'role',classificationLayer:'',classification:'',semantic:true,comments:true,problems:true,groups:true,signals:false,context:true,limit:80,sort:cross?'reach':'strength',focus:null,hops:1},controls=[];
   let visible,selectedId=null,motion;
+  const analytics=GraphAnalytics.mount(root,graph,(layer,key)=>{state.classificationLayer=layer;state.classification=key;state.focus=null;draw();});
   side.hidden=true;filters.classList.add('studio-graph-expanded');
   const clearSelection=()=>{selectedId=null;side.hidden=true;motion?.select(null);};
   filters.append(el('div','CÁC LỚP PHÂN TÍCH','eyebrow'),el('h3','Nhìn theo góc của bạn'));
   const searchLabel=el('label','Tìm trong sơ đồ'),query=el('input');query.type='search';query.placeholder='Ví dụ: chậm, chi phí…';query.setAttribute('aria-label','Tìm trong sơ đồ');searchLabel.append(query);filters.append(searchLabel);let searchTimer;
   query.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.q=query.value;state.focus=null;draw();},180);};
   function selectFilter(label,key,items){const row=el('label',label),s=el('select');s.setAttribute('aria-label',label);for(const [value,text]of items){const o=el('option',text);o.value=value;s.append(o);}s.value=state[key]||'';s.onchange=()=>{state[key]=s.value;state.focus=null;draw();};row.append(s);filters.append(row);controls.push([s,key]);}
+  selectFilter('Màu điểm theo','colorLayer',Object.entries(GraphAnalytics.layers).map(([key,label])=>[key,label]));
+  const activeClass=el('button',null,'secondary');activeClass.type='button';activeClass.hidden=true;activeClass.onclick=()=>{state.classificationLayer='';state.classification='';draw();};filters.append(activeClass);
   for(const [label,key,field]of [['Chủ đề','topic','topics'],['Loại vấn đề','category','categories'],['Nhóm người dùng','audience','audiences'],['Góc nhìn','stance','stances'],['Cảm xúc','sentiment','sentiments'],['Dấu hiệu theo quy tắc','signal','signals']]){
     const values=[...new Set(graph.nodes.flatMap(n=>n[field]||[]))].sort();
     selectFilter(label,key,[['','Tất cả'],...values.map(x=>[x,graphTerms[x]||x]),...(['stance','sentiment'].includes(key)?[['__unknown','Chưa có nhãn']]:[])]);
@@ -28,9 +32,9 @@ function renderEvidenceGraph(graph,postId){
   selectFilter('Số điểm chính tối đa','limit',[['40','40 điểm'],['80','80 điểm'],['160','160 điểm']]);
   const minLabel=el('label','Điểm / lượt thích tối thiểu'),min=el('input');min.type='number';min.min=0;min.max=2147483647;min.value=0;min.setAttribute('aria-label','Điểm / lượt thích tối thiểu');min.onchange=()=>{state.minScore=Math.max(0,Number(min.value)||0);state.focus=null;draw();};minLabel.append(min);minLabel.hidden=cross;filters.append(minLabel);
   const layers=el('fieldset');layers.append(el('legend','Lớp hiển thị'));
-  for(const [key,label]of [['comments','Bình luận & phản hồi'],['problems','Vấn đề đã trích xuất'],['groups','Chủ đề, nhu cầu & giải pháp'],['signals','Dấu hiệu theo quy tắc'],['context','Giữ bằng chứng / câu cha làm bối cảnh'],...(cross?[['semantic','Liên kết gần ngữ nghĩa']]:[])]){const l=el('label',null,'network-check'),input=el('input');input.type='checkbox';input.checked=state[key];input.onchange=()=>{state[key]=input.checked;state.focus=null;draw();};l.append(input,document.createTextNode(label));layers.append(l);controls.push([input,key]);}filters.append(layers);
+  for(const [key,label]of [['comments','Bình luận & phản hồi'],['problems','Vấn đề đã trích xuất'],['groups','Chủ đề, nhu cầu & giải pháp'],['signals','Dấu hiệu theo quy tắc'],['context','Giữ bằng chứng / câu cha làm bối cảnh'],...(cross&&!multi?[['semantic','Liên kết gần ngữ nghĩa']]:[])]){const l=el('label',null,'network-check'),input=el('input');input.type='checkbox';input.checked=state[key];input.onchange=()=>{state[key]=input.checked;state.focus=null;draw();};l.append(input,document.createTextNode(label));layers.append(l);controls.push([input,key]);}filters.append(layers);
   function button(label,fn){const b=el('button',label,'secondary');b.type='button';b.onclick=fn;return b;}
-  filters.append(button('Đặt lại bộ lọc',()=>{Object.assign(state,{q:'',source:'',semantic:true,topic:'',category:'',audience:'',stance:'',sentiment:'',signal:'',minScore:0,focus:null,sort:cross?'reach':'strength',limit:80,comments:true,problems:true,groups:true,signals:false,context:true});query.value='';min.value=0;for(const [c,k]of controls)c.type==='checkbox'?c.checked=state[k]:c.value=state[k];draw();}));
+  filters.append(button('Đặt lại bộ lọc',()=>{Object.assign(state,{colorLayer:'role',classificationLayer:'',classification:'',q:'',source:'',semantic:true,topic:'',category:'',audience:'',stance:'',sentiment:'',signal:'',minScore:0,focus:null,sort:cross?'reach':'strength',limit:80,comments:true,problems:true,groups:true,signals:false,context:true});query.value='';min.value=0;for(const [c,k]of controls)c.type==='checkbox'?c.checked=state[k]:c.value=state[k];draw();}));
   const modeGroup=el('div',null,'graph-mode-group');
   const forceButton=button('Mạng lực',()=>{motion.setLayout('force');forceButton.setAttribute('aria-pressed','true');radialButton.setAttribute('aria-pressed','false');});
   const radialButton=button('Vòng tròn',()=>{motion.setLayout('radial');forceButton.setAttribute('aria-pressed','false');radialButton.setAttribute('aria-pressed','true');});
@@ -55,8 +59,8 @@ function renderEvidenceGraph(graph,postId){
   const motionStatus=el('span',null,'graph-motion-status');motionStatus.setAttribute('role','status');main.append(motionStatus);
   const scope=el('details',null,'graph-scope');scope.append(el('summary','Phạm vi dữ liệu'),summary);filters.append(scope);
   const explorer=el('details',null,'graph-explorer');explorer.append(el('summary','Danh sách nút & gợi ý'),suggestions);filters.append(explorer);
-  const help=el('details',null,'graph-help');help.append(el('summary','Cách đọc đồ thị'),el('p','Màu là loại thông tin; kích thước là mức đáng chú ý. Đường đỏ đứt biểu thị phản biện; đường tím đứt là gần nghĩa, không chứng minh đồng tình. Kéo nút để sắp xếp, kéo nền để di chuyển. Nhấn Escape để bỏ chọn.','hint'));filters.append(help);
-  const legend=el('div',null,'network-legend');for(const kind of ['Comment','Problem','Topic','Need','Solution']){const item=el('span',graphLabels[kind]);item.style.setProperty('--node-color',graphColors[kind]);legend.append(item);}main.prepend(legend);
+  const help=el('details',null,'graph-help');help.append(el('summary','Cách đọc đồ thị'),el('p','Màu theo lớp đang chọn; tím nhạt là comment nhiều nhãn, xám là chưa xác định. Kích thước comment là ưu tiên đọc theo chất lượng; điểm vấn đề dùng thang riêng. Đường đỏ đứt biểu thị phản biện; đường tím đứt là gần nghĩa, không chứng minh đồng tình. Kéo nút để sắp xếp, kéo nền để di chuyển. Nhấn Escape để bỏ chọn.','hint'));filters.append(help);
+  const legend=el('div',null,'network-legend');main.prepend(legend);
   function detail(n){
     selectedId=n.id;side.hidden=false;motion?.select(n.id);side.replaceChildren(el('span',graphLabels[n.kind]||n.kind,'source-badge'),el('h3',graphTerms[n.label]||n.label));
     const close=button('×',()=>{clearSelection();canvas.querySelector('svg')?.focus();});close.className='graph-inspector-close';close.setAttribute('aria-label','Đóng chi tiết nút');side.prepend(close);
@@ -64,15 +68,17 @@ function renderEvidenceGraph(graph,postId){
     if(n.contextOnly)side.append(el('p','Điểm này được giữ làm bối cảnh; không thuộc kết quả khớp bộ lọc.','network-notice'));
     if(n.kind==='Comment'||n.kind==='Problem'){
       side.append(el('div',`${n.strength}/100`,'network-strength'),el('p','Mức đáng chú ý trong hội thoại gốc. Không phải xác suất đúng, tỷ lệ đồng ý hay tỷ lệ thành công.','hint'));
-      const why=el('ul');for(const reason of n.reasons)why.append(el('li',reason));side.append(why);
-      const formula=el('details');formula.append(el('summary','Cách tính mức đáng chú ý'),el('p',n.kind==='Comment'?'Tương tác: tối đa 60 điểm, giảm ảnh hưởng của số quá lớn bằng logarit. Phản hồi: tối đa 25 điểm (đủ 5 phản hồi). Dấu hiệu quy tắc: tối đa 15 điểm (đủ 3 dấu hiệu).':'Tương tác cao nhất trong bằng chứng: tối đa 40 điểm theo logarit. Số bình luận trích dẫn: tối đa 25 điểm (đủ 4). Tài khoản có tên: tối đa 20 điểm (đủ 3). Ngữ cảnh đầy đủ: 15 điểm.'),el('p','Tương tác được so với bình luận có điểm cao nhất trong phần hội thoại đã tải. Đây là công thức ưu tiên đọc, chưa được hiệu chỉnh bằng đánh giá người dùng.','hint'));side.append(formula);
+      GraphAnalytics.inspect(side,n);
+      const why=el('ul');for(const reason of n.reasons)why.append(el('li',GraphAnalytics.label(reason)));side.append(why);
+      const formula=el('details');formula.append(el('summary','Cách tính mức đáng chú ý'),el('p',n.kind==='Comment'?'Chi tiết cụ thể: 30 điểm; trải nghiệm: 20; lý lẽ: 20; khả năng hành động: 15; đủ ngữ cảnh: 10; tương tác: tối đa 5, chỉ cộng khi có nội dung cụ thể. Đây là gợi ý đọc theo quy tắc tiếng Việt, chưa phải nhãn đã kiểm định.':'Tương tác cao nhất trong bằng chứng: tối đa 40 điểm theo logarit. Số bình luận trích dẫn: tối đa 25 điểm (đủ 4). Tài khoản có tên: tối đa 20 điểm (đủ 3). Ngữ cảnh đầy đủ: 15 điểm.'),el('p','Tương tác được so với bình luận có điểm cao nhất trong phần hội thoại đã tải. Đây là công thức ưu tiên đọc, chưa được hiệu chỉnh bằng đánh giá người dùng.','hint'));side.append(formula);
       if(n.sourceScore!=null)side.append(el('p',`${n.scoreMeaning}: ${n.sourceScore}`));
       if(n.author)side.append(el('p',`Tài khoản: ${n.author}`,'hint'));
       if(n.observedUtc)side.append(el('p',`Ghi nhận: ${new Date(n.observedUtc.endsWith('Z')?n.observedUtc:n.observedUtc+'Z').toLocaleString('vi-VN')}`,'hint'));
     }
+    if(n.kind==='Post')GraphAnalytics.inspect(side,n);
     if(n.origin==='ai-unreviewed')side.append(el('p','Diễn giải AI từ phân tích đã lưu; cần kiểm chứng bằng trích dẫn.','network-notice'));
     if(n.origin==='shared-label')side.append(el('p','Gộp theo nhãn giống nhau sau chuẩn hóa chữ và khoảng trắng. Chung nhãn không có nghĩa là cùng một vấn đề.','hint'));
-    if(n.kind==='Comment'&&!n.contextComplete)side.append(el('p','Thiếu bình luận cha trong phần sơ đồ được tải.','network-notice'));
+    if(n.kind==='Comment'&&!n.contextComplete)side.append(el('p','Chuỗi ngữ cảnh còn thiếu hoặc không hợp lệ trong phạm vi dữ liệu được đánh giá.','network-notice'));
     if(n.contentId)side.append(button('Đọc trong hội thoại →',()=>perform(()=>openThread(n.postId||postId,n.contentId))));
     if(n.permalink)side.append(sourceLink(n.permalink,'Xem nguồn gốc ↗'));
     const actions=el('div',null,'network-actions');for(const hops of [1,2])actions.append(button(`Xem ${hops} lớp liên kết`,()=>{state.focus=n.id;state.hops=hops;draw();}));side.append(actions);
@@ -89,11 +95,17 @@ function renderEvidenceGraph(graph,postId){
   function fit(){motion?.fit();}
   function draw(){
     visible=GraphLens.select(graph,state);suggestions.replaceChildren();
+    activeClass.hidden=!state.classification;activeClass.textContent=state.classification?GraphAnalytics.label(state.classification)+' · Bỏ lọc ×':'';
+    legend.replaceChildren();const categories=new Map();
+    for(const n of visible.nodes){const key=GraphAnalytics.category(n,state.colorLayer);n.displayColor=GraphAnalytics.colors[key]||graphColors[n.kind]||'#8995a7';categories.set(key,n.displayColor);}
+    for(const [key,color] of categories){const item=el('span',GraphAnalytics.labels[key]||graphLabels[key]||graphTerms[key]||key);item.style.setProperty('--node-color',color);legend.append(item);}
+    analytics.update(visible);
     count.textContent=visible.nodes.length+' nút · '+visible.edges.length+' liên kết';
     canvas.querySelector('.network-empty')?.remove();
     const data=motion.update(visible),byId=new Map(data.map(n=>[n.id,n]));
     summary.textContent=`${visible.shown}/${visible.matched} điểm khớp bộ lọc · ${visible.nodes.length} nút, ${visible.edges.length} liên kết${state.focus?' · đang xem vùng liên quan':''}. Dữ liệu: ${graph.shownComments}/${graph.availableComments} bình luận, ${graph.shownProblems}/${graph.availableProblems} vấn đề${graph.truncated?' trong phần giới hạn được tải':''}.`;
-    if(cross)summary.textContent+=` Phạm vi đã tải: ${graph.scope.includedProblems}/${graph.scope.requestedProblems} kết quả, ${graph.scope.conversations} hội thoại; ${graph.scope.vectorProblems} ý kiến có vector, ${graph.scope.similarityLinks} liên kết gần nghĩa. Không gọi AI mới.`+(graph.truncated?' Một số kết quả không còn khả dụng hoặc vượt giới hạn tải.':'');
+    if(multi)summary.textContent+=` Phân tích chung ${graph.scope.conversations} bài. Nhãn quy tắc và AI đã lưu; không gọi AI mới. Chung nhãn không xác nhận cùng nỗi đau.`;
+    else if(cross)summary.textContent+=` Phạm vi đã tải: ${graph.scope.includedProblems}/${graph.scope.requestedProblems} kết quả, ${graph.scope.conversations} hội thoại; ${graph.scope.vectorProblems} ý kiến có vector, ${graph.scope.similarityLinks} liên kết gần nghĩa. Không gọi AI mới.`+(graph.truncated?' Một số kết quả không còn khả dụng hoặc vượt giới hạn tải.':'');
     if(graph.status!=='Complete')summary.textContent+=' '+({NotAnalyzed:'Chưa phân tích AI: vẫn xem được tương tác, phản hồi và dấu hiệu quy tắc.',Obsolete:'Nhãn cũ không còn hợp lệ; chỉ hiển thị dữ liệu nguồn hiện có.',ScopeLimited:'Hội thoại quá lớn; chỉ tải phần có điểm nguồn cao nhất.'}[graph.status]||'Phân tích hiện có: '+graph.status+'.');
     if(visible.limited)summary.textContent+=' Tăng số điểm hoặc lọc hẹp để xem thêm.';
     if(!visible.nodes.length){canvas.append(el('p','Không có điểm nào khớp các lớp lọc này. Thử bỏ bớt điều kiện.','network-empty'));clearSelection();return;}
@@ -101,9 +113,9 @@ function renderEvidenceGraph(graph,postId){
     suggestions.append(el('h3',state.sort==='reactions'?'Tương tác nổi bật trong phần đang xem':'Nên xem trước'));
     const picks=el('div',null,'network-picks');for(const n of visible.recommendations){const b=button(`${graphLabels[n.kind]} · ${state.sort==='reach'?(n.conversations||1)+' hội thoại liên quan':state.sort==='reactions'?(n.sourceScore??'chưa có')+' điểm nguồn':n.strength+'/100'} · ${n.label.slice(0,100)}`,()=>detail(byId.get(n.id)));picks.append(b);}suggestions.append(picks);
     const accessible=el('details',null,'network-accessible');accessible.append(el('summary','Chọn nút bằng danh sách văn bản'));for(const n of data)accessible.append(button(`${graphLabels[n.kind]||n.kind} · ${graphTerms[n.label]||n.label}`,()=>detail(n)));suggestions.append(accessible);
-    if(byId.has(selectedId))detail(byId.get(selectedId));
+    if(byId.has(selectedId))detail(byId.get(selectedId));else if(selectedId)clearSelection();
   }
-  if(cross)scope.append(el('p','Đường tím đứt nối ý kiến gần nghĩa từ các bài khác nhau, cùng loại vấn đề. Hai ý kiến có thể trái chiều. Ngưỡng vector 0,85 là quy tắc thử nghiệm; chưa được hiệu chỉnh bằng đánh giá người dùng.','network-notice'));
+  if(cross&&!multi)scope.append(el('p','Đường tím đứt nối ý kiến gần nghĩa từ các bài khác nhau, cùng loại vấn đề. Hai ý kiến có thể trái chiều. Ngưỡng vector 0,85 là quy tắc thử nghiệm; chưa được hiệu chỉnh bằng đánh giá người dùng.','network-notice'));
   motion=GraphMotion.create({host:canvas,onSelect:detail,onClear:clearSelection,onState:({state:phase,paused,running,reduced,motionPreference})=>{
     motionStatus.textContent={running:'Đang sắp xếp…',paused:'Đã tạm dừng',settled:'Bố cục ổn định',reduced:'Đã giảm chuyển động',hidden:'',disposed:''}[phase]||'';
     motionStatus.dataset.state=phase;motionChoice.value=motionPreference;

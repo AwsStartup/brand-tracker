@@ -13,3 +13,6 @@ src/TopProblem.Api/appsettings.Local.json
 
 **/node_modules/
 .secrets/
+**/__pycache__/
+*.py[cod]
+*.joblib

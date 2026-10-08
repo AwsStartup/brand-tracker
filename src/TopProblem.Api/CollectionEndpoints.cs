@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TopProblem.Infrastructure;
+using TopProblem.Core;
 
 namespace TopProblem.Api;
 
@@ -22,6 +23,9 @@ public static class CollectionEndpoints
         });
         app.MapGet("/api/collection/schedules/{id:guid}/checks",async(Guid id,ProblemDbContext db,CancellationToken ct)=>
             await db.CollectionChecks.AsNoTracking().Where(c=>c.ScheduleId==id).OrderByDescending(c=>c.StartedUtc).ThenByDescending(c=>c.Id).Take(30).ToListAsync(ct));
+        app.MapGet("/api/collection/schedules/{id:guid}/posts",async(Guid id,ProblemDbContext db,CancellationToken ct)=>
+            await db.Set<ScheduledPost>().AsNoTracking().Where(w=>w.ScheduleId==id)
+                .OrderByDescending(w=>w.StopReason!=null).ThenBy(w=>w.NextDueUtc).ThenBy(w=>w.ExternalId).Take(200).ToArrayAsync(ct));
         app.MapPost("/api/collection/schedules/{id:guid}/enabled",async(Guid id,ScheduleEnabled request,CollectionSchedules service,CancellationToken ct)=>
             await service.SetEnabledAsync(id,request.Enabled,ct)?Results.NoContent():Results.NotFound());
     }

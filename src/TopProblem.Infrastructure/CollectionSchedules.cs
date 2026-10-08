@@ -61,24 +61,25 @@ public sealed class CollectionSchedules(ProblemDbContext db, ITrendingPosts tren
             EnsureEnabled(schedule.Source);
             if(await db.CrawlRuns.CountAsync(r=>r.State=="Queued" || r.State=="Running",ct)>=50)
             {check.State="BacklogFull";return [];}
-            var ids=(await trending.ListAsync(schedule,ct)).Distinct(StringComparer.Ordinal).Take(50).ToArray();
+            string[] ids;
+            try { ids=(await trending.ListAsync(schedule,ct)).Distinct(StringComparer.Ordinal).Take(50).ToArray(); }
+            catch(Exception e) when(!ct.IsCancellationRequested && e is SourceException or HttpRequestException or JsonException or TaskCanceledException)
+            {
+                // Listing failure must not stop an already-known post's independent refresh checkpoint.
+                if(!await db.Set<ScheduledPost>().AnyAsync(w=>w.ScheduleId==id,ct))throw;
+                ids=[];check.ErrorCode=e is SourceException source?source.Code:"SourceTransportFailure";
+            }
             if(ids.Any(post=>!Regex.IsMatch(post,schedule.Source=="hackernews"?"^[1-9][0-9]{0,17}$":"^[a-z0-9]{1,32}$")))throw new SourceException("UnexpectedSourceId");
             check.Found=ids.Length;
             await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);
             // Read under the same transaction as queuing so a completed pause cannot enqueue more work.
             if(!await db.CollectionSchedules.AnyAsync(s=>s.Id==id && s.Enabled,ct)){check.State="Paused";await tx.CommitAsync(ct);return [];}
-            var existing=await db.CrawlRuns.Where(r=>r.Source==schedule.Source && ids.Contains(r.PostExternalId)).Select(r=>r.PostExternalId).Distinct().ToArrayAsync(ct);
-            var postKeys=ids.Select(post=>SourceIds.PostKey(schedule.Source,post)).ToArray();
-            var stored=await db.Contents.Where(c=>postKeys.Contains(c.Id)).Select(c=>c.Id).ToArrayAsync(ct);
-            var fresh=ids.Where(post=>!existing.Contains(post) && !stored.Contains(SourceIds.PostKey(schedule.Source,post))).ToArray();
-            check.SkippedExisting=ids.Length-fresh.Length;
-            var backlog=await db.CrawlRuns.CountAsync(r=>r.State=="Queued" || r.State=="Running",ct);
-            var selected=fresh.Take(Math.Min(schedule.MaxPosts,Math.Max(0,50-backlog))).ToArray();
-            var runs=selected.Select(post=>new CrawlRun{Source=schedule.Source,PostExternalId=post,MaxComments=schedule.MaxComments,MaxRequests=schedule.MaxRequests,
-                IdempotencyKey=$"auto:{schedule.Source}:{post}",RequestHash=RedditParser.Hash(schedule.Source,post,"scheduled-no-ai")}).ToArray();
-            db.CrawlRuns.AddRange(runs);check.Queued=runs.Length;check.SelectedIdsJson=JsonSerializer.Serialize(selected);
-            check.State=backlog>=50?"BacklogFull":"Complete";check.FinishedUtc=DateTime.UtcNow;
-            await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return runs.Select(r=>r.Id).ToArray();
+            var work = await ScheduledObservationPlanner.PlanAsync(db, schedule, ids, now, schedule.MaxPosts, ct);
+            check.SkippedExisting=ids.Count(post=>!work.ExternalIds.Contains(post));
+            check.Queued=work.RunIds.Length;check.SelectedIdsJson=JsonSerializer.Serialize(work.ExternalIds);
+            check.RefreshQueued=work.Refresh;check.Continued=work.Continue;check.Retried=work.Retry;check.Blocked=work.Blocked;check.Monitored=work.Monitored;
+            check.State=work.BacklogFull?"BacklogFull":check.ErrorCode!=null?"Partial":"Complete";check.FinishedUtc=DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return work.RunIds;
         }
         catch(OperationCanceledException) when(ct.IsCancellationRequested){check.State="Interrupted";throw;}
         catch(Exception e) when(e is SourceException or HttpRequestException or JsonException or TaskCanceledException)

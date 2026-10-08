@@ -66,7 +66,7 @@ Xem **[hướng dẫn cấu hình, API và giới hạn MVP](docs/thread-intelli
 - Thread view, graph REPLIES_TO, account/reply/depth metrics trên tập đã quan sát.
 - Rule signals cho câu hỏi, khó khăn, cách đã thử, tiền/thời gian. Chủ đề nhập tay hoặc được gợi ý bằng quy tắc từ title/body bài gốc.
 - Preview/import NDJSON cũ theo transaction, namespace legacy riêng; không đoán parent từ thứ tự dòng.
-- TTL Reddit/legacy mặc định 24 giờ, loại nội dung hết hạn khỏi search ngay; maintenance mỗi phút purge text/raw/author/score và metric cũ. Local suppression giữ tombstone chống nhập lại.
+- Kho crawl mặc định lưu không thời hạn (`ContentStorage:AutoExpireContent=false`, `MetricRetentionHours=0`). Chính sách chung ghi đè TTL parser khi lưu; dữ liệu còn nguyên được chuyển sang không hết hạn khi khởi động. Nội dung đã purge không tự phục hồi. Local suppression giữ tombstone chống nhập lại. Xem [báo cáo bài bị mất và thay đổi chính sách](docs/missing-crawled-posts-audit.vi.md).
 
 ## Public JSON và thu thập hàng loạt
 

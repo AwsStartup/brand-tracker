@@ -74,3 +74,19 @@ def rank(payload: dict):
         return engine.rank(query, docs, limit)
     finally:
         gate.release()
+
+
+@app.post("/encode")
+def encode(payload: dict):
+    texts, query = payload.get("texts"), payload.get("query", False)
+    if type(query) is not bool or not isinstance(texts, list) or not 1 <= len(texts) <= 16 or (query and len(texts) != 1):
+        raise HTTPException(400, "Invalid encoding request")
+    if any(not isinstance(t, str) or not t.strip() or len(t) > 2400 for t in texts):
+        raise HTTPException(400, "Invalid text")
+    if not gate.acquire(blocking=False):
+        raise HTTPException(503, "Local semantic worker busy")
+    try:
+        vectors = engine.encoder([("query: " if query else "passage: ") + t for t in texts])
+        return {"model": SPACE, "vectors": vectors.tolist()}
+    finally:
+        gate.release()

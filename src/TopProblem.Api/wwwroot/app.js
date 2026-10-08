@@ -68,6 +68,11 @@ function updateSource() {
     ? 'Không cần OAuth · dữ liệu lịch sử từ Arctic Shift. Lưu riêng với Reddit live; Complete chỉ là đã xử lý phần nguồn trả về.'
     : source === 'youtube' ? 'Không cần OAuth · dán URL video, Shorts hoặc livestream công khai. Comment được lấy theo thứ tự nguồn trả về; có thể thiếu reply.'
     : 'Reddit live · khả năng truy cập phụ thuộc nguồn. Nếu gặp 403, chọn Reddit archive để thu thập dữ liệu lịch sử.';
+  if(sourceStatus?.contentStorage){const storage=sourceStatus.contentStorage;
+    $('crawl-help').textContent+=' '+(storage.autoExpireContent
+      ? `Tự xóa nội dung sau ${source==='reddit'?storage.redditRetentionHours:storage.otherSourcesRetentionHours} giờ kể từ lần thu thập.`
+      : 'Lưu không thời hạn · không tự xóa bài viết, bình luận và reply do hết hạn.');
+  }
 }
 $('crawl-source').onchange = updateSource;
 function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads|facebook)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }

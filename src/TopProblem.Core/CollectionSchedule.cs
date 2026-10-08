@@ -27,5 +27,10 @@ public sealed class CollectionCheck
     public int Found { get; set; }
     public int SkippedExisting { get; set; }
     public int Queued { get; set; }
+    public int RefreshQueued { get; set; }
+    public int Continued { get; set; }
+    public int Retried { get; set; }
+    public int Blocked { get; set; }
+    public int Monitored { get; set; }
     public string SelectedIdsJson { get; set; } = "[]";
 }

@@ -13,7 +13,8 @@ public class ConversationGraphTests
         var low=Comment("fixture:low",1);var high=Comment("fixture:high",900);var reply=Comment("fixture:reply",null,high.Id);
         var graph=ConversationGraph.Build(Post(),[low,high,reply],[],"NotAnalyzed");
         Assert.Equal("NotAnalyzed",graph.Status);Assert.Equal(3,graph.ShownComments);Assert.DoesNotContain(graph.Nodes,n=>n.Kind=="Problem");
-        Assert.True(graph.Nodes.Single(n=>n.Id==high.Id).Strength>graph.Nodes.Single(n=>n.Id==low.Id).Strength);
+        Assert.Equal(graph.Nodes.Single(n=>n.Id==high.Id).Assessment!.Priority,graph.Nodes.Single(n=>n.Id==high.Id).Strength);
+        Assert.Equal(graph.Nodes.Single(n=>n.Id==high.Id).Strength,graph.Nodes.Single(n=>n.Id==low.Id).Strength); // Reactions alone do not create substantive value.
         Assert.Equal(high.Id,graph.Recommendations[0]);Assert.Null(graph.Nodes.Single(n=>n.Id==reply.Id).SourceScore);
         Assert.Contains(graph.Edges,e=>e.From==reply.Id&&e.To==high.Id&&e.Type=="REPLIES_TO");
     }

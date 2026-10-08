@@ -80,6 +80,11 @@ builder.Services.AddSingleton(localSemanticOptions);
 builder.Services.AddSingleton<ILocalSemanticRanker>(_ => new LocalSemanticClient(new HttpClient(new SocketsHttpHandler {
     AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSemanticOptions));
 builder.Services.AddScoped<LocalSemanticRetrieval>();
+builder.Services.AddSingleton<ICorpusEncoder>(_ => new CorpusEncoder(new HttpClient(new SocketsHttpHandler {
+    AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSemanticOptions));
+builder.Services.AddScoped<CorpusSemanticIndex>();
+if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled", true))
+    builder.Services.AddHostedService<CorpusIndexWorker>();
 builder.Services.AddScoped<ResearchAnswerService>();
 var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
 liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);
@@ -92,6 +97,9 @@ builder.Services.AddScoped<CollectionSchedules>();
 builder.Services.AddSingleton(sourceOptions);
 builder.Services.AddDbContext<ProblemDbContext>(o => o.UseSqlServer(cs));
 builder.Services.AddScoped<ContentStore>();
+var contentStorageOptions=builder.Configuration.GetSection("ContentStorage").Get<ContentStorageOptions>()??new();
+if(contentStorageOptions.MetricRetentionHours is <0 or >87600)throw new InvalidOperationException("ContentStorage:MetricRetentionHours must be 0 (unlimited) or 1–87600.");
+builder.Services.AddSingleton(contentStorageOptions);
 builder.Services.AddScoped<Queries>();
 builder.Services.AddScoped<ThreadCollector>();
 builder.Services.AddScoped<SourceCollector>();
@@ -153,6 +161,12 @@ if(args.Contains("--bootstrap-admin"))
     await File.WriteAllTextAsync(output,$"Local administrator\nEmail: {account.Email}\nPassword: {password}\nChange your password in /#account after first login. Do not commit or share this file.\n");
     Console.WriteLine($"Admin created. Credentials saved to {output}");return;
 }
+// Apply storage policy before accepting reads or starting background cleanup.
+using(var storageScope=app.Services.CreateScope())
+{
+    await ContentStoragePolicy.PreserveAvailableAsync(storageScope.ServiceProvider.GetRequiredService<ProblemDbContext>(),contentStorageOptions,CancellationToken.None);
+    await EvidenceRevisionUpgrade.RunAsync(storageScope.ServiceProvider.GetRequiredService<ProblemDbContext>(), intelligenceOptions.MaxContextChars, CancellationToken.None);
+}
 app.UseExceptionHandler(handler => handler.Run(async context =>
 {
     var ex = context.Features.Get<IExceptionHandlerFeature>()?.Error;
@@ -183,7 +197,10 @@ app.MapGet("/health/ready", async (ProblemDbContext db, CancellationToken ct) =>
 app.MapGet("/api/status", () => new { redditEnabled = redditOptions.IsConfigured,
     redditMode = redditOptions.Mode, redditRequestsPerMinute = redditOptions.EffectiveRequestsPerMinute,
     searchEngine = searchOptions.FullTextEnabled ? "sql-full-text" : "sql-substring", analysisMode = intelligenceOptions.Ready ? "structured-evidence-extraction" : "rule-signals-only",
-    externalAiEnabled = intelligenceOptions.Ready, retentionHours = redditOptions.RetentionHours,
+    externalAiEnabled = intelligenceOptions.Ready, retentionHours = contentStorageOptions.AutoExpireContent?(int?)redditOptions.RetentionHours:null,
+    contentStorage = new { autoExpireContent=contentStorageOptions.AutoExpireContent,metricRetentionHours=contentStorageOptions.MetricRetentionHours,
+        redditRetentionHours=contentStorageOptions.AutoExpireContent?(int?)redditOptions.RetentionHours:null,
+        otherSourcesRetentionHours=contentStorageOptions.AutoExpireContent?(int?)sourceOptions.RetentionHours:null },
     intelligence = new { configured = intelligenceOptions.Ready, provider = intelligenceOptions.Extraction.Provider,
         model = intelligenceOptions.Extraction.Model, embeddingConfigured = intelligenceOptions.VectorReady,
         triageProvider = intelligenceOptions.Jev.Enabled ? "TypeSafe" : intelligenceOptions.Extraction.Provider,

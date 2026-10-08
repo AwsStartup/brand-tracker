@@ -536,6 +536,12 @@ namespace TopProblem.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("Blocked")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Continued")
+                        .HasColumnType("int");
+
                     b.Property<string>("ErrorCode")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -546,7 +552,16 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<int>("Found")
                         .HasColumnType("int");
 
+                    b.Property<int>("Monitored")
+                        .HasColumnType("int");
+
                     b.Property<int>("Queued")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefreshQueued")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Retried")
                         .HasColumnType("int");
 
                     b.Property<Guid>("ScheduleId")
@@ -1132,6 +1147,67 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("ResearchAudiences");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.ScheduledPost", b =>
+                {
+                    b.Property<Guid>("ScheduleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<int>("Continuations")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("LastRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("NextDueUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Retries")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StopReason")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("ScheduleId", "ExternalId");
+
+                    b.HasIndex("ScheduleId", "NextDueUtc");
+
+                    b.ToTable("ScheduledPost");
+                });
+
+            modelBuilder.Entity("TopProblem.Infrastructure.CorpusEmbedding", b =>
+                {
+                    b.Property<string>("ContentId")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Space")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("DependencyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("IndexedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("Vectors")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("ContentId", "Space");
+
+                    b.ToTable("CorpusEmbedding");
+                });
+
             modelBuilder.Entity("TopProblem.Core.AnalysisUnit", b =>
                 {
                     b.HasOne("TopProblem.Core.AnalysisRun", null)
@@ -1223,6 +1299,24 @@ namespace TopProblem.Infrastructure.Migrations
                     b.HasOne("TopProblem.Core.AnalysisUnit", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.ScheduledPost", b =>
+                {
+                    b.HasOne("TopProblem.Core.CollectionSchedule", null)
+                        .WithMany()
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Infrastructure.CorpusEmbedding", b =>
+                {
+                    b.HasOne("TopProblem.Core.Content", null)
+                        .WithMany()
+                        .HasForeignKey("ContentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

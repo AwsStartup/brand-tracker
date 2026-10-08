@@ -214,9 +214,9 @@ window.GraphMotion = {
         .on('mouseleave.motion',()=>{hovered=null;highlight();})
         .on('focus.motion',(_,n)=>{hovered=n.id;highlight();})
         .on('blur.motion',()=>{hovered=null;highlight();}).call(drag);
-      points.select('.network-dot').attr('r',n=>n.r).attr('fill',n=>graphColors[n.kind]||'#94a3b8');
-      points.select('.network-halo').attr('r',n=>n.r+5).attr('stroke',n=>graphColors[n.kind]||'#94a3b8');
-      points.select('.network-label-backplate').attr('stroke',n=>graphColors[n.kind]||'#94a3b8');
+      points.select('.network-dot').attr('r',n=>n.r).attr('fill',n=>n.displayColor||graphColors[n.kind]||'#94a3b8');
+      points.select('.network-halo').attr('r',n=>n.r+5).attr('stroke',n=>n.displayColor||graphColors[n.kind]||'#94a3b8');
+      points.select('.network-label-backplate').attr('stroke',n=>n.displayColor||graphColors[n.kind]||'#94a3b8');
       points.select('.network-hit').attr('r',n=>Math.max(14,n.r+6));
       const prominent=new Set(visible.recommendations.slice(0,3).map(n=>n.id));
       points.select('.network-node-label').attr('y',n=>n.r+18)

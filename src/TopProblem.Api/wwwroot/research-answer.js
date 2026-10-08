@@ -79,24 +79,30 @@
     const c = answer.coverage;
     lead.append(el('p', `${c.selectedPosts} bài được chọn · ${c.sampledComments}/${c.availableComments} bình luận được đọc trong các bài đó · Khảo sát ${c.catalogPosts}/${c.availablePosts} bài trong phạm vi`, 'hint'));
     lead.append(el('p', 'Kết quả từ mẫu trong kho, chưa được người đánh giá xác nhận. Không phải thống kê toàn thị trường.', 'hint'));
+    const branches=window.renderResearchBranchCoverage?.(c);if(branches)lead.append(branches);
     if (c.retrieval) {
       const retrieval = c.retrieval;
       const reasons = {EmbeddingNotConfigured:'Chưa cấu hình embedding.', NoEmbeddingsInScope:'Chưa có vector phù hợp trong phạm vi này.',
         VectorScopeTooLarge:'Phần vector vượt giới hạn lượt nhanh.', NoFreshSemanticMatches:'Không có kết quả vector còn hiệu lực phù hợp.',
         SemanticRetrievalUnavailable:'Tìm vector tạm thời không khả dụng.'};
-      const text = retrieval.mode === 'hybrid-local-semantic-rrf'
+      const text = retrieval.mode === 'hybrid-corpus-index-rrf'
+        ? `Tìm theo nghĩa trên chỉ mục đã lưu: ${retrieval.localDocuments}/${retrieval.localAvailable} nội dung có vector còn hiệu lực trong phạm vi, kết hợp từ khóa. Không giới hạn theo các bài mới nhất.`
+        : retrieval.mode === 'hybrid-local-semantic-rrf'
         ? `Tìm theo nghĩa trực tiếp trong ${retrieval.localDocuments}/${retrieval.localAvailable} nội dung bằng mô hình cục bộ, kết hợp từ khóa. Cửa sổ ưu tiên nội dung mới; chưa phải tìm ngữ nghĩa toàn kho.`
         : retrieval.mode === 'hybrid-corpus-rrf'
         ? `Tìm ứng viên trên toàn phạm vi, kết hợp nội dung gốc và vector đã lưu (${retrieval.semanticPosts} bài có tín hiệu vector).`
         : `Tìm ứng viên theo nội dung gốc trên toàn phạm vi, bổ sung bài mới. ${reasons[retrieval.degradedReason] || ''} AI chọn lại theo nghĩa trước khi tổng hợp.`;
       lead.append(el('p', text, 'hint research-retrieval'));
-      if (retrieval.localError) lead.append(el('p','Bộ tìm ngữ nghĩa cục bộ chưa hoàn tất; kết quả dùng các đường truy hồi còn hoạt động.','hint'));
+      if (retrieval.localError) lead.append(el('p',retrieval.localError === 'CorpusIndexPending'
+        ? 'Chỉ mục đang cập nhật ở nền; một phần nội dung mới hoặc vừa sửa chưa có vector còn hiệu lực.'
+        : 'Bộ tìm ngữ nghĩa cục bộ chưa hoàn tất; kết quả dùng các đường truy hồi còn hoạt động.','hint'));
     }
     area.append(lead);
     answer.findings.forEach((finding, index) => {
       const card = el('article', null, 'research-finding');
       const heading = el('div', null, 'research-finding-heading'); heading.append(el('span', String(index + 1).padStart(2, '0'), 'research-number'), el('h3', finding.title));
       card.append(heading, el('span', finding.conversations > 1 ? `${finding.conversations} hội thoại có dẫn chứng` : 'Tín hiệu trong một hội thoại', 'research-scope-tag'));
+      const basis=window.renderResearchFindingBasis?.(finding);if(basis)card.append(basis);
       for (const [label, text, cls] of [['Bằng chứng', finding.observation, 'observed'], ['Suy luận', finding.inference, 'inferred'], ['Cần kiểm chứng', finding.hypothesis, 'hypothesis'], ['Bước tiếp theo', finding.validationStep, 'next']]) {
         if (!text) continue; const part = el('div', null, 'research-part ' + cls); part.append(el('h4', label), el('p', text)); card.append(part);
       }

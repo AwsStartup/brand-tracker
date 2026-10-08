@@ -1,5 +1,7 @@
 # Tỷ lệ dễ hiểu và thu thập tự động
 
+> Cập nhật 09/10/2026: phần lịch bỏ qua mọi bài đã có bên dưới là hành vi cũ. Lịch hiện đã hỗ trợ cập nhật, tiếp tục và thử lại có giới hạn; xem [OPT-05](scheduled-observations.vi.md). API lịch hiện dùng quyền quản trị của hệ thống tài khoản.
+
 Bản cập nhật 04/10/2026 gồm hai phần: đọc kết quả qua số liệu có thể kiểm tra và tự động lưu hội thoại trước khi dùng AI.
 
 ## Đọc kết quả tìm kiếm

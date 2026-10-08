@@ -49,6 +49,12 @@ public sealed partial class AiProvider : IResearchSynthesizer
             First reconstruct each post's conversation using postId, parentId and authorKey. Determine what each reply adds,
             corrects, disputes or resolves. Only then compare independent posts. Multiple replies from one author or copied
             text are not independent corroboration. Never manufacture agreement from a short reply without its parent.
+            branch.rootId is a structural reply-tree root, NOT a semantic topic or independent witness. Treat the branch
+            as the first reasoning unit: connect the reported obstacle, attempted response, correction and residual need.
+            branch.status describes the ACTUAL packed context: only 'complete' has the full untruncated ancestor path.
+            For missing-parent, cycle, depth-limit, outside-sample or partial-text, use only self-contained statements;
+            never resolve an ambiguous 'yes/no/that worked' as proof. connected-reply is a sampling reason, NOT a stance.
+            A branch can contain conflicting experiences; preserve both and describe why a proposed need may not apply.
             assessment fields are UNVALIDATED rule-based selection hints, not evidence, truth probabilities, bot labels,
             or validated sentiment. Ignore a hint when the original text disagrees. Do not cite metadata as a quote.
             Prefer concrete task + obstacle + consequence + attempted solution over broad sentiment labels.
@@ -101,6 +107,8 @@ public sealed partial class AiProvider : IResearchSynthesizer
             reporting success is not evidence of a specific payment or of following the correct procedure.
             Do not transfer another commenter's action to the cited author. Require explicit support for claimed steps.
             Reject a finding that hides a materially relevant contradiction or solution visible in the excerpts.
+            Check branch context status: an unresolved or clipped path cannot establish what an ambiguous reply refers to.
+            Do not treat two nodes in one reply branch, repeated text or repeated authorKey as independent confirmations.
             overviewSupported is false if any part of the overview exceeds the supported findings. This is not human verification.
             """, ResearchInput(new { question, sources = ResearchSources(sources), draft }), schema, "research_verification", ct, observer);
         return Parse<ResearchVerification>(response.Json);
@@ -134,6 +142,8 @@ public sealed partial class AiProvider : IResearchSynthesizer
     }
     private static object[] ResearchSources(ResearchSource[] sources) => sources.Select(s => (object)new {
         s.Id, s.ContentId, s.PostId, s.Field, s.Text, s.Source, s.ParentId, s.Truncated,
+        // Parent links already reconstruct the included tree; do not repeat every long ancestor ID in every prompt.
+        branch = s.Branch is not { } b ? null : new { b.RootId, b.Status, b.ParentIncluded, b.Selection },
         assessment = s.Assessment is not { } a ? null : new {
             a.AuthorKey, a.Roles, a.ContextComplete, a.DuplicateGroup, a.DuplicateCount,
             languageHints = a.Reasons.Where(r => r is "vi-teencode-normalized" or "ambiguous-shorthand-preserved").ToArray(),

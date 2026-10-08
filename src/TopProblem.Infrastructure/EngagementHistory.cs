@@ -14,7 +14,7 @@ public sealed class EngagementHistory(ProblemDbContext db)
         var now=DateTime.UtcNow;contentId??=postId;
         if(!await db.Contents.AnyAsync(c=>c.Id==postId&&c.Kind=="Post"&&c.Availability=="Available"&&c.ExpiresUtc>now,ct))return null;
         if(!await db.Contents.AnyAsync(c=>c.Id==contentId&&(c.Id==postId||c.PostId==postId)&&c.Availability=="Available"&&c.ExpiresUtc>now,ct))return null;
-        var cutoff=now.AddHours(-Math.Clamp(retentionHours,1,87600));
+        var cutoff=retentionHours==0?DateTime.MinValue:now.AddHours(-Math.Clamp(retentionHours,1,87600));
         var rows=await db.MetricSnapshots.AsNoTracking().Where(m=>m.ContentId==contentId&&m.ObservedUtc>cutoff)
             .OrderByDescending(m=>m.ObservedUtc).ThenByDescending(m=>m.Id).Skip(offset).Take(21).ToArrayAsync(ct);
         return new(rows.Take(20).Select(m=>new EngagementObservation(m.Id,m.ObservedUtc,Decode(m.EngagementJson),m.Score,m.ReportedComments)).ToArray(),rows.Length>20?offset+20:null);
