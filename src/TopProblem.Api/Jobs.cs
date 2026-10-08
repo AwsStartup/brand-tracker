@@ -23,9 +23,18 @@ public sealed class MaintenanceJob(ProblemDbContext db, ContentStore store, IBac
         await db.BusinessOrders.Where(o=>o.State=="Pending"&&o.ExpiresUtc<DateTime.UtcNow)
             .ExecuteUpdateAsync(p=>p.SetProperty(o=>o.State,"Expired"),token);
         await store.PurgeExpiredAsync(token, options.RetentionHours);
-        var queued = await db.CrawlRuns.Where(r => r.State == "Queued" && r.UpdatedUtc < DateTime.UtcNow.AddMinutes(-2))
+        var queued = await db.CrawlRuns.Where(r => !r.IdempotencyKey.StartsWith("live:") && r.State == "Queued" && r.UpdatedUtc < DateTime.UtcNow.AddMinutes(-2))
             .Select(r => r.Id).ToListAsync(token);
         foreach (var id in queued) jobs.Enqueue<CrawlJob>(j => j.RunAsync(id, CancellationToken.None));
+        var liveQueued=await db.LiveResearchRuns.Where(r=>r.State=="Queued"&&r.CreatedUtc>DateTime.UtcNow.AddMinutes(-10)&&r.CreatedUtc<DateTime.UtcNow.AddMinutes(-1))
+            .Select(r=>r.Id).Take(20).ToArrayAsync(token);
+        foreach(var id in liveQueued)jobs.Enqueue<LiveResearchJob>(j=>j.RunAsync(id,CancellationToken.None));
+        var staleLive=db.LiveResearchRuns.Where(r=>(r.State=="Queued"||r.State=="Running")&&r.UpdatedUtc<DateTime.UtcNow.AddMinutes(-10));
+        var staleUsage=staleLive.Select(r=>r.UsageId);
+        await db.BusinessUsage.Where(u=>staleUsage.Contains(u.Id)).ExecuteUpdateAsync(p=>p.SetProperty(u=>u.Refunded,true),token);
+        await staleLive.ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Failed").SetProperty(r=>r.ErrorCode,"LiveResearchInterrupted"),token);
+        await db.LiveResearchRuns.Where(r=>r.ExpiresUtc<DateTime.UtcNow&&r.State!="Running"&&r.State!="Queued")
+            .ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Expired").SetProperty(r=>r.RequestJson,"{}").SetProperty(r=>r.ProgressJson,"[]").SetProperty(r=>r.PostIdsJson,"[]"),token);
         var recoverAnalyses = await db.AnalysisRuns.Where(r => r.State == "Queued" || r.State == "Running" && r.LeaseUntilUtc < DateTime.UtcNow)
             .OrderBy(r => r.CreatedUtc).Take(50).Select(r => r.Id).ToListAsync(token);
         foreach (var id in recoverAnalyses) jobs.Enqueue<AnalysisJob>(j => j.RunAsync(id, CancellationToken.None));

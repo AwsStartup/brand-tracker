@@ -71,7 +71,7 @@ public static class Conversation
             c.ParentId == postId ? "RootPost" : c.ParentId is not null && comments.ContainsKey(c.ParentId) ? "Resolved" : "Missing",
             c.Availability == "Available" ? c.Body : null, c.Author, c.Score, c.CreatedUtc,
             c.Permalink, c.FilterDecision, JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [],
-            c.RetrievedUtc, c.SourceObservedUtc, YouTubeMetadata.From(c)))
+            c.RetrievedUtc, c.SourceObservedUtc, YouTubeMetadata.From(c), Engagement.From(c)))
             .OrderBy(c => c.CreatedUtc).ThenBy(c => c.Id).ToArray();
     }
     public static ThreadMetrics Metrics(IReadOnlyList<CommentView> comments)

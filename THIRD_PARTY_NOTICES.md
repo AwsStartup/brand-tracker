@@ -41,3 +41,11 @@ ArcticShiftClient.cs is an independently written client for the public API docum
 ## D3 7.9.0
 
 The information network uses the locally bundled D3 distribution (`wwwroot/vendor/d3.v7.9.0.min.js`), obtained from the pinned npm package via https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js. D3 is copyright 2010–2023 Mike Bostock, ISC license. The full license is retained in `wwwroot/vendor/d3.LICENSE`. No graph data is sent to a CDN; all rendering happens in the browser.
+
+## Facebook public comment protocol
+
+FacebookClient.cs adapts GraphQL request identifiers and field mappings from https://github.com/mohdtalal3/facebook_post_comment_scraper at commit 0c33360a15c1df52712b8abeaa13d38e79cc7ba5. Copyright (c) 2026 Muhammad Talal, MIT. Full license: third-party/facebook_post_comment_scraper/LICENSE.
+
+## Native platform search
+
+The browser search workflow is informed by galihkjaya/threadscraper's searcher.py (MIT; existing attribution in third-party). It opens each platform's own search interface and reads visible post links. The implementation uses Playwright 1.63.0 (Apache-2.0), installed through tools/native-search/package-lock.json; no browser session is bundled.

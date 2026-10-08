@@ -75,6 +75,7 @@ public static class RedditParser
             title = c.Title, body = c.Body, author = c.Author, score = c.Score,
             created_utc = c.CreatedUtc, subreddit = c.Community
         }) : null;
+        Engagement.Capture(c, data);
         c.ContentHash = Hash(c.Title, c.Body, c.ParentId, c.Author, c.Availability);
         SignalFilter.Apply(c);
         return c;

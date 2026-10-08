@@ -185,6 +185,7 @@ public sealed class ThreadsClient(SourceHttp http, CookieContainer cookies, Conv
             SourceObservedUtc = now, ExpiresUtc = now.AddHours(options.RetentionHours),
             RawJson = JsonSerializer.Serialize(new { code, mediaId = id, parentOrigin = parent == null ? "unknown" : "direct-query-or-explicit-id",
                 textOnly = true, language = Text(post, "detected_language") }) };
+        Engagement.Capture(content, post, Text(user, "full_name"));
         content.ContentHash = RedditParser.Hash(content.Title, content.Body, content.ParentId, content.Author, content.Availability);
         SignalFilter.Apply(content);
         return content;

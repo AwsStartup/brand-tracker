@@ -74,6 +74,16 @@ public sealed class RedditClient(HttpClient http, RedditOptions options, IReddit
         return new(posts.Values.Take(request.Limit).ToArray(), after, budget.Used, options.Mode);
     }
 
+    public async Task<string[]> SearchPostsAsync(string query,int limit,CancellationToken token)
+    {
+        if(string.IsNullOrWhiteSpace(query)||query.Length>650||limit is <1 or >10)throw new ArgumentException("Invalid Reddit search.");
+        using var json=await FetchJsonAsync("search?q="+Uri.EscapeDataString(query)+"&type=link&sort=relevance&limit="+limit+"&raw_json=1",new RequestBudget(3),token);
+        if(!json.RootElement.TryGetObjectProperty("data",out var data)||!data.TryGetObjectProperty("children",out var children)||children.ValueKind!=JsonValueKind.Array)
+            throw new SourceException("UnexpectedSourcePayload");
+        return children.EnumerateArray().Where(c=>RedditParser.Text(c,"kind")=="t3")
+            .Select(c=>"https://www.reddit.com/comments/"+ValidateId(RedditParser.Text(c.GetProperty("data"),"id")??"")+"/").Distinct().Take(limit).ToArray();
+    }
+
     public Task<RedditPage> FetchThreadAsync(string postId, RequestBudget budget, CancellationToken token) =>
         FetchAsync($"comments/{ValidateId(postId)}?limit=100&sort=old&raw_json=1", postId, budget, token);
 

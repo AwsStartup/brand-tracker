@@ -75,6 +75,12 @@ builder.Services.AddSingleton<TopProblem.Core.IResearchSynthesizer>(sp => sp.Get
 builder.Services.AddScoped<ResearchAnswers>();
 builder.Services.AddScoped<ResearchRetrieval>();
 builder.Services.AddScoped<ResearchAnswerService>();
+var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
+liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);
+if(liveOptions.SessionDirectory!=null)liveOptions.SessionDirectory=Path.GetFullPath(liveOptions.SessionDirectory,builder.Environment.ContentRootPath);
+builder.Services.AddSingleton(liveOptions);
+builder.Services.AddSingleton<TopProblem.Core.ISocialSearch,SocialSearch>();
+builder.Services.AddScoped<LiveResearchService>();
 builder.Services.AddScoped<ITrendingPosts, TrendingPosts>();
 builder.Services.AddScoped<CollectionSchedules>();
 builder.Services.AddSingleton(sourceOptions);
@@ -99,8 +105,10 @@ builder.Services.AddSingleton<ThreadsClient>(sp =>
     return new(new SourceHttp(client, sp.GetRequiredService<IRedditDelay>(), sourceOptions.RequestsPerMinute), cookies, sourceOptions);
 });
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ThreadsClient>());
+builder.Services.AddSingleton<FacebookClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp)));
 builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
-builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<TikTokClient>());
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp)));
 builder.Services.AddSingleton<YouTubeClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ArcticShiftClient>());
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<YouTubeClient>());
@@ -179,12 +187,15 @@ app.MapGet("/api/status", () => new { redditEnabled = redditOptions.IsConfigured
         new { id = "hackernews", enabled = sourceOptions.HackerNewsEnabled, label = "Hacker News · Official API" },
         new { id = "youtube", enabled = sourceOptions.YouTubeEnabled, label = "YouTube · Public comments" },
         new { id = "tiktok", enabled = sourceOptions.TikTokEnabled, label = "TikTok · Public comments (best effort)" },
+        new { id = "facebook", enabled = sourceOptions.FacebookEnabled, label = "Facebook · Public comments (best effort)" },
         new { id = "threads", enabled = sourceOptions.ThreadsEnabled, label = "Threads · Public replies (best effort)" },
         new { id = "reddit", enabled = redditOptions.IsConfigured, label = "Reddit · " + redditOptions.Mode } } });
 app.MapTopProblemEndpoints();
 app.MapIntelligenceEndpoints();
 app.MapResearchEndpoints();
 app.MapResearchAnswerEndpoints();
+app.MapLiveResearchEndpoints();
+app.MapEngagementEndpoints();
 app.MapCollectionEndpoints();
 app.MapBusinessEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>

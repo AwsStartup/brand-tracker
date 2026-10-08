@@ -7,13 +7,13 @@ namespace TopProblem.Infrastructure;
 public sealed class SearchOptions { public bool FullTextEnabled { get; set; } }
 public sealed record SearchHit(string Id, string Kind, string Source, string? PostId, string? ParentId,
     string? Title, string? Snippet, string? Community, string? Permalink, int? SourceScore,
-    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null, int? CommentCount = null);
+    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null, int? CommentCount = null, EngagementInfo? Engagement = null);
 public sealed record SearchResult(string Engine, int Total, int Page, int PageSize, IReadOnlyList<SearchHit> Items);
 public sealed record SearchRequest(string Q = "", string? Source = null, string? Community = null,
     string? Kind = null, string? Topic = null, DateTime? From = null, DateTime? To = null, int Page = 1, int PageSize = 20, bool GroupThreads = false);
 public sealed record PostOverview(string Id, string? Title, string? Body, string? Community,
     string? Topic, string? Permalink, int? SourceScore, int? ReportedComments, DateTime? CreatedUtc, string Availability,
-    string Source = "reddit", DateTime? RetrievedUtc = null, DateTime? SourceObservedUtc = null);
+    string Source = "reddit", DateTime? RetrievedUtc = null, DateTime? SourceObservedUtc = null, EngagementInfo? Engagement = null, string? Author = null);
 public sealed record ThreadDetail(PostOverview Post, IReadOnlyList<CommentView> Comments, ThreadMetrics Metrics,
     bool Truncated, string Coverage, int PendingExpansions, string AnalysisMode = "rule-signals-only");
 
@@ -73,7 +73,7 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
                 return new SearchHit(c.Id, c.Kind, c.Source, c.Kind == "Post" ? c.Id : c.PostId, c.ParentId, c.Title ?? p?.Title,
                     Snippet(c.Body ?? c.Title ?? "", terms.FirstOrDefault()), c.Community ?? p?.Community,
                     c.Permalink, c.Score, c.CreatedUtc, c.Topic ?? p?.Topic, p != null,
-                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c), request.GroupThreads ? counts.GetValueOrDefault(c.Id) : null);
+                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c), request.GroupThreads ? counts.GetValueOrDefault(c.Id) : null, Engagement.From(c));
             }).ToArray());
     }
     public async Task<ThreadDetail?> ThreadAsync(string id, CancellationToken token)
@@ -87,10 +87,10 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
         { c.Title = null; c.Body = null; c.Author = null; c.Permalink = null; c.Score = null; c.ReportedComments = null; c.Topic = null; c.RawJson = null; c.SignalLabels = "[]"; c.FilterDecision = "Purge"; }
         var comments = Conversation.Build(rows, id);
         var external = post.Source is "youtube" or "tiktok" ? post.ExternalId[2..] : post.ExternalId.Length >= 3 ? post.ExternalId[3..] : post.ExternalId;
-        var run = post.Source is "reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads" ? await db.CrawlRuns.AsNoTracking().Where(r => r.PostExternalId == external && r.Source == post.Source)
+        var run = post.Source is "reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads" or "facebook" ? await db.CrawlRuns.AsNoTracking().Where(r => r.PostExternalId == external && r.Source == post.Source)
             .OrderByDescending(r => r.CreatedUtc).FirstOrDefaultAsync(token) : null;
         return new(new(post.Id, post.Title, post.Body, post.Community, post.Topic, post.Permalink, post.Score,
-            post.ReportedComments, post.CreatedUtc, post.ExpiresUtc <= DateTime.UtcNow ? "Expired" : post.Availability, post.Source, post.RetrievedUtc, post.SourceObservedUtc),
+            post.ReportedComments, post.CreatedUtc, post.ExpiresUtc <= DateTime.UtcNow ? "Expired" : post.Availability, post.Source, post.RetrievedUtc, post.SourceObservedUtc, Engagement.From(post), post.Author),
             comments, Conversation.Metrics(comments), truncated, run?.State ?? (post.Source == "fixture" ? "Synthetic" : "Unknown"),
             run == null ? 0 : (JsonSerializer.Deserialize<PendingItem[]>(run.PendingJson)?.Length ?? 0));
     }

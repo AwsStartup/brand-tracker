@@ -24,6 +24,12 @@ const friendlyErrors = {
   ThreadsRepliesUnverified: 'Đã lấy phần Threads trả về, nhưng chưa xác nhận đủ các nhánh reply.',
   ThreadsCursorStalled: 'Phân trang Threads trả lại trang cũ. Job đã dừng và giữ tiến độ.',
   ThreadsTreeTooLarge: 'Cây reply Threads vượt giới hạn xử lý an toàn.',
+  FacebookPublicCoverageLimited: 'Đã lấy phần bình luận Facebook công khai trả về. Nguồn có thể lọc bình luận; chưa có nội dung bài gốc.',
+  FacebookRepliesUnverified: 'Đã giữ bình luận lấy được; còn nhánh reply chưa xác nhận tải đủ.',
+  FacebookQueryFailed: 'Facebook từ chối truy vấn công khai hoặc giao thức đã thay đổi.',
+  FacebookPostUnavailable: 'Chưa xác nhận được bài Facebook công khai từ nguồn.',
+  FacebookLayoutChanged: 'Cấu trúc Facebook đã thay đổi; dừng để tránh nhập sai dữ liệu.',
+  FacebookCursorStalled: 'Phân trang Facebook không tiến triển. Đã giữ dữ liệu lấy được.',
   SourceDisabled: 'Nguồn chưa được bật trên server.',
   PublicJsonAccessDenied: 'Reddit từ chối truy cập Public JSON (401/403). Job đã dừng; không tự chuyển host hoặc thử vượt chặn.',
   UnexpectedSourcePayload: 'Nguồn không trả về JSON mong đợi. Phần chưa tải vẫn được giữ để kiểm tra hoặc tiếp tục.',
@@ -50,21 +56,21 @@ function updateSource() {
   $('discover-button').disabled = !enabled || !['reddit','reddit-archive'].includes(source);
   $('discover-next').disabled = true; discoveryCursor = null; discoveryScope = '';
   $('discover-sort').disabled = $('discover-time').disabled = source !== 'reddit';
-  $('url').placeholder = source === 'threads' ? 'https://www.threads.com/@username/post/…' : source === 'tiktok' ? 'https://www.tiktok.com/@username/video/…' : source === 'hackernews' ? 'https://news.ycombinator.com/item?id=…' : source === 'youtube' ? 'https://www.youtube.com/watch?v=…' : 'https://www.reddit.com/comments/…/';
-  $('crawl-help').textContent = source === 'threads' ? 'Dán URL bài Threads công khai đầy đủ (.com hoặc .net). Giữ lời gốc, lượt thích và reply; lưu tiến độ theo ngân sách. Phiên công khai có thể không cung cấp đủ trang: dữ liệu thiếu sẽ được đánh dấu Partial. Chưa hỗ trợ tìm bài theo từ khóa hoặc nội dung ảnh/video.' : source === 'tiktok' ? 'Dán URL video TikTok công khai đầy đủ (không dùng link rút gọn). Tải comment và reply theo trang, giữ cây trả lời và lượt thích; có thể dừng/tiếp tục theo ngân sách. Phụ thuộc khả năng truy cập của TikTok, không đảm bảo lấy toàn bộ comment. Chưa đọc nội dung hình/âm thanh video.' : source === 'hackernews' ? 'API chính thức, không cần OAuth · 1 lượt tải cho mỗi bài hoặc bình luận. Dừng theo ngân sách và có thể tiếp tục. Dùng URL bài viết, không dùng URL bình luận.' : source === 'reddit-archive'
+  $('url').placeholder = source === 'facebook' ? 'https://www.facebook.com/page/posts/123456789/' : source === 'threads' ? 'https://www.threads.com/@username/post/…' : source === 'tiktok' ? 'https://www.tiktok.com/@username/video/…' : source === 'hackernews' ? 'https://news.ycombinator.com/item?id=…' : source === 'youtube' ? 'https://www.youtube.com/watch?v=…' : 'https://www.reddit.com/comments/…/';
+  $('crawl-help').textContent = source === 'facebook' ? 'Dán URL bài Facebook công khai có ID số. Chưa hỗ trợ link pfbid/share. Lấy comment và reply trong giới hạn; Facebook có thể lọc bình luận, thiếu trang reply và thiếu nội dung bài gốc: kết quả được đánh dấu Partial.' : source === 'threads' ? 'Dán URL bài Threads công khai đầy đủ (.com hoặc .net). Giữ lời gốc, lượt thích và reply; lưu tiến độ theo ngân sách. Phiên công khai có thể không cung cấp đủ trang: dữ liệu thiếu sẽ được đánh dấu Partial. Tìm bài theo từ khóa tại Khám phá → Nâng cao → Tìm trực tiếp. Chưa đọc nội dung ảnh/video.' : source === 'tiktok' ? 'Dán URL video TikTok công khai đầy đủ (không dùng link rút gọn). Tải comment và reply theo trang, giữ cây trả lời và lượt thích; có thể dừng/tiếp tục theo ngân sách. Phụ thuộc khả năng truy cập của TikTok, không đảm bảo lấy toàn bộ comment. Chưa đọc nội dung hình/âm thanh video.' : source === 'hackernews' ? 'API chính thức, không cần OAuth · 1 lượt tải cho mỗi bài hoặc bình luận. Dừng theo ngân sách và có thể tiếp tục. Dùng URL bài viết, không dùng URL bình luận.' : source === 'reddit-archive'
     ? 'Không cần OAuth · dữ liệu lịch sử từ Arctic Shift. Lưu riêng với Reddit live; Complete chỉ là đã xử lý phần nguồn trả về.'
     : source === 'youtube' ? 'Không cần OAuth · dán URL video, Shorts hoặc livestream công khai. Comment được lấy theo thứ tự nguồn trả về; có thể thiếu reply.'
     : 'Reddit live · khả năng truy cập phụ thuộc nguồn. Nếu gặp 403, chọn Reddit archive để thu thập dữ liệu lịch sử.';
 }
 $('crawl-source').onchange = updateSource;
-function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
+function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads|facebook)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
 async function search() {
   const version=++searchVersion;
   const params=new URLSearchParams({q:$('query').value,page,pageSize:20,groupThreads:true});
   for(const [field,id]of [['source','source'],['kind','kind'],['community','community'],['topic','topic-filter']])if($(id).value)params.set(field,$(id).value);
   const data=await api('/api/search?'+params);if(version!==searchVersion)return;
   renderHomeRecent(data.items);renderConversationResults(data.items);
-  $('result-count').textContent=`${data.total} bài viết · bấm tiêu đề để đọc bình luận`;
+  $('result-count').textContent=`${data.total} bài viết · bấm để xem thông số`;
   $('prev').disabled=page<=1;$('next').disabled=page*20>=data.total;$('page-label').textContent=`Trang ${page}`;
 }
 let threadOpenVersion=0, threadReader;
@@ -81,6 +87,7 @@ async function openThread(id, focus) {
   for(const [name,value]of [['Bình luận',t.metrics.comments],['Tác giả đã biết',t.metrics.knownParticipants],['Phản hồi',t.metrics.replies]]){
     const metric=el('div',null,'metric');metric.append(el('strong',value),el('span',name));$('metrics').append(metric);
   }
+  $('thread-body').append(renderEngagement(t.post.engagement,{details:true,postId:id,contentId:t.post.id}));
   threadReader=ThreadReader.mount($('thread-comments'),id,t);
   if(document.body.dataset.studioPage==='thread'){
     if(focus&&focus!==id)await threadReader.focus(focus);

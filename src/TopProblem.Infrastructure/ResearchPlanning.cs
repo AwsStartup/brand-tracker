@@ -9,9 +9,10 @@ public static class ResearchPlanning
 {
     public static ResearchPlan Plan(ResearchQuestion request)
     {
-        if (string.IsNullOrWhiteSpace(request.Q) || request.Q.Length > 500 || request.Mode is not ("startup" or "feedback") ||
+        if (string.IsNullOrWhiteSpace(request.Q) || request.Q.Length > 500 || request.Mode is not ("startup" or "feedback" or "general") ||
+            request.PostIds?.Length > 24 || request.PostIds?.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > 180) == true ||
             request.Focus?.Length > 120 || request.Source?.Length > 24 || request.Community?.Length > 200 ||
-            !string.IsNullOrWhiteSpace(request.Source) && request.Source is not ("reddit" or "reddit-archive" or "hackernews" or "youtube" or "tiktok" or "threads") ||
+            !string.IsNullOrWhiteSpace(request.Source) && request.Source is not ("reddit" or "reddit-archive" or "hackernews" or "youtube" or "tiktok" or "threads" or "facebook") ||
             request.From != null && request.To != null && request.From >= request.To)
             throw new ArgumentException("Câu hỏi tối đa 500 ký tự; chọn Ý tưởng startup hoặc Phản hồi doanh nghiệp và khoảng thời gian hợp lệ.");
         var q = request with { Q = request.Q.Trim(), Focus = Clean(request.Focus), Source = Clean(request.Source), Community = Clean(request.Community) };

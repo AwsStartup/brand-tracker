@@ -42,14 +42,14 @@ public sealed class ConversationReader(ProblemDbContext db)
                 Body=available ? row.Body : null, Author=available ? row.Author : null, Score=available ? row.Score : null,
                 Permalink=available ? row.Permalink : null, FilterDecision=available ? row.FilterDecision : "Purge",
                 Signals=available ? JsonSerializer.Deserialize<string[]>(row.SignalLabels) ?? [] : [],
-                YouTube=available ? YouTubeMetadata.From(row) : null, RetrievedUtc=row.RetrievedUtc, SourceObservedUtc=row.SourceObservedUtc
+                Engagement=available ? Engagement.From(row) : null, YouTube=available ? YouTubeMetadata.From(row) : null, RetrievedUtc=row.RetrievedUtc, SourceObservedUtc=row.SourceObservedUtc
             }};
         }).ToArray();
         var postAvailable=post.Availability=="Available" && post.ExpiresUtc>now;
         return new(new(post.Id, postAvailable ? post.Title : null, postAvailable ? post.Body : null, post.Community,
             postAvailable ? post.Topic : null, postAvailable ? post.Permalink : null, postAvailable ? post.Score : null,
             postAvailable ? post.ReportedComments : null, post.CreatedUtc, post.ExpiresUtc<=now ? "Expired" : post.Availability,
-            post.Source,post.RetrievedUtc,post.SourceObservedUtc), items, Conversation.Metrics(comments), offset,
+            post.Source,post.RetrievedUtc,post.SourceObservedUtc,postAvailable ? Engagement.From(post) : null,postAvailable ? post.Author : null), items, Conversation.Metrics(comments), offset,
             offset+items.Length<ordered.Count ? offset+items.Length : null, total, total>metadata.Count);
     }
 

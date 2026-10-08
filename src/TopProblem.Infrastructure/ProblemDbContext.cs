@@ -24,10 +24,16 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<ResearchAudience> ResearchAudiences => Set<ResearchAudience>();
     public DbSet<CollectionSchedule> CollectionSchedules => Set<CollectionSchedule>();
     public DbSet<CollectionCheck> CollectionChecks => Set<CollectionCheck>();
+    public DbSet<LiveResearchRun> LiveResearchRuns => Set<LiveResearchRun>();
     public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         BusinessModel.Configure(b);
+        var live=b.Entity<LiveResearchRun>();live.HasKey(x=>x.Id);
+        live.Property(x=>x.OwnerKey).HasMaxLength(64);live.Property(x=>x.RequestKey).HasMaxLength(128);
+        live.Property(x=>x.RequestHash).HasMaxLength(64);live.Property(x=>x.State).HasMaxLength(24);
+        live.Property(x=>x.ErrorCode).HasMaxLength(200);live.HasIndex(x=>new{x.OwnerKey,x.RequestKey}).IsUnique();
+        live.HasIndex(x=>new{x.State,x.CreatedUtc});
         var answer = b.Entity<ResearchAnswerRun>();
         answer.HasKey(x => x.Id);
         answer.Property(x => x.OwnerKey).HasMaxLength(64);
@@ -56,7 +62,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         audience.Property(x => x.Name).HasMaxLength(120);
         audience.Property(x => x.MembersJson).HasMaxLength(40000);
         var c = b.Entity<Content>();
-        c.HasQueryFilter(x => !PublicCatalogOnly || x.Source == "reddit" || x.Source == "reddit-archive" || x.Source == "hackernews" || x.Source == "youtube" || x.Source == "tiktok" || x.Source == "threads");
+        c.HasQueryFilter(x => !PublicCatalogOnly || x.Source == "reddit" || x.Source == "reddit-archive" || x.Source == "hackernews" || x.Source == "youtube" || x.Source == "tiktok" || x.Source == "threads" || x.Source == "facebook");
         c.HasKey(x => x.Id);
         c.Property(x => x.Id).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
         c.Property(x => x.Id).Metadata.SetValueComparer(new ValueComparer<string>((a, b) => a == b, v => v.GetHashCode(), v => v));

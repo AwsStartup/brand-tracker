@@ -10,3 +10,6 @@ artifacts/
 *.user
 *.log
 src/TopProblem.Api/appsettings.Local.json
+
+**/node_modules/
+.secrets/

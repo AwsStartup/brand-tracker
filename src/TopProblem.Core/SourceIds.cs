@@ -10,10 +10,24 @@ public static class SourceIds
         "youtube" => YouTubeId(url),
         "tiktok" => TikTokId(url),
         "threads" => ThreadsCode(url),
+        "facebook" => FacebookId(url),
         "hackernews" => HackerNewsId(url),
         _ => throw new ArgumentException("Unknown source.")
     };
     public static string PostKey(string source, string id) => source is "youtube" or "tiktok" ? $"{source}:v_{id}" : $"{source}:t3_{id}";
+    private static string FacebookId(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||
+            uri.Host is not ("facebook.com" or "www.facebook.com" or "m.facebook.com"))
+            throw new ArgumentException("Use a full HTTPS Facebook post URL with a numeric ID.");
+        var match = Regex.Match(uri.AbsolutePath, @"^/(?:[A-Za-z0-9_.-]+/posts/(?:[^/]+/)?|groups/[^/]+/posts/)?([1-9][0-9]{0,24})/?$");
+        if (match.Success) return match.Groups[1].Value;
+        if (uri.AbsolutePath is "/story.php" or "/permalink.php") {
+            var ids=uri.Query.TrimStart('?').Split('&').Where(s=>s.StartsWith("story_fbid=",StringComparison.Ordinal)).ToArray();
+            if(ids.Length==1 && Regex.IsMatch(ids[0][11..],"^[1-9][0-9]{0,24}$"))return ids[0][11..];
+        }
+        throw new ArgumentException("Use a Facebook post URL containing a numeric post ID; pfbid, share and profile URLs are not supported yet.");
+    }
     private static string ThreadsCode(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||

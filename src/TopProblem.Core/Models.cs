@@ -61,6 +61,7 @@ public sealed class MetricSnapshot
     public DateTime ObservedUtc { get; set; }
     public int? Score { get; set; }
     public int? ReportedComments { get; set; }
+    public string? EngagementJson { get; set; }
 }
 
 public sealed record PendingItem(string Id, string Kind = "more");
@@ -68,7 +69,7 @@ public sealed record RedditPage(IReadOnlyList<Content> Contents, IReadOnlyList<P
 public sealed record FilterResult(string Decision, string[] Reasons, string[] Signals);
 public sealed record CommentView(string Id, string? ParentId, int? Depth, string ParentState, string? Body,
     string? Author, int? Score, DateTime? CreatedUtc, string? Permalink, string FilterDecision, string[] Signals,
-    DateTime? RetrievedUtc = null, DateTime? SourceObservedUtc = null, YouTubeMetadata? YouTube = null);
+    DateTime? RetrievedUtc = null, DateTime? SourceObservedUtc = null, YouTubeMetadata? YouTube = null, EngagementInfo? Engagement = null);
 public sealed record YouTubeMetadata(string? PublishedTime, string? Likes, bool? CreatorHeart)
 {
     public static YouTubeMetadata? From(Content c) => c.Source == "youtube" && c.RawJson != null && c.Availability == "Available"

@@ -35,6 +35,7 @@ public sealed class YouTubeClient(SourceHttp http, ConversationSourceOptions opt
                 Permalink = $"https://www.youtube.com/watch?v={postId}", RetrievedUtc = now, ExpiresUtc = now.AddHours(options.RetentionHours) };
             var microformat = Find(player, "playerMicroformatRenderer").FirstOrDefault();
             if (microformat.ValueKind == JsonValueKind.Object && DateTimeOffset.TryParse(Text(microformat, "publishDate"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var published)) post.CreatedUtc = published.UtcDateTime;
+            Engagement.Capture(post, details, Text(details,"author"));
             Finish(post);
             // Missing comment controls can mean disabled comments, consent, or a changed layout. Never claim full coverage.
             return new([post], continuations.Length == 0 ? null : JsonSerializer.Serialize(new YouTubeCursor(context, continuations)),
@@ -100,6 +101,7 @@ public sealed class YouTubeClient(SourceHttp http, ConversationSourceOptions opt
             bool? heart = toolbarKey != null && toolbarStates.TryGetValue(toolbarKey, out var toolbarState) && Text(toolbarState, "heartState") is { } heartState
                 ? heartState == "TOOLBAR_HEART_STATE_HEARTED" : null;
             c.RawJson = JsonSerializer.Serialize(new YouTubeMetadata(Text(properties, "publishedTime"), SafeText(toolbar, "likeCountNotliked"), heart));
+            Engagement.Capture(c, entity, SafeText(author,"displayName"), heart);
             rows[c.Id] = c;
         }
         // Older web response schema still appears for some videos/regions.
@@ -114,6 +116,7 @@ public sealed class YouTubeClient(SourceHttp http, ConversationSourceOptions opt
             var c = Comment(postId, id, parent, body, author.ValueKind == JsonValueKind.String ? author.GetString() : null, votes, now, retentionHours);
             c.RawJson = JsonSerializer.Serialize(new YouTubeMetadata(renderer.TryGetProperty("publishedTimeText", out var time) ? RunsText(time) : null, votes,
                 Find(renderer, "creatorHeartRenderer").Any() ? true : null));
+            Engagement.Capture(c, JsonSerializer.SerializeToElement(new { likes=votes }), renderer.TryGetProperty("authorText",out var name)?RunsText(name):null, Find(renderer,"creatorHeartRenderer").Any()?true:null);
             rows[c.Id] = c;
         }
         pending.AddRange(state.Pending.Skip(1));

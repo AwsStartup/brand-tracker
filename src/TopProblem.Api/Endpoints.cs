@@ -44,6 +44,8 @@ public static class Endpoints
             await queries.ThreadAsync(id, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         app.MapGet("/api/threads/{id}/comments", async (string id, int? offset, int? pageSize, string? focus, ProblemDbContext db, CancellationToken ct) =>
             await new ConversationReader(db).ReadAsync(id, offset ?? 0, pageSize ?? 50, focus, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        app.MapGet("/api/threads/{id}/statistics", async (string id, ProblemDbContext db, CancellationToken ct) =>
+            await new ConversationStatistics(db).ReadAsync(id, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         app.MapGet("/api/threads/{id}/export", async (string id, Queries queries, CancellationToken ct) =>
         {
             var thread = await queries.ThreadAsync(id, ct);
@@ -137,7 +139,7 @@ public static class Endpoints
     }
     private static void EnsureSource(string source, ConversationSourceOptions sources, RedditOptions reddit)
     {
-        if (source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads")) throw new ArgumentException("Unknown source.");
+        if (source is not ("reddit" or "reddit-archive" or "youtube" or "hackernews" or "tiktok" or "threads" or "facebook")) throw new ArgumentException("Unknown source.");
         if (source == "reddit" ? !reddit.IsConfigured : !sources.IsEnabled(source)) throw new SourceException("SourceDisabled");
     }
     private static void ValidateBudgets(int comments, int requests)

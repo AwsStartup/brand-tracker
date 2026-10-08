@@ -53,6 +53,7 @@ public sealed class HackerNewsClient(SourceHttp http, ConversationSourceOptions 
             CreatedUtc = RedditParser.Timestamp(data, "time"), RetrievedUtc = now, SourceObservedUtc = now,
             ExpiresUtc = now.AddHours(options.RetentionHours),
             Score = unavailable ? null : Integer(data, "score"), ReportedComments = unavailable ? null : Integer(data, "descendants") };
+        Engagement.Capture(content, data);
         content.ContentHash = RedditParser.Hash(content.Title, content.Body, content.ParentId, content.Author, content.Availability);
         SignalFilter.Apply(content);
         var seen = state.Seen.Append(item.Id).ToHashSet();

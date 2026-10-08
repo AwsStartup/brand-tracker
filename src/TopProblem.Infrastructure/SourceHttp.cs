@@ -11,9 +11,10 @@ public sealed class ConversationSourceOptions
     public bool HackerNewsEnabled { get; set; } = true;
     public bool TikTokEnabled { get; set; } = true;
     public bool ThreadsEnabled { get; set; } = true;
+    public bool FacebookEnabled { get; set; } = true;
     public int RequestsPerMinute { get; set; } = 20;
     public int RetentionHours { get; set; } = 24;
-    public bool IsEnabled(string source) => source switch { "reddit-archive" => ArcticShiftEnabled, "youtube" => YouTubeEnabled, "hackernews" => HackerNewsEnabled, "tiktok" => TikTokEnabled, "threads" => ThreadsEnabled, _ => false };
+    public bool IsEnabled(string source) => source switch { "reddit-archive" => ArcticShiftEnabled, "youtube" => YouTubeEnabled, "hackernews" => HackerNewsEnabled, "tiktok" => TikTokEnabled, "threads" => ThreadsEnabled, "facebook" => FacebookEnabled, _ => false };
 }
 
 // One singleton per host: even discovery and background jobs share the same pacing clock.

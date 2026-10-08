@@ -114,6 +114,7 @@
     usage.append(el('p', `${answer.usage.calls}/3 lượt gọi AI · ${answer.usage.inputTokens} input / ${answer.usage.outputTokens} output tokens${answer.usage.incomplete ? ' · usage chưa đầy đủ' : ''}. Không chạy thu thập mới.`, 'hint')); area.append(usage);
     if (answer.usage.embeddingRequests) usage.append(el('p', `${answer.usage.embeddingRequests}/1 yêu cầu embedding truy vấn, có thể dùng cache. Token embedding chưa nằm trong số token tổng hợp phía trên.`, 'hint'));
   }
+  window.renderResearchAnswer = render;
   window.submitResearchQuestion = async () => {
     if (busy) return;
     const q = question();

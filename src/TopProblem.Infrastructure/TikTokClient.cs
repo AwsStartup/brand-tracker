@@ -84,6 +84,7 @@ public sealed class TikTokClient(SourceHttp http, ConversationSourceOptions opti
                     displayName = Clip(Text(user, "nickname"), 128), language = Clip(Text(item, "comment_language"), 32),
                     pinned = item.TryGetProperty("author_pin", out var pin) && pin.ValueKind == JsonValueKind.True })
             };
+            Engagement.Capture(content, item, Text(user, "nickname"));
             Prepare(content);
             contents.Add(content);
             if (reply == null && seen.Add(id!))
@@ -107,6 +108,7 @@ public sealed class TikTokClient(SourceHttp http, ConversationSourceOptions opti
                 RetrievedUtc = now, SourceObservedUtc = now, ExpiresUtc = now.AddHours(options.RetentionHours),
                 RawJson = JsonSerializer.Serialize(new { videoId = postId, titleOrigin = title == null ? "placeholder" : "comment-share-info",
                     context = "video-not-transcribed" }) };
+            Engagement.Capture(post, default, contentStatus: "OriginalTextUnavailable");
             Prepare(post);
             contents.Insert(0, post);
         }

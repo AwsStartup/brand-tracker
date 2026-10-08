@@ -19,6 +19,7 @@ public sealed class ContentStore(ProblemDbContext db)
             if (incoming.Source == "reddit-archive" && await db.Contents.AnyAsync(c => c.ExternalId == incoming.ExternalId &&
                 c.Source == "reddit" && (c.Availability == "Deleted" || c.Availability == "Removed"), token)) return;
         }
+        ContentPreservation.Apply(existing,incoming);
         if (existing != null) incoming.Version = existing.Version + (incoming.ContentHash == existing.ContentHash ? 0 : 1);
         if (existing == null || Intelligence.Revision(existing) != Intelligence.Revision(incoming))
             await IntelligenceLifecycle.InvalidatePostAsync(db, incoming.Kind == "Post" ? incoming.Id : incoming.PostId ?? incoming.Id, token);
@@ -30,7 +31,9 @@ public sealed class ContentStore(ProblemDbContext db)
         }
         if (incoming.Availability == "Available")
             db.MetricSnapshots.Add(new() { ContentId = incoming.Id, ObservedUtc = incoming.RetrievedUtc,
-                Score = incoming.Score, ReportedComments = incoming.ReportedComments });
+                Score = incoming.Score, ReportedComments = incoming.ReportedComments,
+                EngagementJson = Engagement.From(incoming) is {} observation ? System.Text.Json.JsonSerializer.Serialize(
+                    observation with {AuthorName=null,ContentStatus=null},new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)) : null });
         else
             await db.MetricSnapshots.Where(x => x.ContentId == incoming.Id).ExecuteDeleteAsync(token);
     }
