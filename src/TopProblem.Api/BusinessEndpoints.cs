@@ -7,7 +7,7 @@ using TopProblem.Core;
 using TopProblem.Infrastructure;
 
 namespace TopProblem.Api;
-public sealed record OrderInput(Guid PlanId);
+public sealed record OrderInput(Guid PlanId,string? DiscountCode=null);
 public sealed record UserAdminInput(string Role,bool Disabled);
 public sealed record NoteInput(string Note);
 public sealed record ReconcileInput(string OrderCode,string Note);
@@ -16,7 +16,7 @@ public static class BusinessEndpoints
     public static Guid UserId(HttpContext context)=>Guid.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     public static bool IsAdmin(HttpContext context)=>context.Items["business-user"] is BusinessUser {Role:"Admin"};
     public static object UserView(BusinessUser u)=>new{u.Id,u.Email,u.Name,u.Role,u.Disabled,u.CreatedUtc};
-    public static object OrderView(BusinessOrder o)=>new{o.Id,o.UserId,o.PlanId,o.Code,o.PlanName,o.AmountVnd,o.DurationDays,o.SearchLimit,
+    public static object OrderView(BusinessOrder o)=>new{o.Id,o.UserId,o.PlanId,o.Code,o.PlanName,o.AmountVnd,listPriceVnd=o.ListPriceVnd??o.AmountVnd,o.DiscountVnd,o.DiscountCode,o.DurationDays,o.SearchLimit,
         state=o.State=="Pending"&&o.ExpiresUtc<DateTime.UtcNow?"Expired":o.State,o.CreatedUtc,o.ExpiresUtc,o.PaidUtc,o.StartsUtc,o.EndsUtc,o.ResolutionNote};
     public static void MapBusinessEndpoints(this WebApplication app)
     {
@@ -39,13 +39,13 @@ public static class BusinessEndpoints
         app.MapPost("/api/account/reset",async(ResetInput input,AccountService accounts,CancellationToken ct)=>{await accounts.Reset(input,ct);return Results.NoContent();}).RequireRateLimiting("accounts");
         app.MapGet("/api/billing/plans",async(ProblemDbContext db,BusinessOptions o,CancellationToken ct)=>new
         {plans=await db.BusinessPlans.AsNoTracking().Where(x=>x.Published).OrderBy(x=>x.PriceVnd).ToListAsync(ct),freeSearchLimit=o.FreeSearchLimit,checkoutEnabled=o.CheckoutEnabled&&o.PaymentReady,
-            billingMode="prepaid-bank-transfer",renewal="manual-purchase-auto-activation"});
+            billingMode="prepaid-bank-transfer",renewal="manual-purchase-auto-activation",proposals=CommercialService.Proposals});
         app.MapGet("/api/billing/subscription",async(HttpContext c,BusinessService service,CancellationToken ct)=>
             await service.Subscription(UserId(c),ct));
         app.MapGet("/api/billing/orders",async(HttpContext c,ProblemDbContext db,CancellationToken ct)=>
             (await db.BusinessOrders.AsNoTracking().Where(x=>x.UserId==UserId(c)).OrderByDescending(x=>x.CreatedUtc).Take(100).ToListAsync(ct)).Select(OrderView));
         app.MapPost("/api/billing/orders",async(OrderInput input,HttpContext c,BusinessService service,BusinessOptions o,CancellationToken ct)=>
-        {var order=await service.CreateOrder(UserId(c),input.PlanId,ct);return Results.Ok(new{order=OrderView(order),bank=new{o.BankName,o.BankAccount,o.BankAccountName}});});
+        {var order=await service.CreateOrder(UserId(c),input.PlanId,ct,input.DiscountCode);return Results.Ok(new{order=OrderView(order),bank=new{o.BankName,o.BankAccount,o.BankAccountName}});});
         app.MapGet("/api/billing/orders/{id:guid}",async(Guid id,HttpContext c,ProblemDbContext db,BusinessOptions o,CancellationToken ct)=>
         {var order=await db.BusinessOrders.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id&&x.UserId==UserId(c),ct);return order==null?Results.NotFound():Results.Ok(new{order=OrderView(order),bank=new{o.BankName,o.BankAccount,o.BankAccountName}});});
         app.MapPost("/api/billing/orders/{id:guid}/cancel",async(Guid id,HttpContext c,BusinessService service,CancellationToken ct)=>{await service.Cancel(UserId(c),id,ct);return Results.NoContent();});

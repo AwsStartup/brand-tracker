@@ -213,6 +213,58 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("BusinessAudit");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.BusinessDiscount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("EligibleUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("EndsUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("FirstPurchaseOnly")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxRedemptions")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("StartsUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("EligibleUserId");
+
+                    b.HasIndex("PlanId");
+
+                    b.ToTable("BusinessDiscount");
+                });
+
             modelBuilder.Entity("TopProblem.Core.BusinessOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -230,6 +282,16 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DiscountCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("DiscountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("DiscountVnd")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("DurationDays")
                         .HasColumnType("int");
 
@@ -238,6 +300,9 @@ namespace TopProblem.Infrastructure.Migrations
 
                     b.Property<DateTime>("ExpiresUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<long?>("ListPriceVnd")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTime?>("PaidUtc")
                         .HasColumnType("datetime2");
@@ -274,6 +339,8 @@ namespace TopProblem.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("PlanId");
+
+                    b.HasIndex("DiscountId", "UserId", "State");
 
                     b.HasIndex("UserId", "State", "EndsUtc");
 
@@ -743,6 +810,10 @@ namespace TopProblem.Infrastructure.Migrations
                         .HasColumnType("nvarchar(24)")
                         .HasDefaultValue("reddit");
 
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -1070,8 +1141,26 @@ namespace TopProblem.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TopProblem.Core.BusinessDiscount", b =>
+                {
+                    b.HasOne("TopProblem.Core.BusinessUser", null)
+                        .WithMany()
+                        .HasForeignKey("EligibleUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TopProblem.Core.BusinessPlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("TopProblem.Core.BusinessOrder", b =>
                 {
+                    b.HasOne("TopProblem.Core.BusinessDiscount", null)
+                        .WithMany()
+                        .HasForeignKey("DiscountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("TopProblem.Core.BusinessPlan", null)
                         .WithMany()
                         .HasForeignKey("PlanId")

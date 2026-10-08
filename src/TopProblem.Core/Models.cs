@@ -37,6 +37,7 @@ public sealed class CrawlRun
     public string IdempotencyKey { get; set; } = "";
     public string RequestHash { get; set; } = "";
     public string PostExternalId { get; set; } = "";
+    public string? SourceUrl { get; set; }
     public string Source { get; set; } = "reddit";
     public string? CursorJson { get; set; }
     public string State { get; set; } = "Queued";

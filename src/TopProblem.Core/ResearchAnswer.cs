@@ -28,7 +28,8 @@ public sealed record ResearchSuggestion(string Label, string Query, string Focus
 public sealed record ResearchPlan(string Status, string Message, ResearchQuestion Scope, ResearchSuggestion[] Suggestions);
 public sealed record ResearchCatalogItem(string Id, string Title, string Excerpt, string Source, string? Community);
 public sealed record ResearchSource(string Id, string ContentId, string PostId, string Field, string Text,
-    string Source, string? ParentId, string? Permalink, DateTime? PublishedUtc, bool Truncated);
+    string Source, string? ParentId, string? Permalink, DateTime? PublishedUtc, bool Truncated,
+    CommentAssessment? Assessment = null);
 public sealed record ResearchQuote(string SourceId, string Quote);
 public sealed record ResearchFindingDraft(string Title, string Observation, string Inference, string Hypothesis,
     string ValidationStep, ResearchQuote[] Evidence, ResearchQuote[] CounterEvidence);

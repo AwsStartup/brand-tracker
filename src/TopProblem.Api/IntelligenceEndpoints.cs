@@ -10,6 +10,22 @@ public static class IntelligenceEndpoints
 {
     public static void MapIntelligenceEndpoints(this WebApplication app)
     {
+        app.MapGet("/api/threads/{id}/comment-quality", async (string id, int? offset, ThreadIntelligence intelligence, CancellationToken ct) =>
+        {
+            var start = offset ?? 0;
+            if (start is < 0 or > 5000) return Results.BadRequest(new { error = "InvalidQualityPage" });
+            var rows = await intelligence.RowsAsync(id, ct); var now = DateTime.UtcNow;
+            var post = rows.SingleOrDefault(c => c.Id == id && c.Kind == "Post" && Intelligence.Available(c, now));
+            if (post == null) return Results.NotFound();
+            var report = CommentQuality.Assess(post, rows, now);
+            var contents = rows.ToDictionary(c => c.Id);
+            var items = report.Comments.OrderByDescending(c => c.Priority).ThenBy(c => c.ContentId, StringComparer.Ordinal).Skip(start).Take(50)
+                .Select(c => new { assessment = c, preview = contents[c.ContentId].Body is { } text ? text[..Math.Min(text.Length, 240)] : "" });
+            return Results.Ok(new { report.PostId, report.Version, report.Status, report.Observed, report.Assessable,
+                report.ContextMissing, report.RepeatedComments, report.ConcreteCandidates,
+                snapshot = Intelligence.ThreadHash(rows, now), offset = start,
+                nextOffset = start + 50 < report.Observed ? (int?)(start + 50) : null, items });
+        });
         app.MapPost("/api/threads/{id}/analyses", async (string id, AnalyzeRequest request, HttpContext context,
             ThreadIntelligence intelligence, IBackgroundJobClient jobs, CancellationToken ct) =>
         {

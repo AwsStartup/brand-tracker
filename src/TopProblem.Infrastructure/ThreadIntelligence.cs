@@ -28,9 +28,11 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         var rows = await RowsAsync(postId, token); var now = DateTime.UtcNow;
         var post = rows.SingleOrDefault(c => c.Id == postId && c.Kind == "Post" && Intelligence.Available(c, now)) ?? throw new AnalysisException("ThreadUnavailable");
         var live = rows.Where(c => Intelligence.Available(c, now)).ToArray();
-        var eligible = live.Where(Intelligence.Eligible).OrderByDescending(c => SignalFilter.Evaluate(c).Signals.Length)
-            .ThenBy(c => c.Id, StringComparer.Ordinal).ToArray();
-        var selected = eligible.Take(request.MaxUnits).ToArray(); var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var eligible = live.Where(c => c.Source == post.Source && Intelligence.Eligible(c)).ToArray();
+        var quality = CommentQuality.Assess(post, eligible, now);
+        var ranked = CommentQuality.Select(quality, request.MaxUnits);
+        var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var selected = eligible.Where(c => c.Id == post.Id).Concat(ranked.Select(id => map[id])).Take(request.MaxUnits).ToArray();
         var run = new AnalysisRun { PostId = postId, IdempotencyKey = key, RequestHash = requestHash,
             ContextHash = Intelligence.ThreadHash(rows, now), Provider = options.Extraction.Provider, Model = options.Extraction.Model,
             EmbeddingSpace = options.VectorReady ? options.Embedding.Space : "", PipelineVersion = Pipeline(), MaxUnits = request.MaxUnits,
@@ -157,7 +159,7 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         }
     }
 
-    private string Pipeline() => $"{Intelligence.Version}/{Intelligence.PromptVersion}/{options.Extraction.Revision}/{options.MaxContextChars}/{options.MaxOutputTokens}" +
+    private string Pipeline() => $"{Intelligence.Version}/{Intelligence.PromptVersion}/{options.Extraction.Revision}/{options.MaxContextChars}/{options.MaxOutputTokens}/{CommentQuality.Version}" +
         (options.Jev.Enabled ? "/jev-choice-v1/" + Intelligence.Hash(JsonSerializer.Serialize(new
         { options.Jev.Model, options.Jev.MinConfidence }, Intelligence.Json)) : "");
     public static string EmbeddingText(ProblemMention p) => string.Join("\n", p.Industry, p.Audience, p.Job, p.Pain, p.Category);

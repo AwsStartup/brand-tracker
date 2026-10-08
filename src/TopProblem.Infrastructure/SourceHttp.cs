@@ -23,6 +23,36 @@ public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int reques
     private readonly SemaphoreSlim gate = new(1, 1);
     private DateTime nextRequest;
 
+    // Redirects are returned to the resolver, which validates every destination before following.
+    // This method shares the client's pacing gate and request accounting; it never auto-retries.
+    public async Task<(string Html, Uri? Location)> GetRedirectPageAsync(string url, RequestBudget budget, CancellationToken token)
+    {
+        await gate.WaitAsync(token);
+        try
+        {
+            var wait = nextRequest - DateTime.UtcNow;
+            if (wait > TimeSpan.FromSeconds(30)) throw new SourceException("SourceRateLimited");
+            if (wait > TimeSpan.Zero) await delay.WaitAsync(wait, token);
+            budget.Take();
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.UserAgent.ParseAdd("TopProblem/0.2 (conversation-search)");
+            using var response = await client.SendAsync(request, token);
+            nextRequest = DateTime.UtcNow.AddSeconds(60d / Math.Clamp(requestsPerMinute, 1, 30));
+            if (response.IsSuccessStatusCode) return (await response.Content.ReadAsStringAsync(token), null);
+            if (response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect && response.Headers.Location != null)
+                return ("", response.Headers.Location);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var retry = response.Headers.RetryAfter?.Delta ?? response.Headers.RetryAfter?.Date - DateTimeOffset.UtcNow;
+                if (retry > TimeSpan.Zero) nextRequest = DateTime.UtcNow.Add(retry.Value);
+                throw new SourceException("SourceRateLimited");
+            }
+            throw new SourceException(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? "SourceAccessDenied" :
+                response.StatusCode == HttpStatusCode.NotFound ? "SourceNotFound" : "SourceHttp" + (int)response.StatusCode);
+        }
+        finally { gate.Release(); }
+    }
+
     public async Task<string> SendAsync(Func<HttpRequestMessage> create, RequestBudget budget, CancellationToken token)
     {
         await gate.WaitAsync(token);

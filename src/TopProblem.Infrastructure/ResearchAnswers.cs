@@ -8,7 +8,7 @@ namespace TopProblem.Infrastructure;
 // Raw conversations are usable even when the legacy per-comment extraction has never run.
 public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval)
 {
-    public const string Version = "research-answer-v3-context";
+    public const string Version = "research-answer-v5-quote-selection";
     public static string RequestHash(ResearchQuestion question) => Intelligence.Hash(Version + JsonSerializer.Serialize(question, Intelligence.Json));
     public static ResearchAnswer ScopeAnswer(ResearchPlan plan) => new(null, "needs_scope", plan.Message, plan, [],
         new(0, 0, 0, 0, 0, 0, false), [], new(0, 0, 0, false), DateTime.UtcNow);
@@ -57,24 +57,36 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
             ["Các bài trong cửa sổ khảo sát chưa đủ liên quan. Bổ sung bài đúng chủ đề hoặc chọn một phạm vi khác."], ct);
 
         var anchors = new List<Content>(); var availableComments = 0;
+        var assessments = new Dictionary<string, CommentAssessment>();
+        var inspected = new Dictionary<string, Content>(); var poolLimited = false;
         foreach (var post in selected)
         {
             var comments = db.Contents.AsNoTracking().Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && c.Availability == "Available" && c.ExpiresUtc > now);
             availableComments += await comments.CountAsync(ct);
-            // Mix high engagement, recent and older comments; retain reply context separately.
-            var top = await comments.OrderByDescending(c => c.Score).ThenBy(c => c.Id).Take(8).ToArrayAsync(ct);
-            var recent = await comments.OrderByDescending(c => c.CreatedUtc).ThenBy(c => c.Id).Take(6).ToArrayAsync(ct);
-            var older = await comments.OrderBy(c => c.CreatedUtc).ThenBy(c => c.Id).Take(6).ToArrayAsync(ct);
-            anchors.AddRange(retrieved.Seeds.Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment").Concat(top).Concat(recent).Concat(older).DistinctBy(c => c.Id).Take(24));
+            // CPU-only scan before the paid model. Bounded, explicitly disclosed for very large threads.
+            var pool = await comments.OrderBy(c => c.Id).Take(2001).ToArrayAsync(ct);
+            poolLimited |= pool.Length > 2000;
+            var seeds = retrieved.Seeds.Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && Intelligence.Available(c, now)).ToArray();
+            pool = pool.Take(2000).Concat(seeds).DistinctBy(c => c.Id).ToArray();
+            var quality = CommentQuality.Assess(post, pool, now);
+            foreach (var a in quality.Comments) assessments[a.ContentId] = a;
+            foreach (var c in pool) inspected[c.Id] = c;
+            anchors.AddRange(CommentQuality.Select(quality, 24, seeds.Select(c => c.Id)).Select(id => inspected[id]));
         }
-        var parentIds = anchors.Select(c => c.ParentId).Where(id => id != null).Distinct().ToArray();
         var selectedPostIds = selected.Select(p => p.Id).ToArray();
-        var parentRows = await db.Contents.AsNoTracking().Where(c => parentIds.Contains(c.Id) && (selectedPostIds.Contains(c.PostId!) || selectedPostIds.Contains(c.Id)) &&
-            c.Availability == "Available" && c.ExpiresUtc > now).ToArrayAsync(ct);
         bool Related(Content child, Content parent) => child.Source == parent.Source && child.Id != parent.Id &&
             (parent.Kind == "Post" ? parent.Id == child.PostId : parent.Kind == "Comment" && parent.PostId == child.PostId);
-        var parents = parentRows.Where(p => anchors.Any(c => c.ParentId == p.Id && Related(c, p))).ToArray();
-        var sourceRows = selected.Concat(anchors).Concat(parents).DistinctBy(c => c.Id).ToDictionary(c => c.Id);
+        var sourceRows = selected.Concat(anchors).DistinctBy(c => c.Id).ToDictionary(c => c.Id);
+        var frontier = anchors.ToArray();
+        for (var depth = 0; depth < CommentQuality.MaxAncestors && frontier.Length > 0; depth++)
+        {
+            var ids = frontier.Select(c => c.ParentId).Where(id => id != null && !sourceRows.ContainsKey(id)).Distinct().ToArray();
+            if (ids.Length == 0) break;
+            var found = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id) && selectedPostIds.Contains(c.PostId!) &&
+                c.Availability == "Available" && c.ExpiresUtc > now).ToArrayAsync(ct);
+            frontier = found.Where(p => frontier.Any(c => c.ParentId == p.Id && Related(c, p))).ToArray();
+            foreach (var p in frontier) sourceRows[p.Id] = p;
+        }
         var anchorIds = anchors.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         var missingContext = false;
         var sources = new List<ResearchSource>(); var added = new HashSet<string>(); var remaining = 26000;
@@ -89,7 +101,7 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
                 if (parentId != null && (!sourceRows.TryGetValue(parentId, out var contextParent) || !Related(c, contextParent)))
                 { parentId = null; missingContext = true; }
                 sources.Add(new("s" + sources.Count, c.Id, c.Kind == "Post" ? c.Id : c.PostId!, field, excerpt, c.Source,
-                    parentId, c.Permalink, c.CreatedUtc, excerpt.Length < text.Length));
+                    parentId, c.Permalink, c.CreatedUtc, excerpt.Length < text.Length, assessments.GetValueOrDefault(c.Id)));
                 added.Add(c.Id + "/" + field); dependencies[c.Id] = c;
             }
         }
@@ -100,7 +112,11 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
             foreach (var group in groups.Where(g => g.Length > i))
             {
                 var c = group[i];
-                if (c.ParentId != null && sourceRows.TryGetValue(c.ParentId, out var parent) && Related(c, parent)) Add(parent, anchorIds.Contains(parent.Id) ? 650 : 350);
+                var chain = new List<Content>(); var cursor = c; var visited = new HashSet<string> { c.Id };
+                while (cursor.ParentId != null && sourceRows.TryGetValue(cursor.ParentId, out var parent) && Related(cursor, parent) && visited.Add(parent.Id) && chain.Count < CommentQuality.MaxAncestors)
+                { chain.Add(parent); cursor = parent; }
+                // Closest parent first: very deep branches must not starve their own anchor.
+                foreach (var parent in chain.Take(3)) Add(parent, anchorIds.Contains(parent.Id) ? 650 : 350);
                 Add(c, 650);
             }
         await StoreDependencies(run, dependencies.Values, ct);
@@ -123,6 +139,8 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
                 $"Tìm thấy {findings.Length} phát hiện có dẫn chứng trong phần hội thoại đã khảo sát. Xem từng phát hiện và các điểm cần kiểm chứng bên dưới.";
         }
         var gaps = new List<string> { "Mẫu hội thoại mạng xã hội không đại diện cho toàn bộ thị trường hoặc người dùng Việt Nam." };
+        gaps.Add("Comment được chọn bằng tín hiệu giá trị, phản biện và đa dạng nhánh; điểm quy tắc chưa phải độ tin cậy đã hiệu chuẩn. Like/react không chứng minh nội dung đúng.");
+        if (poolLimited) gaps.Add("Một bài vượt cửa sổ sàng lọc nhanh 2.000 comment cộng kết quả truy hồi. Các comment ngoài cửa sổ chưa được đánh giá.");
         if (coverage.Truncated) gaps.Add("Lượt nhanh chỉ đọc một phần nội dung. Cần bổ sung các nhánh chưa đọc trước khi kết luận rộng hơn.");
         if (missingContext || sources.Any(s => s.ParentId != null && !sources.Any(p => p.ContentId == s.ParentId)))
             gaps.Add("Một số phản hồi chưa có đầy đủ nội dung cha trong mẫu; không suy trải nghiệm từ câu trả lời thiếu ngữ cảnh.");

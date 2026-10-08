@@ -1,0 +1,3 @@
+# CPU baseline verified with Python 3.10.6; no model downloads or paid API calls.
+scikit-learn==1.7.2
+joblib==1.5.2

@@ -34,6 +34,10 @@ public sealed class BusinessOrder
     public string Code { get; set; } = "";
     public string PlanName { get; set; } = "";
     public long AmountVnd { get; set; }
+    public long? ListPriceVnd { get; set; }
+    public long DiscountVnd { get; set; }
+    public Guid? DiscountId { get; set; }
+    public string? DiscountCode { get; set; }
     public int DurationDays { get; set; }
     public int SearchLimit { get; set; }
     public string State { get; set; } = "Pending";
@@ -78,4 +82,19 @@ public sealed class BusinessAudit
     public string Target { get; set; } = "";
     public string Note { get; set; } = "";
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class BusinessDiscount
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Percent { get; set; }
+    public int MaxRedemptions { get; set; }
+    public DateTime StartsUtc { get; set; }
+    public DateTime EndsUtc { get; set; }
+    public bool Enabled { get; set; }
+    public bool FirstPurchaseOnly { get; set; } = true;
+    public Guid? PlanId { get; set; }
+    public Guid? EligibleUserId { get; set; }
 }

@@ -106,6 +106,7 @@ builder.Services.AddSingleton<ThreadsClient>(sp =>
 });
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ThreadsClient>());
 builder.Services.AddSingleton<FacebookClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
+builder.Services.AddSingleton<FacebookUrlResolver>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp)));
 builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp)));
@@ -198,6 +199,7 @@ app.MapLiveResearchEndpoints();
 app.MapEngagementEndpoints();
 app.MapCollectionEndpoints();
 app.MapBusinessEndpoints();
+app.MapCommercialEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;

@@ -5,7 +5,7 @@ using TopProblem.Core;
 
 namespace TopProblem.Infrastructure;
 
-public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEnumerable<IConversationSource> sources, ILogger<SourceCollector> logger)
+public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEnumerable<IConversationSource> sources, ILogger<SourceCollector> logger, FacebookUrlResolver? facebookUrls = null)
 {
     public async Task CollectAsync(Guid runId, CancellationToken token)
     {
@@ -25,13 +25,28 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 token.ThrowIfCancellationRequested();
                 if (await db.CrawlRuns.Where(r => r.Id == runId).Select(r => r.CancelRequested).SingleAsync(token))
                 { run.State = "Cancelled"; break; }
+                if (run.Source == "facebook" && run.PostExternalId.StartsWith("url_", StringComparison.Ordinal))
+                {
+                    if (run.InitialFetched || facebookUrls == null) throw new SourceException("FacebookUrlResolutionUnavailable");
+                    var resolved = await facebookUrls.ResolveAsync(run.PostExternalId, run.CursorJson, budget, token);
+                    run.PostExternalId = resolved.Id;
+                    run.SourceUrl = resolved.Url;
+                    run.CursorJson = null;
+                    run.RequestCount = previousRequests + budget.Used;
+                    run.UpdatedUtc = DateTime.UtcNow;
+                    postKey = SourceIds.PostKey(run.Source, run.PostExternalId);
+                    await db.SaveChangesAsync(token); // Resume will not repeat a successfully resolved URL.
+                    continue; // Recheck cancellation before collecting the post.
+                }
                 var known = (await db.Contents.Where(c => c.PostId == postKey && c.Kind == "Comment").Select(c => c.Id).ToListAsync(token)).ToHashSet();
                 run.ObservedComments = known.Count;
                 // The storage cap limits new comments, not fresh observations of existing rows.
                 // Some sources return the post and its comments on separate pages; continue
                 // within the request budget until an unseen comment actually exceeds the cap.
                 if (!seenCursors.Add(run.CursorJson ?? "initial")) throw new SourceException("SourceCursorRepeated");
-                var page = await source.FetchAsync(run.PostExternalId, run.CursorJson, budget, token);
+                var page = source is PostDetailsSource details && run.Source == "facebook"
+                    ? await details.FetchWithUrlAsync(run.PostExternalId, run.CursorJson, run.SourceUrl, budget, token)
+                    : await source.FetchAsync(run.PostExternalId, run.CursorJson, budget, token);
                 if (page.Contents.Any(c => c.Source != run.Source || c.PostId != postKey || c.Kind == "Post" && c.Id != postKey))
                     throw new SourceException("CrossThreadPayload");
                 if (!run.InitialFetched && !page.Contents.Any(c => c.Id == postKey && c.Kind == "Post")) throw new SourceException("SourcePostMissing");

@@ -44,7 +44,7 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
     {
         await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Business transaction busy',1;",ct);
     }
-    public async Task<BusinessOrder> CreateOrder(Guid userId,Guid planId,CancellationToken ct)
+    public async Task<BusinessOrder> CreateOrder(Guid userId,Guid planId,CancellationToken ct,string? discountCode=null)
     {
         if(!options.CheckoutEnabled||!options.PaymentReady)throw new BusinessException(503,"Thanh toán chưa mở. Vui lòng quay lại sau.");
         await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);await Lock("business-billing",ct);
@@ -55,9 +55,12 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
         if(await db.BusinessOrders.AnyAsync(x=>x.UserId==userId&&x.State=="Paid"&&x.EndsUtc>now&&x.PlanId!=planId,ct))
             throw new BusinessException(409,"Hãy chờ gói hiện tại hết hạn trước khi đổi sang gói khác.");
         var pending=await db.BusinessOrders.SingleOrDefaultAsync(x=>x.UserId==userId&&x.State=="Pending"&&x.ExpiresUtc>now,ct);
-        if(pending!=null) {if(pending.PlanId!=planId)throw new BusinessException(409,"Bạn đang có đơn chờ thanh toán. Hãy hủy đơn đó trước.");await tx.CommitAsync(ct);return pending;}
-        var order=new BusinessOrder{UserId=userId,PlanId=plan.Id,PlanName=plan.Name,AmountVnd=plan.PriceVnd,DurationDays=plan.DurationDays,SearchLimit=plan.SearchLimit,
+        discountCode=CommercialService.NormalizeCode(discountCode);
+        if(pending!=null) {if(pending.PlanId!=planId||pending.DiscountCode!=discountCode)throw new BusinessException(409,"Bạn đang có đơn chờ thanh toán. Hãy tiếp tục đơn đó hoặc hủy trước khi đổi gói / mã ưu đãi.");await tx.CommitAsync(ct);return pending;}
+        var price=await new CommercialService(db).Quote(userId,planId,discountCode,ct);
+        var order=new BusinessOrder{UserId=userId,PlanId=plan.Id,PlanName=plan.Name,AmountVnd=price.AmountVnd,ListPriceVnd=price.ListPriceVnd,DiscountVnd=price.DiscountVnd,DiscountId=price.DiscountId,DiscountCode=price.DiscountCode,DurationDays=plan.DurationDays,SearchLimit=plan.SearchLimit,
             Code="PR"+Convert.ToHexString(RandomNumberGenerator.GetBytes(5))};
+        if(price.DiscountEndsUtc is {} end&&end<order.ExpiresUtc)order.ExpiresUtc=end;
         db.BusinessOrders.Add(order);Audit(userId,"OrderCreated",order.Code);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return order;
     }
     public async Task Cancel(Guid userId,Guid orderId,CancellationToken ct)
@@ -113,6 +116,7 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
         if(payment.OrderId!=null&&payment.OrderId!=order.Id)throw new BusinessException(409,"Giao dịch đã gắn với đơn khác; không được chuyển quyền sang khách hàng khác.");
         if(order.State is not ("Pending" or "Expired"))throw new BusinessException(409,"Chỉ khớp được đơn chờ thanh toán hoặc hết hạn; không khớp đơn đã hủy, trả tiền hoặc thu hồi.");
         if(order.AmountVnd!=payment.AmountVnd)throw new BusinessException(409,"Số tiền chưa khớp chính xác. Hãy xử lý khoản thiếu/thừa bên ngoài trước.");
+        await new CommercialService(db).ValidateReconciliation(order,ct);
         var user=await db.BusinessUsers.SingleAsync(x=>x.Id==order.UserId,ct);if(user.Disabled)throw new BusinessException(409,"Tài khoản khách hàng đang bị khóa.");
         var now=DateTime.UtcNow;
         var existing=await db.BusinessOrders.Where(x=>x.UserId==order.UserId&&x.State=="Paid"&&x.EndsUtc>now).ToArrayAsync(ct);

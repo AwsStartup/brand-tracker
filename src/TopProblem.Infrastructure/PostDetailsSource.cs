@@ -9,13 +9,26 @@ namespace TopProblem.Infrastructure;
 public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http) : IConversationSource
 {
     public string Name=>inner.Name;
-    public async Task<SourcePage> FetchAsync(string postId,string? cursor,RequestBudget budget,CancellationToken token)
+    public Task<SourcePage> FetchAsync(string postId,string? cursor,RequestBudget budget,CancellationToken token) => FetchWithUrlAsync(postId,cursor,null,budget,token);
+    public async Task<SourcePage> FetchWithUrlAsync(string postId,string? cursor,string? sourceUrl,RequestBudget budget,CancellationToken token)
     {
+        var url=Name=="facebook"?$"https://www.facebook.com/{postId}":$"https://www.tiktok.com/@_/video/{postId}";
+        if(Name=="facebook" && sourceUrl!=null){
+            var input=FacebookUrlInput.Parse(sourceUrl);
+            if(!input.NeedsResolution && input.Id!=postId)throw new SourceException("CrossThreadPayload");
+            url=input.Url;
+        }
         var page=await inner.FetchAsync(postId,cursor,budget,token);
         var post=cursor==null?page.Contents.FirstOrDefault(c=>c.Kind=="Post"):null;
+        if(Name=="facebook"){
+            if(post!=null)post.Permalink=url;
+            var group=Regex.Match(new Uri(url).AbsolutePath,@"^/groups/([A-Za-z0-9_.-]+)/");
+            if(group.Success && group.Groups[1].Value.Length<=128)
+                foreach(var content in page.Contents)content.Community=group.Groups[1].Value;
+            foreach(var comment in page.Contents.Where(c=>c.Kind=="Comment"))comment.Permalink=url+"?comment_id="+Uri.EscapeDataString(comment.ExternalId[3..]);
+        }
         if(post==null || Name=="facebook" && post.Body!=null)return page;
         try{
-            var url=Name=="facebook"?$"https://www.facebook.com/{postId}":$"https://www.tiktok.com/@_/video/{postId}";
             var html=await http.SendAsync(()=>new(HttpMethod.Get,url),budget,token);
             Enrich(post,postId,html);
         }catch(OperationCanceledException) when(!token.IsCancellationRequested){}
@@ -59,7 +72,7 @@ public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http
                 }
             }
         }
-        return false;
+        return post.Source=="facebook" && FacebookPageMetadata.ApplyTitle(post,postId,html);
     }
     private static IEnumerable<JsonElement> Objects(JsonElement root)
     {

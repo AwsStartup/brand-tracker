@@ -82,6 +82,7 @@ async function loadIntelligence(id) {
   const member=!!window.businessSession?.enabled&&window.businessSession?.user?.role!=='Admin';
   $('ai-ready').hidden=member;$('analysis-metrics').hidden=member;
   if (currentThreadId !== id || version !== analysisVersion) return;
+  window.loadCommentQuality?.(id);
   activeAnalysis = data.run?.id;
   $('analysis-status').textContent = data.status === 'NotAnalyzed' ? 'Thread chưa được phân tích.'
     : data.status === 'Obsolete' ? 'Nội dung đã thay đổi hoặc hết hạn. Cần phân tích lại.'

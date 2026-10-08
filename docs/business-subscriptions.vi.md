@@ -1,5 +1,7 @@
 # Tài khoản, gói trả trước và quản trị kinh doanh
 
+> Cập nhật thương mại 08/10/2026: xem [mô hình kinh doanh và bảng giá](business-model-and-pricing.vi.md). Hạn mức hiện dùng chung cho tìm vấn đề, câu trả lời tổng hợp và tìm trực tiếp; tìm trực tiếp kèm AI có thể dùng 2 lượt. Phần lịch sử triển khai bên dưới phản ánh từng mốc, không thay thế quy tắc mới này.
+
 ## Phạm vi đã triển khai
 
 Website có ba màn hình mới: **Tài khoản**, **Gói dịch vụ**, **Quản trị**. Bản này bán quyền tìm kiếm trên thư viện hội thoại công khai do admin vận hành. Không có workspace dữ liệu riêng cho từng khách hàng.
@@ -29,7 +31,7 @@ Lệnh tự migrate và chỉ tạo khi chưa có admin; không ghi đè admin c
 ## Gói, đơn hàng và hạn mức
 
 - Miễn phí: 5 lượt tìm vấn đề mỗi tháng UTC, cấu hình bằng `Business:FreeSearchLimit`.
-- Gói Starter đã tạo **bản nháp**, giá đề xuất **299.000đ / 30 ngày / 100 lượt**. Đây chưa phải giá đã chốt hay gói đã mở bán.
+- Gói Starter cũ vẫn là bản nháp, không bị ghi đè. Bộ mẫu mới: **Explorer 149.000đ / 30 lượt**, **Founder 399.000đ / 100 lượt**, **Research Pro 999.000đ / 300 lượt**, mỗi kỳ 30 ngày. Đây là giá thử nghiệm, chưa mở bán.
 - Admin thêm/sửa gói ở Quản trị → Gói dịch vụ. Giá, thời hạn và hạn mức được chụp lại trong đơn; sửa gói không thay quyền của đơn đã tạo.
 - Một tài khoản có tối đa một đơn đang chờ còn hạn. Tạo lại cùng gói trả về đơn đó; cần hủy để chọn gói khác.
 - Đơn có hiệu lực thanh toán 30 phút. Hệ thống bảo trì lưu trạng thái Expired khi quá hạn.
@@ -136,3 +138,18 @@ Trên database mô phỏng riêng, giao diện đã hiển thị 12 lượt còn
 Đã kiểm tra trang quản trị ở desktop và kích thước 390 × 844, không tràn ngang và không ghi nhận lỗi console trong phiên kiểm tra. Trang gói công khai không hiển thị gói nháp và báo chưa mở bán. Ảnh local: `artifacts/ui-check/business-admin-final.png`, `business-admin-mobile.png`, `business-account.png` (artifact kiểm tra, không commit).
 
 Đối soát bổ sung đã kiểm tra trên database mô phỏng riêng: admin xem trước khách/gói/thời hạn, xác nhận cấp quyền, đơn chuyển sang Paid và giao dịch sang Applied, chỉ có một sự kiện PaymentReconciled. Bộ lọc Cần đối soát trên giao diện trả về 0 sau xử lý. Bộ lọc đơn theo email + trạng thái + ngày và giao dịch theo email + trạng thái đã kiểm chứng qua HTTP; phiên trình duyệt tiếp theo bị gián đoạn nên không coi các bộ lọc này là đã kiểm tra thêm qua UI. Lý do cần đối soát ban đầu được ghi nhãn riêng, tránh nhầm với trạng thái hiện tại. Ảnh xem trước: `artifacts/ui-check/billing-reconciliation-preview.png`; kết quả: `artifacts/ui-check/billing-reconciliation-result.json`. Số tiền trong các artifact này là dữ liệu mô phỏng, không phải doanh thu thật.
+
+
+## Triển khai giá và ưu đãi ngày 08/10/2026
+
+- Trang Gói dịch vụ giải thích hai nhu cầu startup/feedback, quyền lợi chung, cách tính lượt và giới hạn dữ liệu. Khi chưa có gói nào được mở bán, trang hiển thị ba **đề xuất giá** riêng, không cho mua gói nháp.
+- Quản trị → Gói dịch vụ → **Thêm 3 gói đề xuất ở dạng nháp**: thao tác idempotent, không sửa gói/đơn cũ. Đã tạo Explorer, Founder và Research Pro trên localhost; Starter nháp cũ giữ nguyên.
+- Phần **Ưu đãi có kiểm soát** tạo mã nháp, sau đó bật/tắt riêng. Mẫu LAUNCH20 giảm 20%, 100 lượt, 30 ngày, chỉ lần thanh toán đầu. Đã lưu LAUNCH20 dạng tắt trên localhost. Mã sinh viên cần chọn gói Explorer và tài khoản đã xác minh; không tự suy đoán đủ điều kiện từ đuôi email.
+- Checkout có bước xem giá và nhập mã, hiển thị giá gốc/giảm/cần trả. Quote không giữ chỗ; tạo đơn kiểm tra lại trong transaction. Đơn lưu snapshot, webhook và đối soát dùng số tiền sau giảm. Thay mã khi có đơn Pending yêu cầu hủy hoặc tiếp tục đơn đó.
+- Campaign có giới hạn toàn hệ thống, một lần/tài khoản và tùy chọn gói/tài khoản cụ thể; các đơn Pending còn hạn giữ chỗ. Hủy/hết hạn trả chỗ; đơn Paid hoặc đã thu hồi vẫn tính là đã dùng. Đối soát đơn hết hạn kiểm tra lại quota và mua đầu để tránh vượt giới hạn.
+- Migration `20261008105131_CommercialDiscounts` thêm bảng `BusinessDiscount` và snapshot discount trên `BusinessOrders`; đơn cũ lấy giá niêm yết bằng `AmountVnd` khi chưa có trường mới.
+- API: `POST /api/billing/quote`, `POST /api/admin/plan-templates`, `GET/POST /api/admin/discounts`, `POST /api/admin/discounts/{id}/state`. Mọi mutation dùng CSRF; API admin không mở cho member.
+
+Kiểm chứng cuối: **339 kiểm thử .NET đạt, 0 bỏ qua**, 5 kiểm thử polling thanh toán và Playwright commercial đều đạt. SQL kiểm tra snapshot, số tiền webhook, mã hết lượt, đồng thời giành lượt cuối, hủy/hết hạn trả chỗ, điều kiện tài khoản/gói/mua đầu, idempotency bộ mẫu và đối soát trễ. Playwright dùng mock cho đơn thanh toán, xác minh mã sai, CSRF, phản hồi quote cũ, giá sau giảm và sáng/tối/mobile. Local thật đã kiểm tra tạo gói nháp và mã nháp, CSRF admin và chặn anonymous; không nhận thanh toán ngân hàng thật.
+
+Báo cáo: `artifacts/commercial-verified-tests/`, `artifacts/commercial-local-result.json`, `artifacts/ui-check/commercial/`. Checkout vẫn tắt; không gói mới hoặc mã ưu đãi nào được tự bật bán.

@@ -14,13 +14,15 @@ public sealed class CrawlBatch(ProblemDbContext db)
             throw new ArgumentException("Submit 1–50 URLs per batch.");
         if (request.MaxComments is < 1 or > 5000 || request.MaxRequests is < 1 or > 500 || request.Topic?.Length > 250)
             throw new ArgumentException("Invalid topic or per-thread budget.");
-        return request.Urls.Select(url => SourceIds.Parse(request.Source, url)).Distinct().Order(StringComparer.Ordinal).ToArray();
+        return request.Urls.Select(url => request.Source == "facebook" ? FacebookUrlInput.Parse(url).Id : SourceIds.Parse(request.Source, url)).Distinct().Order(StringComparer.Ordinal).ToArray();
     }
 
     // Validate everything first, then commit all runs together. Maintenance recovers enqueue interruptions.
     public async Task<BatchCrawlResult> SubmitAsync(BatchCrawlRequest request, string idempotencyKey, CancellationToken token)
     {
         var ids = Validate(request);
+        var facebookInputs = request.Source == "facebook" ? request.Urls.Select(FacebookUrlInput.Parse)
+            .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Url.Contains("/groups/", StringComparison.Ordinal)).First()) : null;
         if (string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Length > 128)
             throw new ArgumentException("Invalid idempotency key.");
         var prefix = "batch:" + RedditParser.Hash(idempotencyKey) + ":";
@@ -34,7 +36,9 @@ public sealed class CrawlBatch(ProblemDbContext db)
             return new(existing.Select(r => r.Id).ToArray(), existing.Count, request.Urls.Length - ids.Length, true);
         }
         var runs = ids.Select(id => new CrawlRun { IdempotencyKey = prefix + id, RequestHash = hash,
-            Source = request.Source, PostExternalId = id, Topic = request.Topic, MaxComments = request.MaxComments, MaxRequests = request.MaxRequests }).ToArray();
+            Source = request.Source, PostExternalId = id, CursorJson = facebookInputs?.GetValueOrDefault(id)?.InitialCursor,
+            SourceUrl = facebookInputs?.GetValueOrDefault(id)?.Url,
+            Topic = request.Topic, MaxComments = request.MaxComments, MaxRequests = request.MaxRequests }).ToArray();
         db.CrawlRuns.AddRange(runs);
         await db.SaveChangesAsync(token);
         await tx.CommitAsync(token);

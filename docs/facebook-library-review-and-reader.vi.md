@@ -25,7 +25,7 @@ Các checkout chỉ dùng để đọc ở `.upstream/`, không được đóng 
 
 ## Giới hạn
 
-Facebook hiện nhận URL bài công khai có ID số; chưa hỗ trợ tự phân giải link `pfbid`/`share`. Nguồn có thể lọc comment và chưa có giao thức reply continuation được xác minh, vì vậy `Partial` và cảnh báo độ phủ được giữ. Nội dung bài gốc chỉ được bổ sung khi phản hồi thật có trường đó; kiểm thử mô phỏng parser không đồng nghĩa đã lấy được mọi bài thật. Không thay đổi thiết lập phiên, tự đăng nhập, quota hoặc thời hạn lưu dữ liệu.
+Facebook nhận URL bài công khai có ID số, gồm bài trong group dạng `/groups/{group}/posts/{post}` và `/groups/{group}/permalink/{post}`. Link `pfbid` và `/share/p/` được phân giải trong job khi Facebook trả metadata hoặc chuyển hướng xác nhận ID; không bảo đảm phân giải được mọi link. Nguồn có thể lọc comment và chưa có giao thức reply continuation được xác minh, vì vậy `Partial` và cảnh báo độ phủ được giữ. Nội dung bài gốc chỉ được bổ sung khi phản hồi thật có trường đó; kiểm thử mô phỏng parser không đồng nghĩa đã lấy được mọi bài thật. Không thay đổi thiết lập phiên, tự đăng nhập, quota hoặc thời hạn lưu dữ liệu.
 
 Highlight là công cụ đọc phần đã tải, không phải tìm kiếm toàn bộ kho hay phân tích AI. Đánh giá vấn đề có bằng chứng vẫn ở phần **Phân tích & đồ thị**.
 
@@ -49,3 +49,19 @@ Kiểm chứng bổ sung:
 - Chạy lại `tests/thread-detail-ui.cjs` và `tests/conversations-ui.cjs` đều qua.
 - Playwright đăng nhập thật rồi gửi hai URL của cùng bài Facebook qua form hàng loạt: server trả 202, tạo 1 job, bỏ 1 URL trùng; gửi lại cùng khóa trả đúng job cũ. Job dùng 3 request, 11 comment/reply, vẫn `Partial / FacebookRepliesUnverified`. Báo cáo không chứa cookie/mật khẩu: `artifacts/facebook-bulk-auth-smoke.json`.
 - Lần sửa này chỉ thay giao diện gửi yêu cầu, không thay backend hoặc schema; không chạy lại toàn bộ 300 kiểm thử backend đã qua ở bản trên.
+
+## Bổ sung bài trong group công khai — 08/10/2026
+
+Link người dùng cung cấp: `https://www.facebook.com/groups/608821322646056/permalink/3126358697558960/`.
+
+- Chuẩn hóa link `/posts/` và `/permalink/` về cùng ID, bỏ `rdid`/fragment, ưu tiên giữ link group khi batch có nhiều dạng URL của cùng bài. Chưa thu thập toàn bộ feed của group từ URL trang group.
+- Lưu `CrawlRuns.SourceUrl` bằng migration `20261008101932_FacebookCrawlSourceUrl`; giữ URL và ID group cho bài, comment và reply qua các trang và lần resume.
+- `pfbid`/share được xếp hàng bằng mã tham chiếu tối đa 32 ký tự, phân giải trong ngân sách request, tối đa 4 lần chuyển hướng. Chỉ nhận HTTPS trên host Facebook cho phép; dừng khi gặp yêu cầu đăng nhập, chuyển hướng ngoài host, vòng lặp hoặc ID mâu thuẫn. ID nội dung lưu trong kho luôn là ID số đã xác nhận. Sau phân giải, checkpoint ngăn gọi lại bước này khi resume; retry idempotency vẫn trả job cũ. Hai link chưa phân giải khác nhau có thể tạo hai job; khi cùng trả một ID, nội dung được upsert theo ID chung.
+- Kiểm tra thực tế phát hiện Facebook trả comment hợp lệ kèm `field_exception` tại `feedback.associated_group.feature_intervention`. Chỉ cho phép lỗi trường phụ này với đường dẫn chính xác, giữ kiểm tra ID bài, ID feedback và parent. Các lỗi khác vẫn dừng job. Không đổi trạng thái thành Complete chỉ vì đã bỏ qua lỗi trường phụ.
+- Nếu trang chỉ trả metadata xem trước, lấy `og:title` sau khi `og:url` khớp ID bài. Không dùng `og:description` bị cắt làm toàn văn. `Body`, thời gian, tác giả và chỉ số bài vẫn để trống nếu chưa có bằng chứng từ nguồn; giao diện báo thiếu nội dung gốc.
+
+Kiểm chứng thực tế sau sửa lỗi GraphQL: thu được **24 comment/reply, trong đó 10 reply**, 0 parent chưa giải quyết, 24/24 có metadata tương tác và link về đúng bài trong group. Dùng 11 request; trạng thái **Partial / FacebookPublicCoverageLimited**, không khẳng định lấy đủ mọi comment. Trang công khai cung cấp tiêu đề về tìm việc DevOps Fresher, nhưng chưa cung cấp toàn văn qua cấu trúc nguồn đang đọc.
+
+Bản cuối: **330 kiểm thử backend đạt, không bỏ qua**, build không có warning/error. Kiểm thử giao diện nguồn và đọc hội thoại đều đạt; Playwright đăng nhập thật xác nhận tiêu đề đã hiển thị và chụp `artifacts/facebook-group-reader.png`.
+
+Báo cáo chạy thật: `artifacts/facebook-group-live-result.json`; chẩn đoán lỗi trường phụ: `artifacts/facebook-group-probe-result.json`. Kiểm thử gồm URL nhóm, loại trùng, URL không an toàn, redirect, ngân sách, checkpoint/resume trong SQL, lỗi trường phụ và lỗi bắt buộc, parent của reply, metadata khớp/sai bài. Xem `tests/TopProblem.Tests/FacebookUrlTests.cs`, `FacebookGroupTests.cs`, `FacebookPageMetadataTests.cs` và kết quả tại `artifacts/facebook-group-title-tests/`.

@@ -14,6 +14,13 @@ internal static class BusinessModel
         o.Property(x=>x.PlanName).HasMaxLength(80);o.Property(x=>x.State).HasMaxLength(24);o.Property(x=>x.ResolutionNote).HasMaxLength(1000);
         o.HasIndex(x=>new{x.UserId,x.State,x.EndsUtc});o.HasOne<BusinessUser>().WithMany().HasForeignKey(x=>x.UserId).OnDelete(DeleteBehavior.Restrict);
         o.HasOne<BusinessPlan>().WithMany().HasForeignKey(x=>x.PlanId).OnDelete(DeleteBehavior.Restrict);
+        o.Property(x=>x.DiscountCode).HasMaxLength(32);
+        o.HasIndex(x=>new{x.DiscountId,x.UserId,x.State});
+        o.HasOne<BusinessDiscount>().WithMany().HasForeignKey(x=>x.DiscountId).OnDelete(DeleteBehavior.Restrict);
+        var discount=b.Entity<BusinessDiscount>();discount.HasKey(x=>x.Id);
+        discount.Property(x=>x.Code).HasMaxLength(32);discount.HasIndex(x=>x.Code).IsUnique();discount.Property(x=>x.Name).HasMaxLength(100);
+        discount.HasOne<BusinessPlan>().WithMany().HasForeignKey(x=>x.PlanId).OnDelete(DeleteBehavior.Restrict);
+        discount.HasOne<BusinessUser>().WithMany().HasForeignKey(x=>x.EligibleUserId).OnDelete(DeleteBehavior.Restrict);
         var pay=b.Entity<BusinessPayment>();pay.HasKey(x=>x.Id);pay.Property(x=>x.Id).ValueGeneratedNever();pay.Property(x=>x.Reference).HasMaxLength(120);
         pay.Property(x=>x.State).HasMaxLength(24);pay.Property(x=>x.Reason).HasMaxLength(1000);
         pay.Property(x=>x.TransferType).HasMaxLength(8);pay.Property(x=>x.TransferContent).HasMaxLength(4000);

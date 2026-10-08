@@ -90,6 +90,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         r.Property(x => x.IdempotencyKey).HasMaxLength(128);
         r.Property(x => x.RequestHash).HasMaxLength(64);
         r.Property(x => x.PostExternalId).HasMaxLength(32).UseCollation("Latin1_General_100_BIN2");
+        r.Property(x => x.SourceUrl).HasMaxLength(2048);
         r.Property(x => x.Source).HasMaxLength(24).HasDefaultValue("reddit");
         r.Property(x => x.State).HasMaxLength(24);
         r.Property(x => x.ErrorCode).HasMaxLength(64);

@@ -21,6 +21,21 @@ public sealed class FacebookClient(SourceHttp http, ConversationSourceOptions op
     private static string? Text(JsonElement e, string key) => Child(e,key) is { ValueKind: JsonValueKind.String } v ? v.GetString() : null;
     private static int? Count(JsonElement e, string key) => Child(e,key) is { ValueKind: JsonValueKind.Number } v && v.TryGetInt32(out var n) ? n : null;
 
+    private static bool OptionalGroupError(JsonElement error, bool reply)
+    {
+        // Public group responses can fail this unused group UI flag while returning valid comments.
+        // Allow only the observed leaf path; body, identity, reactions and pagination errors remain fatal.
+        var path = Child(error, "path");
+        if (Text(error, "severity") != "ERROR" || Text(error, "message")?.Contains("field_exception", StringComparison.Ordinal) != true || path.ValueKind != JsonValueKind.Array) return false;
+        string?[] expected = reply
+            ? ["node", "replies_connection", "edges", null, "node", "feedback", "associated_group", "feature_intervention"]
+            : ["node", "comment_rendering_instance_for_feed_location", "comments", "edges", null, "node", "feedback", "associated_group", "feature_intervention"];
+        if (path.GetArrayLength() != expected.Length) return false;
+        for (var i = 0; i < expected.Length; i++)
+            if (expected[i] == null ? path[i].ValueKind != JsonValueKind.Number || !path[i].TryGetInt32(out var index) || index < 0 : path[i].ValueKind != JsonValueKind.String || path[i].GetString() != expected[i]) return false;
+        return true;
+    }
+
     public async Task<SourcePage> FetchAsync(string postId, string? cursor, RequestBudget budget, CancellationToken ct)
     {
         if (!options.FacebookEnabled) throw new SourceException("SourceDisabled");
@@ -52,10 +67,10 @@ public sealed class FacebookClient(SourceHttp http, ConversationSourceOptions op
             request.Headers.Add("Origin","https://www.facebook.com");request.Headers.Add("X-FB-Friendly-Name",queryName);return request;
         },budget,ct);
         var raw=body.TrimStart();if(raw.StartsWith("for (;;);",StringComparison.Ordinal))raw=raw[9..].TrimStart();
-        // Read complete JSON documents per line, never truncate braces or quietly ignore server errors.
+        // Read complete JSON documents per line; reject all but the specifically verified unused group UI error.
         using var doc=JsonDocument.Parse(raw.Split('\n',StringSplitOptions.RemoveEmptyEntries)[0]);
         var errors=Child(doc.RootElement,"errors");
-        if(errors.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null) && (errors.ValueKind!=JsonValueKind.Array||errors.GetArrayLength()>0))
+        if(errors.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null) && (errors.ValueKind!=JsonValueKind.Array||errors.EnumerateArray().Any(e=>!OptionalGroupError(e,task.CommentId!=null))))
             throw new SourceException("FacebookQueryFailed");
         var node=Child(Child(doc.RootElement,"data"),"node");
         if(Text(node,"id")!=feedback)throw new SourceException("FacebookPostUnavailable");

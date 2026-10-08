@@ -114,7 +114,7 @@ public static class Intelligence
     public static bool Available(Content c, DateTime now) => c.Availability == "Available" && c.ExpiresUtc > now;
     // Include relations and presentation metadata: changes to authors/time must not leave stale metrics.
     public static string Revision(Content c) => Hash(JsonSerializer.Serialize(new { c.Id, c.Version, c.Title, c.Body,
-        c.ParentId, c.PostId, c.Author, c.CreatedUtc, c.Permalink, c.Source, c.Availability }, Json));
+        c.ParentId, c.PostId, c.Author, c.CreatedUtc, c.Permalink, c.Source, c.Availability, c.Score, c.RawJson }, Json));
     public static string ThreadHash(IEnumerable<Content> rows, DateTime now) => Hash(string.Join('\n', rows
         .Where(c => Available(c, now)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(Revision)));
     public static bool Eligible(Content c) => !string.IsNullOrWhiteSpace(c.Title + c.Body) &&

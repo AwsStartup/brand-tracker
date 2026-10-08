@@ -11,7 +11,7 @@ public static class BusinessAccess
     public static bool MemberRoute(string method,string path) =>
         (method=="GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" or "/api/research/live/capabilities" ||
             Regex.IsMatch(path,@"^/api/research/live/[0-9a-fA-F-]{36}$") ||
-            Regex.IsMatch(path,@"^/api/threads/[^/]+(?:/(?:comments|statistics|engagement|intelligence|graph|problem-graph|export))?$"))) ||
+            Regex.IsMatch(path,@"^/api/threads/[^/]+(?:/(?:comments|statistics|engagement|intelligence|comment-quality|graph|problem-graph|export))?$"))) ||
         method=="POST"&&Regex.IsMatch(path,@"^/api/research/live/[0-9a-fA-F-]{36}/cancel$") ||
         method=="POST"&&path is ("/api/research/live" or "/api/discovery/search" or "/api/discovery/network" or "/api/research/plan" or "/api/research/answers") || path.StartsWith("/api/account/",StringComparison.Ordinal)||
         path.StartsWith("/api/billing/",StringComparison.Ordinal)&&path!="/api/billing/sepay/webhook";
