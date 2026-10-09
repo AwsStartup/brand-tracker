@@ -5,17 +5,17 @@ AWS: ECS Fargate/ECR + RDS, không chuyển SQL Server/Hangfire.
 
 ## Cài và kiểm tra
 
-Nền implementation nằm trong [PR #35](https://github.com/AwsStartup/brand-tracker/pull/35),
-nhánh `feat/4-reddit-contracts-adapters`, đang chờ review của người khác tác giả.
+Nền implementation nằm trong nhánh tách task (thay thế [PR #35](https://github.com/AwsStartup/brand-tracker/pull/35)),
+nhánh `feat/4-huyplay-task-commits`, đang chờ review của người khác tác giả.
 Trước khi PR merge, member có thể tạo nhánh từ nền này trong working tree sạch:
 
 ```powershell
 git fetch origin
-git switch -c feat/6-persistence origin/feat/4-reddit-contracts-adapters
+git switch -c feat/6-persistence origin/feat/4-huyplay-task-commits
 ```
 
 AI thay tên nhánh bằng `docs/9-annotation-guide`. PR phụ thuộc tạm thời đặt base là
-`feat/4-reddit-contracts-adapters`; sau khi #35 merge, rebase phần commit của member lên main
+`feat/4-huyplay-task-commits`; sau khi PR nền thay thế merge, rebase phần commit của member lên main
 và đổi base PR về main. Nếu chưa bắt đầu trước merge, tạo nhánh trực tiếp từ origin/main.
 
 ```powershell
@@ -63,3 +63,7 @@ dotnet test tests/BrandTracker.Tests --filter 'Category=Postgres'
 
 Tests chỉ tạo/xóa schema `bt_test_<GUID>` do fixture sở hữu; không chạy trên production.
 Migration production chạy một task riêng, không chạy tự động ở Web/Worker startup.
+
+Nếu đã làm trên nhánh cũ, giữ nhánh cá nhân và cherry-pick **chỉ commit của mình** lên nhánh mới; không merge lại toàn bộ lịch sử PR #35. Xem [task map](planning/huyplay-next.md).
+
+PR nền hiện tại: [#42](https://github.com/AwsStartup/brand-tracker/pull/42), thay thế #35.

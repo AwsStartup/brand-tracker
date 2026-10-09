@@ -19,7 +19,7 @@ Reddit adapters chưa live-verified. [Audit các repo tham khảo](docs/referenc
 | @khanhvuong2005 | #6 persistence, #7 tenant, #8 target/query | Engineering API/UI/data và E2E |
 | @hoangnhhse183877 | #9 annotation guide, #10 dataset | Target relevance, sentiment, evaluation dưới review của leader |
 
-[30 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
+[36 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
 · [Quy tắc nhóm](docs/team.md) · [Đóng góp](CONTRIBUTING.md)
 
 ## Chạy website local
@@ -101,3 +101,5 @@ public source bị chặn sẽ dừng, không tự fallback/bypass. Tạo thư m
   scope mới trong `docs/mvp-scope.md` có ưu tiên cho MVP hiện tại.
 
 Không có giấy phép open-source do chủ dự án lựa chọn; không tự thêm license cho code hoặc dữ liệu nguồn.
+
+[Task/commit của huyplay và thứ tự triển khai tiếp](docs/planning/huyplay-next.md).

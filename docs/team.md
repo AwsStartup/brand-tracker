@@ -16,9 +16,7 @@ Huyplay phê duyệt acceptance và đổi scope; không bắt leader viết tha
 - Leader review thay đổi của hai member; AI+SE cùng xem boundary ingestion → annotation.
 - Mỗi PR có ít nhất một người khác tác giả review. Leader là release owner, không tự duyệt PR của mình.
 - CODEOWNERS hiện dùng @huyplay vì đây là tài khoản đã xác minh có quyền write/admin.
-- Lúc kiểm tra 09/10/2026: @khanhvuong2005 có quyền read; @hoangnhhse183877 chưa nằm trong danh sách assignee.
-  Chưa thay đổi quyền hay gửi invitation. Leader cần cấp write cho member và xác nhận quyền AI member.
-  Task AI vẫn ghi owner thật trong body; không tự gán sang leader để che việc thiếu quyền.
+- Kiểm tra lại 09/10/2026: cả @khanhvuong2005 và @hoangnhhse183877 đã assignable nhưng quyền vẫn read-only. Đã gán issue đúng owner; leader cấp write ở #3. Chưa tự thay quyền hoặc CODEOWNERS.
 - GitHub trả 403 cho branch protection trên gói private hiện tại. Review rule là quy ước,
   chưa phải enforcement. Không tuyên bố main đã protected.
 

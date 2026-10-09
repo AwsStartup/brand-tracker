@@ -581,6 +581,122 @@
       ],
       "reviewer": "huyplay",
       "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-031",
+      "title": "Nền website ASP.NET Core/Blazor và bàn giao UI cho SE",
+      "owner": "huyplay",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-004",
+        "BT-019"
+      ],
+      "goal": "Tách phần nền website do leader triển khai khỏi dashboard nghiệp vụ do SE sở hữu ở #20.",
+      "acceptance": [
+        "Blazor SSR render dashboard synthetic, evidence và form contract; không gọi nhãn mẫu là AI prediction",
+        "Desktop/mobile, valid/invalid form POST, CSS và antiforgery được kiểm tra; domain readiness vẫn 503",
+        "Bàn giao components/contracts cho #20; review bởi SE trước đóng issue"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Browser: desktop/mobile không overflow; valid/invalid payload POST; python scripts/smoke_web.py; CI container web với PostgreSQL key store."
+    },
+    {
+      "key": "BT-032",
+      "title": "Worker dispatcher, heartbeat và xử lý job idempotent",
+      "owner": "huyplay",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-004",
+        "BT-006"
+      ],
+      "goal": "Task con của #12: nối queue repository hiện có vào Worker với handler boundary và cancellation.",
+      "acceptance": [
+        "Dispatch theo kind/version allowlist; bounded concurrency, shutdown cancellation, lease heartbeat và tenant/brand scope từ job lưu server",
+        "Stale lease không commit business writes; business write + receipt + enqueue downstream trong transaction; retry/dead-letter có error code",
+        "Test hai worker, crash/reclaim, heartbeat failure, shutdown, rollback và replay không duplicate; log không chứa payload/secret"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "dotnet test tests/BrandTracker.Tests --filter Category=Postgres; fake handler cho crash/replay; kiểm tra rollback business write trên PostgreSQL thật."
+    },
+    {
+      "key": "BT-033",
+      "title": "Checkpoint Reddit và tiếp tục collection có giới hạn",
+      "owner": "huyplay",
+      "phase": "reddit",
+      "priority": "P0",
+      "depends_on": [
+        "BT-013",
+        "BT-006"
+      ],
+      "goal": "Task con của #14: bổ sung checkpoint bền vững cho public JSON/Arctic Shift; không tạo nguồn mạng xã hội mới.",
+      "acceptance": [
+        "Checkpoint gắn tenant/brand/query/window/adapter version; ghi sau khi batch persist thành công; restart không mất hoặc duplicate documents",
+        "Public cursor/morechildren và archive timestamp tie có test; nếu nguồn không hỗ trợ tiếp tục an toàn phải ghi incomplete, không báo đủ",
+        "Post/comment/reply/depth/runtime caps, repeated cursor, 403/challenge dừng, 429 RetryAfter và partial failure giữ dữ liệu đã lưu"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Synthetic HTTP fixtures + PostgreSQL tests: crash ngay trước/sau checkpoint, repeated cursor, timestamp ties, 403/429, cancel và page/depth caps; live smoke riêng #27."
+    },
+    {
+      "key": "BT-034",
+      "title": "Persist metric snapshot và re-analysis revisions",
+      "owner": "huyplay",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-006",
+        "BT-032",
+        "BT-036"
+      ],
+      "goal": "Task con của #19: nối MetricCalculator vào annotations đã persist và immutable snapshots.",
+      "acceptance": [
+        "Snapshot unique tenant/brand/window/analysis revision; input selection xác định và latest effective annotation theo policy",
+        "Transaction/replay idempotent; edit/delete/override tạo revision mới, report cũ không bị sửa âm thầm",
+        "API/application read scope server; test zero/null, unknown/pending, duplicate queries, cross-tenant, delete/reprocess"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "PostgreSQL integration cho immutable snapshot/replay/isolation; đối chiếu counts với fixtures; không dùng LLM tính số liệu."
+    },
+    {
+      "key": "BT-035",
+      "title": "AWS staging bootstrap, least privilege và restore drill",
+      "owner": "huyplay",
+      "phase": "quality",
+      "priority": "P0",
+      "depends_on": [
+        "BT-031",
+        "BT-003"
+      ],
+      "goal": "Task con của #26: thực thi staging runbook sau khi leader chốt account/region/network/domain/budget.",
+      "acceptance": [
+        "Ghi account/region/VPC/subnets/ACM/client CIDR và budget; review change sets, OIDC trust environment/main; không lưu credentials trong issue",
+        "ECR digest, migration một runner rồi ECS Web healthy/HTTPS/form; tách app DB role khỏi migration owner; kiểm tra rollout/rollback và secrets rotation",
+        "Backup/restore drill, alarm cơ bản/cost ledger, bằng chứng redacted; WorkerDesiredCount=0 đến khi dispatcher sẵn sàng"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "cfn-lint infra/aws/*.json; CI images + migration/web smoke; trên staging: migration exit=0, ECS stable, HTTPS/form/restart và restore vào DB riêng. Không deploy production."
+    },
+    {
+      "key": "BT-036",
+      "title": "Tích hợp classifier vào worker và gate version/output",
+      "owner": "huyplay",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-032",
+        "BT-015",
+        "BT-017"
+      ],
+      "goal": "Leader nối classifier do AI member phát triển vào pipeline C#; không viết thay model/evaluation của #17/#23.",
+      "acceptance": [
+        "ISentimentClassifier nhận target + content revision/context; timeout/cancellation/retry giới hạn; version cấu hình model/dataset được lưu",
+        "Validate evidence offsets/revision/label/target; unknown giữ nguyên, parent không kế thừa sentiment; source text không thực thi tool/HTML/chỉ dẫn",
+        "Persist annotations/review flag với tenant scope và idempotency; output invalid/timeout đi review có reason; quality release quyết định ở #18"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Contract tests fake provider cho invalid evidence, timeout, two-target confusion, parent-opposite, missing context; PostgreSQL isolation/replay; model evaluation có version tại #23."
     }
   ]
 }

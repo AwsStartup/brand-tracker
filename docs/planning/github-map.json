@@ -118,5 +118,29 @@
   "BT-030": {
     "number": 30,
     "url": "https://github.com/AwsStartup/brand-tracker/issues/30"
+  },
+  "BT-031": {
+    "number": 36,
+    "url": "https://github.com/AwsStartup/brand-tracker/issues/36"
+  },
+  "BT-032": {
+    "number": 37,
+    "url": "https://github.com/AwsStartup/brand-tracker/issues/37"
+  },
+  "BT-033": {
+    "number": 38,
+    "url": "https://github.com/AwsStartup/brand-tracker/issues/38"
+  },
+  "BT-034": {
+    "number": 39,
+    "url": "https://github.com/AwsStartup/brand-tracker/issues/39"
+  },
+  "BT-035": {
+    "number": 40,
+    "url": "https://github.com/AwsStartup/brand-tracker/issues/40"
+  },
+  "BT-036": {
+    "number": 41,
+    "url": "https://github.com/AwsStartup/brand-tracker/issues/41"
   }
 }
