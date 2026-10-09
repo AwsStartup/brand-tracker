@@ -1,0 +1,13 @@
+{
+  "data": [
+    {
+      "id": "abc123",
+      "title": "Acme Demo support",
+      "selftext": "Synthetic post.",
+      "created_utc": 1791334800,
+      "score": -2,
+      "num_comments": 4,
+      "permalink": "/r/synthetic_demo/comments/abc123/acme_demo/"
+    }
+  ]
+}

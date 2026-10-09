@@ -31,8 +31,8 @@ Chỉ tạo extension boundary và backlog cho các mục này, không làm micr
 
 ## Điều kiện live
 
-Leader cung cấp URL/commit repo mẫu, xác minh license và access path thực tế, rồi tích hợp qua
-ISocialConnector. Repo mẫu không dùng OAuth không tự chứng minh độ bền hoặc quyền dùng dữ liệu.
+Các URL đã được cung cấp và ghi tại docs/references/audit.md; leader đã triển khai hai adapter qua
+ISocialConnector. Vẫn cần xác minh access scope/use case và live smoke. Không OAuth không tự chứng minh độ bền hoặc quyền dùng dữ liệu.
 Không giả định API OAuth bắt buộc cho mọi phương thức; phương thức cụ thể do leader kiểm chứng.
 Không tự dùng API key, mua dịch vụ hoặc chạy thu thập diện rộng. Demo fixture không gọi là crawl live.
 

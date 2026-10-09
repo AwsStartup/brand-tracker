@@ -1,0 +1,103 @@
+{
+  "reviewedAt": "2026-10-09",
+  "repositories": [
+    {
+      "repository": "Akhan521/Reddit-Crawler",
+      "commit": "d8dfd98625c6bb8dacbd01936b4b8972237d416b",
+      "license_evidence": "Không có license được GitHub nhận diện",
+      "review_scope": "README + reddit_crawler.py audited",
+      "decision": "PRAW, multi-thread collect → JSON → PyLucene/Flask. Chỉ tham khảo flow; không port source thiếu license, không fetch external URLs tùy ý như upstream."
+    },
+    {
+      "repository": "ArthurHeitmann/arctic_shift",
+      "commit": "1565f3456488a99c212166e5779dc0b87f622ad3",
+      "license_evidence": "Không có license được GitHub nhận diện",
+      "review_scope": "README + api/README.md audited",
+      "decision": "C# API client theo docs posts/search, comments/search; archive badge. Query cần subreddit/author; không dùng timestamp-only cursor làm mất tie."
+    },
+    {
+      "repository": "d3/d3",
+      "commit": "ca958d45217b4c15332d971b935451a6d4c978f4",
+      "license_evidence": "ISC",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Chỉ tham khảo giai đoạn mở rộng; chưa đọc sâu hoặc tích hợp."
+    },
+    {
+      "repository": "dotnet/efcore",
+      "commit": "2892c33e249bff10930e49844a6ee411804494db",
+      "license_evidence": "MIT",
+      "review_scope": "Deferred / metadata only",
+      "decision": "EF Core dùng Npgsql provider; Hangfire/SQL Server không chọn theo xác nhận chủ dự án."
+    },
+    {
+      "repository": "egbertbouman/youtube-comment-downloader",
+      "commit": "9771beeb5be3c9648af011fe10cd813187550db0",
+      "license_evidence": "MIT",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Chỉ tham khảo giai đoạn mở rộng; chưa đọc sâu hoặc tích hợp."
+    },
+    {
+      "repository": "galihkjaya/threadscraper",
+      "commit": "2bde447ebbdfabe45198e6267929e60930a9eebc",
+      "license_evidence": "NOASSERTION",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Chỉ tham khảo giai đoạn mở rộng; chưa đọc sâu hoặc tích hợp."
+    },
+    {
+      "repository": "HangfireIO/Hangfire",
+      "commit": "1d4778c23410b365b5f9ce35458202efe0b0f3ea",
+      "license_evidence": "NOASSERTION",
+      "review_scope": "Deferred / metadata only",
+      "decision": "EF Core dùng Npgsql provider; Hangfire/SQL Server không chọn theo xác nhận chủ dự án."
+    },
+    {
+      "repository": "huggingface/transformers",
+      "commit": "4cc2aa84301c9aa210b5513dab9fefae03981f6e",
+      "license_evidence": "Apache-2.0",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Ứng viên local AI cho member; chưa thêm runtime/model. License của framework không thay license model/dataset."
+    },
+    {
+      "repository": "josephrcox/easy-reddit-downloader",
+      "commit": "a4f452cde63a80e3be5f936b69a11abb9cde2f76",
+      "license_evidence": "package.json khai báo MIT; không có LICENSE file trong checkout",
+      "review_scope": "README, lib/api.js, lib/utils.js, package.json audited",
+      "decision": "Tham khảo search/.json và after fullname cursor; C# implementation độc lập, không vendor code/media download."
+    },
+    {
+      "repository": "maja-829/tiktok-comments-scraper",
+      "commit": "53d6805a8d2dfd849e0e02bcddec5ca1d21b880b",
+      "license_evidence": "MIT",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Chỉ tham khảo giai đoạn mở rộng; chưa đọc sâu hoặc tích hợp."
+    },
+    {
+      "repository": "microsoft/playwright",
+      "commit": "b28411b105a25fcd97014111764a1cf76f0c6bb0",
+      "license_evidence": "Apache-2.0",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Chỉ dùng kiểm thử website local hiện tại; chưa dùng browser search/crawler runtime."
+    },
+    {
+      "repository": "mohdtalal3/facebook_post_comment_scraper",
+      "commit": "0c33360a15c1df52712b8abeaa13d38e79cc7ba5",
+      "license_evidence": "MIT",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Chỉ tham khảo giai đoạn mở rộng; chưa đọc sâu hoặc tích hợp."
+    },
+    {
+      "repository": "pytorch/pytorch",
+      "commit": "83441a98cd065f2a334a0b8c70bf0c00f0e4cd2e",
+      "license_evidence": "NOASSERTION",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Ứng viên local AI cho member; chưa thêm runtime/model. License của framework không thay license model/dataset."
+    },
+    {
+      "repository": "scikit-learn/scikit-learn",
+      "commit": "e316dbeeebfd8f38cf293d6443ce81aaa33686d3",
+      "license_evidence": "BSD-3-Clause",
+      "review_scope": "Deferred / metadata only",
+      "decision": "Ứng viên local AI cho member; chưa thêm runtime/model. License của framework không thay license model/dataset."
+    }
+  ]
+}

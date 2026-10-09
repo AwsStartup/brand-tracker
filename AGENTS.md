@@ -7,8 +7,10 @@ Yêu cầu trực tiếp của người dùng có ưu tiên hơn tài liệu tha
 
 Đọc `docs/mvp-scope.md`, `docs/team.md`, `docs/IMPLEMENTATION_STATUS.md` và issue đang làm.
 MVP đầu tiên chỉ gồm Reddit, đối tượng doanh nghiệp hoặc cá nhân công chúng và phân tích
-khen/chê có dẫn chứng. Leader sẽ tích hợp crawler từ repo mẫu ở issue riêng.
-Không tự tạo scraper mới để thay quyết định đó. Không tự mở rộng sang mạng xã hội khác.
+khen/chê có dẫn chứng. Leader đã chọn các repo Reddit trong docs/references/audit.md;
+adapter C# dùng public JSON và Arctic Shift theo contracts. Không tự mở rộng sang mạng xã hội khác.
+Website chính là C# ASP.NET Core + Blazor; CLI chỉ phục vụ dev/test. Giữ PostgreSQL + EF Core
+và queue PostgreSQL. AWS target: ECS Fargate/ECR + RDS; đọc docs/aws-deployment.md trước thay đổi hosting.
 
 ## Thực thi
 

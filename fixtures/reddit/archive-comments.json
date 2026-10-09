@@ -1,0 +1,20 @@
+{
+  "data": [
+    {
+      "id": "comment1",
+      "link_id": "t3_abc123",
+      "parent_id": "t3_abc123",
+      "body": "Acme Demo was good.",
+      "created_utc": 1791334805,
+      "score": 0
+    },
+    {
+      "id": "reply1",
+      "link_id": "t3_abc123",
+      "parent_id": "t1_comment1",
+      "body": "Acme Demo was bad.",
+      "created_utc": 1791334810,
+      "score": null
+    }
+  ]
+}

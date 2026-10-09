@@ -1,9 +1,13 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BrandTracker.Application/BrandTracker.Application.csproj" />
+    <Project Path="src/BrandTracker.DeveloperCli/BrandTracker.DeveloperCli.csproj" />
     <Project Path="src/BrandTracker.Domain/BrandTracker.Domain.csproj" />
     <Project Path="src/BrandTracker.Infrastructure/BrandTracker.Infrastructure.csproj" />
     <Project Path="src/BrandTracker.Web/BrandTracker.Web.csproj" />
     <Project Path="src/BrandTracker.Worker/BrandTracker.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BrandTracker.Tests/BrandTracker.Tests.csproj" />
   </Folder>
 </Solution>

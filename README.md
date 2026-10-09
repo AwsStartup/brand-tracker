@@ -5,9 +5,11 @@
 Theo dõi doanh nghiệp hoặc cá nhân công chúng trên Reddit; phân tích khen/chê đúng đối tượng,
 hiển thị số liệu cùng dẫn chứng và giới hạn mẫu. Mạng xã hội khác và metrics nâng cao để sau MVP.
 
-**Hiện tại: đã khởi tạo nền tảng, backlog và CI; chưa có crawler, sentiment engine hay dashboard.**
-Leader `huyplay` sẽ tích hợp crawler từ repo mẫu không OAuth trong [#5](https://github.com/AwsStartup/brand-tracker/issues/5)
-và [#13](https://github.com/AwsStartup/brand-tracker/issues/13). Chưa cung cấp URL repo mẫu; chưa test Reddit live.
+**Website C# ASP.NET Core 10 + Blazor**, deploy target **AWS ECS Fargate + RDS PostgreSQL**.
+Đã có website preview, contracts/schema, adapters Reddit public JSON + Arctic Shift, metrics C#,
+queue repository PostgreSQL/EF migrations và AWS infrastructure/workflow. Chưa có classifier, login/tenancy
+hoặc luồng crawl → persist → analytics trên website. Preview dùng synthetic fixtures có nhãn rõ.
+Reddit adapters chưa live-verified. [Audit các repo tham khảo](docs/references/audit.md).
 
 ## Bắt đầu theo vai trò
 
@@ -17,23 +19,25 @@ và [#13](https://github.com/AwsStartup/brand-tracker/issues/13). Chưa cung c�
 | @khanhvuong2005 | #6 persistence, #7 tenant, #8 target/query | Engineering API/UI/data và E2E |
 | @hoangnhhse183877 | #9 annotation guide, #10 dataset | Target relevance, sentiment, evaluation dưới review của leader |
 
-[30 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
+[36 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
 · [Quy tắc nhóm](docs/team.md) · [Đóng góp](CONTRIBUTING.md)
 
-## Chạy bộ khung local
+## Chạy website local
 
 Cần SDK đúng `global.json`: .NET **10.0.401**. SDK 10.0.301 cũ trên máy không được chọn vì đã pin version.
 
 ```powershell
 dotnet restore BrandTracker.slnx --locked-mode
 dotnet build BrandTracker.slnx -c Release --no-restore
+dotnet test BrandTracker.slnx -c Release --no-build --filter 'Category!=Postgres'
 python scripts/check_repository.py
 python scripts/smoke_web.py
-dotnet run --project src/BrandTracker.Web --no-launch-profile --urls http://127.0.0.1:5080
+dotnet run --project src/BrandTracker.Web -c Release --no-build --no-launch-profile --urls http://127.0.0.1:5080
 ```
 
-Mở `http://127.0.0.1:5080`: trạng thái foundation JSON, chưa phải UI sản phẩm.
-`/health/live` trả 200; `/health/ready` cố ý trả 503 vì persistence/processing chưa triển khai.
+Mở `http://127.0.0.1:5080`: dashboard preview, evidence table và form validation chạy bằng Blazor SSR.
+`/api/v1/status`: foundation status. `/health/live` trả 200; `/health/serving` dùng cho ALB;
+`/health/ready` vẫn trả 503 vì nghiệp vụ chưa nối đầy đủ.
 Worker host chạy riêng bằng `dotnet run --project src/BrandTracker.Worker`; chưa xử lý job.
 
 Trên máy khởi tạo đã cài SDK cô lập vào `%LOCALAPPDATA%\BrandTracker\dotnet`, không đổi SDK hệ thống.
@@ -54,21 +58,37 @@ docker compose down
 ```
 
 Web: `http://127.0.0.1:8080`. PostgreSQL bind loopback cổng 5432; có persistent volume.
-**Web/Worker hiện chưa dùng database**; Compose chỉ dựng hạ tầng. Chưa có migration/seed/domain data.
+Compose Web mặc định dùng fixture, chưa cấu hình DB. Đã có migration cho jobs/receipts/DataProtection keys;
+chạy CLI `migrate` một lần trước khi cấu hình Web key store. Domain persistence/worker handlers chưa có.
 `docker compose down` giữ dữ liệu; không dùng `--volumes` nếu muốn giữ DB local.
 Docker chưa có trên máy khởi tạo; container verification chạy bằng GitHub Actions.
 
 ## Kiểm tra và delivery
 
 CI kiểm tra dependency graph của backlog, project boundaries, pin SHA workflows, JSON,
-locked restore, Release build, web smoke, Docker Compose/PostgreSQL/worker smoke.
-Chưa có business tests; [BT-024](https://github.com/AwsStartup/brand-tracker/issues/24) bổ sung sau implementation.
-Không dùng một `dotnet test` không có test project để báo MVP pass.
+locked restore, Release build, web smoke, Docker Compose, contract/metrics/adapter tests và queue integration
+trên PostgreSQL thật, JSON Schema và CloudFormation lint. Full nghiệp vụ E2E vẫn ở [BT-024](https://github.com/AwsStartup/brand-tracker/issues/24).
 
 [Deliver containers](https://github.com/AwsStartup/brand-tracker/actions/workflows/delivery.yml)
 là workflow thủ công, chỉ chạy main, chạy lại CI rồi publish Web/Worker lên GHCR theo commit SHA.
-Chưa cấu hình staging/production deployment; chưa có đích deploy hoặc production secrets.
-Xem [CI/CD](docs/cicd.md) và [runbook](docs/runbook.md).
+Workflow `AWS delivery` bổ sung ECR images/digests và rollout Web bằng OIDC vào ECS staging đã provision.
+CloudFormation templates nằm trong infra/aws. Chưa provision hay deploy AWS; cần account/region/VPC/ACM và review chi phí.
+Xem [AWS deployment](docs/aws-deployment.md), [CI/CD](docs/cicd.md) và [runbook](docs/runbook.md).
+
+## Công cụ dành developer
+
+```powershell
+dotnet run --project src/BrandTracker.DeveloperCli -- demo
+dotnet run --project src/BrandTracker.DeveloperCli -- validate fixtures/synthetic/valid-envelope.json
+# Thu thập có chủ đích khi đã xác minh phạm vi nguồn; output local-data không commit:
+# dotnet run --project src/BrandTracker.DeveloperCli -- collect public <subreddit> '<query>' local-data/new-run.json
+# dotnet run --project src/BrandTracker.DeveloperCli -- collect archive <subreddit> '<query>' local-data/archive-run.json
+```
+
+CLI không thay website. Collection mặc định giới hạn 5 posts, 2 pages, 50 documents/thread, timeout 3 phút;
+public source bị chặn sẽ dừng, không tự fallback/bypass. Tạo thư mục output trước; file mới không overwrite.
+
+[Hướng dẫn bắt đầu cho member](docs/member-start.md) · [Contracts](docs/contracts.md)
 
 ## Tài liệu
 
@@ -81,3 +101,5 @@ Xem [CI/CD](docs/cicd.md) và [runbook](docs/runbook.md).
   scope mới trong `docs/mvp-scope.md` có ưu tiên cho MVP hiện tại.
 
 Không có giấy phép open-source do chủ dự án lựa chọn; không tự thêm license cho code hoặc dữ liệu nguồn.
+
+[Task/commit của huyplay và thứ tự triển khai tiếp](docs/planning/huyplay-next.md).

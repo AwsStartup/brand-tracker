@@ -1,0 +1,76 @@
+name: AWS delivery
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_web:
+        description: Update existing staging Web service after image build (schema must already be migrated)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: aws-staging-delivery
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+  images:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: aws-staging
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        include:
+          - project: BrandTracker.Web
+            repository_var: ECR_WEB_REPOSITORY
+            container: web
+          - project: BrandTracker.Worker
+            repository_var: ECR_WORKER_REPOSITORY
+            container: worker
+          - project: BrandTracker.DeveloperCli
+            repository_var: ECR_MIGRATION_REPOSITORY
+            container: migration
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: brandtracker-delivery
+      - name: Build and publish immutable image
+        id: publish
+        env:
+          REPOSITORY: ${{ vars[matrix.repository_var] }}
+          PROJECT: ${{ matrix.project }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$REPOSITORY"
+          uri=$(aws ecr describe-repositories --repository-names "$REPOSITORY" --query 'repositories[0].repositoryUri' --output text)
+          registry="${uri%%/*}"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          if ! aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$REVISION" >/dev/null 2>&1; then
+            docker build --build-arg "PROJECT=$PROJECT" -t "$uri:$REVISION" .
+            docker push "$uri:$REVISION"
+          fi
+          digest=$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$REVISION" --query 'imageDetails[0].imageDigest' --output text)
+          echo "image=$uri@$digest" >> "$GITHUB_OUTPUT"
+          echo "$PROJECT: $uri@$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Roll out Web to existing staging service
+        if: inputs.deploy_web && matrix.container == 'web'
+        env:
+          ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+          ECS_SERVICE: ${{ vars.ECS_WEB_SERVICE }}
+          CONTAINER_NAME: web
+          IMAGE_DIGEST: ${{ steps.publish.outputs.image }}
+        run: python3 scripts/aws_release.py

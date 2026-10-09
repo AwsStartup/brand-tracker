@@ -1,6 +1,7 @@
 # Metrics MVP
 
-Đây là contract yêu cầu triển khai, chưa có metric engine trong scaffold.
+MetricCalculator đã triển khai công thức và tests trong Application. Website tính từ synthetic annotations;
+chưa persist immutable snapshots hoặc chạy classifier. Pending review được tách khỏi classified và unknown.
 
 Unit mặc định: distinct relevant comment/reply, đúng tenant/brand/window và analysis revision.
 Posts hiển thị riêng; parent context không tăng count. Deleted/tombstone bị loại hoặc snapshot invalidated.

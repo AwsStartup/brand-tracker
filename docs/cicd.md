@@ -9,7 +9,8 @@ Không dùng paths filter để tránh required checks bị pending khi chỉ s�
 | Job | Kiểm tra | Điều chưa chứng minh |
 |---|---|---|
 | Repository checks | File nền tảng, backlog DAG, project dependencies, SHA pins, JSON, whitespace | Chất lượng nghiệp vụ |
-| Build and host smoke | SDK pin, restore locked, Release warnings-as-errors, live 200/ready 503 | Sentiment/tenancy/database logic |
+| Build and host smoke | SDK pin, locked restore, Release build, Blazor render, unit/contract/metrics/adapter tests | Classifier quality, tenant API |
+| PostgreSQL queue integration | EF migrations, concurrent claims, fencing, retry, transaction rollback | Full worker dispatcher và domain ingestion |
 | Container smoke | Docker build Web/Worker, PostgreSQL healthy, hosts khởi động | Migrations/integration logic chưa tồn tại |
 
 Stable job names dùng cho branch protection khi gói GitHub hỗ trợ. Main hiện chưa protected:
@@ -38,7 +39,8 @@ nếu org chặn packages, ghi blocker, không công khai image để bypass.
 
 ## Staging/production — chưa triển khai
 
-Task #26 chọn hosting target, hostname/TLS, secret store và pipeline deploy.
+Task #26 đã chọn AWS ECS Fargate/RDS theo yêu cầu; CloudFormation và AWS delivery/OIDC đã có.
+Xem docs/aws-deployment.md. Chưa chọn account/region/domain và chưa chạy provisioning/deployment.
 Trước deploy cần environment separation, leader/reviewer gate phù hợp gói GitHub, backup,
 migration runner một lần, readiness thật, smoke và rollback về image digest đã xác minh.
 Schema rollback không được giả định an toàn: ưu tiên backward-compatible migrations và forward fix.

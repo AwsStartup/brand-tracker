@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "1.0",
+  "target": {
+    "name": "Acme Demo",
+    "kind": "company",
+    "aliases": [
+      "Acme Demo"
+    ]
+  },
+  "query": {
+    "text": "Acme Demo",
+    "subreddit": "synthetic_demo",
+    "fromUtc": "2026-10-01T00:00:00Z",
+    "toUtc": "2026-10-09T00:00:00Z"
+  },
+  "documents": [
+    {
+      "platform": "reddit",
+      "externalId": "t3_demo1",
+      "kind": "post",
+      "rootPostId": "t3_demo1",
+      "parentExternalId": null,
+      "text": "Acme Demo service feedback",
+      "publishedAtUtc": "2026-10-07T01:00:00Z",
+      "score": 3,
+      "scoreAvailability": "observed",
+      "commentsReported": 6,
+      "contextMissing": false,
+      "isDeleted": false,
+      "contentRevision": 1,
+      "provenance": {
+        "connectorId": "synthetic-fixture",
+        "origin": "synthetic",
+        "observedAtUtc": "2026-10-08T01:00:00Z",
+        "sourceUrl": null
+      }
+    },
+    {
+      "platform": "reddit",
+      "externalId": "t1_demo1",
+      "kind": "comment",
+      "rootPostId": "t3_demo1",
+      "parentExternalId": "t3_demo1",
+      "text": "Acme Demo support was excellent.",
+      "publishedAtUtc": "2026-10-07T01:00:00Z",
+      "score": 4,
+      "scoreAvailability": "observed",
+      "commentsReported": null,
+      "contextMissing": false,
+      "isDeleted": false,
+      "contentRevision": 1,
+      "provenance": {
+        "connectorId": "synthetic-fixture",
+        "origin": "synthetic",
+        "observedAtUtc": "2026-10-08T01:00:00Z",
+        "sourceUrl": null
+      }
+    },
+    {
+      "platform": "reddit",
+      "externalId": "t1_demo2",
+      "kind": "comment",
+      "rootPostId": "t3_demo1",
+      "parentExternalId": "t3_demo1",
+      "text": "Acme Demo support was terrible.",
+      "publishedAtUtc": "2026-10-07T01:00:00Z",
+      "score": -2,
+      "scoreAvailability": "observed",
+      "commentsReported": null,
+      "contextMissing": false,
+      "isDeleted": false,
+      "contentRevision": 1,
+      "provenance": {
+        "connectorId": "synthetic-fixture",
+        "origin": "synthetic",
+        "observedAtUtc": "2026-10-08T01:00:00Z",
+        "sourceUrl": null
+      }
+    },
+    {
+      "platform": "reddit",
+      "externalId": "t1_demo3",
+      "kind": "reply",
+      "rootPostId": "t3_demo1",
+      "parentExternalId": "t1_missing",
+      "text": "I disagree. Acme Demo never replied.",
+      "publishedAtUtc": "2026-10-07T01:00:00Z",
+      "score": null,
+      "scoreAvailability": "notProvided",
+      "commentsReported": null,
+      "contextMissing": false,
+      "isDeleted": false,
+      "contentRevision": 1,
+      "provenance": {
+        "connectorId": "synthetic-fixture",
+        "origin": "synthetic",
+        "observedAtUtc": "2026-10-08T01:00:00Z",
+        "sourceUrl": null
+      }
+    },
+    {
+      "platform": "reddit",
+      "externalId": "t1_demo4",
+      "kind": "comment",
+      "rootPostId": "t3_demo1",
+      "parentExternalId": "t3_demo1",
+      "text": "Acme Demo is cheap but the service is bad.",
+      "publishedAtUtc": "2026-10-07T01:00:00Z",
+      "score": 0,
+      "scoreAvailability": "observed",
+      "commentsReported": null,
+      "contextMissing": false,
+      "isDeleted": false,
+      "contentRevision": 1,
+      "provenance": {
+        "connectorId": "synthetic-fixture",
+        "origin": "synthetic",
+        "observedAtUtc": "2026-10-08T01:00:00Z",
+        "sourceUrl": null
+      }
+    },
+    {
+      "platform": "reddit",
+      "externalId": "t1_demo5",
+      "kind": "comment",
+      "rootPostId": "t3_demo1",
+      "parentExternalId": "t3_demo1",
+      "text": "Acme Demo opened an office today.",
+      "publishedAtUtc": "2026-10-07T01:00:00Z",
+      "score": null,
+      "scoreAvailability": "notProvided",
+      "commentsReported": null,
+      "contextMissing": false,
+      "isDeleted": false,
+      "contentRevision": 1,
+      "provenance": {
+        "connectorId": "synthetic-fixture",
+        "origin": "synthetic",
+        "observedAtUtc": "2026-10-08T01:00:00Z",
+        "sourceUrl": null
+      }
+    },
+    {
+      "platform": "reddit",
+      "externalId": "t1_demo6",
+      "kind": "comment",
+      "rootPostId": "t3_demo1",
+      "parentExternalId": "t3_demo1",
+      "text": "Acme Demo... sure 🙃",
+      "publishedAtUtc": "2026-10-07T01:00:00Z",
+      "score": null,
+      "scoreAvailability": "notProvided",
+      "commentsReported": null,
+      "contextMissing": false,
+      "isDeleted": false,
+      "contentRevision": 1,
+      "provenance": {
+        "connectorId": "synthetic-fixture",
+        "origin": "synthetic",
+        "observedAtUtc": "2026-10-08T01:00:00Z",
+        "sourceUrl": null
+      }
+    }
+  ],
+  "coverage": {
+    "paginationComplete": true,
+    "stopReason": "exhausted",
+    "warnings": [
+      "Synthetic fixtures, not statements about a real entity."
+    ]
+  }
+}
