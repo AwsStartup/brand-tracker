@@ -94,13 +94,32 @@ jobs:
           grep -q 'not_ready' /tmp/ready.json
           docker compose exec -T postgres pg_isready -U brandtracker -d brandtracker
           test -n "$(docker compose ps --status running -q worker)"
+      - name: Verify migration image and database-backed website
+        run: |
+          docker build --build-arg PROJECT=BrandTracker.DeveloperCli -t brandtracker-migration:ci .
+          docker run --rm --network brandtracker_default \
+            -e 'BRANDTRACKER_DB=Host=postgres;Database=brandtracker;Username=brandtracker;Password=ephemeral-ci-only' \
+            brandtracker-migration:ci migrate
+          docker run -d --name brandtracker-db-web --network brandtracker_default -p 127.0.0.1:8081:8080 \
+            -e 'ConnectionStrings__BrandTracker=Host=postgres;Database=brandtracker;Username=brandtracker;Password=ephemeral-ci-only' \
+            brandtracker-web
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8081/health/serving
+          curl --fail http://localhost:8081/ -o /tmp/website.html
+          grep -q 'Acme Demo' /tmp/website.html
+          curl --fail http://localhost:8081/app.css -o /tmp/app.css
+          test -s /tmp/app.css
       - name: Diagnostic logs
         if: failure()
         env:
           POSTGRES_PASSWORD: ephemeral-ci-only
         run: docker compose logs --no-color --tail 100
+      - name: Database website logs
+        if: failure()
+        run: docker logs --tail 100 brandtracker-db-web 2>/dev/null || true
       - name: Cleanup ephemeral CI volumes
         if: always()
         env:
           POSTGRES_PASSWORD: ephemeral-ci-only
-        run: docker compose down --volumes
+        run: |
+          docker rm -f brandtracker-db-web 2>/dev/null || true
+          docker compose down --volumes

@@ -24,7 +24,7 @@ app.MapGet("/api/v1/status", () => Results.Ok(new
 {
     service = "BrandTracker",
     stage = "foundation",
-    message = "Bộ khung kỹ thuật; luồng import và dashboard chưa được triển khai."
+    message = "Website synthetic preview; chưa nối luồng crawl, lưu dữ liệu và phân tích nghiệp vụ."
 }));
 app.MapGet("/health/live", () => Results.Ok(new { status = "alive" }));
 // ALB probes this serving endpoint; domain readiness remains separately unavailable until MVP is wired.

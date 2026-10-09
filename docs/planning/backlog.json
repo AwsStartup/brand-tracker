@@ -99,7 +99,7 @@
       "depends_on": [],
       "goal": "Theo yêu cầu chủ dự án: leader cung cấp và đánh giá repo mẫu đã có, rồi tích hợp sau. Không viết crawler thay thế trước audit.",
       "acceptance": [
-        "Ghi URL repo, commit được chọn, license/dependencies và entrypoint trích xuất; URL hiện chưa được cung cấp",
+        "Ghi URL repo, commit được chọn, license/dependencies và entrypoint trích xuất; đối chiếu docs/references/audit.md",
         "Xác định access method, scope query/sorts, comment/reply pagination, giới hạn, challenge behavior, retention và AI processing",
         "Chốt adapter plan, fixture được phép chia sẻ và điều kiện live smoke test; không mặc định không OAuth nghĩa là không có hạn chế"
       ],
@@ -496,7 +496,7 @@
       "acceptance": [
         "Health/ready theo dependency thật; logs correlation, backlog, source failures, review rate và budgets",
         "Migration procedure một runner, backup + restore drill, rollback image/schema compatibility",
-        "Chọn deployment target/environments/secrets và approval policy; GHCR images theo SHA; smoke sau release"
+        "ASP.NET Core/Blazor trên AWS ECS Fargate/ECR + RDS PostgreSQL; OIDC/environments/secrets, images theo digest và smoke sau release"
       ],
       "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
       "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."

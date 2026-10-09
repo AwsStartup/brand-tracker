@@ -19,10 +19,11 @@ Cập nhật: 09/10/2026. Phạm vi: nền cho member + website ASP.NET Core/Bla
 
 - Local restore và Release build pass với SDK 10.0.401 cô lập; 0 warnings/errors.
 - Local repository checks, locked restore, web smoke, JSON Schema và actionlint pass.
-- 27 unit/contract/metrics/adapter tests pass. PostgreSQL integration suite được thêm vào CI, đang chờ run remote.
+- 27 unit/contract/metrics/adapter tests và 7 PostgreSQL integration tests pass trên GitHub CI.
 - Browser local pass: desktop/mobile, CSS, 7 evidence rows, valid/invalid form POST, không overflow hoặc page errors.
 - CloudFormation templates pass cfn-lint 1.57.2; chưa kiểm tra deploy thực trên AWS.
-- GitHub CI cho thay đổi mới: sẽ cập nhật sau khi push PR. Bootstrap #31 đã pass từ trước.
+- [PR #35](https://github.com/AwsStartup/brand-tracker/pull/35): [CI run 37890612233](https://github.com/AwsStartup/brand-tracker/actions/runs/37890612233) pass cả repository/build/PostgreSQL/container.
+- CI bổ sung migration image + database-backed website smoke; theo dõi check trên PR cho commit mới nhất.
 - GHCR/AWS delivery đã cấu hình, chưa publish hoặc deploy.
 - Docker local: chưa chạy vì máy không có Docker.
 - Full domain E2E/auth/AI evaluation chưa có; không tuyên bố toàn MVP pass.
