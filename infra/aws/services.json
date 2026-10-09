@@ -54,6 +54,10 @@
       "MinValue": 0,
       "MaxValue": 1,
       "Description": "Keep 0 until real job handlers and authorization are implemented."
+    },
+    "TrustedProxyCidr": {
+      "Type": "String",
+      "Description": "CIDR of the trusted ALB subnet or VPC; used only for X-Forwarded-Proto. App SG permits traffic only from ALB."
     }
   },
   "Resources": {
@@ -119,6 +123,12 @@
               {
                 "Name": "Hosting__BehindHttpsProxy",
                 "Value": "true"
+              },
+              {
+                "Name": "Hosting__TrustedProxyCidr",
+                "Value": {
+                  "Ref": "TrustedProxyCidr"
+                }
               }
             ]
           }

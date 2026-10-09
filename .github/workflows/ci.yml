@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feat/4-huyplay-task-commits]
   workflow_dispatch:
   workflow_call:
 
@@ -96,18 +96,26 @@ jobs:
           test -n "$(docker compose ps --status running -q worker)"
       - name: Verify migration image and database-backed website
         run: |
+          operator_key=$(openssl rand -hex 32)
+          echo "::add-mask::$operator_key"
+          operator_hash=$(printf '%s' "$operator_key" | sha256sum | cut -d ' ' -f 1)
           docker build --build-arg PROJECT=BrandTracker.DeveloperCli -t brandtracker-migration:ci .
           docker run --rm --network brandtracker_default \
             -e 'BRANDTRACKER_DB=Host=postgres;Database=brandtracker;Username=brandtracker;Password=ephemeral-ci-only' \
             brandtracker-migration:ci migrate
           docker run -d --name brandtracker-db-web --network brandtracker_default -p 127.0.0.1:8081:8080 \
             -e 'ConnectionStrings__BrandTracker=Host=postgres;Database=brandtracker;Username=brandtracker;Password=ephemeral-ci-only' \
+            -e ASPNETCORE_ENVIRONMENT=Development -e Reddit__Enabled=true \
+            -e "Operator__AccessKeyHash=$operator_hash" \
+            -e Operator__TenantId=11111111-1111-1111-1111-111111111111 \
+            -e Operator__BrandId=22222222-2222-2222-2222-222222222222 \
             brandtracker-web
           curl --fail --max-time 5 --retry 10 --retry-all-errors --retry-delay 2 http://localhost:8081/health/serving
           curl --fail http://localhost:8081/ -o /tmp/website.html
           grep -q 'Acme Demo' /tmp/website.html
           curl --fail http://localhost:8081/app.css -o /tmp/app.css
           test -s /tmp/app.css
+          BRANDTRACKER_OPERATOR_KEY="$operator_key" python3 scripts/smoke_reddit_web.py
       - name: Diagnostic logs
         if: failure()
         env:

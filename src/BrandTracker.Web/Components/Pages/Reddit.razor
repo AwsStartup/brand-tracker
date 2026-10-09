@@ -1,0 +1,90 @@
+@page "/reddit"
+@page "/reddit/{RunId:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Operator")]
+@using BrandTracker.Application
+@using BrandTracker.Domain
+@using BrandTracker.Web
+@inject IRedditCollectionStore Store
+@inject OperatorAccess Access
+
+<PageTitle>Thu thập Reddit · Brand Tracker</PageTitle>
+<main class="collection-page">
+    <header><a href="/">Brand Tracker</a><h1>Thu thập bài viết Reddit</h1>
+        <p>Nhập permalink để lưu bài viết, comment và reply vào PostgreSQL.</p></header>
+    <section class="panel">
+        <form method="post" action="/api/reddit/runs" data-enhance="false">
+            <AntiforgeryToken />
+            <input type="hidden" name="requestId" value="@_requestId" />
+            <label for="reddit-url">URL bài viết</label>
+            <input id="reddit-url" name="url" type="url" required maxlength="2048" placeholder="https://www.reddit.com/r/.../comments/.../" />
+            <p class="muted">Tối đa 1.000 mục, 30 lượt gọi nguồn và 10 cấp. Nội dung không lấy được sẽ ghi rõ lý do.</p>
+            <button type="submit">Thu thập và lưu</button>
+        </form>
+    </section>
+    @if (_error is not null) { <p role="alert">@_error</p> }
+    @if (_data is not null)
+    {
+        <section class="panel" id="collection-state" data-status="@_data.Run.Status">
+            <h2>Lượt thu thập @_data.Run.Id</h2>
+            <p><strong>@Status(_data.Run.Status)</strong> · @_data.Run.StopReason · nguồn: @(_data.Run.Origin == "NoData" ? "Chưa nhận được dữ liệu" : _data.Run.Origin)</p>
+            <p>@_data.Run.Posts bài · @_data.Run.Comments comment · @_data.Run.Replies reply · @_data.Run.Requests trang dữ liệu đã nhận</p>
+            <p><a href="@_data.Run.Url" target="_blank" rel="noopener noreferrer">Bài gốc trên Reddit</a> · <a href="/api/reddit/runs/@RunId">Xem dữ liệu JSON đã lưu</a></p>
+            <p class="muted">Complete chỉ có nghĩa đã đọc hết dữ liệu nguồn trả về trong lượt này. Partial/blocked/failed không đồng nghĩa bài không có bình luận. Chưa phân tích sentiment.</p>
+        </section>
+        <section class="panel"><h2>Nội dung đã lưu</h2>
+            @foreach (var document in OrderedDocuments())
+            {
+                <article class="stored-document" data-kind="@document.Kind">
+                    <h3>@document.Kind · @document.ExternalId</h3>
+                    <p class="muted">Parent: @(document.ParentExternalId ?? "—") · @document.PublishedAtUtc · Score: @(document.Score?.ToString() ?? "không được cung cấp") · @document.Provenance.Origin</p>
+                    @if (document.ContextMissing) { <p>Thiếu nội dung cha.</p> }
+                    <p class="source-text">@(document.IsDeleted ? "[Đã xóa hoặc bị gỡ tại nguồn]" : document.Text)</p>
+                </article>
+            }
+        </section>
+    }
+    else if (RunId.HasValue && _error is null) { <p role="alert">Không tìm thấy lượt thu thập trong workspace này.</p> }
+    <section class="panel"><h2>Các lượt gần đây</h2>
+        @foreach (var run in _runs)
+        {
+            <p><a href="/reddit/@run.Id">@run.PostId</a> · @Status(run.Status) · @run.Documents mục · @run.CreatedAt.ToString("u") · @run.StopReason</p>
+        }
+    </section>
+    <form method="post" action="/operator/logout"><AntiforgeryToken /><button type="submit">Đăng xuất</button></form>
+</main>
+<script src="/collection.js"></script>
+
+@code {
+    [Parameter] public Guid? RunId { get; set; }
+    [CascadingParameter] private HttpContext Context { get; set; } = default!;
+    private readonly Guid _requestId = Guid.NewGuid();
+    private CollectionRunView[] _runs = [];
+    private CollectionRunData? _data;
+    private string? _error;
+    private static string Status(string status) => status switch
+    {
+        "queued" => "Đang chờ worker", "running" => "Đang thu thập", "waiting" => "Chờ thử lại",
+        "complete" => "Đã thu thập", "partial" => "Đã lưu một phần", "blocked" => "Bị nguồn từ chối truy cập",
+        "failed" => "Thu thập gặp lỗi", _ => status
+    };
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _runs = await Store.ListAsync(Access.TenantId, Access.BrandId, Context.RequestAborted);
+            if (RunId is { } id) _data = await Store.ReadAsync(Access.TenantId, Access.BrandId, id, Context.RequestAborted);
+        }
+        catch (Npgsql.NpgsqlException) { _error = "Database chưa sẵn sàng. Kiểm tra kết nối và chạy migration trước."; }
+    }
+    private IEnumerable<SourceDocument> OrderedDocuments()
+    {
+        if (_data is null) yield break;
+        var pending = _data.Documents.ToList();
+        var emitted = new HashSet<string>();
+        while (pending.Count > 0)
+        {
+            var next = pending.FirstOrDefault(d => d.ParentExternalId is null || emitted.Contains(d.ParentExternalId)) ?? pending[0];
+            pending.Remove(next); emitted.Add(next.ExternalId); yield return next;
+        }
+    }
+}
