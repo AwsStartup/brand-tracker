@@ -1,0 +1,40 @@
+name: Implementation task
+description: Công việc có owner, dependency và acceptance
+title: "[Task] "
+labels: ["type:task", "status:backlog"]
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Mục tiêu và phạm vi
+      description: Người dùng sẽ làm được gì sau task?
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Owner và reviewer
+      placeholder: "Owner @...; reviewer @..."
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Phụ thuộc và input
+      placeholder: "Blocked by #...; contract/dataset/repo mẫu..."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance và deliverables
+      placeholder: "- [ ] Hành vi có thể kiểm chứng"
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Cách kiểm tra và rủi ro
+      description: Test, fixtures, tenant/source/AI considerations, rollback nếu cần.
+    validations:
+      required: true

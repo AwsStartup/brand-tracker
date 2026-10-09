@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../BrandTracker.Application/BrandTracker.Application.csproj" />
+  </ItemGroup>
+</Project>

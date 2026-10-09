@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+.env
+.env.*
+!.env.example
+*.user
+*.suo
+*.pfx
+*.pem
+TestResults/
+artifacts/
+__pycache__/
+*.pyc
+.tools/

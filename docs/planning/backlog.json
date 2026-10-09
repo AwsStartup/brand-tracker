@@ -1,0 +1,586 @@
+{
+  "milestones": {
+    "foundation": [
+      "M0 — Nền tảng và quyết định",
+      "Docs, contracts, ownership, CI/CD. Không đồng nghĩa MVP hoàn tất."
+    ],
+    "core": [
+      "M1 — Reddit analytics core",
+      "Fixture/import → target sentiment → dashboard/evidence; DB và worker thật."
+    ],
+    "reddit": [
+      "M2 — Crawler Reddit của leader",
+      "Audit và tích hợp repo mẫu; live verification sau khi xác minh access."
+    ],
+    "quality": [
+      "M3 — Quality và pilot",
+      "Evaluation, security, E2E, vận hành và business go/no-go."
+    ],
+    "later": [
+      "M4 — Sau MVP",
+      "Nguồn mới, metrics nâng cao và LLM tùy nhu cầu; chưa cam kết timeline."
+    ]
+  },
+  "issues": [
+    {
+      "key": "BT-001",
+      "title": "Khởi tạo repository, quy tắc nhóm và CI/CD",
+      "owner": "huyplay",
+      "phase": "foundation",
+      "priority": "P0",
+      "depends_on": [],
+      "goal": "Thiết lập solution hosts, docs, templates, backlog và workflow có kiểm tra thực tế.",
+      "acceptance": [
+        "README chạy đúng; scope Reddit-first và ownership được ghi rõ",
+        "GitHub issues/milestones có owner, dependency và acceptance",
+        "CI build + smoke + container pass; limitations của branch protection được ghi thật"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-002",
+      "title": "Chốt ICP, bài toán khách hàng và business model pilot",
+      "owner": "huyplay",
+      "phase": "foundation",
+      "priority": "P0",
+      "depends_on": [],
+      "goal": "Leader chủ trì discovery và giả thuyết kinh doanh cho Reddit monitoring, cân bằng giá trị và chi phí nguồn/AI.",
+      "acceptance": [
+        "Chọn một ICP, ghi giả thuyết và bằng chứng discovery; không tự nhận Reddit phủ đủ thị trường",
+        "Có cost ledger, package hypotheses và pilot success/go-no-go criteria",
+        "Có business brief được nhóm review; giá chưa xác minh phải ghi giả thuyết"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-003",
+      "title": "Quyền GitHub, review enforcement và quản trị release",
+      "owner": "huyplay",
+      "phase": "foundation",
+      "priority": "P0",
+      "depends_on": [
+        "BT-001"
+      ],
+      "goal": "Kiểm tra quyền member, khả năng branch protection của gói GitHub và quyền packages; owner quyết định thay đổi quyền.",
+      "acceptance": [
+        "SE và AI có quyền làm việc/assignment phù hợp; cập nhật CODEOWNERS sau xác minh",
+        "Branch protection nếu gói hỗ trợ: PR, một review khác tác giả, required CI, resolve conversations, no force push",
+        "Nếu gói không hỗ trợ, ghi enforcement gap và quy trình review thủ công; không đổi repo thành public"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-004",
+      "title": "Kiến trúc, data contracts và extension boundary",
+      "owner": "huyplay",
+      "phase": "foundation",
+      "priority": "P0",
+      "depends_on": [
+        "BT-001"
+      ],
+      "goal": "Chốt ISocialConnector, classifier contract, ingestion envelope và dependency rule để mở rộng nhiều nguồn sau.",
+      "acceptance": [
+        "Schema versioned có source ID string, target, origin, provenance, parent, score nullable và availability",
+        "Tenant context do server gắn; contract không phụ thuộc HTML/DTO riêng của Reddit",
+        "ADR và contract review với SE/AI; có valid/invalid examples"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-005",
+      "title": "Audit repo mẫu Reddit không OAuth và cách truy cập",
+      "owner": "huyplay",
+      "phase": "reddit",
+      "priority": "P0",
+      "depends_on": [],
+      "goal": "Theo yêu cầu chủ dự án: leader cung cấp và đánh giá repo mẫu đã có, rồi tích hợp sau. Không viết crawler thay thế trước audit.",
+      "acceptance": [
+        "Ghi URL repo, commit được chọn, license/dependencies và entrypoint trích xuất; URL hiện chưa được cung cấp",
+        "Xác định access method, scope query/sorts, comment/reply pagination, giới hạn, challenge behavior, retention và AI processing",
+        "Chốt adapter plan, fixture được phép chia sẻ và điều kiện live smoke test; không mặc định không OAuth nghĩa là không có hạn chế"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-006",
+      "title": "Database PostgreSQL, EF Core và migrations nền tảng",
+      "owner": "khanhvuong2005",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-004"
+      ],
+      "goal": "Implement persistence cho target/query/run/document/revision/annotation/snapshot trong PostgreSQL thực.",
+      "acceptance": [
+        "EF Core/Npgsql versions tương thích và lock; migration runner duy nhất",
+        "Unique source document theo tenant/platform/id; composite FK hoặc guard chống cross-tenant reference",
+        "Fresh migration và upgrade test chạy trên PostgreSQL; schema/data dictionary có index và constraint"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-007",
+      "title": "Tenant, membership và roles Owner/Analyst/Viewer",
+      "owner": "khanhvuong2005",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-006"
+      ],
+      "goal": "Server-side authorization cho UI/API và resource access; không tin TenantId từ client.",
+      "acceptance": [
+        "Hai tenant development; dev login chỉ bật development; không hardcode admin production",
+        "Viewer read-only, Analyst import/run/review, Owner quản lý membership",
+        "Negative tests qua API/job/report/evidence/export chặn cross-tenant và role escalation"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-008",
+      "title": "Target Company/PublicFigure và query versioning",
+      "owner": "khanhvuong2005",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-006",
+        "BT-007"
+      ],
+      "goal": "CRUD doanh nghiệp/cá nhân, alias/context/exclusions và truy vấn Reddit trong khoảng thời gian.",
+      "acceptance": [
+        "Validate tên/alias, entity kind và scope; không suy đoán thuộc tính cá nhân",
+        "Query config immutable version, window UTC [from,to), subreddit/query/caps có budget",
+        "API/UI tạo-sửa-list có authorization, ProblemDetails và tests cho duplicate/invalid input"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-009",
+      "title": "Annotation guide cho sentiment đúng đối tượng",
+      "owner": "hoangnhhse183877",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-004"
+      ],
+      "goal": "Định nghĩa target relevance và labels khen/chê/neutral/mixed/unknown với context và evidence.",
+      "acceptance": [
+        "Guide có doanh nghiệp/cá nhân, so sánh A/B, mỉa mai, negation, tên trùng và reply context",
+        "Phân biệt relevance với sentiment; no-context không tự inherit sentiment",
+        "Leader review taxonomy, annotation disagreement resolution và tiêu chí đưa review"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-010",
+      "title": "Synthetic fixtures và golden labels độc lập",
+      "owner": "hoangnhhse183877",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-009"
+      ],
+      "goal": "Tạo 40–60 documents synthetic và tập edge cases hand-labeled; không giả làm dữ liệu Reddit live.",
+      "acceptance": [
+        "Có posts/comments/replies, hai tenant/target, duplicate/edit/delete/null/negative score/incomplete context",
+        "Golden labels do người xác định, không xuất trực tiếp từ rule classifier",
+        "Có dataset card, provenance, split theo thread và prompt-injection/HTML test cases; synthetic URL không bịa"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-011",
+      "title": "Import JSON, canonical dedup và provenance",
+      "owner": "khanhvuong2005",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-006",
+        "BT-008",
+        "BT-010"
+      ],
+      "goal": "Đường phát triển không cần crawler live: validate envelope, staging và enqueue processing.",
+      "acceptance": [
+        "Schema/size/depth/record limits và invalid payload quarantine; origin badge rõ",
+        "Idempotency-Key + content hash/revisions; discovery membership không mất khi dedup",
+        "Import hai lần không double count; cùng source ID khác tenant không rò dữ liệu"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-012",
+      "title": "Durable jobs, lease fencing và recovery",
+      "owner": "huyplay",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-006"
+      ],
+      "goal": "Leader implement orchestration PostgreSQL at-least-once với transaction, retry và fairness.",
+      "acceptance": [
+        "Claim SKIP LOCKED, lease token/expiry/heartbeat; stale worker không commit",
+        "Enqueue cùng transaction ingestion; timeout/backoff/max attempts/dead letter và cancellation",
+        "Test PostgreSQL hai worker, crash trước/sau commit, expired lease và retry không double count"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-013",
+      "title": "Tích hợp crawler repo mẫu qua Reddit adapter",
+      "owner": "huyplay",
+      "phase": "reddit",
+      "priority": "P0",
+      "depends_on": [
+        "BT-004",
+        "BT-005",
+        "BT-012"
+      ],
+      "goal": "Leader trực tiếp chuyển logic repo mẫu đã audit thành adapter; có thể giữ process riêng nếu cần nhưng contract phải ổn định.",
+      "acceptance": [
+        "Search/query/subreddit/window, fetch post/comment/reply theo capabilities thật; ghi native sort và cursor",
+        "Chuẩn hóa source IDs, parent IDs, timestamps, permalink, score/num_comments; deleted/removed không dựng text",
+        "Contract fixture tests pass; credentials/session nếu có cấu hình ngoài repo; không gọi Ready trước live verification"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-014",
+      "title": "Crawl limits, pagination, partial failure và checkpoint",
+      "owner": "huyplay",
+      "phase": "reddit",
+      "priority": "P0",
+      "depends_on": [
+        "BT-013"
+      ],
+      "goal": "Leader kiểm soát độ bền crawler, phạm vi nguồn và chi phí thay vì thu thập không giới hạn.",
+      "acceptance": [
+        "Post/comment/reply/depth/runtime caps; query checkpoint chỉ replay đúng version/window",
+        "429/retry-after, 403/challenge/parser changed có status rõ; không rotate identity để né chặn",
+        "Outage một query giữ dữ liệu query khác; missing parent/more replies ghi incomplete và stopReason"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-015",
+      "title": "Normalize và thread context phục vụ AI",
+      "owner": "khanhvuong2005",
+      "phase": "core",
+      "priority": "P1",
+      "depends_on": [
+        "BT-011"
+      ],
+      "goal": "Chuẩn hóa text và thread mà vẫn giữ ý nghĩa ngôn ngữ và provenance.",
+      "acceptance": [
+        "Giữ raw/normalized/redacted theo policy; Unicode NFC, không xóa emoji/phủ định",
+        "Parent cùng tenant/platform/post; reject cycle, missing parent ghi contextMissing",
+        "Tests parent khen/reply phản đối, deleted parent, text không dấu và HTML được render như text"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-016",
+      "title": "Target relevance và disambiguation baseline",
+      "owner": "hoangnhhse183877",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-009",
+        "BT-010",
+        "BT-015"
+      ],
+      "goal": "Phân biệt đúng doanh nghiệp/cá nhân đang được nói đến trước khi gán sentiment.",
+      "acceptance": [
+        "Alias token boundaries/context/exclusions có scope; target name collision đưa unknown/review",
+        "So sánh hai target không lẫn; reply được dùng context relevance nhưng không inherit sentiment",
+        "Versioned output có evidence/reason và evaluation trên golden cases, báo lỗi còn lại"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-017",
+      "title": "Sentiment baseline và classifier adapter",
+      "owner": "hoangnhhse183877",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-016"
+      ],
+      "goal": "Phân loại positive/negative/neutral/mixed/unknown theo target, tiếng Việt/Anh trong phạm vi thử nghiệm.",
+      "acceptance": [
+        "Rule baseline hoặc model được xác minh license; provider adapter/version/config riêng",
+        "Negation/mixed/sarcasm/insufficient context xử lý rõ; evidence khớp content revision",
+        "Unit tests và confusion matrix trên tập độc lập; score không được gọi calibrated confidence khi chưa đo"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-018",
+      "title": "AI strategy, model review và quality gate",
+      "owner": "huyplay",
+      "phase": "quality",
+      "priority": "P0",
+      "depends_on": [
+        "BT-017"
+      ],
+      "goal": "Leader sở hữu quyết định AI, review tradeoff quality/latency/cost và phê duyệt trước pilot.",
+      "acceptance": [
+        "So sánh baseline/model trên cùng held-out split, ghi license/data-processing constraints",
+        "Chốt quality threshold sau measurements với per-class support, review rate và failure modes",
+        "Quyết định deploy/fallback/review được ghi trong model card; không coi synthetic accuracy là production accuracy"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-019",
+      "title": "Metric snapshots và công thức khen/chê",
+      "owner": "huyplay",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-017",
+        "BT-012"
+      ],
+      "goal": "Leader implement deterministic aggregates, selection revision và đúng numerator/denominator.",
+      "acceptance": [
+        "Distinct relevant comments/replies; posts/context count riêng; unknown không thành neutral",
+        "positive/negative/neutral/mixed denominator; zero → null; no duplicate latest/top membership",
+        "Snapshot immutable theo tenant/brand/window/revision; tests score âm/null, edit/delete và reprocess"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-020",
+      "title": "Dashboard Việt, collection status và evidence viewer",
+      "owner": "khanhvuong2005",
+      "phase": "core",
+      "priority": "P0",
+      "depends_on": [
+        "BT-008",
+        "BT-019"
+      ],
+      "goal": "Cho người dùng thấy đối tượng đang được khen/chê và đọc bằng chứng với ngữ cảnh.",
+      "acceptance": [
+        "Target/window filter, counts/percent kèm denominator, unknown/review, synthetic/import/live badge",
+        "Post/comment/reply tree, reason/model version, timestamp/permalink; source text sanitized",
+        "Loading/no-data/partial/blocked/error khác nhau; blocked crawl không hiển thị 0 phàn nàn"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-021",
+      "title": "Human review, audit và re-analysis revisions",
+      "owner": "khanhvuong2005",
+      "phase": "core",
+      "priority": "P1",
+      "depends_on": [
+        "BT-020"
+      ],
+      "goal": "Cho Analyst sửa relevance/sentiment có lý do và giữ lịch sử gốc.",
+      "acceptance": [
+        "Review queue theo tenant, role và optimistic concurrency",
+        "Giữ original annotation, override reason/actor/time; tạo analysis revision mới",
+        "Rebuild metrics nhất quán; report cũ không bị sửa âm thầm; cross-tenant tests pass"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-022",
+      "title": "Template report và export có dẫn chứng",
+      "owner": "huyplay",
+      "phase": "core",
+      "priority": "P1",
+      "depends_on": [
+        "BT-019",
+        "BT-020"
+      ],
+      "goal": "Leader triển khai báo cáo số liệu + observations dựa trên snapshot, hoạt động không cần LLM.",
+      "acceptance": [
+        "Report có target/window/origin/coverage/limitations và metric/evidence references",
+        "Evidence chỉ thuộc đúng tenant/brand/revision; deleted evidence invalidates report theo policy",
+        "Export role-scoped; không bịa quotes/URL/reach; không tự gửi email hoặc external alert"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-023",
+      "title": "Evaluation report và error analysis AI",
+      "owner": "hoangnhhse183877",
+      "phase": "quality",
+      "priority": "P0",
+      "depends_on": [
+        "BT-017",
+        "BT-021"
+      ],
+      "goal": "Đo chất lượng trên dữ liệu có quyền và nhãn độc lập; cung cấp bằng chứng cho leader quyết định.",
+      "acceptance": [
+        "Relevance precision/recall, sentiment macro-F1/confusion matrix, unknown rate, latency/cost measured",
+        "Split theo thread/time; per-language và Company/PublicFigure breakdown; annotator agreement",
+        "Versioned dataset/model card, reproducible command và top error categories; không training Reddit data nếu chưa có quyền"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-024",
+      "title": "E2E + integration trên PostgreSQL thật",
+      "owner": "khanhvuong2005",
+      "phase": "quality",
+      "priority": "P0",
+      "depends_on": [
+        "BT-020",
+        "BT-021",
+        "BT-022"
+      ],
+      "goal": "Bảo vệ luồng import/crawl → worker → sentiment → dashboard/evidence khỏi regression.",
+      "acceptance": [
+        "CI chạy integration DB thực, không bỏ qua tests khi service lỗi",
+        "Hai tenants, duplicate run/import, source partial, unknown denominator và review revision pass",
+        "Fresh setup demo scripted; artifact logs đã redact; fixture/live smoke ghi riêng"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-025",
+      "title": "Bảo mật tenant, crawler secrets và deletion policy",
+      "owner": "huyplay",
+      "phase": "quality",
+      "priority": "P0",
+      "depends_on": [
+        "BT-007",
+        "BT-013",
+        "BT-022"
+      ],
+      "goal": "Leader threat-model và harden ranh giới source, tenant, AI và evidence trước pilot.",
+      "acceptance": [
+        "Tenant API/worker/export/report isolation, input limits, SSRF allowlist, HTML/injection tests",
+        "Secrets/session không ở Git/log/artifacts; retention rights và cleanup/tombstone có owner",
+        "Deletion lan qua revisions/annotations/evidence/report/cache; backup lifecycle được giải thích"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-026",
+      "title": "Observability, backup/restore và deployment runbook",
+      "owner": "huyplay",
+      "phase": "quality",
+      "priority": "P0",
+      "depends_on": [
+        "BT-012",
+        "BT-024",
+        "BT-025"
+      ],
+      "goal": "Leader chuẩn bị vận hành pilot, không tự deploy production trong task bootstrap.",
+      "acceptance": [
+        "Health/ready theo dependency thật; logs correlation, backlog, source failures, review rate và budgets",
+        "Migration procedure một runner, backup + restore drill, rollback image/schema compatibility",
+        "Chọn deployment target/environments/secrets và approval policy; GHCR images theo SHA; smoke sau release"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-027",
+      "title": "Live smoke Reddit và nghiệm thu crawler mẫu",
+      "owner": "huyplay",
+      "phase": "reddit",
+      "priority": "P0",
+      "depends_on": [
+        "BT-014",
+        "BT-019",
+        "BT-025"
+      ],
+      "goal": "Chỉ chạy khi leader đã xác minh access; budget nhỏ và dữ liệu được phép.",
+      "acceptance": [
+        "Lưu repo commit, access scope, query/window/caps, thời gian và source counts thực",
+        "Kiểm chứng post/comment/reply/pagination và evidence link với limitations rõ",
+        "Chỉ đổi readiness sang Ready trong phạm vi đã kiểm chứng; thất bại giữ reason và fixture fallback"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-028",
+      "title": "Pilot, unit economics và quyết định mở rộng",
+      "owner": "huyplay",
+      "phase": "quality",
+      "priority": "P1",
+      "depends_on": [
+        "BT-002",
+        "BT-018",
+        "BT-023",
+        "BT-024",
+        "BT-026",
+        "BT-027"
+      ],
+      "goal": "Leader nghiệm thu MVP Reddit với pilot phù hợp, kết nối kỹ thuật với business model.",
+      "acceptance": [
+        "Demo target → crawl → khen/chê → evidence; pilot checklist có người nghiệm thu",
+        "Đo usefulness, review burden, source stability, latency/cost và phản hồi pilot; không bịa KPI",
+        "Go/no-go và roadmap được ghi, ưu tiên mở rộng dựa trên nhu cầu/coverage có bằng chứng"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-029",
+      "title": "Roadmap connector đa mạng xã hội và metrics nâng cao",
+      "owner": "huyplay",
+      "phase": "later",
+      "priority": "P2",
+      "depends_on": [
+        "BT-028"
+      ],
+      "goal": "Để sau MVP: đánh giá nguồn tiếp theo và metrics khách hàng thực sự cần.",
+      "acceptance": [
+        "Ma trận access/commercial/retention/AI rights, capabilities và cost từng nguồn",
+        "Đề xuất source adapter tái dùng contracts; không gộp raw score giữa nền tảng",
+        "Trend/aspect/topic/alerts có definitions, comparability và tests trước khi phát triển"
+      ],
+      "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    },
+    {
+      "key": "BT-030",
+      "title": "LLM summary có evidence validation và fallback",
+      "owner": "hoangnhhse183877",
+      "phase": "later",
+      "priority": "P2",
+      "depends_on": [
+        "BT-018",
+        "BT-022",
+        "BT-028"
+      ],
+      "goal": "Tùy chọn sau MVP core; leader review contract, quyền dữ liệu và budget trước khi bật.",
+      "acceptance": [
+        "Model chỉ nhận snapshot/evidence được phép; không tự tính số liệu hoặc gọi tools",
+        "Schema + tenant/brand/revision/evidence/quote validation, prompt injection tests",
+        "Bounded timeout/retry/token budget/versioned cache; provider fail vẫn có template report"
+      ],
+      "reviewer": "huyplay",
+      "validation": "Đưa lệnh chạy, dữ liệu/fixture, kết quả pass/fail và limitation vào PR. Với code: test acceptance trên boundary thực; với docs/business: bằng chứng và review của người còn lại. Không lấy docs tự khai done làm bằng chứng."
+    }
+  ]
+}

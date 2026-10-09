@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../BrandTracker.Application/BrandTracker.Application.csproj" />
+    <ProjectReference Include="../BrandTracker.Infrastructure/BrandTracker.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

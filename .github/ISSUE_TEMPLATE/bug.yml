@@ -1,0 +1,22 @@
+name: Bug
+description: Lỗi tái hiện được; không đính kèm secrets hoặc dữ liệu nhạy cảm
+title: "[Bug] "
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Các bước tái hiện
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected và actual
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact, phiên bản và log đã redact
+    validations:
+      required: true

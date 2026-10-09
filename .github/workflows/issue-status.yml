@@ -1,0 +1,39 @@
+name: Issue status
+on:
+  issues:
+    types: [opened, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-status
+  cancel-in-progress: false
+
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const repo = context.repo;
+            const issues = context.payload.issue ? [context.payload.issue] :
+              await github.paginate(github.rest.issues.listForRepo, {...repo, state: 'all', per_page: 100});
+            for (const issue of issues.filter(i => !i.pull_request)) {
+              const names = issue.labels.map(l => typeof l === 'string' ? l : l.name);
+              const completed = issue.state === 'closed' && issue.state_reason !== 'not_planned';
+              const statuses = names.filter(n => n.startsWith('status:'));
+              for (const name of statuses) {
+                if (issue.state === 'closed' || name === 'status:done') {
+                  await github.rest.issues.removeLabel({...repo, issue_number: issue.number, name});
+                }
+              }
+              if (completed || (issue.state === 'open' && !statuses.some(n => n !== 'status:done'))) {
+                await github.rest.issues.addLabels({...repo, issue_number: issue.number,
+                  labels: [completed ? 'status:done' : 'status:backlog']});
+              }
+            }
