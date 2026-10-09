@@ -6,7 +6,15 @@ namespace BrandTracker.Infrastructure.Connectors;
 
 public sealed class SourceHttp(HttpClient client)
 {
-    public static HttpClient CreateClient() => new(new HttpClientHandler { AllowAutoRedirect = false })
+    // Public JSON / archive access only. Never reuse an operator/browser session.
+    public static HttpClient CreateClient() => new(new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        UseDefaultCredentials = false,
+        Credentials = null,
+        PreAuthenticate = false
+    })
     {
         Timeout = Timeout.InfiniteTimeSpan
     };
@@ -16,6 +24,10 @@ public sealed class SourceHttp(HttpClient client)
         if (uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length != 0
             || !(uri.Host is "www.reddit.com" or "arctic-shift.photon-reddit.com"))
             throw new ArgumentException("Source host is not allowlisted.");
+        if (client.DefaultRequestHeaders.Contains("Authorization")
+            || client.DefaultRequestHeaders.Contains("Cookie")
+            || client.DefaultRequestHeaders.Contains("Proxy-Authorization"))
+            throw new SourceException("SourceAuthenticationNotAllowed");
         for (var attempt = 0; attempt < 3; attempt++)
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

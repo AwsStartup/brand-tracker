@@ -41,3 +41,4 @@
 | [BT-035: AWS staging bootstrap, least privilege và restore drill](https://github.com/AwsStartup/brand-tracker/issues/40) | @huyplay | quality | #36, #3 |
 | [BT-036: Tích hợp classifier vào worker và gate version/output](https://github.com/AwsStartup/brand-tracker/issues/41) | @huyplay | core | #37, #15, #17 |
 | [BT-037: Nhập URL Reddit, thu thập thread và lưu PostgreSQL](https://github.com/AwsStartup/brand-tracker/issues/44) | @huyplay | reddit | #4, #13 |
+| [BT-038: Cố định crawler Reddit public JSON không OAuth](https://github.com/AwsStartup/brand-tracker/issues/46) | @huyplay | reddit | #44 |

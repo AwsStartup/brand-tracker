@@ -22,10 +22,12 @@ Không chạy nguyên Python/Node upstream, không vendor code. GitHub license m
 
 ## Reddit integration limits
 
-Public JSON: search mới nhất theo query/subreddit, time filter local, fullname cursor. Thread parser giữ nested replies, deleted text, null/negative score và more markers. Chưa morechildren expansion.
+Public JSON: chọn phương thức không OAuth của `josephrcox/easy-reddit-downloader`, cụ thể `downloadFromPostUrl` trong `lib/api.js` gọi permalink + `.json`. C# triển khai độc lập; không chạy Node upstream. Akhan dùng PRAW/OAuth, chỉ tham khảo flow.
+Search mới nhất theo query/subreddit, time filter local, fullname cursor. CLI thread parser giữ nested replies, deleted text, null/negative score và more markers; CLI chưa mở rộng morechildren.
+Website/Worker `RedditThreadSource` (#44) đã thêm morechildren tuần tự, budgets, checkpoint và PostgreSQL persistence cho bài/comment/reply. Đây là phần tự triển khai, không phải tính năng có sẵn của upstream downloader. [Mapping chi tiết và cấu hình không OAuth](../reddit-url-collection.md).
 Arctic Shift: archived posts/comments; query cần subreddit, một bounded page (tối đa 100). Đầy page → PageLimit, không tự gọi là đủ. Score/count có thể là giá trị cũ/ban đầu của archive.
 HTTP: allowlist hosts, không redirect, timeout 15s/attempt, tối đa 3 attempts cho network/5xx; 401/403/429 dừng với reason, không đổi IP/account để né.
 CollectionService giới hạn posts/pages/comments/runtime ở CLI; source errors giữ dữ liệu partial và không fallback sang archive âm thầm.
-Chưa kiểm thử live và chưa xác minh quyền commercial/storage/AI processing cho use case. Các điểm này giữ mở trong #5/#27, không gắn Ready.
+Đã kiểm thử URL live do người dùng cung cấp ngày 09/10/2026: Reddit trả HTTP 403; run blocked/AccessDenied, 0 documents. Chưa có live content success và chưa xác minh quyền commercial/storage/AI processing cho use case. Các điểm này giữ mở trong #5/#27, không gắn Ready.
 
 Nguồn API archive: [API README tại commit đã audit](https://github.com/ArthurHeitmann/arctic_shift/blob/1565f3456488a99c212166e5779dc0b87f622ad3/api/README.md).

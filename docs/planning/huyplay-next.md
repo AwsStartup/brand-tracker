@@ -37,6 +37,7 @@ Các commit dưới đây là phần nền đã triển khai; issue chỉ đóng
 | #39 | #19 | Immutable snapshots, revision/recompute, tenant isolation |
 | #40 | #26 | AWS staging bootstrap, app DB role, rollout/restore drill |
 | #41 | #18 (tích hợp) | Classifier worker wiring, validate version/evidence, review fallback |
+| #46 | #44/#13 | Cố định public JSON không OAuth theo easy-reddit-downloader; anonymous HTTP, tests và hướng dẫn |
 
 Task ID BT-031..BT-036 khác GitHub issue number #36..#41; xem github-map.json.
 Dependency trong backlog là điều kiện hoàn tất deliverable, không cấm thiết kế/test contract trước.

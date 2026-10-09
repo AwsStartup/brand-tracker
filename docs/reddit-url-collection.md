@@ -3,6 +3,29 @@
 Issue #44, mở rộng #37/#38. Website ASP.NET Core/Blazor SSR; worker riêng; PostgreSQL + EF Core.
 Trang `/` giữ dashboard synthetic. Trang `/reddit` là luồng lưu trữ thật, yêu cầu operator login.
 
+## Crawler không OAuth — #46
+
+Repo tham khảo chính là [josephrcox/easy-reddit-downloader, lib/api.js tại commit đã audit](https://github.com/josephrcox/easy-reddit-downloader/blob/a4f452cde63a80e3be5f936b69a11abb9cde2f76/lib/api.js).
+Hàm `downloadFromPostUrl` gọi GET permalink + `.json`, đọc post trong listing đầu tiên, không truyền OAuth.
+Brand Tracker triển khai cùng phương thức bằng C# `RedditThreadSource`; không cài/chạy Node hoặc PRAW.
+
+| Phần nguồn | Cách dùng trong Brand Tracker |
+|---|---|
+| Upstream `downloadFromPostUrl` | Chuẩn hóa post ID rồi GET `https://www.reddit.com/comments/{id}.json` |
+| Upstream listing/search và `after` | `RedditPublicConnector` dùng public JSON/fullname cursor; CLI search |
+| Comment/reply, `morechildren`, checkpoint, queue/DB | Phần mở rộng riêng của Brand Tracker; upstream downloader không cung cấp persistence này |
+| Arctic Shift | Adapter archive riêng trong CLI, không tự dùng thay thế khi URL collection bị từ chối |
+
+Không cần Reddit client ID, client secret, access token, tài khoản hay cookie. HTTP client không lưu/gửi cookie,
+không dùng credentials hệ thống và từ chối default Authorization/Cookie/Proxy-Authorization trước khi gọi nguồn.
+Client dành riêng cho source, không dùng chung HTTP handler có authentication do bên khác cấu hình.
+`Operator__AccessKeyHash` và cookie đăng nhập **chỉ bảo vệ website Brand Tracker**, không gửi tới Reddit.
+Akhan521/Reddit-Crawler dùng PRAW/OAuth nên chỉ tham khảo luồng collect/store/search, không chọn làm runtime.
+
+Không OAuth mô tả phương thức truy cập, không đảm bảo Reddit chấp nhận request từ mọi môi trường.
+HTTP 401/403 vẫn là `blocked / AccessDenied`; cấu hình nhầm header auth là `SourceAuthenticationNotAllowed`.
+Không chuyển sang OAuth, archive hoặc browser session khi gặp lỗi này. Kết quả live hiện có được ghi cuối tài liệu.
+
 ## Chức năng
 
 Nhập permalink HTTPS `reddit.com/r/.../comments/ID/...`, `reddit.com/comments/ID/` hoặc `redd.it/ID`.

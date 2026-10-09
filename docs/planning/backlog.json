@@ -716,6 +716,24 @@
       ],
       "reviewer": "khanhvuong2005 engineering, hoangnhhse183877 contracts/context",
       "validation": "Locked restore/build/unit, PostgreSQL integration, operator HTTP/browser smoke và container migration. Live URL bị 403 phải ghi blocked, không tuyên bố crawl thành công."
+    },
+    {
+      "key": "BT-038",
+      "title": "Cố định crawler Reddit public JSON không OAuth",
+      "owner": "huyplay",
+      "phase": "reddit",
+      "priority": "P0",
+      "depends_on": [
+        "BT-037"
+      ],
+      "goal": "Dùng phương thức public .json của easy-reddit-downloader bằng C#, không yêu cầu Reddit OAuth.",
+      "acceptance": [
+        "Ghi rõ mapping upstream downloadFromPostUrl và phần comments/checkpoint tự triển khai, không chạy Node/PRAW",
+        "HTTP không dùng cookies/default credentials; từ chối auth headers trước network, 401/403 không fallback",
+        "Website/docs phân biệt operator auth và Reddit anonymous access; tests và CI pass, live readiness báo đúng"
+      ],
+      "reviewer": "khanhvuong2005 engineering",
+      "validation": "Locked restore/build, unit anonymous HTTP + thread, PostgreSQL integration, repo/schema/web smoke, GitHub CI. Live 403 không được tính content success."
     }
   ]
 }

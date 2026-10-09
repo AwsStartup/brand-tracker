@@ -129,6 +129,34 @@ public sealed class ConnectorTests
         Assert.Empty(handler.Uris);
     }
 
+    [Theory]
+    [InlineData("Authorization", "Bearer synthetic-test-value")]
+    [InlineData("Cookie", "session=synthetic-test-value")]
+    [InlineData("Proxy-Authorization", "Basic synthetic-test-value")]
+    public async Task AnonymousSourceRejectsAuthenticationHeadersBeforeNetwork(string header, string value)
+    {
+        using var handler = new FakeHandler(_ => Json("{}"));
+        using var client = new HttpClient(handler);
+        client.DefaultRequestHeaders.TryAddWithoutValidation(header, value);
+        var error = await Assert.ThrowsAsync<SourceException>(() => new SourceHttp(client)
+            .GetAsync(new("https://www.reddit.com/comments/abc123.json"), default));
+        Assert.Equal("SourceAuthenticationNotAllowed", error.Code);
+        Assert.Empty(handler.Uris);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task AnonymousThreadDenialStopsWithoutRetryOrArchiveFallback(HttpStatusCode status)
+    {
+        using var handler = new FakeHandler(_ => new(status));
+        using var client = new HttpClient(handler);
+        var error = await Assert.ThrowsAsync<SourceException>(() => new RedditThreadSource(new(client))
+            .ReadAsync("abc123", new(), ThreadCheckpoint.Empty, default));
+        Assert.Equal("AccessDenied", error.Code);
+        Assert.Equal("www.reddit.com", Assert.Single(handler.Uris).Host);
+    }
+
     [Fact]
     public async Task CallerCancellationDoesNotRetry()
     {
