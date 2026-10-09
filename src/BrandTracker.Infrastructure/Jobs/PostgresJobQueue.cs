@@ -35,7 +35,7 @@ public sealed class PostgresJobQueue(NpgsqlDataSource source)
         return result is Guid id ? id : throw new InvalidOperationException("Idempotency key reused with different payload.");
     }
 
-    public async Task<JobLease?> ClaimAsync(TimeSpan duration, CancellationToken cancellationToken)
+    public async Task<JobLease?> ClaimAsync(TimeSpan duration, CancellationToken cancellationToken, string? kind = null)
     {
         ValidateDuration(duration);
         await using var connection = await source.OpenConnectionAsync(cancellationToken);
@@ -47,7 +47,7 @@ public sealed class PostgresJobQueue(NpgsqlDataSource source)
         var token = Guid.NewGuid();
         await using var command = new NpgsqlCommand("""
             WITH candidate AS (
-              SELECT "Id" FROM jobs WHERE "Attempts"<5 AND
+              SELECT "Id" FROM jobs WHERE "Attempts"<5 AND ($3='' OR "Kind"=$3) AND
               (("Status"='queued' AND "NextAttemptAt"<=clock_timestamp()) OR
                ("Status"='running' AND "LeaseExpiresAt"<=clock_timestamp()))
               ORDER BY "NextAttemptAt", "CreatedAt", "Id" FOR UPDATE SKIP LOCKED LIMIT 1
@@ -57,7 +57,7 @@ public sealed class PostgresJobQueue(NpgsqlDataSource source)
             FROM candidate c WHERE j."Id"=c."Id"
             RETURNING j."Id",j."TenantId",j."BrandId",j."Kind",j."Payload"::text,j."Attempts"
             """, connection, transaction);
-        Add(command, token, duration);
+        Add(command, token, duration, kind ?? "");
         JobLease? lease = null;
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
