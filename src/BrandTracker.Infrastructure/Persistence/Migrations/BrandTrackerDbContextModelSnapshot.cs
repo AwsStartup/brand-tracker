@@ -105,6 +105,111 @@ namespace BrandTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("job_receipts", (string)null);
                 });
 
+            modelBuilder.Entity("BrandTracker.Infrastructure.Persistence.RedditCollectionRun", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BrandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Checkpoint")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Limits")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("PostId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("StopReason")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("TenantId", "BrandId", "Id");
+
+                    b.HasIndex("JobId")
+                        .IsUnique();
+
+                    b.HasIndex("JobId", "TenantId", "BrandId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "BrandId", "CreatedAt");
+
+                    b.ToTable("reddit_runs", (string)null);
+                });
+
+            modelBuilder.Entity("BrandTracker.Infrastructure.Persistence.RedditStoredDocument", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BrandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ParentExternalId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("RootPostId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("TenantId", "BrandId", "RunId", "ExternalId");
+
+                    b.HasIndex("TenantId", "BrandId", "RootPostId");
+
+                    b.ToTable("reddit_documents", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -130,6 +235,25 @@ namespace BrandTracker.Infrastructure.Persistence.Migrations
                         .WithOne()
                         .HasForeignKey("BrandTracker.Infrastructure.Persistence.JobReceipt", "JobId", "TenantId", "BrandId")
                         .HasPrincipalKey("BrandTracker.Infrastructure.Persistence.DurableJob", "Id", "TenantId", "BrandId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BrandTracker.Infrastructure.Persistence.RedditCollectionRun", b =>
+                {
+                    b.HasOne("BrandTracker.Infrastructure.Persistence.DurableJob", null)
+                        .WithOne()
+                        .HasForeignKey("BrandTracker.Infrastructure.Persistence.RedditCollectionRun", "JobId", "TenantId", "BrandId")
+                        .HasPrincipalKey("BrandTracker.Infrastructure.Persistence.DurableJob", "Id", "TenantId", "BrandId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BrandTracker.Infrastructure.Persistence.RedditStoredDocument", b =>
+                {
+                    b.HasOne("BrandTracker.Infrastructure.Persistence.RedditCollectionRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BrandId", "RunId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

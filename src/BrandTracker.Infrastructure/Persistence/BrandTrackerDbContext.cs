@@ -34,9 +34,35 @@ public sealed class BrandTrackerDbContext(DbContextOptions<BrandTrackerDbContext
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<DurableJob> Jobs => Set<DurableJob>();
     public DbSet<JobReceipt> JobReceipts => Set<JobReceipt>();
+    public DbSet<RedditCollectionRun> RedditRuns => Set<RedditCollectionRun>();
+    public DbSet<RedditStoredDocument> RedditDocuments => Set<RedditStoredDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        var runs = modelBuilder.Entity<RedditCollectionRun>();
+        runs.ToTable("reddit_runs");
+        runs.HasKey(r => new { r.TenantId, r.BrandId, r.Id });
+        runs.HasIndex(r => new { r.TenantId, r.BrandId, r.CreatedAt });
+        runs.HasIndex(r => r.JobId).IsUnique();
+        runs.Property(r => r.Url).HasMaxLength(256);
+        runs.Property(r => r.PostId).HasMaxLength(32);
+        runs.Property(r => r.Status).HasMaxLength(20);
+        runs.Property(r => r.StopReason).HasMaxLength(100);
+        runs.Property(r => r.Limits).HasColumnType("jsonb");
+        runs.Property(r => r.Checkpoint).HasColumnType("jsonb");
+        runs.HasOne<DurableJob>().WithOne().HasForeignKey<RedditCollectionRun>(r => new { r.JobId, r.TenantId, r.BrandId })
+            .HasPrincipalKey<DurableJob>(j => new { j.Id, j.TenantId, j.BrandId });
+        var documents = modelBuilder.Entity<RedditStoredDocument>();
+        documents.ToTable("reddit_documents");
+        documents.HasKey(d => new { d.TenantId, d.BrandId, d.RunId, d.ExternalId });
+        documents.Property(d => d.ExternalId).HasMaxLength(40);
+        documents.Property(d => d.RootPostId).HasMaxLength(40);
+        documents.Property(d => d.ParentExternalId).HasMaxLength(40);
+        documents.Property(d => d.Kind).HasMaxLength(20);
+        documents.Property(d => d.Origin).HasMaxLength(20);
+        documents.Property(d => d.Document).HasColumnType("jsonb");
+        documents.HasIndex(d => new { d.TenantId, d.BrandId, d.RootPostId });
+        documents.HasOne<RedditCollectionRun>().WithMany().HasForeignKey(d => new { d.TenantId, d.BrandId, d.RunId });
         var jobs = modelBuilder.Entity<DurableJob>();
         jobs.ToTable("jobs");
         jobs.HasKey(j => j.Id);
