@@ -2,12 +2,13 @@
 
 | Connector | Code | Live | Trạng thái hiện tại | Owner |
 |---|---|---|---|---|
-| Reddit từ repo mẫu | Chưa tích hợp | Chưa test | NotStarted; cần URL/commit, license, access audit | huyplay |
-| Import JSON / fixture | Chưa triển khai | Không phải live | Planned | khanhvuong2005 |
+| Reddit public JSON | Adapter C# search/thread + bounded collection | Chưa test | ImplementedNotLiveVerified; morechildren chưa expand | huyplay |
+| Arctic Shift | Adapter C# archive posts/comments | Chưa test | ImplementedNotLiveVerified; một page, cap rõ | huyplay |
+| Import JSON / fixture | Validator, schema, CLI và website form | Không phải live | Contract ready; staging/persistence chưa có | khanhvuong2005 |
 | Facebook/TikTok/YouTube | Chưa triển khai | Không | Deferred | huyplay |
 
-Không có connector Ready. Repo mẫu không OAuth là phương án người dùng muốn đánh giá,
-không phải implementation đã được kiểm tra trong repository này.
+Không có connector Ready. Contract fixtures chứng minh mapping/error handling; chưa chứng minh live access.
+Xem docs/references/audit.md cho upstream commit, license evidence và phần đã dùng.
 
 Leader cần xác minh: access method, query scope/sorts/window, comment/reply pagination,
 rate limits/challenge behavior, export/storage/AI processing, license và cách xóa dữ liệu.

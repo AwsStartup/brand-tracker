@@ -2,9 +2,11 @@
 
 ## Checks đã có trong foundation
 
-Repository validation, locked restore, Release build, web process smoke (live 200, ready 503
-vì MVP chưa có), Docker Compose build/start và kiểm tra PostgreSQL healthy + worker running.
-Đây là infrastructure checks, chưa phải unit/integration tests cho business logic.
+Repository validation, locked restore, Release build, web smoke (Blazor HTML, live 200, ready 503),
+Docker Compose, schema checks và CloudFormation lint. Test project BrandTracker.Tests có contract/metrics/adapter tests,
+và Category=Postgres cho concurrency/idempotency/fencing/rollback/retry trên database thật.
+Browser local kiểm tra desktop/mobile, CSS, form valid/invalid và không overflow.
+Full nghiệp vụ auth/crawl→persist→classifier→dashboard chưa có E2E; quality AI chưa đo.
 
 ## Checks phải thêm cùng implementation
 

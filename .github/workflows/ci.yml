@@ -27,6 +27,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/check_repository.py
+      - run: python -m pip install jsonschema==4.26.0 cfn-lint==1.57.2
+      - run: python scripts/check_contract_schema.py
+      - run: cfn-lint infra/aws/foundation.json infra/aws/services.json
       - run: git diff --check
   build:
     name: Build and host smoke
@@ -42,8 +45,34 @@ jobs:
       - run: dotnet restore BrandTracker.slnx --locked-mode
       - run: dotnet build BrandTracker.slnx -c Release --no-restore
       - run: python3 scripts/smoke_web.py
-      - name: Test coverage status
-        run: echo 'Foundation host smoke only. Business unit/integration suites are required by BT-024 and are not yet implemented.' >> "$GITHUB_STEP_SUMMARY"
+      - run: dotnet test BrandTracker.slnx -c Release --no-build --filter 'Category!=Postgres'
+      - run: dotnet run --project src/BrandTracker.DeveloperCli -c Release --no-build -- demo
+  postgres-tests:
+    name: PostgreSQL queue integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: brandtracker_test
+          POSTGRES_USER: brandtracker
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U brandtracker -d brandtracker_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      BRANDTRACKER_TEST_DB: Host=localhost;Database=brandtracker_test;Username=brandtracker;Password=ephemeral-ci-only
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore BrandTracker.slnx --locked-mode
+      - run: dotnet test tests/BrandTracker.Tests -c Release --no-restore --filter 'Category=Postgres'
   containers:
     name: Container smoke
     runs-on: ubuntu-latest

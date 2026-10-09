@@ -36,3 +36,6 @@ SE: DB/API contracts → import/storage → dashboard/evidence → integration/E
 AI: annotation guide → synthetic/golden dataset → classifier → evaluation → failure analysis.
 Critical path: source audit → crawler → ingestion → target classification → metrics → dashboard → pilot.
 Fixture cho phép SE và AI bắt đầu ngay khi leader chưa tích hợp crawler.
+
+Nền implement và hướng dẫn nhánh/lệnh: [member-start.md](member-start.md), [contracts.md](contracts.md).
+Giữ PostgreSQL + EF Core/queue PostgreSQL; website C# ASP.NET Core + Blazor; deploy target AWS ECS/RDS.

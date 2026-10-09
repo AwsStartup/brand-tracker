@@ -1,0 +1,282 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "target",
+    "query",
+    "documents",
+    "coverage"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "aliases"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "enum": [
+            "company",
+            "publicFigure"
+          ]
+        },
+        "aliases": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "subreddit",
+        "fromUtc",
+        "toUtc"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "subreddit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]{2,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fromUtc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|\\+00:00)$"
+        },
+        "toUtc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|\\+00:00)$"
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "platform",
+          "externalId",
+          "kind",
+          "rootPostId",
+          "parentExternalId",
+          "text",
+          "publishedAtUtc",
+          "score",
+          "scoreAvailability",
+          "commentsReported",
+          "contextMissing",
+          "isDeleted",
+          "contentRevision",
+          "provenance"
+        ],
+        "properties": {
+          "platform": {
+            "const": "reddit"
+          },
+          "externalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "kind": {
+            "enum": [
+              "post",
+              "comment",
+              "reply"
+            ]
+          },
+          "rootPostId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parentExternalId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publishedAtUtc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "(Z|\\+00:00)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scoreAvailability": {
+            "enum": [
+              "observed",
+              "notProvided"
+            ]
+          },
+          "commentsReported": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contextMissing": {
+            "type": "boolean"
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "contentRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "connectorId",
+              "origin",
+              "observedAtUtc",
+              "sourceUrl"
+            ],
+            "properties": {
+              "connectorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "origin": {
+                "enum": [
+                  "synthetic",
+                  "import",
+                  "live",
+                  "archive"
+                ]
+              },
+              "observedAtUtc": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "(Z|\\+00:00)$"
+              },
+              "sourceUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri",
+                    "pattern": "^https://(www\\.)?reddit\\.com/"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paginationComplete",
+        "stopReason",
+        "warnings"
+      ],
+      "properties": {
+        "paginationComplete": {
+          "type": "boolean"
+        },
+        "stopReason": {
+          "enum": [
+            "exhausted",
+            "pageLimit",
+            "moreChildren",
+            "depthLimit",
+            "sourceFailure"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brandtracker:ingestion-envelope:1.0",
+  "title": "BrandTracker Reddit ingestion envelope v1",
+  "description": "No tenant/brand/run IDs accepted from payload. Additional semantic validation in IngestionContract."
+}
