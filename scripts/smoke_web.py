@@ -10,7 +10,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 dotnet=os.environ.get('DOTNET_EXE','dotnet')
 process=subprocess.Popen([dotnet,str(root/'src/BrandTracker.Web/bin/Release/net10.0/BrandTracker.Web.dll'),
-    '--urls','http://127.0.0.1:5088'],cwd=root)
+    '--urls','http://127.0.0.1:5088'],cwd=root/'src/BrandTracker.Web')
 try:
     for attempt in range(60):
         try:
@@ -30,9 +30,12 @@ try:
     except urllib.error.HTTPError as error:
         assert error.code==503
         assert json.load(error)['status']=='not_ready'
-    with urllib.request.urlopen('http://127.0.0.1:5088/',timeout=5) as response:
+    with urllib.request.urlopen('http://127.0.0.1:5088/api/v1/status',timeout=5) as response:
         assert json.load(response)['stage']=='foundation'
-    print('Host smoke PASS: live=200, readiness=503, stage=foundation')
+    with urllib.request.urlopen('http://127.0.0.1:5088/',timeout=5) as response:
+        html=response.read().decode('utf-8')
+        assert 'Brand Tracker' in html and 'Acme Demo' in html and '<form' in html
+    print('Host smoke PASS: live=200, readiness=503, Blazor website renders synthetic metrics and form')
 finally:
     process.terminate()
     try:

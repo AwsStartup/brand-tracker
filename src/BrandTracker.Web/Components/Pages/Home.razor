@@ -1,0 +1,102 @@
+@page "/"
+@using System.Text
+@using System.Text.Json
+@using System.Reflection
+
+<PageTitle>Brand Tracker · Reddit workspace</PageTitle>
+<div class="shell">
+    <aside>
+        <a class="wordmark" href="/">◈ <span>Brand Tracker</span></a>
+        <p class="nav-label">WORKSPACE</p>
+        <a class="nav-item active" href="#overview">Tổng quan</a>
+        <a class="nav-item" href="#evidence">Dẫn chứng</a>
+        <a class="nav-item" href="#contract">Kiểm tra dữ liệu</a>
+        <div class="aside-note"><span class="dot"></span> Reddit MVP<br /><small>ASP.NET Core · Blazor</small></div>
+    </aside>
+    <main>
+        <header><span>Brand intelligence / Tổng quan</span><span class="badge">DEVELOPMENT PREVIEW</span></header>
+        <section id="overview" class="title-row">
+            <div><p class="eyebrow">LẮNG NGHE CÓ DẪN CHỨNG</p><h1>Đang được khen hay chê?</h1>
+                <p class="muted">Theo dõi thái độ đối với đúng doanh nghiệp hoặc cá nhân trong tập thảo luận đã thu thập.</p></div>
+        </section>
+        <div class="notice"><strong>Dữ liệu mẫu synthetic</strong><span>Nhãn do người viết fixture xác định để kiểm thử công thức. Đây chưa phải kết quả crawl hoặc classifier AI.</span></div>
+        <section class="target-strip"><div><small>ĐỐI TƯỢNG MẪU</small><h2>@_envelope.Target.Name</h2></div>
+            <div><small>NGUỒN</small><p>Reddit · synthetic fixture</p></div><div><small>KHOẢNG THỜI GIAN UTC</small><p>01–08 tháng 10, 2026</p></div>
+            <div><small>CLASSIFIER</small><p>Chưa triển khai</p></div></section>
+        <section class="metrics" aria-label="Chỉ số mẫu">
+            <article class="metric"><span>Đơn vị đã phân loại</span><strong>@_metrics.Classified</strong><small>Comment và reply; bài gốc đếm riêng</small></article>
+            <article class="metric positive"><span>Khen</span><strong>@_metrics.Positive <em>@Percent(_metrics.PositiveShare)</em></strong><small>@_metrics.Positive / @_metrics.Classified đã phân loại</small></article>
+            <article class="metric negative"><span>Chê</span><strong>@_metrics.Negative <em>@Percent(_metrics.NegativeShare)</em></strong><small>@_metrics.Negative / @_metrics.Classified đã phân loại</small></article>
+            <article class="metric"><span>Chưa rõ</span><strong>@_metrics.Unknown</strong><small>Không nằm trong mẫu số phân loại</small></article>
+        </section>
+        <section class="two-col">
+            <article class="panel"><h2>Phân bố thái độ</h2><p class="muted">Từng phát ngôn được đánh giá với đối tượng cụ thể.</p>
+                @foreach (var row in Distribution())
+                {
+                    <div class="distribution"><span>@row.Label</span><progress value="@row.Count" max="6">@row.Count</progress><b>@row.Count</b></div>
+                }
+                <p class="footnote">Mixed giữ nhãn riêng. Không suy rộng thành ý kiến toàn thị trường.</p>
+            </article>
+            <article class="panel"><h2>Trạng thái nguồn</h2><div class="source-row"><b>Reddit public JSON</b><span class="status">Chưa xác minh live</span></div>
+                <div class="source-row"><b>Arctic Shift</b><span class="status">Archive · chưa xác minh live</span></div>
+                <p class="muted">Adapter C# đã có. Kết nối nguồn, quyền truy cập, độ phủ và độ trễ cần được kiểm tra trước pilot.</p>
+                <p class="footnote">Đăng nhập, lưu dữ liệu và xử lý nền trên website là các phần tiếp theo. Các phép kiểm tra bên dưới không ghi database.</p>
+            </article>
+        </section>
+        <section id="evidence" class="panel evidence"><div class="section-heading"><h2>Dẫn chứng trong fixture</h2><span class="badge">@_envelope.Documents.Length DOCUMENTS</span></div>
+            <div class="table-wrap"><table><thead><tr><th>Nội dung</th><th>Loại</th><th>Nhãn mẫu</th><th>Score Reddit</th></tr></thead><tbody>
+                @foreach (var document in _envelope.Documents)
+                {
+                    var label = _annotations.Single(a => a.DocumentId == document.ExternalId).Sentiment;
+                    <tr><td><p>@document.Text</p><small>@document.ExternalId · revision @document.ContentRevision</small></td>
+                        <td>@document.Kind</td><td><span class="sentiment @label.ToString().ToLowerInvariant()">@Label(label)</span></td><td>@(document.Score?.ToString() ?? "Không cung cấp")</td></tr>
+                }
+            </tbody></table></div>
+        </section>
+        <section id="contract" class="panel"><h2>Kiểm tra hợp đồng dữ liệu</h2><p class="muted">Dán ingestion envelope v1 để kiểm tra schema và quan hệ parent/reply. Nội dung chỉ xử lý trong request, không lưu hoặc gửi sang AI.</p>
+            <EditForm Model="Input" OnValidSubmit="ValidateEnvelope" FormName="contract-check">
+                <label for="payload">JSON envelope</label><InputTextArea id="payload" @bind-Value="Input!.Payload" placeholder="Dùng fixtures/synthetic/valid-envelope.json trong repository" />
+                <button type="submit">Kiểm tra dữ liệu <span>→</span></button>
+            </EditForm>
+            @if (_message is not null) { <p role="status" class="validation-message">@_message</p> }
+        </section>
+        <footer>Brand Tracker · Reddit-first · Mọi số liệu trong trang này được tính từ fixture bằng C#.</footer>
+    </main>
+</div>
+
+@code {
+    [SupplyParameterFromForm] public ContractForm? Input { get; set; }
+    private string? _message;
+    private IngestionEnvelope _envelope = default!;
+    private EffectiveAnnotation[] _annotations = [];
+    private MetricSnapshot _metrics = default!;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+        using var envelopeStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BrandTracker.Fixtures.valid-envelope.json")!;
+        using var buffer = new MemoryStream();
+        envelopeStream.CopyTo(buffer);
+        _envelope = IngestionContract.Parse(buffer.ToArray());
+        using var annotationStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BrandTracker.Fixtures.annotations.json")!;
+        _annotations = JsonSerializer.Deserialize<EffectiveAnnotation[]>(annotationStream, IngestionContract.JsonOptions)!;
+        _metrics = MetricCalculator.Calculate(new(_annotations[0].TenantId, _annotations[0].BrandId, Guid.NewGuid()), _envelope.Query, "golden-v1", _annotations);
+    }
+    private void ValidateEnvelope()
+    {
+        try
+        {
+            var envelope = IngestionContract.Parse(Encoding.UTF8.GetBytes(Input?.Payload ?? ""));
+            _message = $"Hợp lệ: {envelope.Documents.Length} documents. Chưa lưu dữ liệu; chưa xác minh quyền nguồn hoặc chất lượng phân loại.";
+        }
+        catch (Exception error) when (error is ArgumentException or JsonException)
+        {
+            _message = "Không hợp lệ. Kiểm tra đủ trường v1, tenant không nằm trong payload, ID không trùng, score availability và parent/reply. " +
+                (error is ArgumentException ? error.Message : "JSON không khớp schema.");
+        }
+    }
+    private static string Percent(decimal? share) => share.HasValue ? $"{share.Value:P0}" : "Chưa có dữ liệu";
+    private static string Label(Sentiment value) => value switch { Sentiment.Positive => "Khen", Sentiment.Negative => "Chê", Sentiment.Neutral => "Trung lập", Sentiment.Mixed => "Hỗn hợp", _ => "Chưa rõ" };
+    private (string Label, int Count)[] Distribution() => [("Khen", _metrics.Positive), ("Chê", _metrics.Negative), ("Trung lập", _metrics.Neutral), ("Hỗn hợp", _metrics.Mixed), ("Chưa rõ", _metrics.Unknown)];
+    public sealed class ContractForm { public string? Payload { get; set; } }
+}
