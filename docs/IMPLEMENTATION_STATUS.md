@@ -19,7 +19,7 @@ Cập nhật 09/10/2026. Website ASP.NET Core 10 + Blazor; PostgreSQL + EF Core/
 
 - Local SDK 10.0.401: locked restore, Release build 0 warnings/errors, **58 tests pass** (43 unit + 15 PostgreSQL), không skip.
 - PostgreSQL 17.11 cài cô lập trong .tools, bind 127.0.0.1:55432. Credentials/data ignored, không sửa DB hệ thống.
-- Repository/schema/actionlint/cfn-lint và web smoke pass; CI mới của #45 đang theo dõi tại PR.
+- Repository/schema/actionlint/cfn-lint và web smoke pass; [CI #45 tại code 544f163](https://github.com/AwsStartup/brand-tracker/actions/runs/37896727248) pass 4/4 jobs, gồm container migration và operator HTTP smoke.
 - Operator HTTP smoke: login/cookie, CSRF, URL allowlist, reject client tenant, submit/replay/read/logout pass.
 - Browser desktop/mobile: nhập URL thật, job xử lý và hiển thị lỗi nguồn, không overflow.
 - URL người dùng gửi, post `1wzv6fv`: Reddit trả **HTTP 403**, run lưu **blocked / AccessDenied**, **0 documents / NoData**.
