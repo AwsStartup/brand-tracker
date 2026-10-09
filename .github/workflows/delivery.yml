@@ -1,0 +1,54 @@
+name: Deliver containers
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: delivery-main
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+  publish:
+    name: Publish SHA-tagged images
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - project: BrandTracker.Web
+            image: web
+          - project: BrandTracker.Worker
+            image: worker
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+          PROJECT: ${{ matrix.project }}
+          IMAGE: ${{ matrix.image }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}-${IMAGE}:${REVISION}"
+          docker build --build-arg "PROJECT=$PROJECT" --label "org.opencontainers.image.source=$SERVER_URL/$REPOSITORY" --label "org.opencontainers.image.revision=$REVISION" -t "$image" .
+          docker push "$image"
+          echo "Published: $image" >> "$GITHUB_STEP_SUMMARY"

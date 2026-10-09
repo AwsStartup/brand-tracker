@@ -1,0 +1,77 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/check_repository.py
+      - run: git diff --check
+  build:
+    name: Build and host smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore BrandTracker.slnx --locked-mode
+      - run: dotnet build BrandTracker.slnx -c Release --no-restore
+      - run: python3 scripts/smoke_web.py
+      - name: Test coverage status
+        run: echo 'Foundation host smoke only. Business unit/integration suites are required by BT-024 and are not yet implemented.' >> "$GITHUB_STEP_SUMMARY"
+  containers:
+    name: Container smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build and start Compose
+        env:
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        run: docker compose up --build -d --wait --wait-timeout 120
+      - name: Verify hosts
+        env:
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        run: |
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8080/health/live
+          test "$(curl -s -o /tmp/ready.json -w '%{http_code}' http://localhost:8080/health/ready)" = 503
+          grep -q 'not_ready' /tmp/ready.json
+          docker compose exec -T postgres pg_isready -U brandtracker -d brandtracker
+          test -n "$(docker compose ps --status running -q worker)"
+      - name: Diagnostic logs
+        if: failure()
+        env:
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        run: docker compose logs --no-color --tail 100
+      - name: Cleanup ephemeral CI volumes
+        if: always()
+        env:
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        run: docker compose down --volumes
