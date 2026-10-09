@@ -57,4 +57,48 @@ public sealed class ContractAndMetricsTests
         Assert.Throws<ArgumentException>(() => IngestionContract.Validate(envelope with { Coverage = new(true, StopReason.MoreChildren, []) }));
     }
 
+    [Fact]
+    public void CountsOnlyDistinctRelevantCommentsAndKeepsUnknownOutsideDenominator()
+    {
+        var annotations = Annotations();
+        var result = MetricCalculator.Calculate(Scope, Envelope().Query, "golden-v1", [.. annotations, annotations[1]]);
+        Assert.Equal(1, result.Posts);
+        Assert.Equal(5, result.Classified);
+        Assert.Equal(1, result.Positive);
+        Assert.Equal(2, result.Negative);
+        Assert.Equal(1, result.Mixed);
+        Assert.Equal(1, result.Unknown);
+        Assert.Equal(.2m, result.PositiveShare);
+        Assert.Equal(.4m, result.NegativeShare);
+    }
+
+    [Fact]
+    public void ZeroDenominatorReturnsNullAndPendingIsSeparate()
+    {
+        var annotation = Annotations()[1];
+        var result = MetricCalculator.Calculate(Scope, Envelope().Query, "golden-v1", [annotation with { PendingReview = true }]);
+        Assert.Null(result.PositiveShare);
+        Assert.Null(result.NegativeShare);
+        Assert.Equal(1, result.PendingReview);
+        Assert.Equal(0, result.Unknown);
+    }
+
+    [Fact]
+    public void RejectCrossTenantBrandVersionAndConflictingRevision()
+    {
+        var annotation = Annotations()[1];
+        foreach (var invalid in new[] { annotation with { TenantId = Guid.NewGuid() }, annotation with { BrandId = Guid.NewGuid() }, annotation with { AnalysisVersion = "other" } })
+            Assert.Throws<ArgumentException>(() => MetricCalculator.Calculate(Scope, Envelope().Query, "golden-v1", [invalid]));
+        Assert.Throws<ArgumentException>(() => MetricCalculator.Calculate(Scope, Envelope().Query, "golden-v1", [annotation, annotation with { Revision = 2 }]));
+    }
+
+    [Fact]
+    public void ExcludesDeletedIrrelevantUnknownDateAndExclusiveWindowEnd()
+    {
+        var annotation = Annotations()[1];
+        var window = Envelope().Query;
+        var items = new[] { annotation with { DocumentId = "1", Deleted = true }, annotation with { DocumentId = "2", Relevant = false },
+            annotation with { DocumentId = "3", PublishedAtUtc = null }, annotation with { DocumentId = "4", PublishedAtUtc = window.ToUtc } };
+        Assert.Equal(0, MetricCalculator.Calculate(Scope, window, "golden-v1", items).Classified);
+    }
 }
