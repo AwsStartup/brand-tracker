@@ -1,0 +1,349 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "BrandTracker stateless SSR web and separate worker on ECS Fargate. Apply DB migrations before Web starts.",
+  "Parameters": {
+    "ClusterName": {
+      "Type": "String"
+    },
+    "LogGroup": {
+      "Type": "String"
+    },
+    "ExecutionRoleArn": {
+      "Type": "String"
+    },
+    "TaskRoleArn": {
+      "Type": "String"
+    },
+    "ConnectionSecretArn": {
+      "Type": "String"
+    },
+    "TargetGroupArn": {
+      "Type": "String"
+    },
+    "AppSecurityGroup": {
+      "Type": "String"
+    },
+    "PrivateSubnets": {
+      "Type": "List<AWS::EC2::Subnet::Id>"
+    },
+    "WebImage": {
+      "Type": "String",
+      "AllowedPattern": "^\\d{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/[^\\s]+@sha256:[a-f0-9]{64}$",
+      "Description": "Immutable ECR digest, never latest."
+    },
+    "WorkerImage": {
+      "Type": "String",
+      "AllowedPattern": "^\\d{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/[^\\s]+@sha256:[a-f0-9]{64}$",
+      "Description": "Immutable ECR digest, never latest."
+    },
+    "MigrationImage": {
+      "Type": "String",
+      "AllowedPattern": "^\\d{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/[^\\s]+@sha256:[a-f0-9]{64}$",
+      "Description": "Immutable ECR digest, never latest."
+    },
+    "WebDesiredCount": {
+      "Type": "Number",
+      "Default": 0,
+      "MinValue": 0,
+      "MaxValue": 4,
+      "Description": "Bootstrap at 0, run MigrationTask, then set 1 or more."
+    },
+    "WorkerDesiredCount": {
+      "Type": "Number",
+      "Default": 0,
+      "MinValue": 0,
+      "MaxValue": 1,
+      "Description": "Keep 0 until real job handlers and authorization are implemented."
+    }
+  },
+  "Resources": {
+    "WebTask": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "CpuArchitecture": "X86_64",
+          "OperatingSystemFamily": "LINUX"
+        },
+        "ExecutionRoleArn": {
+          "Ref": "ExecutionRoleArn"
+        },
+        "TaskRoleArn": {
+          "Ref": "TaskRoleArn"
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "web",
+            "Image": {
+              "Ref": "WebImage"
+            },
+            "Essential": true,
+            "ReadonlyRootFilesystem": false,
+            "StopTimeout": 30,
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "LogGroup"
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "web"
+              }
+            },
+            "Secrets": [
+              {
+                "Name": "ConnectionStrings__BrandTracker",
+                "ValueFrom": {
+                  "Ref": "ConnectionSecretArn"
+                }
+              }
+            ],
+            "PortMappings": [
+              {
+                "ContainerPort": 8080,
+                "Protocol": "tcp"
+              }
+            ],
+            "Environment": [
+              {
+                "Name": "ASPNETCORE_ENVIRONMENT",
+                "Value": "Production"
+              },
+              {
+                "Name": "Hosting__BehindHttpsProxy",
+                "Value": "true"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "WebService": {
+      "Type": "AWS::ECS::Service",
+      "Properties": {
+        "Cluster": {
+          "Ref": "ClusterName"
+        },
+        "TaskDefinition": {
+          "Ref": "WebTask"
+        },
+        "LaunchType": "FARGATE",
+        "PlatformVersion": "1.4.0",
+        "DesiredCount": {
+          "Ref": "WebDesiredCount"
+        },
+        "DeploymentConfiguration": {
+          "DeploymentCircuitBreaker": {
+            "Enable": true,
+            "Rollback": true
+          },
+          "MinimumHealthyPercent": 100,
+          "MaximumPercent": 200
+        },
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "AssignPublicIp": "DISABLED",
+            "Subnets": {
+              "Ref": "PrivateSubnets"
+            },
+            "SecurityGroups": [
+              {
+                "Ref": "AppSecurityGroup"
+              }
+            ]
+          }
+        },
+        "EnableECSManagedTags": true,
+        "LoadBalancers": [
+          {
+            "ContainerName": "web",
+            "ContainerPort": 8080,
+            "TargetGroupArn": {
+              "Ref": "TargetGroupArn"
+            }
+          }
+        ],
+        "HealthCheckGracePeriodSeconds": 60
+      }
+    },
+    "WorkerTask": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "CpuArchitecture": "X86_64",
+          "OperatingSystemFamily": "LINUX"
+        },
+        "ExecutionRoleArn": {
+          "Ref": "ExecutionRoleArn"
+        },
+        "TaskRoleArn": {
+          "Ref": "TaskRoleArn"
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "worker",
+            "Image": {
+              "Ref": "WorkerImage"
+            },
+            "Essential": true,
+            "ReadonlyRootFilesystem": false,
+            "StopTimeout": 30,
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "LogGroup"
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "worker"
+              }
+            },
+            "Secrets": [
+              {
+                "Name": "BRANDTRACKER_DB",
+                "ValueFrom": {
+                  "Ref": "ConnectionSecretArn"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "WorkerService": {
+      "Type": "AWS::ECS::Service",
+      "Properties": {
+        "Cluster": {
+          "Ref": "ClusterName"
+        },
+        "TaskDefinition": {
+          "Ref": "WorkerTask"
+        },
+        "LaunchType": "FARGATE",
+        "PlatformVersion": "1.4.0",
+        "DesiredCount": {
+          "Ref": "WorkerDesiredCount"
+        },
+        "DeploymentConfiguration": {
+          "DeploymentCircuitBreaker": {
+            "Enable": true,
+            "Rollback": true
+          },
+          "MinimumHealthyPercent": 100,
+          "MaximumPercent": 200
+        },
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "AssignPublicIp": "DISABLED",
+            "Subnets": {
+              "Ref": "PrivateSubnets"
+            },
+            "SecurityGroups": [
+              {
+                "Ref": "AppSecurityGroup"
+              }
+            ]
+          }
+        },
+        "EnableECSManagedTags": true
+      }
+    },
+    "MigrationTask": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "CpuArchitecture": "X86_64",
+          "OperatingSystemFamily": "LINUX"
+        },
+        "ExecutionRoleArn": {
+          "Ref": "ExecutionRoleArn"
+        },
+        "TaskRoleArn": {
+          "Ref": "TaskRoleArn"
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "migration",
+            "Image": {
+              "Ref": "MigrationImage"
+            },
+            "Essential": true,
+            "ReadonlyRootFilesystem": false,
+            "StopTimeout": 30,
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "LogGroup"
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "migration"
+              }
+            },
+            "Secrets": [
+              {
+                "Name": "BRANDTRACKER_DB",
+                "ValueFrom": {
+                  "Ref": "ConnectionSecretArn"
+                }
+              }
+            ],
+            "Command": [
+              "migrate"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "WebService": {
+      "Value": {
+        "Ref": "WebService"
+      }
+    },
+    "WorkerService": {
+      "Value": {
+        "Ref": "WorkerService"
+      }
+    },
+    "WebTask": {
+      "Value": {
+        "Ref": "WebTask"
+      }
+    },
+    "WorkerTask": {
+      "Value": {
+        "Ref": "WorkerTask"
+      }
+    },
+    "MigrationTask": {
+      "Value": {
+        "Ref": "MigrationTask"
+      }
+    }
+  }
+}

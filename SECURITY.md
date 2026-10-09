@@ -12,4 +12,5 @@ kênh nội bộ nhóm đã thống nhất; repository này không tự gửi th
   khôi phục và ghi postmortem đã loại bỏ dữ liệu nhạy cảm.
 - Retention/deletion phải lan sang evidence/reports/cache; quyền truy cập public không có nghĩa giữ mãi.
 
-Chưa đánh giá production readiness. Scaffold không có login, tenancy, database migrations hay source ingestion.
+Chưa đánh giá production readiness. Đã có migrations cho queue/key store; chưa có login, tenant authorization
+hoặc source ingestion qua API. Website chỉ synthetic preview/validation; AWS ALB template yêu cầu CIDR giới hạn.

@@ -4,5 +4,10 @@
 !Directory.Packages.props
 !src/
 !src/**
+!fixtures/
+!fixtures/**
+!certs/
+!certs/global-bundle.pem
+!docker-entrypoint.sh
 **/bin/
 **/obj/
