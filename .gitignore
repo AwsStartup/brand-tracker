@@ -9,6 +9,7 @@
 *.suo
 *.pfx
 *.pem
+!certs/global-bundle.pem
 TestResults/
 artifacts/
 __pycache__/
