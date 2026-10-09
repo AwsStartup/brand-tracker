@@ -10,6 +10,10 @@ hiển thị số liệu cùng dẫn chứng và giới hạn mẫu. Mạng xã 
 trên `/reddit` có operator login. Trang `/` giữ dashboard synthetic, chưa nối classifier/analytics.
 Xem [cấu hình và chạy URL collection](docs/reddit-url-collection.md).
 
+Crawler dùng **Reddit public JSON không OAuth**, theo phương thức của
+[easy-reddit-downloader](https://github.com/josephrcox/easy-reddit-downloader/tree/a4f452cde63a80e3be5f936b69a11abb9cde2f76),
+triển khai bằng C#. Không cần Reddit client ID/secret/token/cookie; operator login chỉ bảo vệ website.
+
 URL live người dùng cung cấp bị Reddit trả 403 trong môi trường hiện tại: website lưu blocked/AccessDenied,
 không giả nhận đã thu thập được nội dung. Connector chưa Ready. [Audit nguồn](docs/references/audit.md).
 
@@ -21,7 +25,7 @@ không giả nhận đã thu thập được nội dung. Connector chưa Ready. 
 | @khanhvuong2005 | #6 persistence, #7 tenant, #8 target/query | Engineering API/UI/data và E2E |
 | @hoangnhhse183877 | #9 annotation guide, #10 dataset | Target relevance, sentiment, evaluation dưới review của leader |
 
-[37 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
+[38 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
 · [Quy tắc nhóm](docs/team.md) · [Đóng góp](CONTRIBUTING.md)
 
 ## Chạy website local

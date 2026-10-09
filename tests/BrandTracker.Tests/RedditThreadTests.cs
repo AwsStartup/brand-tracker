@@ -90,6 +90,12 @@ public sealed class RedditThreadTests
         public List<string> Uris { get; } = [];
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal("www.reddit.com", request.RequestUri!.Host);
+            Assert.EndsWith(".json", request.RequestUri.AbsolutePath);
+            Assert.False(request.Headers.Contains("Authorization"));
+            Assert.False(request.Headers.Contains("Cookie"));
+            Assert.False(request.Headers.Contains("Proxy-Authorization"));
             Uris.Add(request.RequestUri!.AbsoluteUri); Count++;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body(Count), Encoding.UTF8, "application/json") });
         }

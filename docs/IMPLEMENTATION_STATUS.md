@@ -4,8 +4,10 @@ Cập nhật 09/10/2026. Website ASP.NET Core 10 + Blazor; PostgreSQL + EF Core/
 
 ## Đã triển khai
 
-- Nền PR #42 đã merge main. Backlog 37 issues có ownership/dependencies; leader giữ business/crawl/AI quality/release.
+- Nền PR #42 đã merge main. Backlog 38 issues có ownership/dependencies; leader giữ business/crawl/AI quality/release.
 - Contracts/schema/fixtures, Reddit public JSON + Arctic Shift adapters, deterministic metric calculator.
+- #46: phương thức public `.json` theo easy-reddit-downloader được ghi rõ trên website/docs; HTTP client tắt cookies/default credentials,
+  từ chối auth headers cấu hình nhầm. Không cần Reddit OAuth; operator key chỉ bảo vệ website.
 - PostgreSQL queue/migrations với idempotency, SKIP LOCKED, lease fencing và receipt transaction.
 - Issue #44 / [PR #45](https://github.com/AwsStartup/brand-tracker/pull/45): nhập permalink Reddit qua operator website,
   enqueue atomic, lấy post/comment/reply + morechildren, persist tenant/brand/run documents và checkpoint.
@@ -17,7 +19,8 @@ Cập nhật 09/10/2026. Website ASP.NET Core 10 + Blazor; PostgreSQL + EF Core/
 
 ## Validation
 
-- Local SDK 10.0.401: locked restore, Release build 0 warnings/errors, **58 tests pass** (43 unit + 15 PostgreSQL), không skip.
+- Local SDK 10.0.401, #46: locked restore, Release build 0 warnings/errors, **63 tests pass** (48 unit + 15 PostgreSQL), không skip.
+  Thêm kiểm tra auth headers bị chặn trước network và 401/403 không retry/fallback; thread/morechildren gửi GET public JSON không auth.
 - PostgreSQL 17.11 cài cô lập trong .tools, bind 127.0.0.1:55432. Credentials/data ignored, không sửa DB hệ thống.
 - Repository/schema/actionlint/cfn-lint và web smoke pass; [CI #45 tại code 544f163](https://github.com/AwsStartup/brand-tracker/actions/runs/37896727248) pass 4/4 jobs, gồm container migration và operator HTTP smoke.
 - Operator HTTP smoke: login/cookie, CSRF, URL allowlist, reject client tenant, submit/replay/read/logout pass.
@@ -41,4 +44,4 @@ Root dashboard còn synthetic; /health/ready vẫn 503. Không tự đóng paren
 - AI giữ labels/model/evaluation; leader tích hợp #41 sau đủ contracts.
 - Cả SE/AI assignable nhưng quyền read-only; #3 cần leader cấp quyền làm việc.
 - AWS account/region/network/domain/budget và operator secret chưa có; #40 blocked, chưa deploy.
-- [Commit/task map nền](planning/huyplay-next.md); nhánh hiện tại feat/44-reddit-url-storage, PR #45 chờ review.
+- [Commit/task map nền](planning/huyplay-next.md); PR #45 chờ review; #46 dùng nhánh feat/46-reddit-no-oauth dựa trên PR #45.
