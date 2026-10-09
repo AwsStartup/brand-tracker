@@ -2,7 +2,8 @@
 
 ## CI hiện thực
 
-`.github/workflows/ci.yml` chạy push/main/nhánh công việc, PR vào main, manual và reusable call.
+`.github/workflows/ci.yml` chạy push main, PR vào main, manual và reusable call.
+Nhánh công việc dùng PR trigger để tránh chạy trùng cả push và PR trên mỗi commit.
 Không dùng paths filter để tránh required checks bị pending khi chỉ sửa docs.
 
 | Job | Kiểm tra | Điều chưa chứng minh |

@@ -2,7 +2,7 @@
 
 Cập nhật: 09/10/2026. Phạm vi: khởi tạo dự án Reddit MVP theo yêu cầu chủ dự án.
 
-## Completed trong workspace
+## Completed
 
 - Scope Reddit-first, ownership nhóm 3 người, business/AI/crawl rules và kiến trúc có ADR.
 - 30 GitHub issues, 5 milestones, labels, acceptance/dependencies; source JSON và sync script.
@@ -15,7 +15,11 @@ Cập nhật: 09/10/2026. Phạm vi: khởi tạo dự án Reddit MVP theo yêu 
 - Local restore và Release build pass với SDK 10.0.401 cô lập; 0 warnings/errors.
 - Local repository checks, locked restore và web smoke pass (live 200, ready 503, foundation).
 - Actionlint 1.7.12 pass cho cả 3 workflows; binary đối chiếu checksum từ release.
-- GitHub CI: đang chuẩn bị chạy, chưa xác nhận kết quả remote.
+- GitHub CI pass: repository checks, build/host smoke và container smoke trên Ubuntu.
+  [Run kiểm tra bootstrap](https://github.com/AwsStartup/brand-tracker/actions/runs/37882680851).
+  Docker Compose đã build/start PostgreSQL, Web, Worker và kiểm tra trạng thái thành công.
+- PR khởi tạo: [#31](https://github.com/AwsStartup/brand-tracker/pull/31).
+- Manual GHCR delivery đã cấu hình; chưa chạy publish. Chưa có deployment target.
 - Docker local: chưa chạy vì máy không có Docker.
 - Unit/integration/E2E business tests: chưa có; không tuyên bố pass.
 - Live Reddit crawl / sentiment accuracy / performance / production deploy: chưa kiểm tra hoặc chưa triển khai.
