@@ -697,6 +697,25 @@
       ],
       "reviewer": "khanhvuong2005 + hoangnhhse183877 theo phạm vi",
       "validation": "Contract tests fake provider cho invalid evidence, timeout, two-target confusion, parent-opposite, missing context; PostgreSQL isolation/replay; model evaluation có version tại #23."
+    },
+    {
+      "key": "BT-037",
+      "title": "Nhập URL Reddit, thu thập thread và lưu PostgreSQL",
+      "owner": "huyplay",
+      "phase": "reddit",
+      "priority": "P0",
+      "depends_on": [
+        "BT-004",
+        "BT-013"
+      ],
+      "goal": "Theo yêu cầu trực tiếp: leader triển khai URL -> bài/comment/reply -> PostgreSQL + worker + operator website; phối hợp phần schema/auth của SE.",
+      "acceptance": [
+        "URL allowlist, morechildren tuần tự, document/request/depth/runtime caps và coverage trung thực",
+        "Run + queue atomic; documents/checkpoint tenant-scoped, lease fencing, retry/restart idempotent và lưu lỗi nguồn",
+        "Operator cookie + CSRF, server scope, nhập URL/xem dữ liệu; synthetic DB tests và live result ghi riêng"
+      ],
+      "reviewer": "khanhvuong2005 engineering, hoangnhhse183877 contracts/context",
+      "validation": "Locked restore/build/unit, PostgreSQL integration, operator HTTP/browser smoke và container migration. Live URL bị 403 phải ghi blocked, không tuyên bố crawl thành công."
     }
   ]
 }

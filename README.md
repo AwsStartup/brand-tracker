@@ -6,10 +6,12 @@ Theo dõi doanh nghiệp hoặc cá nhân công chúng trên Reddit; phân tích
 hiển thị số liệu cùng dẫn chứng và giới hạn mẫu. Mạng xã hội khác và metrics nâng cao để sau MVP.
 
 **Website C# ASP.NET Core 10 + Blazor**, deploy target **AWS ECS Fargate + RDS PostgreSQL**.
-Đã có website preview, contracts/schema, adapters Reddit public JSON + Arctic Shift, metrics C#,
-queue repository PostgreSQL/EF migrations và AWS infrastructure/workflow. Chưa có classifier, login/tenancy
-hoặc luồng crawl → persist → analytics trên website. Preview dùng synthetic fixtures có nhãn rõ.
-Reddit adapters chưa live-verified. [Audit các repo tham khảo](docs/references/audit.md).
+Đã có **nhập URL Reddit → queue/worker → lưu bài/comment/reply và checkpoint vào PostgreSQL**
+trên `/reddit` có operator login. Trang `/` giữ dashboard synthetic, chưa nối classifier/analytics.
+Xem [cấu hình và chạy URL collection](docs/reddit-url-collection.md).
+
+URL live người dùng cung cấp bị Reddit trả 403 trong môi trường hiện tại: website lưu blocked/AccessDenied,
+không giả nhận đã thu thập được nội dung. Connector chưa Ready. [Audit nguồn](docs/references/audit.md).
 
 ## Bắt đầu theo vai trò
 
@@ -19,7 +21,7 @@ Reddit adapters chưa live-verified. [Audit các repo tham khảo](docs/referenc
 | @khanhvuong2005 | #6 persistence, #7 tenant, #8 target/query | Engineering API/UI/data và E2E |
 | @hoangnhhse183877 | #9 annotation guide, #10 dataset | Target relevance, sentiment, evaluation dưới review của leader |
 
-[36 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
+[37 issues và dependencies](docs/planning/backlog.md) · [Milestones](https://github.com/AwsStartup/brand-tracker/milestones)
 · [Quy tắc nhóm](docs/team.md) · [Đóng góp](CONTRIBUTING.md)
 
 ## Chạy website local
@@ -38,7 +40,7 @@ dotnet run --project src/BrandTracker.Web -c Release --no-build --no-launch-prof
 Mở `http://127.0.0.1:5080`: dashboard preview, evidence table và form validation chạy bằng Blazor SSR.
 `/api/v1/status`: foundation status. `/health/live` trả 200; `/health/serving` dùng cho ALB;
 `/health/ready` vẫn trả 503 vì nghiệp vụ chưa nối đầy đủ.
-Worker host chạy riêng bằng `dotnet run --project src/BrandTracker.Worker`; chưa xử lý job.
+Worker chạy riêng bằng `dotnet run --project src/BrandTracker.Worker`; bật `Reddit__Enabled=true` và cấu hình DB để xử lý job URL.
 
 Trên máy khởi tạo đã cài SDK cô lập vào `%LOCALAPPDATA%\BrandTracker\dotnet`, không đổi SDK hệ thống.
 Trong PowerShell có thể chọn nó trước khi chạy các lệnh trên:
@@ -59,7 +61,7 @@ docker compose down
 
 Web: `http://127.0.0.1:8080`. PostgreSQL bind loopback cổng 5432; có persistent volume.
 Compose Web mặc định dùng fixture, chưa cấu hình DB. Đã có migration cho jobs/receipts/DataProtection keys;
-chạy CLI `migrate` một lần trước khi cấu hình Web key store. Domain persistence/worker handlers chưa có.
+chạy CLI `migrate` trước khi cấu hình Web key store/collection. Compose mặc định vẫn preview; xem docs/reddit-url-collection.md để bật operator và worker.
 `docker compose down` giữ dữ liệu; không dùng `--volumes` nếu muốn giữ DB local.
 Docker chưa có trên máy khởi tạo; container verification chạy bằng GitHub Actions.
 

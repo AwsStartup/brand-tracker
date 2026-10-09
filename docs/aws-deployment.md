@@ -91,3 +91,11 @@ trước lần apply services stack tiếp theo, cập nhật image digests tron
 Nguồn: [ECS task roles](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html),
 [Fargate task parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html),
 [GitHub OIDC AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws).
+
+## Reddit URL collection (issue #44)
+
+Services stack có parameter `TrustedProxyCidr`: network đáng tin của ALB, truyền vào Hosting__TrustedProxyCidr
+để ASP.NET nhận X-Forwarded-Proto đúng khi TLS terminate ở ALB. Không dùng 0.0.0.0/0 để tin mọi nguồn.
+Đọc [URL collection](reddit-url-collection.md) trước khi bật Reddit__Enabled. Template hiện không cấu hình
+operator key và giữ collection tắt. Phải cấp operator secret/tenant/brand và quyền GetSecretValue chính xác,
+chạy migration RedditThreadCollections, sau đó mới bật Web/Worker ở staging. Chưa thực hiện deployment.

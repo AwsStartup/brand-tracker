@@ -5,18 +5,15 @@ AWS: ECS Fargate/ECR + RDS, không chuyển SQL Server/Hangfire.
 
 ## Cài và kiểm tra
 
-Nền implementation nằm trong nhánh tách task (thay thế [PR #35](https://github.com/AwsStartup/brand-tracker/pull/35)),
-nhánh `feat/4-huyplay-task-commits`, đang chờ review của người khác tác giả.
-Trước khi PR merge, member có thể tạo nhánh từ nền này trong working tree sạch:
+PR nền #42 đã merge `main`. Tạo nhánh task mới từ origin/main trong working tree sạch:
 
 ```powershell
 git fetch origin
-git switch -c feat/6-persistence origin/feat/4-huyplay-task-commits
+git switch -c feat/6-persistence origin/main
 ```
 
-AI thay tên nhánh bằng `docs/9-annotation-guide`. PR phụ thuộc tạm thời đặt base là
-`feat/4-huyplay-task-commits`; sau khi PR nền thay thế merge, rebase phần commit của member lên main
-và đổi base PR về main. Nếu chưa bắt đầu trước merge, tạo nhánh trực tiếp từ origin/main.
+AI dùng tên nhánh `docs/9-annotation-guide`. URL collection #44 hiện ở PR #45;
+nếu task cần schema mới, đọc phần bàn giao phía dưới và rebase sau khi PR được review/merge.
 
 ```powershell
 dotnet restore BrandTracker.slnx --locked-mode
@@ -67,3 +64,10 @@ Migration production chạy một task riêng, không chạy tự động ở We
 Nếu đã làm trên nhánh cũ, giữ nhánh cá nhân và cherry-pick **chỉ commit của mình** lên nhánh mới; không merge lại toàn bộ lịch sử PR #35. Xem [task map](planning/huyplay-next.md).
 
 PR nền hiện tại: [#42](https://github.com/AwsStartup/brand-tracker/pull/42), thay thế #35.
+
+## Leader tiếp tục #44 — URL Reddit
+
+Nhánh `feat/44-reddit-url-storage` nối thêm `reddit_runs`/`reddit_documents` và migration vào DbContext.
+SE #6 giữ schema này khi thêm domain target/annotations; operator workspace hiện không thay membership/roles #7.
+Worker thực hiện Reddit URL handler; #37 còn generic dispatcher/fairness, #38 còn search/archive checkpoint.
+Đọc [reddit-url-collection.md](reddit-url-collection.md), không tạo migration trùng bảng collection.

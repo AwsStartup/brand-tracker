@@ -1,59 +1,44 @@
 # Implementation status
 
-Cập nhật: 09/10/2026. Phạm vi: nền cho member + website ASP.NET Core/Blazor + AWS deployment artifacts.
+Cập nhật 09/10/2026. Website ASP.NET Core 10 + Blazor; PostgreSQL + EF Core/queue; AWS ECS/ECR/RDS.
 
-## Completed
+## Đã triển khai
 
-- Scope Reddit-first, ownership nhóm 3 người, business/AI/crawl rules và kiến trúc có ADR.
-- 36 GitHub issues (30 task ban đầu + 6 task con của leader), 5 milestones, labels, acceptance/dependencies; source JSON và sync script.
-- .NET 10.0.401 solution: Domain/Application/Infrastructure/Web/Worker/DeveloperCli và test project.
-- C# contracts, ingestion JSON Schema/validator, synthetic fixtures; không nhận tenant từ payload.
-- Reddit public JSON và Arctic Shift adapters, HTTP allowlist/timeout/retry, bounded collection; chưa live test.
-- MetricCalculator theo target/tenant/version, denominator đúng và dedup; chưa persist snapshots.
-- PostgreSQL queue repository + EF migrations: idempotency, concurrent claim, lease fencing, receipt transaction và bounded retry.
-- Blazor SSR website: synthetic dashboard, evidence và contract form; shared data-protection key store khi cấu hình DB.
-- AWS CloudFormation ECS/ECR/RDS/ALB/Secrets Manager, CA bundle, manual OIDC delivery; chưa provision/deploy.
-- Hướng dẫn member-start/contracts và audit 14 repo; ba repo Reddit đã đọc sâu.
+- Nền PR #42 đã merge main. Backlog 37 issues có ownership/dependencies; leader giữ business/crawl/AI quality/release.
+- Contracts/schema/fixtures, Reddit public JSON + Arctic Shift adapters, deterministic metric calculator.
+- PostgreSQL queue/migrations với idempotency, SKIP LOCKED, lease fencing và receipt transaction.
+- Issue #44 / [PR #45](https://github.com/AwsStartup/brand-tracker/pull/45): nhập permalink Reddit qua operator website,
+  enqueue atomic, lấy post/comment/reply + morechildren, persist tenant/brand/run documents và checkpoint.
+- Worker URL handler có heartbeat, retry giới hạn/RetryAfter, source lock giữa replica, cancellation/restart recovery.
+- Operator cookie/CSRF/rate limiting, workspace scope tại server, trang lịch sử/dữ liệu và JSON read API.
+  Đây là operator workspace cấu hình server, chưa phải user membership/roles sản phẩm.
+- AWS templates/container/OIDC delivery và shared DataProtection; trusted-proxy network cho HTTPS qua ALB.
+  Chưa provision/deploy AWS; collection AWS tắt mặc định đến khi có operator config/secret.
 
 ## Validation
 
-- Local restore và Release build pass với SDK 10.0.401 cô lập; 0 warnings/errors.
-- Local repository checks, locked restore, web smoke, JSON Schema và actionlint pass.
-- 27 unit/contract/metrics/adapter tests và 7 PostgreSQL integration tests pass trên GitHub CI.
-- Browser local pass: desktop/mobile, CSS, 7 evidence rows, valid/invalid form POST, không overflow hoặc page errors.
-- CloudFormation templates pass cfn-lint 1.57.2; chưa kiểm tra deploy thực trên AWS.
-- [PR #35](https://github.com/AwsStartup/brand-tracker/pull/35): [CI run 37890914640](https://github.com/AwsStartup/brand-tracker/actions/runs/37890914640) pass cả repository/build/PostgreSQL/container tại code commit c2f6cfc.
-- Container smoke đã chạy migration image trên PostgreSQL thật, khởi động Web với DB key store, kiểm tra serving health, HTML và CSS. PR #35 được thay bằng #42 theo yêu cầu tách commit; #42 chờ review, chưa merge main.
-- GHCR/AWS delivery đã cấu hình, chưa publish hoặc deploy.
-- Docker local: chưa chạy vì máy không có Docker.
-- Full domain E2E/auth/AI evaluation chưa có; không tuyên bố toàn MVP pass.
-- Live Reddit crawl / sentiment accuracy / performance / production deploy: chưa kiểm tra hoặc chưa triển khai.
+- Local SDK 10.0.401: locked restore, Release build 0 warnings/errors, **58 tests pass** (43 unit + 15 PostgreSQL), không skip.
+- PostgreSQL 17.11 cài cô lập trong .tools, bind 127.0.0.1:55432. Credentials/data ignored, không sửa DB hệ thống.
+- Repository/schema/actionlint/cfn-lint và web smoke pass; CI mới của #45 đang theo dõi tại PR.
+- Operator HTTP smoke: login/cookie, CSRF, URL allowlist, reject client tenant, submit/replay/read/logout pass.
+- Browser desktop/mobile: nhập URL thật, job xử lý và hiển thị lỗi nguồn, không overflow.
+- URL người dùng gửi, post `1wzv6fv`: Reddit trả **HTTP 403**, run lưu **blocked / AccessDenied**, **0 documents / NoData**.
+  Kiểm chứng luồng lỗi live, chưa chứng minh crawl live thành công; connector chưa Ready.
+- PostgreSQL tests dùng synthetic responses với origin Synthetic: post/comment/reply lưu đủ, checkpoint/replay/rollback/fencing,
+  retry delay, cancellation và recovery pass. Không dùng synthetic để tuyên bố coverage/accuracy sản phẩm.
 
-## Chưa triển khai
+## Còn thiếu
 
-Domain persistence cho target/document/annotations, tenancy/authentication, queue dispatcher/handlers/fairness,
-target/query UI/API, import staging, full pagination/checkpoint, classifier, persisted metric/report snapshots,
-human review, source deletion và end-to-end pipeline trên website.
-Các task tương ứng trong backlog, không đóng chỉ vì đã có scaffold.
+Target/annotation persistence đầy đủ (#6), membership/roles (#7), classifier/AI evaluation (#17/#23/#41),
+persisted metrics (#39), analytics/review/report end-to-end. Generic dispatcher/fairness (#37),
+search/archive checkpoint (#38), deletion propagation/security (#25), live source success/access verification (#5/#27).
+Root dashboard còn synthetic; /health/ready vẫn 503. Không tự đóng parent chỉ vì có handler URL.
 
-## Blockers và quyết định chờ
+## Bàn giao
 
-- Repo URLs đã được cung cấp/audit. Commercial/storage/AI rights và live verification vẫn chưa xác minh (#5/#27).
-- Cả SE/AI đã assignable và có issue đúng owner; quyền vẫn read-only, leader xử lý ở #3.
-- Branch protection repo private bị GitHub từ chối do gói hiện tại; chưa enforced.
-- AWS target đã chọn; account/region/domain/VPC/ACM, identity/secrets, source rights và pilot chưa được chọn/xác minh.
-
-## Tiếp theo
-
-1. SE: đọc member-start.md và contracts.md, mở rộng #6 domain DB rồi #7 tenant/#8 query.
-2. AI: #9/#10 và ISentimentClassifier; baseline/evaluation độc lập, không dùng fixture labels như model output.
-3. Leader: review foundation, #12 dispatcher, #14 checkpoint/limits, #18 AI gate, #26 AWS bootstrap khi có cấu hình và budget.
-4. #4/#5/#12/#13/#19/#20/#26 chưa tự đóng: còn review, integration hoặc acceptance khác chưa hoàn tất.
-
-## Tách task theo yêu cầu
-
-Nhánh `feat/4-huyplay-task-commits` thay thế PR #35; giữ nhánh cũ để đối chiếu.
-7 commit implementation theo #4/#5/#12/#19/#13/#36/#26 và commit bàn giao/backlog riêng.
-Xem [commit map và thứ tự tiếp theo](planning/huyplay-next.md). Code không thay đổi so với e914d16; trạng thái nghiệp vụ vẫn như trên.
-
-PR thay thế: [#42](https://github.com/AwsStartup/brand-tracker/pull/42). CI ở PR hiện tại là nguồn kiểm chứng commit mới nhất.
+- [Chạy URL collection](reddit-url-collection.md): local config, operator key, DB/worker, source errors và AWS requirements.
+- SE giữ #6/#7/#8/#20; mở rộng migration mới, không tạo trùng reddit_runs/reddit_documents.
+- AI giữ labels/model/evaluation; leader tích hợp #41 sau đủ contracts.
+- Cả SE/AI assignable nhưng quyền read-only; #3 cần leader cấp quyền làm việc.
+- AWS account/region/network/domain/budget và operator secret chưa có; #40 blocked, chưa deploy.
+- [Commit/task map nền](planning/huyplay-next.md); nhánh hiện tại feat/44-reddit-url-storage, PR #45 chờ review.
