@@ -5,6 +5,19 @@ AWS: ECS Fargate/ECR + RDS, không chuyển SQL Server/Hangfire.
 
 ## Cài và kiểm tra
 
+Nền implementation nằm trong [PR #35](https://github.com/AwsStartup/brand-tracker/pull/35),
+nhánh `feat/4-reddit-contracts-adapters`, đang chờ review của người khác tác giả.
+Trước khi PR merge, member có thể tạo nhánh từ nền này trong working tree sạch:
+
+```powershell
+git fetch origin
+git switch -c feat/6-persistence origin/feat/4-reddit-contracts-adapters
+```
+
+AI thay tên nhánh bằng `docs/9-annotation-guide`. PR phụ thuộc tạm thời đặt base là
+`feat/4-reddit-contracts-adapters`; sau khi #35 merge, rebase phần commit của member lên main
+và đổi base PR về main. Nếu chưa bắt đầu trước merge, tạo nhánh trực tiếp từ origin/main.
+
 ```powershell
 dotnet restore BrandTracker.slnx --locked-mode
 dotnet build BrandTracker.slnx -c Release --no-restore
