@@ -103,7 +103,7 @@ jobs:
           docker run -d --name brandtracker-db-web --network brandtracker_default -p 127.0.0.1:8081:8080 \
             -e 'ConnectionStrings__BrandTracker=Host=postgres;Database=brandtracker;Username=brandtracker;Password=ephemeral-ci-only' \
             brandtracker-web
-          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8081/health/serving
+          curl --fail --max-time 5 --retry 10 --retry-all-errors --retry-delay 2 http://localhost:8081/health/serving
           curl --fail http://localhost:8081/ -o /tmp/website.html
           grep -q 'Acme Demo' /tmp/website.html
           curl --fail http://localhost:8081/app.css -o /tmp/app.css
