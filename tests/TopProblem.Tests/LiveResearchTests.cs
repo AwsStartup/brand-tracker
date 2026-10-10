@@ -25,6 +25,8 @@ public class LiveResearchTests
     [Fact] public void NativeScopeRejectsWebSourcesAndCrossPlatformSeeds(){
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{Platforms=["brave"]}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{PostsPerPlatform=3}));
+        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{SearchLimit=21}));
+        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{SearchQuery=new string('x',651)}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{SeedUrls=["http://127.0.0.1/"]}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{SeedUrls=["https://www.facebook.com/123"]}));
         Assert.Equal("ready",ResearchPlanning.Plan(new("Câu hỏi bất kỳ","general",PostIds:["youtube:v_"+Video])).Status);
@@ -89,9 +91,60 @@ public class LiveResearchTests
         public bool ChangeState(string jobId,IState state,string? expectedState)=>true;
     }
     public sealed class FakeSearch:ISocialSearch {
-        public int Calls;public bool Empty;
+        public int Calls;public bool Empty;public string? LastQuery;public int LastLimit;public string? LastSort;public string? LastTimeRange;public SocialSearchResult? Result;
         public bool CanSearch(string source)=>true;
-        public Task<SocialSearchResult> SearchAsync(string source,string question,int limit,CancellationToken ct){Calls++;return Task.FromResult(Empty?new SocialSearchResult([],"NativeSearchLoginRequired"):new(["https://www.youtube.com/watch?v="+Video]));}
+        public Task<SocialSearchResult> SearchAsync(string source,string question,int limit,CancellationToken ct,string sort="relevance",string timeRange="all"){Calls++;LastQuery=question;LastLimit=limit;LastSort=sort;LastTimeRange=timeRange;return Task.FromResult(Result??(Empty?new SocialSearchResult([],"NativeSearchLoginRequired"):new(["https://www.youtube.com/watch?v="+Video])));}
+    }
+    [SqlFact] public async Task NativeKeywordsAndRankedResultsAreSeparateFromCrawlBudget(){
+        await using var f=await SqlTestDb.CreateAsync();var user=await User(f.Db);
+        var urls=new[]{"abcdefghijk","lmnopqrstuv","12345678901","09876543210","aaaaaaaaaaa"}.Select(id=>"https://www.youtube.com/watch?v="+id).ToArray();
+        var search=new FakeSearch{Result=new(urls,Hits:urls.Select((u,i)=>new NativeSearchHit(u,i+1,"Video "+i)).ToArray(),Query:"FPT lỗi mạng")};var setup=Setup(f.Db,search);
+        var run=await setup.Service.Submit(Request() with{Focus="Không được nối thêm",SearchQuery="  FPT lỗi mạng  ",SearchLimit=20},user,false,default);
+        await setup.Job.RunAsync(run.Id,default);
+        Assert.Equal("FPT lỗi mạng",search.LastQuery);Assert.Equal(20,search.LastLimit);
+        Assert.Equal(1,await f.Db.CrawlRuns.CountAsync());Assert.Equal(urls[0],(await f.Db.CrawlRuns.SingleAsync()).SourceUrl);
+        var response=Json(await setup.Service.Read(run.Id,user,default));var progress=response.GetProperty("progress")[0];
+        Assert.Equal(5,progress.GetProperty("found").GetInt32());Assert.Equal(1,progress.GetProperty("collected").GetInt32());
+        Assert.Equal(5,progress.GetProperty("search").GetProperty("hits").GetArrayLength());
+        Assert.Equal(5,progress.GetProperty("search").GetProperty("hits")[4].GetProperty("rank").GetInt32());Assert.Equal(0,setup.Model.Calls);
+        await f.Db.LiveResearchRuns.ExecuteUpdateAsync(p=>p.SetProperty(r=>r.ExpiresUtc,DateTime.UtcNow.AddSeconds(-1)));
+        Assert.Empty(Json(await setup.Service.Read(run.Id,user,default)).GetProperty("progress").EnumerateArray());
+    }
+    [SqlFact] public async Task DefaultKeywordIsUnmodifiedQuestionWithoutFocus(){
+        await using var f=await SqlTestDb.CreateAsync();var user=await User(f.Db);var search=new FakeSearch();var setup=Setup(f.Db,search);
+        var request=Request() with{Focus="Startup"};var run=await setup.Service.Submit(request,user,false,default);await setup.Job.RunAsync(run.Id,default);
+        Assert.Equal(request.Q,search.LastQuery);Assert.Equal(10,search.LastLimit);
+    }
+    [Fact] public void NativeSortValidationRejectsUnsupportedOrUnselectedPlatforms(){
+        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{Sorts=new(){["youtube"]="recent"}}));
+        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{Sorts=new(){["facebook"]="relevance"}}));
+        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{Sorts=new(){["youtube"]="popular&limit=500"}}));
+        Assert.Equal("popular",LiveResearchService.Validate(Request() with{Sorts=new(){["youtube"]="popular"}}).Sorts!["youtube"]);
+    }
+    [SqlFact] public async Task SelectedNativeSortReachesSearchProvider(){
+        await using var f=await SqlTestDb.CreateAsync();var user=await User(f.Db);var search=new FakeSearch();var setup=Setup(f.Db,search);
+        var run=await setup.Service.Submit(Request() with{Sorts=new(){["youtube"]="popular"}},user,false,default);await setup.Job.RunAsync(run.Id,default);
+        Assert.Equal("popular",search.LastSort);Assert.Equal(1,await f.Db.CrawlRuns.CountAsync());Assert.Equal(0,setup.Model.Calls);
+    }
+    [Fact] public void SortNormalizationPreservesSemanticIdempotency(){
+        var a=LiveResearchService.Validate(Request() with{Platforms=["youtube","threads"],Sorts=new(){["threads"]="recent",["youtube"]="popular"}});
+        var b=LiveResearchService.Validate(Request() with{Platforms=["threads","youtube"],Sorts=new(){["youtube"]="popular",["threads"]="recent"}});
+        Assert.Equal(JsonSerializer.Serialize(a,Intelligence.Json),JsonSerializer.Serialize(b,Intelligence.Json));
+        var c=LiveResearchService.Validate(Request() with{Sorts=new(){["youtube"]="relevance"}});
+        Assert.Equal(JsonSerializer.Serialize(LiveResearchService.Validate(Request()),Intelligence.Json),JsonSerializer.Serialize(c,Intelligence.Json));
+    }
+    [SqlFact] public async Task TimeWindowReachesProviderAndOnlyLoadedUrlsAreMarkedCollected(){
+        await using var f=await SqlTestDb.CreateAsync();var user=await User(f.Db);
+        const string first="https://www.youtube.com/watch?v=abcdefghijk&feature=search",second="https://www.youtube.com/watch?v=lmnopqrstuv";
+        var search=new FakeSearch{Result=new([first,second],TimeRange:"week")};var setup=Setup(f.Db,search);
+        var run=await setup.Service.Submit(Request() with{Sorts=new(){["youtube"]="popular"},TimeRanges=new(){["youtube"]="week"}},user,false,default);
+        await setup.Job.RunAsync(run.Id,default);
+        Assert.Equal("week",search.LastTimeRange);Assert.Equal("popular",search.LastSort);
+        var progress=Json(await setup.Service.Read(run.Id,user,default)).GetProperty("progress")[0];
+        Assert.Equal("week",progress.GetProperty("search").GetProperty("timeRange").GetString());
+        Assert.Equal(first,Assert.Single(progress.GetProperty("collectedUrls").EnumerateArray()).GetString());
+        Assert.Equal(1,progress.GetProperty("collected").GetInt32());Assert.Equal(2,progress.GetProperty("found").GetInt32());
+        Assert.Equal(1,await f.Db.CrawlRuns.CountAsync());Assert.Equal(0,setup.Model.Calls);
     }
     private sealed class FakeSource:IConversationSource {
         public string Name=>"youtube";

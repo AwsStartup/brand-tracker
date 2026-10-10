@@ -61,3 +61,43 @@ Bản backup này chứa trạng thái hiện tại, bao gồm các dòng đã m
 ## Cập nhật 09/10/2026 — OPT-06, bước 1
 
 Đã thêm lấy mẫu anchor + reply liên quan, kiểm tra ngữ cảnh thực sự nằm trong prompt và cơ sở kết luận theo comment/nhánh/tài khoản. Giao diện một bài và nhiều bài có chi tiết thu gọn, mở gốc nhánh và cảnh báo lời trùng/thiếu ngữ cảnh. Giữ trần 3 lượt AI; không đổi retention. **421/421 test .NET/SQL đạt** ở vòng kiểm thử toàn bộ; Playwright đạt cho cả hai nơi hiển thị. Xem [luồng, giới hạn và phần incremental chưa triển khai](branch-evidence-synthesis.vi.md).
+
+## Cập nhật 09/10/2026 — OPT-06, bước 2
+
+Đã thêm cache trích xuất text và vector theo anchor/chuỗi cha, xác thực lại nguồn trước dùng lại, loại cache theo phụ thuộc khi sửa/xóa, và chỉ số `Reused` trên giao diện phân tích hội thoại. Migration áp dụng sau backup; **429/429 test .NET/SQL đạt**. Chưa cache kết luận tổng hợp toàn bài hoặc tự backfill kết quả legacy. Xem [hành vi, chi phí và giới hạn](incremental-extraction-reuse.vi.md).
+
+## Cập nhật 09/10/2026 — Refresh bài đã crawl
+
+Đã thêm **Cập nhật bình luận** ở danh sách hội thoại và trang bài: quét mới từ đầu nguồn, ngân sách comment mới, upsert giữ nội dung cũ, theo dõi tiến độ và tải lại trình đọc theo thao tác người dùng. Có chống gửi trùng, kiểm tra quyền/CSRF và phối hợp hàng đợi scheduler. **433/433 test toàn bộ**, cùng **5/5 test refresh** sau bổ sung HTTP đạt; ba bộ Playwright đạt. Xem [hành vi và giới hạn](thread-refresh.vi.md).
+
+## Cập nhật 09/10/2026 — Không gian đồ thị
+
+Vùng vẽ theo màn hình, bảng thống kê/chọn bài không đẩy canvas xuống, bộ lọc nâng cao thu gọn, chi tiết node dock bên phải trên desktop và mở ở phần dưới trên mobile. Có quay lại toàn mạng và công cụ đầy đủ khi phóng lớn. Ba bộ Playwright đồ thị và kiểm thử GraphLens/GraphAnalytics đạt. Xem [thao tác và kiểm chứng](graph-workspace-usability.vi.md).
+
+## Cập nhật 10/10/2026 — Tìm node và thẻ bộ lọc
+
+Thêm danh sách kết quả ngay dưới ô tìm node; chọn kết quả để xem chi tiết và đưa camera đến node. Các điều kiện lọc và lớp bị ẩn có thẻ bỏ riêng, dùng được khi bảng lọc đã đóng; giữ focus bàn phím và hàng thẻ cuộn ngang trên mobile. Ba bộ Playwright đồ thị cùng GraphLens/GraphAnalytics đạt. Chi tiết trong [tài liệu đồ thị](graph-workspace-usability.vi.md).
+
+## Cập nhật 10/10/2026 — Native search nhiều nền tảng
+
+Tách keyword tìm trực tiếp khỏi câu hỏi AI; tìm tối đa 20 kết quả mỗi nguồn, giữ rank/URL/title/snippet theo nền tảng và hiển thị riêng với ngân sách tải bình luận 1–2 bài. Bổ sung video filter YouTube, Threads top, Facebook group permalink và quan sát response search TikTok đúng keyword. Kiểm tra live ẩn danh: YouTube trả 5 video; các nguồn còn lại báo giới hạn truy cập/xác minh, chưa tuyên bố đã tìm được bài. **436/436 kiểm thử toàn bộ đạt**, cùng hai bộ kiểm thử Node/Playwright cho provider và giao diện. API khởi động lại, health ready 200. Xem [nghiên cứu GitHub, cách dùng và phần còn lại](native-multiplatform-search.vi.md).
+
+## Cập nhật 10/10/2026 — Native search, bước 2
+
+Thêm sort riêng theo nền tảng (Reddit liên quan/mới nhất/top, Threads top/mới nhất, YouTube liên quan/phổ biến), server từ chối sort không hỗ trợ, truyền qua job/browser và chuẩn hóa hash. Metadata Reddit có title/selftext/community/score/comment count/ngày đăng; giữ số 0, điểm âm và trường thiếu. Giao diện báo trạng thái cấu hình phiên ở mức chưa xác minh, có link mở search gốc. Native YouTube popular kiểm tra live trả 3 video; **449/449 kiểm thử toàn bộ**, cùng hai bộ Node/Playwright đạt. Xem [thông số, bằng chứng và giới hạn live](native-multiplatform-search.vi.md).
+
+## Cập nhật 10/10/2026 — Native search, bước 3
+
+Thêm thời gian riêng cho Reddit/YouTube, kết hợp với thứ tự native; nguồn chưa xác minh không hiện bộ chọn thời gian. Giữ hash cũ khi không thêm filter; kết quả ghi khoảng thời gian và thời điểm tìm. Progress ghi URL đã thu thập để sửa đánh dấu sai khi permalink được chuẩn hóa. YouTube “FPT” + Popularity + This week kiểm tra live trả 3 video; **463/463 kiểm thử toàn bộ** và hai bộ Node/Playwright đạt. Không đổi retention hoặc tự gọi AI. Chi tiết trong [tài liệu native search](native-multiplatform-search.vi.md).
+
+## Cập nhật 10/10/2026 — Facebook / Threads / TikTok, bước 4
+
+Dùng chung phiên riêng cho search và tải bài/comment/reply, tự đọc lại khi đổi/xóa file, giới hạn cookie theo nguồn và báo phiên hỏng/hết hạn. Facebook bootstrap form theo tài khoản; Threads cập nhật LSD/header khi đổi phiên; TikTok dùng cùng cookie và User-Agent. Sửa Facebook bỏ nhầm nội dung thường là quảng cáo, gộp permalink Threads theo shortcode, giữ metadata TikTok và kết quả search một phần. Kiểm thử xuyên tiến trình phát hiện và đã sửa lỗi bảng mã làm hỏng tiếng Việt trên Windows bằng UTF-8 tường minh.
+
+**474/474 kiểm thử .NET/SQL/HTTP đạt**, build 0 warning/error; có kiểm thử Node/Playwright theo nguồn, session và giao diện. Live chưa đăng nhập vẫn bị giới hạn: Facebook page unavailable, Threads login required, TikTok challenge. Người dùng chọn tiếp tục kiểm thử độc lập trước; chưa xác nhận truy cập có đăng nhập hoặc đủ mọi reply. CLI session/doctor, hướng dẫn và các giới hạn còn lại trong [tài liệu vận hành ba nguồn](facebook-threads-tiktok-operations.vi.md).
+
+## Cập nhật 10/10/2026 — Lịch sử và cache câu trả lời AI
+
+Thêm lịch sử SQL theo người dùng, mở lại qua GET không gọi AI; bộ lọc/phân trang trong Khám phá, usage và nhãn cache/usage chưa đầy đủ. Câu hỏi trùng với request key mới tự dùng kết quả còn hiệu lực, không trừ quota và không gọi embedding/model; cache tối đa 24 giờ, kiểm tra snapshot toàn phạm vi và bằng chứng. Hết TTL vẫn giữ lịch sử, nguồn bị gỡ/đổi không hiển thị kết luận cũ. Submit trích xuất trùng khi đang chạy dùng lại run, các lượt hoàn tất tiếp tục dùng cache unit/vector hiện có.
+
+**485/485 kiểm thử .NET/SQL/HTTP đạt**, build 0 warning/error; năm bộ Playwright liên quan đạt. Backup COPY_ONLY/CHECKSUM đã verify, migration áp dụng, 3.197 nội dung crawl giữ nguyên, API health ready 200. Tìm trực tiếp mới vẫn search/crawl mới; cache bước này áp dụng cho AI tổng hợp, không khẳng định cache native search. Xem [cách dùng, cơ chế, giới hạn và kiểm chứng](research-history-cache.vi.md).

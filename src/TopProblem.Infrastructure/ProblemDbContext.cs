@@ -28,6 +28,20 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
     protected override void OnModelCreating(ModelBuilder b)
     {
+        var cache = b.Entity<ExtractionCache>();
+        cache.HasKey(x => x.Id);
+        cache.Property(x => x.Id).HasMaxLength(64);
+        cache.Property(x => x.ContextHash).HasMaxLength(64);
+        cache.Property(x => x.ProfileHash).HasMaxLength(64);
+        cache.Property(x => x.AnchorId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        cache.Property(x => x.PostId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        cache.HasIndex(x => x.PostId);
+        var dependency = b.Entity<ExtractionCacheDependency>();
+        dependency.HasKey(x => new { x.CacheId, x.ContentId });
+        dependency.Property(x => x.CacheId).HasMaxLength(64);
+        dependency.Property(x => x.ContentId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        dependency.HasIndex(x => x.ContentId);
+        dependency.HasOne<ExtractionCache>().WithMany().HasForeignKey(x => x.CacheId).OnDelete(DeleteBehavior.Cascade);
         var watch = b.Entity<ScheduledPost>();
         watch.HasKey(x => new { x.ScheduleId, x.ExternalId });
         watch.Property(x => x.ExternalId).HasMaxLength(128).UseCollation("Latin1_General_100_BIN2");
@@ -51,11 +65,14 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         answer.Property(x => x.OwnerKey).HasMaxLength(64);
         answer.Property(x => x.RequestKey).HasMaxLength(128);
         answer.Property(x => x.RequestHash).HasMaxLength(64);
+        answer.Property(x => x.QuestionJson).HasMaxLength(16000);
+        answer.Property(x => x.CorpusHash).HasMaxLength(64);
         answer.Property(x => x.State).HasMaxLength(24);
         answer.Property(x => x.ErrorCode).HasMaxLength(64);
         answer.Property(x => x.PostKeys).HasMaxLength(8000);
         answer.HasIndex(x => new { x.OwnerKey, x.RequestKey }).IsUnique();
         answer.HasIndex(x => x.ExpiresUtc);
+        answer.HasIndex(x => new { x.OwnerKey, x.RequestHash, x.CreatedUtc });
         var schedule = b.Entity<CollectionSchedule>();
         schedule.HasKey(x => x.Id);
         schedule.Property(x => x.Name).HasMaxLength(120);

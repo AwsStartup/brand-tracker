@@ -75,6 +75,7 @@
   function render(answer) {
     const area = $('discovery-results'); area.replaceChildren();
     const lead = el('section', null, 'research-answer-lead');
+    if(answer.cache?.hit||answer.replayed)lead.append(el('p',answer.cache?.historical?'Lịch sử đã lưu · 0 token mới · kết quả tại thời điểm '+new Date(answer.asOfUtc).toLocaleString('vi-VN'):'Dùng kết quả cache · 0 token mới · không trừ lượt','hint'));
     lead.append(el('div', answer.plan.scope.mode === 'startup' ? 'CƠ HỘI TỪ KHÓ KHĂN THỰC TẾ' : 'GÓC NHÌN TỪ PHẢN HỒI', 'eyebrow'), el('h2', answer.overview));
     const c = answer.coverage;
     lead.append(el('p', `${c.selectedPosts} bài được chọn · ${c.sampledComments}/${c.availableComments} bình luận được đọc trong các bài đó · Khảo sát ${c.catalogPosts}/${c.availablePosts} bài trong phạm vi`, 'hint'));
@@ -119,8 +120,9 @@
     }
     area.append(gaps);
     const usage = el('details', null, 'research-usage'); usage.append(el('summary', 'Phạm vi & lượt sử dụng'));
-    usage.append(el('p', `${answer.replayed ? 'Đang xem lại kết quả đã lưu; không trừ lượt mới.' : answer.usage.calls === 0 ? 'Không gọi AI; không trừ lượt.' : 'Lượt tổng hợp mới dùng 1 lượt tìm kiếm của gói (quản trị viên được miễn).'} Kết quả lưu tối đa 10 phút và chỉ dùng lại khi bằng chứng còn hiệu lực.`, 'hint'));
+    usage.append(el('p', `${answer.replayed ? 'Đang xem lại kết quả đã lưu; không trừ lượt mới.' : answer.usage.calls === 0 ? 'Không gọi AI; không trừ lượt.' : 'Lượt tổng hợp mới dùng 1 lượt tìm kiếm của gói (quản trị viên được miễn).'} Cache tối đa 24 giờ, tự vô hiệu khi dữ liệu hoặc cấu hình đổi. Lịch sử được giữ riêng.`, 'hint'));
     usage.append(el('p', `${answer.usage.calls}/3 lượt gọi AI · ${answer.usage.inputTokens} input / ${answer.usage.outputTokens} output tokens${answer.usage.incomplete ? ' · usage chưa đầy đủ' : ''}. Không chạy thu thập mới.`, 'hint')); area.append(usage);
+    if(answer.cache?.originalUsage){const original=answer.cache.originalUsage;usage.append(el('p',`Lượt gốc: ${original.calls} lần gọi AI · ${original.inputTokens} input / ${original.outputTokens} output tokens`,'hint'));}
     if (answer.usage.embeddingRequests) usage.append(el('p', `${answer.usage.embeddingRequests}/1 yêu cầu embedding truy vấn, có thể dùng cache. Token embedding chưa nằm trong số token tổng hợp phía trên.`, 'hint'));
   }
   window.renderResearchAnswer = render;

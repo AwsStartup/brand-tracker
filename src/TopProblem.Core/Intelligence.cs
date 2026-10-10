@@ -21,6 +21,7 @@ public sealed class AnalysisRun
     public int Eligible { get; set; }
     public int Selected { get; set; }
     public int Processed { get; set; }
+    public int Reused { get; set; }
     public int Rejected { get; set; }
     public int ProviderCalls { get; set; }
     public int EmbeddingCalls { get; set; }

@@ -13,7 +13,7 @@ function renderEvidenceGraph(graph,postId){
   const toolbar=el('div',null,'network-toolbar'),canvas=el('div',null,'network-canvas'),suggestions=el('div',null,'network-suggestions');main.append(summary,toolbar,canvas,suggestions);
   const cross=['search-evidence-network','multi-post-network'].includes(graph.graphType), multi=graph.graphType==='multi-post-network';
   const state={colorLayer:'role',classificationLayer:'',classification:'',semantic:true,comments:true,problems:true,groups:true,signals:false,context:true,limit:80,sort:cross?'reach':'strength',focus:null,hops:1},controls=[];
-  let visible,selectedId=null,motion;
+  let visible,selectedId=null,motion,workspace;
   const analytics=GraphAnalytics.mount(root,graph,(layer,key)=>{state.classificationLayer=layer;state.classification=key;state.focus=null;draw();});
   side.hidden=true;filters.classList.add('studio-graph-expanded');
   const clearSelection=()=>{selectedId=null;side.hidden=true;motion?.select(null);};
@@ -50,6 +50,7 @@ function renderEvidenceGraph(graph,postId){
   motionChoice.onchange=()=>motion.setMotionPreference(motionChoice.value);
   const count=el('span',null,'graph-count');
   toolbar.append(filterToggle,modeGroup,count,motionChoice,pause);
+  const unfocus=button('← Toàn mạng',()=>{state.focus=null;clearSelection();draw();fit();});unfocus.classList.add('graph-unfocus');unfocus.hidden=true;toolbar.append(unfocus);
   const cameraControls=el('div',null,'graph-camera-controls');
   for(const [label,glyph,action]of [['Phóng to','+',()=>motion.zoomBy(1.3)],['Thu nhỏ','−',()=>motion.zoomBy(.77)],['Vừa khung','⤢',()=>fit()],['Đến nút đang chọn','◎',()=>motion.focusSelected()]]){
     const b=button(glyph,action);b.title=label;b.setAttribute('aria-label',label);cameraControls.append(b);
@@ -62,6 +63,8 @@ function renderEvidenceGraph(graph,postId){
   const help=el('details',null,'graph-help');help.append(el('summary','Cách đọc đồ thị'),el('p','Màu theo lớp đang chọn; tím nhạt là comment nhiều nhãn, xám là chưa xác định. Kích thước comment là ưu tiên đọc theo chất lượng; điểm vấn đề dùng thang riêng. Đường đỏ đứt biểu thị phản biện; đường tím đứt là gần nghĩa, không chứng minh đồng tình. Kéo nút để sắp xếp, kéo nền để di chuyển. Nhấn Escape để bỏ chọn.','hint'));filters.append(help);
   const legend=el('div',null,'network-legend');main.prepend(legend);
   function detail(n){
+    workspace?.closeDrawers();
+    if(narrow.matches){filters.hidden=true;filterToggle.setAttribute('aria-expanded','false');}
     selectedId=n.id;side.hidden=false;motion?.select(n.id);side.replaceChildren(el('span',graphLabels[n.kind]||n.kind,'source-badge'),el('h3',graphTerms[n.label]||n.label));
     const close=button('×',()=>{clearSelection();canvas.querySelector('svg')?.focus();});close.className='graph-inspector-close';close.setAttribute('aria-label','Đóng chi tiết nút');side.prepend(close);
     if(cross){side.append(el('p',`${n.conversations||1} hội thoại có kết nối trực tiếp trong tập đã tải; không phải số người đồng ý.`,'network-notice'));if(n.source)side.append(el('p',`Nguồn: ${graphSources[n.source]||n.source}`,'hint'));}
@@ -100,6 +103,8 @@ function renderEvidenceGraph(graph,postId){
     for(const n of visible.nodes){const key=GraphAnalytics.category(n,state.colorLayer);n.displayColor=GraphAnalytics.colors[key]||graphColors[n.kind]||'#8995a7';categories.set(key,n.displayColor);}
     for(const [key,color] of categories){const item=el('span',GraphAnalytics.labels[key]||graphLabels[key]||graphTerms[key]||key);item.style.setProperty('--node-color',color);legend.append(item);}
     analytics.update(visible);
+    workspace?.update(visible);unfocus.hidden=!state.focus;
+    filterToggle.textContent='Bộ lọc'+(Object.entries(state).filter(([k,v])=>['q','source','topic','category','audience','stance','sentiment','signal','classification','minScore'].includes(k)&&v).length?' •':'');
     count.textContent=visible.nodes.length+' nút · '+visible.edges.length+' liên kết';
     canvas.querySelector('.network-empty')?.remove();
     const data=motion.update(visible),byId=new Map(data.map(n=>[n.id,n]));
@@ -122,12 +127,14 @@ function renderEvidenceGraph(graph,postId){
     pause.textContent=reduced?'Bật animation':paused?'Tiếp tục':running?'Tạm dừng':'Sắp xếp lại';pause.setAttribute('aria-pressed',String(paused));
   }});
   const escape=event=>{if(event.key!=='Escape'||document.body.dataset.studioPage!=='graph')return;
+    if(workspace?.closeDrawers(true)){event.preventDefault();return;}
     if(shell.classList.contains('graph-maximized')){shell.classList.remove('graph-maximized');document.body.classList.remove('graph-fullscreen');expand.setAttribute('aria-pressed','false');}
     else if(!side.hidden)clearSelection();else if(matchMedia('(max-width:960px)').matches){filters.hidden=true;filterToggle.setAttribute('aria-expanded','false');}
   };
   document.addEventListener('keydown',escape);
   const lifetime=new MutationObserver(()=>{if(!root.contains(shell))root.disposeGraph?.();});lifetime.observe(root,{childList:true});
-  root.disposeGraph=()=>{motion.dispose();clearTimeout(searchTimer);lifetime.disconnect();narrow.removeEventListener('change',responsivePanels);document.removeEventListener('keydown',escape);document.body.classList.remove('graph-fullscreen');root.disposeGraph=null;};
+  workspace=GraphWorkspace.mount({root,shell,filters,main,side,toolbar,legend,activeClass,onSelect:n=>{detail(n);motion.focusSelected();}});
+  root.disposeGraph=()=>{workspace.dispose();motion.dispose();clearTimeout(searchTimer);lifetime.disconnect();narrow.removeEventListener('change',responsivePanels);document.removeEventListener('keydown',escape);document.body.classList.remove('graph-fullscreen');root.disposeGraph=null;};
   draw();
 }
 

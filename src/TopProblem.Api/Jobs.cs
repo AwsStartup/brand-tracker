@@ -34,7 +34,7 @@ public sealed class MaintenanceJob(ProblemDbContext db, ContentStore store, IBac
         await db.BusinessUsage.Where(u=>staleUsage.Contains(u.Id)).ExecuteUpdateAsync(p=>p.SetProperty(u=>u.Refunded,true),token);
         await staleLive.ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Failed").SetProperty(r=>r.ErrorCode,"LiveResearchInterrupted"),token);
         await db.LiveResearchRuns.Where(r=>r.ExpiresUtc<DateTime.UtcNow&&r.State!="Running"&&r.State!="Queued")
-            .ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Expired").SetProperty(r=>r.RequestJson,"{}").SetProperty(r=>r.ProgressJson,"[]").SetProperty(r=>r.PostIdsJson,"[]"),token);
+            .ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Expired").SetProperty(r=>r.ProgressJson,"[]").SetProperty(r=>r.PostIdsJson,"[]"),token);
         var recoverAnalyses = await db.AnalysisRuns.Where(r => r.State == "Queued" || r.State == "Running" && r.LeaseUntilUtc < DateTime.UtcNow)
             .OrderBy(r => r.CreatedUtc).Take(50).Select(r => r.Id).ToListAsync(token);
         foreach (var id in recoverAnalyses) jobs.Enqueue<AnalysisJob>(j => j.RunAsync(id, CancellationToken.None));

@@ -26,6 +26,7 @@ try{
     json={post:{id:p.includes('post-a')?'post-a':'post-b',title:p.includes('post-a')?items[0].title:items[1].title,body:'[MÔ PHỎNG] Nội dung bài viết. Bình luận được tải theo từng đợt, giữ nguyên ngữ cảnh trả lời.',source:'fixture'},comments:comments.slice(offset,offset+50),offset,nextOffset:offset+50<123?offset+50:null,totalComments:123,metrics:{comments:123,knownParticipants:123,replies:1},truncated:false};
   }else if(p.endsWith('/intelligence'))json={status:'NotAnalyzed',problems:[]};
   else if(p.endsWith('/problem-graph'))json={nodes:[],edges:[]};
+  else if(p.endsWith('/comment-quality'))json={observed:123,concreteCandidates:0,contextMissing:0,repeatedComments:0,items:[],nextOffset:null,snapshot:'fixture'};
   else if(p==='/api/research/communities')json={items:[]};
   else if(['/api/research/audiences','/api/collection/schedules','/api/runs'].includes(p))json=[];
   else throw Error('Unexpected API '+p);

@@ -3,6 +3,9 @@ let page = 1, key = '', runTimer, queueTimer, discoveryCursor = null, discoveryS
 let sourceStatus, searchVersion = 0;
 const selectedSource = () => $('crawl-source').value;
 const friendlyErrors = {
+  NativeSessionInvalid: 'Phiên truy cập trên server không hợp lệ. Quản trị viên cần tạo lại phiên.',
+  NativeSessionExpired: 'Phiên truy cập đã hết hiệu lực. Quản trị viên cần đăng nhập lại trên nền tảng.',
+  NativeSessionHostMismatch: 'URL không thuộc phạm vi phiên của nền tảng; đã dừng tải.',
   SourceAccessDenied: 'Nguồn từ chối truy cập. Job đã dừng và giữ tiến độ.',
   SourceRateLimited: 'Nguồn yêu cầu giảm tốc độ. Tiến độ đã được lưu; hãy tiếp tục sau.',
   ArchivePostNotFound: 'Chưa tìm thấy bài viết trong archive. Thử bài cũ hơn hoặc nguồn Reddit live.',

@@ -13,6 +13,10 @@ public static class ResearchAnswerEndpoints
     public static void MapResearchAnswerEndpoints(this WebApplication app)
     {
         app.MapPost("/api/research/plan", (ResearchQuestion request) => ResearchPlanning.Plan(request));
+        app.MapGet("/api/research/history",async(int? offset,string? kind,HttpContext context,ResearchHistory history,BusinessOptions options,CancellationToken ct)=>
+            await history.List(options.Enabled?BusinessEndpoints.UserId(context):null,!options.Enabled||BusinessEndpoints.IsAdmin(context),offset??0,kind??"all",ct));
+        app.MapGet("/api/research/answers/{id:guid}",async(Guid id,HttpContext context,ResearchHistory history,BusinessOptions options,CancellationToken ct)=>
+            await history.Read(id,options.Enabled?BusinessEndpoints.UserId(context):null,!options.Enabled||BusinessEndpoints.IsAdmin(context),ct));
         app.MapPost("/api/research/answers", async (ResearchAnswerRequest request, HttpContext context,
             ResearchAnswerService service, BusinessOptions options, CancellationToken ct) =>
             await service.Answer(request, options.Enabled ? BusinessEndpoints.UserId(context) : null,
@@ -21,7 +25,7 @@ public static class ResearchAnswerEndpoints
 }
 
 public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers answers, BusinessService business,
-    IntelligenceOptions intelligence)
+    IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null)
 {
     public async Task<ResearchAnswer> Answer(ResearchAnswerRequest request, Guid? userId, bool admin, CancellationToken ct)
     {
@@ -32,8 +36,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         if (!intelligence.Ready) throw new AnalysisException("AnalysisUnavailable");
         if (!admin && !userId.HasValue) throw new BusinessException(401, "Vui lòng đăng nhập.");
         var owner = userId?.ToString("N") ?? "local-workspace";
-        var hash = Intelligence.Hash(ResearchAnswers.RequestHash(plan.Scope) + "/" + intelligence.Extraction.Provider + "/" +
-            intelligence.Extraction.Model + "/" + intelligence.Extraction.Revision + "/" + intelligence.Embedding.Space);
+        var hash = ResearchReuse.Key(plan.Scope,intelligence,localSemantic);
         ResearchAnswerRun run;
         await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
         {
@@ -61,13 +64,26 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
                 }
                 var replay = JsonSerializer.Deserialize<ResearchAnswer>(existing.AnswerJson!, Intelligence.Json)!;
                 await tx.CommitAsync(ct);
-                return replay with { Replayed = true };
+                return ResearchReuse.Replay(replay,existing.Id,existing.CachedFromId??existing.Id,existing.ExpiresUtc);
+            }
+            var cached=await db.ResearchAnswerRuns.AsNoTracking().Where(r=>r.OwnerKey==owner&&r.RequestHash==hash&&
+                r.State=="Complete"&&r.AnswerJson!=null&&r.ExpiresUtc>DateTime.UtcNow&&r.CachedFromId==null)
+                .OrderByDescending(r=>r.CreatedUtc).FirstOrDefaultAsync(ct);
+            if(cached!=null&&await answers.FreshAsync(cached,ct)){
+                var saved=JsonSerializer.Deserialize<ResearchAnswer>(cached.AnswerJson!,Intelligence.Json)!;
+                run=new(){OwnerKey=owner,RequestKey=request.RequestKey,RequestHash=hash,State="Complete",
+                    QuestionJson=cached.QuestionJson,CorpusHash=cached.CorpusHash,CachedFromId=cached.Id,
+                    DependenciesJson=cached.DependenciesJson,PostKeys=cached.PostKeys,ExpiresUtc=cached.ExpiresUtc};
+                var replay=ResearchReuse.Replay(saved,run.Id,cached.Id,cached.ExpiresUtc);
+                run.AnswerJson=JsonSerializer.Serialize(replay,Intelligence.Json);
+                db.ResearchAnswerRuns.Add(run);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return replay;
             }
             if (await db.ResearchAnswerRuns.AnyAsync(r => r.OwnerKey == owner && r.State == "Running" && r.ExpiresUtc > DateTime.UtcNow, ct))
                 throw new BusinessException(409, "Bạn đang có một lượt nghiên cứu chạy. Hãy chờ hoàn tất trước khi bắt đầu lượt khác.");
-            if (await db.ResearchAnswerRuns.CountAsync(r => r.OwnerKey == owner && r.CreatedUtc > DateTime.UtcNow.AddMinutes(-10), ct) >= 10)
+            if (await db.ResearchAnswerRuns.CountAsync(r => r.OwnerKey == owner && r.CachedFromId==null && r.CreatedUtc > DateTime.UtcNow.AddMinutes(-10), ct) >= 10)
                 throw new BusinessException(429, "Đã đạt giới hạn bảo vệ chi phí: tối đa 10 lượt mới trong 10 phút.");
-            run = new() { OwnerKey = owner, RequestKey = request.RequestKey, RequestHash = hash };
+            run = new() { OwnerKey = owner, RequestKey = request.RequestKey, RequestHash = hash,
+                QuestionJson=JsonSerializer.Serialize(plan.Scope,Intelligence.Json),CorpusHash=await ResearchReuse.CorpusAsync(db,plan.Scope,ct) };
             if (!admin)
             {
                 if (!await db.BusinessUsers.AnyAsync(u => u.Id == userId && !u.Disabled, ct))

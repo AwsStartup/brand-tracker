@@ -1,0 +1,40 @@
+const {chromium}=require('../tools/native-search/node_modules/playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const out='artifacts/research-history-ui';fs.mkdirSync(out,{recursive:true});
+(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],requests=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const id='11111111-1111-1111-1111-111111111111',question='<img src=x onerror=alert(1)> Cửa hàng nhỏ gặp khó khăn gì?';
+ const answer={id,status:'limited',overview:'[MÔ PHỎNG] Cần cải thiện đối soát đơn hàng',plan:{scope:{mode:'startup'}},coverage:{selectedPosts:1,sampledComments:2,availableComments:5,catalogPosts:1,availablePosts:1},findings:[],dataGaps:[],usage:{calls:0,inputTokens:0,outputTokens:0,embeddingRequests:0},asOfUtc:'2026-10-10T10:00:00Z',replayed:true,cache:{hit:true,historical:true,originalUsage:{calls:3,inputTokens:300,outputTokens:40}}};
+ await page.route('**/api/**',async route=>{
+  const req=route.request(),url=new URL(req.url()),p=url.pathname;requests.push({method:req.method(),p});let json;
+  if(p==='/api/account/me')return route.fulfill({status:503,json:{}});
+  if(p==='/api/status')json={sources:[],intelligence:{configured:false}};
+  else if(p==='/api/billing/plans')json={plans:[],paymentReady:false};
+  else if(p==='/api/search')json={items:[],total:0};
+  else if(p==='/api/research/communities')json={items:[]};
+  else if(['/api/research/audiences','/api/collection/schedules','/api/runs'].includes(p))json=[];
+  else if(p==='/api/research/history'){
+   const second=url.searchParams.get('offset')==='20',kind=url.searchParams.get('kind');
+   json={items:kind==='live'?[]:[{kind:'answers',id,question:second?'Trang lịch sử thứ hai':question,state:'Complete',createdUtc:'2026-10-10T10:00:00Z',calls:second?0:3,embeddings:0,inputTokens:second?0:300,outputTokens:second?0:40,cached:second,canOpen:true}],total:kind==='live'?0:21,nextOffset:second||kind==='live'?null:20};
+  }else if(p==='/api/research/answers/'+id)json=answer;
+  else throw Error('Unexpected API '+p);
+  await route.fulfill({json});
+ });
+ await page.goto('http://127.0.0.1:5188/#explore');await page.locator('#research-history>summary').click();
+ await page.locator('.research-history-list').getByText(question,{exact:true}).waitFor();assert.equal(await page.locator('.research-history-list img').count(),0);
+ assert.match(await page.locator('.research-history-list').innerText(),/340 token · 3 AI/);
+ await page.getByRole('button',{name:'Xem thêm lịch sử',exact:true}).click();await page.getByText('Trang lịch sử thứ hai',{exact:true}).waitFor();
+ assert.equal(await page.locator('.research-history-list li').count(),2);assert.match(await page.locator('.research-history-list li').last().innerText(),/Cache · 0 token · 0 AI/);
+ await page.getByRole('button',{name:'Xem lại',exact:true}).first().click();await page.getByText(answer.overview,{exact:true}).waitFor();
+ assert.match(await page.locator('.research-answer-lead').innerText(),/Lịch sử đã lưu · 0 token mới/);
+ assert.equal(requests.filter(r=>r.method==='POST').length,0,'history only uses GET');
+ await page.locator('.research-usage>summary').click();assert.match(await page.locator('.research-usage').innerText(),/0\/3 lượt gọi AI/);
+ await page.evaluate(()=>showPage('explore'));await page.locator('.research-history-controls select').selectOption('live');await page.getByText('Chưa có lịch sử tìm kiếm hoặc phân tích.',{exact:true}).waitFor();
+ await page.locator('.research-history-controls select').selectOption('answers');await page.locator('.research-history-list').getByText(question,{exact:true}).waitFor();
+ await page.screenshot({path:out+'/history-desktop.png'});await page.locator('#theme-toggle').click();await page.screenshot({path:out+'/history-dark.png'});
+ await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>document.querySelector('#studio-sidebar').getBoundingClientRect().right<=0);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/history-mobile.png',fullPage:true});
+ await page.reload();await page.locator('#research-history>summary').click();await page.locator('.research-history-list').getByText(question,{exact:true}).waitFor();
+ assert.deepEqual(errors,[]);console.log('PASS persisted history, pagination, filters, escaped question, read-only reopen, zero-token labels, theme and mobile');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -75,7 +75,7 @@ public class ResearchAnswerTests
         f.Db.BusinessUsers.Add(other); await f.Db.SaveChangesAsync(); var model = new FakeResearch(); var service = Service(f.Db, model, 1);
         var a = await service.Answer(Request(), user, false, default);
         var b = await service.Answer(Request(), other.Id, false, default); Assert.NotEqual(a.Id, b.Id); Assert.False(b.Replayed);
-        var error = await Assert.ThrowsAsync<BusinessException>(() => service.Answer(Request("new-key"), user, false, default));
+        var error = await Assert.ThrowsAsync<BusinessException>(() => service.Answer(new(Question with {Q="Cửa hàng nhỏ gặp khó khăn gì khi giao hàng?"},"new-key"), user, false, default));
         Assert.Equal(402, error.Status); Assert.Equal(6, model.Calls);
     }
     [SqlFact] public async Task SourceSuppressionPurgesStoredAnswerAndStopsReplay()

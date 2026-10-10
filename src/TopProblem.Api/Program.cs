@@ -86,6 +86,7 @@ builder.Services.AddScoped<CorpusSemanticIndex>();
 if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled", true))
     builder.Services.AddHostedService<CorpusIndexWorker>();
 builder.Services.AddScoped<ResearchAnswerService>();
+builder.Services.AddScoped<ResearchHistory>();
 var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
 liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);
 if(liveOptions.SessionDirectory!=null)liveOptions.SessionDirectory=Path.GetFullPath(liveOptions.SessionDirectory,builder.Environment.ContentRootPath);
@@ -105,25 +106,28 @@ builder.Services.AddScoped<ThreadCollector>();
 builder.Services.AddScoped<SourceCollector>();
 builder.Services.AddScoped<CrawlBatch>();
 builder.Services.AddSingleton<IRedditDelay, RedditDelay>();
-SourceHttp CreateSourceHttp(IServiceProvider sp) => new(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = true,
-    AutomaticDecompression = System.Net.DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 },
-    sp.GetRequiredService<IRedditDelay>(), sourceOptions.RequestsPerMinute);
+var facebookSession=new NativeSourceSession("facebook",liveOptions.SessionPath("facebook"));
+var threadsSession=new NativeSourceSession("threads",liveOptions.SessionPath("threads"));
+var tiktokSession=new NativeSourceSession("tiktok",liveOptions.SessionPath("tiktok"));
+var facebookContext=new FacebookSessionContext(facebookSession);
+SourceHttp CreateSourceHttp(IServiceProvider sp,NativeSourceSession? session=null)
+{
+    var handler=new SocketsHttpHandler { AllowAutoRedirect=false,UseCookies=true,
+        CookieContainer=session?.Cookies??new System.Net.CookieContainer(),AutomaticDecompression=System.Net.DecompressionMethods.All };
+    HttpMessageHandler transport=session==null?handler:new NativeSessionHandler(session,handler);
+    return new(new HttpClient(transport){Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=8_000_000},
+        sp.GetRequiredService<IRedditDelay>(),sourceOptions.RequestsPerMinute);
+}
 builder.Services.AddSingleton<ArcticShiftClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<HackerNewsClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<HackerNewsClient>());
-builder.Services.AddSingleton<ThreadsClient>(sp =>
-{
-    var cookies = new System.Net.CookieContainer();
-    var client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = true, CookieContainer = cookies,
-        AutomaticDecompression = System.Net.DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 };
-    return new(new SourceHttp(client, sp.GetRequiredService<IRedditDelay>(), sourceOptions.RequestsPerMinute), cookies, sourceOptions);
-});
+builder.Services.AddSingleton<ThreadsClient>(sp =>new(CreateSourceHttp(sp,threadsSession),threadsSession.Cookies,sourceOptions,threadsSession));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ThreadsClient>());
-builder.Services.AddSingleton<FacebookClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
-builder.Services.AddSingleton<FacebookUrlResolver>(sp => new(CreateSourceHttp(sp), sourceOptions));
-builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp)));
-builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
-builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp)));
+builder.Services.AddSingleton<FacebookClient>(sp => new(CreateSourceHttp(sp,facebookSession), sourceOptions,facebookContext));
+builder.Services.AddSingleton<FacebookUrlResolver>(sp => new(CreateSourceHttp(sp,facebookSession), sourceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp,facebookSession)));
+builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp,tiktokSession), sourceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp,tiktokSession)));
 builder.Services.AddSingleton<YouTubeClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ArcticShiftClient>());
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<YouTubeClient>());

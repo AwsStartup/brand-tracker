@@ -124,6 +124,7 @@ window.renderConversationResults = items => {
         if(data.post.permalink)actions.append(sourceLink(data.post.permalink,'Bài viết gốc ↗'));
         const note=el('p','Số liệu trong kho hiện tại · Điểm tương tác từ nền tảng, không phải điểm AI.','hint');
         content.replaceChildren(conversationStatistics(data),actions,note);
+        window.mountThreadRefresh?.(content,data.post,id);
       }catch(e){
         if(ticket!==version||!card.open||!card.isConnected)return;
         const error=el('p',e.message,'comment-error');error.setAttribute('role','alert');

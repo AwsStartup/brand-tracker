@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TopProblem.Infrastructure;
 using TopProblem.Core;
+using Hangfire;
 
 namespace TopProblem.Api;
 
@@ -9,6 +10,13 @@ public static class CollectionEndpoints
 {
     public static void MapCollectionEndpoints(this WebApplication app)
     {
+        app.MapPost("/api/threads/{id}/refresh", async (string id, ThreadRefreshRequest request, ProblemDbContext db,
+            ConversationSourceOptions sources, RedditOptions reddit, IBackgroundJobClient jobs, CancellationToken ct) =>
+        {
+            var result = await new ThreadRefresh(db, sources, reddit).SubmitAsync(id, request, ct);
+            if (!result.Replayed) jobs.Enqueue<CrawlJob>(j => j.RunAsync(result.Id, CancellationToken.None));
+            return Results.Accepted($"/api/runs/{result.Id}", result);
+        });
         app.MapPost("/api/collection/schedules",async(ScheduleRequest request,CollectionSchedules service,CancellationToken ct)=>
         {
             var row=await service.CreateAsync(request,ct);return Results.Created($"/api/collection/schedules/{row.Id}",row);

@@ -1,0 +1,6 @@
+.research-history{margin:0 0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--text)}
+.research-history>summary{padding:12px 16px;cursor:pointer;font-size:13px;font-weight:600}
+.research-history-controls{display:flex;gap:8px;align-items:center;padding:0 16px}.research-history-controls select{width:auto;min-width:0;max-width:100%;flex:1}.research-history button{white-space:nowrap}
+.research-history>p{padding:0 16px;margin:10px 0;font-size:12px}.research-history-list{list-style:none;padding:0;margin:0;max-height:420px;overflow:auto;overscroll-behavior:contain}
+.research-history-list li{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.research-history-body{display:grid;gap:5px;flex:1;min-width:0}.research-history-body strong{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.research-history-body .hint{font-size:11px;line-height:1.6;overflow-wrap:anywhere}.research-history>button{margin:12px 16px}
+@media(max-width:540px){.research-history-list li{padding:10px;gap:8px}.research-history-controls{padding:0 10px}.research-history-list button{padding:8px 10px;font-size:12px}.research-history-body strong{font-size:12px}}

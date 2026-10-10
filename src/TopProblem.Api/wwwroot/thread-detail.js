@@ -24,6 +24,7 @@ function renderThreadOverview(data,id){
     if(value&&(label!=='Quan sát nguồn'||value!==p.retrievedUtc))dates.append(el('span',label+': '+conversationDate(value,true)));
   }
   host.append(dates);
+  window.mountThreadRefresh?.(host,p,id);
   if(p.body!=null&&p.body!=='')appendReadableText(host,p.body,'thread-original-text',1200);
   else host.append(el('p',p.availability&&p.availability!=='Available'?'Nội dung bài không còn khả dụng.':'Nguồn chưa cung cấp nội dung bài gốc. Bình luận bên dưới là phần đã thu thập được.','thread-content-missing'));
   if(p.engagement)host.append(renderEngagement(p.engagement,{details:true,postId:id,contentId:p.id}));

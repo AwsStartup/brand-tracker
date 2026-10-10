@@ -27,6 +27,7 @@ public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? stor
             Intelligence.Available(existing, DateTime.UtcNow) != Intelligence.Available(incoming, DateTime.UtcNow);
         if (evidenceChanged)
         {
+            await ExtractionReuse.RemoveAsync(db, db.Contents.Where(c => c.Id == incoming.Id), token);
             await IntelligenceLifecycle.InvalidatePostAsync(db, incoming.Kind == "Post" ? incoming.Id : incoming.PostId ?? incoming.Id, token);
             // Moving a comment also invalidates the conversation it left.
             if (existing?.PostId is {} previousPost && previousPost != incoming.PostId)
@@ -57,11 +58,14 @@ public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? stor
         if(storage!=null)await ContentStoragePolicy.PreserveAvailableAsync(db,storage,token);
         var autoExpire=storage?.AutoExpireContent??true; // Direct legacy callers retain their explicit TTL contract.
         var expired = db.Contents.Where(c => autoExpire && c.ExpiresUtc <= now && c.Availability != "Expired" && c.Availability != "Suppressed");
-        var expiredAnswers = db.ResearchAnswerRuns.Where(r => r.ExpiresUtc <= now);
+        // Cache TTL is separate from history. Only interrupted workers are cleared by the clock.
+        // Source suppression/expiry still removes copied evidence through IntelligenceLifecycle.
+        var expiredAnswers = db.ResearchAnswerRuns.Where(r => r.ExpiresUtc <= now&&r.State=="Running");
         var interruptedUsage = expiredAnswers.Where(r => r.State == "Running").Select(r => r.UsageId);
         await db.BusinessUsage.Where(u => interruptedUsage.Contains(u.Id)).ExecuteUpdateAsync(p => p.SetProperty(u => u.Refunded, true), token);
         await expiredAnswers.ExecuteUpdateAsync(p => p.SetProperty(r => r.State, "Stale")
             .SetProperty(r => r.AnswerJson, (string?)null).SetProperty(r => r.DependenciesJson, "[]"), token);
+        await ExtractionReuse.RemoveAsync(db, expired, token);
         await IntelligenceLifecycle.InvalidateAsync(db, expired, token);
         var hours=storage?.MetricRetentionHours??metricRetentionHours;
         var oldestMetric = hours==0?DateTime.MinValue:now.AddHours(-hours);
@@ -77,6 +81,7 @@ public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? stor
         var content = await db.Contents.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, token);
         var targets = content?.Source is "reddit" or "reddit-archive" ? db.Contents.Where(c => c.ExternalId == content.ExternalId &&
             (c.Source == "reddit" || c.Source == "reddit-archive")) : db.Contents.Where(c => c.Id == id);
+        await ExtractionReuse.RemoveAsync(db, targets, token);
         await IntelligenceLifecycle.InvalidateAsync(db, targets, token);
         await db.MetricSnapshots.Where(x => targets.Select(c => c.Id).Contains(x.ContentId)).ExecuteDeleteAsync(token);
         var count = await PurgeQuery(targets, "Suppressed", token);

@@ -22,6 +22,7 @@ const graph={nodes,edges:[{from:'a',to:'p',type:'REPLIES_TO',evidence:[]},{from:
  assert.ok((await page.locator('.network-inspector').textContent()).includes('AI đã lưu: Chưa có nhãn AI'));
  assert.ok((await page.locator('.network-inspector').textContent()).includes('Buồn'));
  await page.getByRole('button',{name:'Đóng chi tiết nút'}).click();
+ await page.locator('.graph-analytics>summary').click();
  await page.locator('.graph-analytics').getByText('Biến động tương tác theo thời gian',{exact:true}).click();
  assert.ok((await page.locator('.graph-trend-list').textContent()).includes('Chưa đủ hai lần'));
  fs.mkdirSync('artifacts/graph-analytics-ui',{recursive:true});await page.screenshot({path:'artifacts/graph-analytics-ui/light.png',fullPage:true});

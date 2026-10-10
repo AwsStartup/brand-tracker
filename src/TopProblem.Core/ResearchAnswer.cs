@@ -7,6 +7,9 @@ public sealed class ResearchAnswerRun
     public string OwnerKey { get; set; } = "";
     public string RequestKey { get; set; } = "";
     public string RequestHash { get; set; } = "";
+    public string QuestionJson { get; set; } = "{}";
+    public string CorpusHash { get; set; } = "";
+    public Guid? CachedFromId { get; set; }
     public string State { get; set; } = "Running";
     public string? ErrorCode { get; set; }
     public Guid? UsageId { get; set; }
@@ -48,10 +51,11 @@ public sealed record ResearchRetrievalInfo(string Mode, int LexicalPosts, int Ve
     int SemanticPosts, string? DegradedReason, int CandidateLimit = 24,
     int LocalDocuments = 0, int LocalAvailable = 0, string? LocalError = null);
 public sealed record ResearchUsage(int Calls, long InputTokens, long OutputTokens, bool Incomplete, int EmbeddingRequests = 0);
+public sealed record ResearchCache(bool Hit, Guid? SourceId, DateTime ExpiresUtc, ResearchUsage? OriginalUsage = null, bool Historical = false);
 public sealed record ResearchAnswer(Guid? Id, string Status, string Overview, ResearchPlan Plan,
     ResearchFinding[] Findings, ResearchCoverage Coverage, string[] DataGaps, ResearchUsage Usage,
     DateTime AsOfUtc, bool Replayed = false,
-    string Validation = "source-quotes-checked-model-reviewed-not-human-verified");
+    string Validation = "source-quotes-checked-model-reviewed-not-human-verified", ResearchCache? Cache = null);
 
 public interface IResearchSynthesizer
 {

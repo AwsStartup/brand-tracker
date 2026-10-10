@@ -11,8 +11,8 @@ public sealed record FacebookCursor(int Version, string PostId, FacebookPageTask
     string[] PageHashes, bool Incomplete = false);
 
 // Public GraphQL protocol adapted from mohdtalal3/facebook_post_comment_scraper (MIT).
-// See third-party/facebook_post_comment_scraper. No account cookies or proxy rotation.
-public sealed class FacebookClient(SourceHttp http, ConversationSourceOptions options) : IConversationSource
+// See third-party/facebook_post_comment_scraper. Optional operator session; no proxy rotation.
+public sealed class FacebookClient(SourceHttp http, ConversationSourceOptions options, FacebookSessionContext? session=null) : IConversationSource
 {
     public string Name => "facebook";
     private static bool Numeric(string? s) => s != null && Regex.IsMatch(s, "^[1-9][0-9]{0,24}$");
@@ -62,6 +62,8 @@ public sealed class FacebookClient(SourceHttp http, ConversationSourceOptions op
         var form=new Dictionary<string,string>{["av"]="0",["__user"]="0",["__a"]="1",["fb_dtsg"]="",
             ["fb_api_caller_class"]="RelayModern",["server_timestamps"]="true",["fb_api_req_friendly_name"]=queryName,
             ["doc_id"]=task.CommentId==null?"27806180149070312":"26570577339199586",["variables"]=JsonSerializer.Serialize(variables)};
+        if(session!=null&&await session.FormAsync(http,budget,ct) is {} authenticated)
+            foreach(var pair in authenticated)form[pair.Key]=pair.Value;
         var body=await http.SendAsync(()=>{
             var request=new HttpRequestMessage(HttpMethod.Post,"https://www.facebook.com/api/graphql/"){Content=new FormUrlEncodedContent(form)};
             request.Headers.Add("Origin","https://www.facebook.com");request.Headers.Add("X-FB-Friendly-Name",queryName);return request;

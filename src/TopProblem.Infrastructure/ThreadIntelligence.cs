@@ -25,6 +25,10 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         var existing = await db.AnalysisRuns.AsNoTracking().SingleOrDefaultAsync(r => r.IdempotencyKey == key, token);
         if (existing != null) return existing.RequestHash == requestHash ? existing : throw new AnalysisException("IdempotencyConflict");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var resource="analysis-submit:"+Intelligence.Hash(postId);
+        await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Analysis submission busy',1;",token);
+        existing=await db.AnalysisRuns.AsNoTracking().SingleOrDefaultAsync(r=>r.IdempotencyKey==key,token);
+        if(existing!=null){await tx.CommitAsync(token);return existing.RequestHash==requestHash?existing:throw new AnalysisException("IdempotencyConflict");}
         var rows = await RowsAsync(postId, token); var now = DateTime.UtcNow;
         var post = rows.SingleOrDefault(c => c.Id == postId && c.Kind == "Post" && Intelligence.Available(c, now)) ?? throw new AnalysisException("ThreadUnavailable");
         var live = rows.Where(c => Intelligence.Available(c, now)).ToArray();
@@ -37,6 +41,11 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
             ContextHash = Intelligence.ThreadHash(rows, now), Provider = options.Extraction.Provider, Model = options.Extraction.Model,
             EmbeddingSpace = options.VectorReady ? options.Embedding.Space : "", PipelineVersion = Pipeline(), MaxUnits = request.MaxUnits,
             Observed = rows.Count, Eligible = eligible.Length, Selected = selected.Length };
+        var active=await db.AnalysisRuns.AsNoTracking().Where(r=>r.PostId==postId&&r.ContextHash==run.ContextHash&&
+            r.Provider==run.Provider&&r.Model==run.Model&&r.PipelineVersion==run.PipelineVersion&&r.EmbeddingSpace==run.EmbeddingSpace&&
+            r.MaxUnits==run.MaxUnits&&!r.CancelRequested&&(r.State=="Queued"||r.State=="Running"))
+            .OrderByDescending(r=>r.CreatedUtc).FirstOrDefaultAsync(token);
+        if(active!=null){await tx.CommitAsync(token);return active;}
         db.AnalysisRuns.Add(run);
         foreach (var c in selected)
         {
@@ -94,7 +103,9 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                             .SetProperty(r => r.OutputTokens, r => r.OutputTokens + (output ?? 0))
                             .SetProperty(r => r.UsageIncomplete, r => r.UsageIncomplete || input == null || output == null), ct);
                     });
-                    var output = await extractor.ExtractAsync(context, token, observer);
+                    var cached = await ExtractionReuse.ReadAsync(db, run, context, token);
+                    var output = cached == null ? await extractor.ExtractAsync(context, token, observer)
+                        : new ExtractionResponse(cached.Document, 0, 0);
                     var mentions = new List<ProblemMention>(); var rejected = output.ReviewReason == null ? 0 : 1;
                     string? validationError = output.ReviewReason;
                     foreach (var draft in output.Document.Problems)
@@ -103,7 +114,10 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                         catch (AnalysisException e) { rejected++; validationError ??= e.Message; }
                     }
                     var vectors = new List<MentionEmbedding>(); string? embeddingError = null;
-                    foreach (var mention in mentions.Where(_ => run.EmbeddingSpace.Length > 0))
+                    if (cached != null)
+                        for (var i = 0; i < cached.Vectors.Length; i++) vectors.Add(new() {
+                            MentionId = mentions[i].Id, Space = run.EmbeddingSpace, Dimensions = cached.Dimensions[i], Vector = cached.Vectors[i] });
+                    foreach (var mention in mentions.Where(_ => cached == null && run.EmbeddingSpace.Length > 0))
                     {
                         if (await db.AnalysisRuns.AnyAsync(r => r.Id == id && (r.CancelRequested || r.State != "Running"), token)) break;
                         await db.AnalysisRuns.Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.EmbeddingCalls, r => r.EmbeddingCalls + 1), token);
@@ -122,10 +136,12 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                     if (Intelligence.ThreadHash(freshRows, DateTime.UtcNow) != run.ContextHash)
                     { await tx.RollbackAsync(token); db.ChangeTracker.Clear(); await ObsoleteAsync(run, token); return; }
                     db.ProblemMentions.AddRange(mentions); db.MentionEmbeddings.AddRange(vectors);
+                    if (cached == null && rejected == 0 && embeddingError == null)
+                        await ExtractionReuse.WriteAsync(db, run, context, output.Document, vectors, token);
                     await db.AnalysisUnits.Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p =>
                         p.SetProperty(u => u.State, rejected > 0 ? "ReviewRequired" : "Complete")
                             .SetProperty(u => u.ErrorCode, embeddingError ?? validationError), token);
-                    fresh.Processed++; fresh.Rejected += rejected; fresh.UpdatedUtc = DateTime.UtcNow;
+                    fresh.Processed++; fresh.Reused += cached == null ? 0 : 1; fresh.Rejected += rejected; fresh.UpdatedUtc = DateTime.UtcNow;
                     await db.SaveChangesAsync(token); await tx.CommitAsync(token); db.ChangeTracker.Clear();
                     if (embeddingError != null) { await FinishAsync(id, "Partial", embeddingError, token); return; }
                 }

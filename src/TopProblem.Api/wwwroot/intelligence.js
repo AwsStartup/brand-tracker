@@ -89,10 +89,11 @@ async function loadIntelligence(id) {
     : `${data.status} · ${data.problems.length} diễn giải vấn đề${data.run?.errorCode ? ' · ' + (friendlyErrors[data.run.errorCode] || data.run.errorCode) : ''}`;
   if (data.run) {
     for (const [label, value] of [['Đã quan sát', data.run.observed], ['Đủ điều kiện', data.run.eligible], ['Trong budget', data.run.selected],
-      ['Đã xử lý', data.run.processed], ['Cần xem lại', data.run.rejected], ['Lượt gọi AI', data.run.providerCalls], ['Lượt embedding', data.run.embeddingCalls]]) {
+      ['Đã xử lý', data.run.processed], ['Tái sử dụng', data.run.reused || 0], ['Cần xem lại', data.run.rejected], ['Lượt gọi AI', data.run.providerCalls], ['Lượt embedding', data.run.embeddingCalls]]) {
       const box = el('div', null, 'metric'); box.append(el('strong', value), el('span', label)); $('analysis-metrics').append(box);
     }
     $('analysis-metrics').append(el('p', `Usage trích xuất: ${data.run.inputTokens} input / ${data.run.outputTokens} output tokens${data.run.usageIncomplete ? ' · chưa đầy đủ' : ''}. Không gồm embedding.`, 'hint'));
+    if(data.run.reused)$('analysis-metrics').append(el('p',`${data.run.reused} đơn vị dùng lại kết quả có bằng chứng và ngữ cảnh còn khớp; không gọi lại AI hoặc embedding cho các đơn vị này. Kết luận toàn bài vẫn cần tổng hợp lại khi hội thoại thay đổi.`,'hint'));
   }
   data.problems.forEach(p => $('analysis-results').append(problemElement(p)));
   if (!data.problems.length && data.status === 'Complete') $('analysis-results').append(el('p', 'Không tìm thấy vấn đề có trích dẫn hợp lệ trong phần đã phân tích.'));

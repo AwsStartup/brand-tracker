@@ -109,6 +109,9 @@ namespace TopProblem.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<int>("Reused")
+                        .HasColumnType("int");
+
                     b.Property<int>("Selected")
                         .HasColumnType("int");
 
@@ -855,6 +858,66 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("CrawlRuns");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.ExtractionCache", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("AnchorId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("ContextHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PostId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("ProfileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostId");
+
+                    b.ToTable("ExtractionCache");
+                });
+
+            modelBuilder.Entity("TopProblem.Core.ExtractionCacheDependency", b =>
+                {
+                    b.Property<string>("CacheId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ContentId")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("CacheId", "ContentId");
+
+                    b.HasIndex("ContentId");
+
+                    b.ToTable("ExtractionCacheDependency");
+                });
+
             modelBuilder.Entity("TopProblem.Core.LiveResearchRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1056,6 +1119,14 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<string>("AnswerJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("CachedFromId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorpusHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("datetime2");
 
@@ -1092,6 +1163,11 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<int>("ProviderCalls")
                         .HasColumnType("int");
 
+                    b.Property<string>("QuestionJson")
+                        .IsRequired()
+                        .HasMaxLength(16000)
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("RequestHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -1119,6 +1195,8 @@ namespace TopProblem.Infrastructure.Migrations
 
                     b.HasIndex("OwnerKey", "RequestKey")
                         .IsUnique();
+
+                    b.HasIndex("OwnerKey", "RequestHash", "CreatedUtc");
 
                     b.ToTable("ResearchAnswerRuns");
                 });
@@ -1272,6 +1350,15 @@ namespace TopProblem.Infrastructure.Migrations
                     b.HasOne("TopProblem.Core.CollectionSchedule", null)
                         .WithMany()
                         .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.ExtractionCacheDependency", b =>
+                {
+                    b.HasOne("TopProblem.Core.ExtractionCache", null)
+                        .WithMany()
+                        .HasForeignKey("CacheId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

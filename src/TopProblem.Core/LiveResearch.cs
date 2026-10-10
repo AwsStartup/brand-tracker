@@ -21,11 +21,18 @@ public sealed class LiveResearchRun
     public DateTime ExpiresUtc { get; set; } = DateTime.UtcNow.AddHours(1);
 }
 public sealed record LiveResearchRequest(string Q, string[] Platforms, string RequestKey, bool Synthesize = false,
-    int PostsPerPlatform = 1, string[]? SeedUrls = null, string? Focus = null);
-public sealed record LivePlatformProgress(string Source, string State, int Found = 0, int Collected = 0, string? Detail = null);
-public sealed record SocialSearchResult(string[] Urls, string? Limitation = null);
+    int PostsPerPlatform = 1, string[]? SeedUrls = null, string? Focus = null, string? SearchQuery = null, int SearchLimit = 10,
+    Dictionary<string,string>? Sorts = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    Dictionary<string,string>? TimeRanges = null);
+public sealed record LivePlatformProgress(string Source, string State, int Found = 0, int Collected = 0, string? Detail = null,
+    SocialSearchResult? Search = null, string[]? CollectedUrls = null);
+public sealed record NativeSearchHit(string Url, int Rank, string? Title = null, string? Snippet = null,
+    string? Community = null, int? Score = null, int? ReportedComments = null, DateTime? PublishedUtc = null);
+public sealed record SocialSearchResult(string[] Urls, string? Limitation = null, NativeSearchHit[]? Hits = null,
+    string? Query = null, string? SearchUrl = null, string Ranking = "platform-relevance", DateTime? ObservedUtc = null, string TimeRange = "all");
 public interface ISocialSearch
 {
     bool CanSearch(string source);
-    Task<SocialSearchResult> SearchAsync(string source, string question, int limit, CancellationToken ct);
+    Task<SocialSearchResult> SearchAsync(string source, string question, int limit, CancellationToken ct, string sort = "relevance", string timeRange = "all");
 }

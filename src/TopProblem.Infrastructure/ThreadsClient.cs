@@ -12,12 +12,13 @@ public sealed record ThreadsCursor(int Version, string PostCode, ThreadsPageCurs
     ThreadsPageCursor[] Unresolved, string[] PageHashes, bool Unverified = false, string[]? UnresolvedParents = null);
 
 // Adapted protocol and field mapping from galihkjaya/threadscraper (MIT).
-// Anonymous public web GraphQL, not the official Threads API. No account cookies are accepted.
-public sealed class ThreadsClient(SourceHttp http, CookieContainer cookies, ConversationSourceOptions options) : IConversationSource
+// Public web GraphQL with an optional operator-owned browser session, not the official Threads API.
+public sealed class ThreadsClient(SourceHttp http, CookieContainer cookies, ConversationSourceOptions options, NativeSourceSession? session=null) : IConversationSource
 {
     private readonly SemaphoreSlim sessionGate = new(1, 1);
     private string? lsd;
     private DateTime sessionExpires;
+    private long sessionRevision=-1;
     private static readonly Uri Origin = new("https://www.threads.com/");
     private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     public string Name => "threads";
@@ -123,6 +124,8 @@ public sealed class ThreadsClient(SourceHttp http, CookieContainer cookies, Conv
         await sessionGate.WaitAsync(token);
         try
         {
+            session?.Refresh();
+            if(session!=null&&sessionRevision!=session.Revision){lsd=null;sessionRevision=session.Revision;}
             if (lsd == null || sessionExpires <= DateTime.UtcNow)
             {
                 var html = await http.SendAsync(() => new(HttpMethod.Get, Origin), budget, token);
@@ -134,6 +137,9 @@ public sealed class ThreadsClient(SourceHttp http, CookieContainer cookies, Conv
             }
             var variables = JsonSerializer.Deserialize<Dictionary<string, object>>(RelayVariables)!;
             variables["postID"] = task.MediaId;
+            if(session?.Authenticated==true){
+                foreach(var key in variables.Keys.Where(k=>k.Contains("IsLoggedIn",StringComparison.Ordinal)).ToArray())variables[key]=true;
+            }
             if (task.After != null) { variables["after"] = task.After; variables["first"] = 20; }
             var payload = new Dictionary<string, string> { ["av"] = "0", ["__user"] = "0", ["__a"] = "1", ["dpr"] = "1",
                 ["__ccg"] = "EXCELLENT", ["__spin_b"] = "trunk", ["hl"] = "en", ["fb_api_caller_class"] = "RelayModern",
@@ -149,7 +155,7 @@ public sealed class ThreadsClient(SourceHttp http, CookieContainer cookies, Conv
                 request.Headers.Add("X-IG-App-ID", "238260118697367");
                 request.Headers.Add("X-ASBD-ID", "359341");
                 request.Headers.Add("X-FB-Friendly-Name", "BarcelonaPostPageDirectQuery");
-                request.Headers.Add("X-Logged-Out-Threads-Migrated-Request", "true");
+                if(session?.Authenticated!=true)request.Headers.Add("X-Logged-Out-Threads-Migrated-Request", "true");
                 request.Headers.Add("X-Root-Field-Name", "xdt_api__v1__text_feed__media_id__replies__connection");
                 return request;
             }, budget, token);

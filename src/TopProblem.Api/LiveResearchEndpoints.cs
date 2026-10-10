@@ -12,9 +12,14 @@ public static class LiveResearchEndpoints
     public static void MapLiveResearchEndpoints(this WebApplication app)
     {
         app.MapGet("/api/research/live/capabilities",(LiveResearchOptions options,ConversationSourceOptions sources,RedditOptions reddit)=>new {
-            options.Enabled,SearchMode="native-platform",MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
+            options.Enabled,SearchMode="native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
             Platforms=SocialSearch.Platforms.Select(s=>new {Id=s,Enabled=s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s),
-                SearchMethod=s=="reddit"?"Reddit search API":"Native browser search",MayRequireLogin=s is "facebook" or "threads" or "tiktok"})
+                SearchMethod=s=="reddit"?"Reddit search API":"Native browser search",MayRequireLogin=s is "facebook" or "threads" or "tiktok",
+                Sorts=NativeSearchSpec.SortsFor(s),TimeRanges=NativeSearchSpec.TimeRangesFor(s),
+                Setup=s=="reddit"?(reddit.IsConfigured?"ApiConfigured":"ApiNotConfigured"):
+                    !File.Exists(options.BrowserScript)?"ScriptMissing":
+                    File.Exists(options.SessionPath(s))?"SessionPresentUnverified":
+                    s is "facebook" or "threads" or "tiktok"?"SessionMissing":"AnonymousUnverified"})
         });
         app.MapPost("/api/research/live",async(LiveResearchRequest request,HttpContext context,LiveResearchService service,BusinessOptions options,CancellationToken ct)=>{
             var run=await service.Submit(request,options.Enabled?BusinessEndpoints.UserId(context):null,
@@ -36,12 +41,18 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
     public static LiveResearchRequest Validate(LiveResearchRequest r)
     {
         if(r==null||string.IsNullOrWhiteSpace(r.Q)||r.Q.Length>500||r.Focus?.Length>120||r.Platforms is not {Length:>0 and <=5}||
-            r.Platforms.Any(s=>!SocialSearch.Platforms.Contains(s))||r.PostsPerPlatform is <1 or >2||r.SeedUrls?.Length>10||
-            string.IsNullOrWhiteSpace(r.RequestKey)||r.RequestKey.Length>128)throw new ArgumentException("Chọn 1–5 nền tảng, câu hỏi tối đa 500 ký tự và 1–2 bài mỗi nền tảng.");
+            r.Platforms.Any(s=>!SocialSearch.Platforms.Contains(s))||r.PostsPerPlatform is <1 or >2||r.SearchLimit is <1 or >20||r.SearchQuery?.Length>650||r.SeedUrls?.Length>10||
+            string.IsNullOrWhiteSpace(r.RequestKey)||r.RequestKey.Length>128)throw new ArgumentException("Chọn 1–5 nền tảng, 1–20 kết quả và 1–2 bài tải bình luận mỗi nền tảng. Câu hỏi tối đa 500 ký tự, từ khóa tối đa 650 ký tự.");
         foreach(var url in r.SeedUrls??[]){
             if(url==null||url.Length>2048||!r.Platforms.Any(s=>TryId(s,url)!=null))throw new ArgumentException("URL bổ sung phải là bài viết hợp lệ trên nền tảng đã chọn.");
         }
-        return r with{Q=r.Q.Trim(),Platforms=r.Platforms.Distinct().Order(StringComparer.Ordinal).ToArray(),SeedUrls=(r.SeedUrls??[]).Distinct().ToArray()};
+        if(r.Sorts?.Any(p=>!r.Platforms.Contains(p.Key)||!NativeSearchSpec.Supports(p.Key,p.Value))==true)
+            throw new ArgumentException("Thứ tự tìm kiếm không được hỗ trợ trên nền tảng đã chọn.");
+        if(r.TimeRanges?.Any(p=>!r.Platforms.Contains(p.Key)||!NativeSearchSpec.SupportsTime(p.Key,p.Value))==true)
+            throw new ArgumentException("Khoảng thời gian không được hỗ trợ trên nền tảng đã chọn.");
+        var sorts=(r.Sorts??[]).Where(p=>p.Value!="relevance").OrderBy(p=>p.Key,StringComparer.Ordinal).ToDictionary(p=>p.Key,p=>p.Value);
+        var ranges=(r.TimeRanges??[]).Where(p=>p.Value!="all").OrderBy(p=>p.Key,StringComparer.Ordinal).ToDictionary(p=>p.Key,p=>p.Value);
+        return r with{Q=r.Q.Trim(),SearchQuery=string.IsNullOrWhiteSpace(r.SearchQuery)?null:r.SearchQuery.Trim(),Sorts=sorts.Count==0?null:sorts,TimeRanges=ranges.Count==0?null:ranges,Platforms=r.Platforms.Distinct().Order(StringComparer.Ordinal).ToArray(),SeedUrls=(r.SeedUrls??[]).Distinct().ToArray()};
     }
     internal static string? TryId(string source,string url){try{return SourceIds.Parse(source,url);}catch(ArgumentException){return null;}}
     public async Task<LiveResearchRun> Submit(LiveResearchRequest request,Guid? user,bool admin,CancellationToken ct)
@@ -105,7 +116,7 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
         var posts=await db.Contents.AsNoTracking().Where(p=>ids.Contains(p.Id)&&p.Kind=="Post"&&p.Availability=="Available"&&p.ExpiresUtc>now)
             .Select(p=>new {p.Id,p.Title,p.Body,p.Source,p.Permalink,p.CreatedUtc}).ToArrayAsync(ct);
         var evidence=new List<object>();
-        foreach(var p in posts){
+        foreach(var p in posts.OrderBy(p=>Array.IndexOf(ids,p.Id))){
             var comments=await db.Contents.AsNoTracking().Where(c=>c.PostId==p.Id&&c.Source==p.Source&&c.Kind=="Comment"&&c.Availability=="Available"&&c.ExpiresUtc>now)
                 .OrderByDescending(c=>c.Score).ThenBy(c=>c.Id).Select(c=>new {c.Id,c.ParentId,c.Body,c.Score,c.Permalink}).Take(3).ToArrayAsync(ct);
             evidence.Add(new {Post=new{p.Id,p.Title,Body=p.Body is {} b?b[..Math.Min(1000,b.Length)]:null,p.Source,p.Permalink,p.CreatedUtc},
@@ -117,8 +128,8 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
             if(receipt?.AnswerJson!=null&&await answers.FreshAsync(receipt,ct))answer=JsonSerializer.Deserialize<ResearchAnswer>(receipt.AnswerJson,Intelligence.Json);
         }
         return new {run.Id,State=expired?"Expired":run.State,run.ErrorCode,run.CreatedUtc,run.UpdatedUtc,
-            Progress=JsonSerializer.Deserialize<LivePlatformProgress[]>(run.ProgressJson,Intelligence.Json),Evidence=evidence,Answer=answer,
-            Coverage="Mẫu tìm trực tiếp trên nền tảng, giới hạn 1–2 bài/nguồn và 50 bình luận/bài. Bình luận hiển thị theo tương tác; chưa xác nhận phù hợp theo nghĩa nếu chưa tổng hợp AI."};
+            Progress=expired?[]:JsonSerializer.Deserialize<LivePlatformProgress[]>(run.ProgressJson,Intelligence.Json),Evidence=evidence,Answer=answer,
+            Coverage="Thứ tự kết quả do tìm kiếm của từng nền tảng trả về trong phiên này, không phải bảng xếp hạng toàn mạng xã hội. Tìm tối đa 20 kết quả/nguồn; tải bình luận từ 1–2 bài/nguồn, tối đa 50 bình luận/bài. Kết quả tìm kiếm chưa được xác minh nội dung nếu chưa thu thập."};
     }
 }
 
@@ -161,27 +172,29 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
                 if(source=="reddit"?!reddit.IsConfigured:!sources.IsEnabled(source)){progress[i]=new(source,"Unavailable",Detail:"SourceDisabled");await Save();continue;}
                 progress[i]=new(source,"Searching");await Save();
                 SocialSearchResult found;
-                try{found=await search.SearchAsync(source,string.Join(" ",new[]{request.Focus,request.Q}.Where(s=>!string.IsNullOrWhiteSpace(s))),request.PostsPerPlatform,ct);}
+                try{found=await search.SearchAsync(source,request.SearchQuery??request.Q,request.SearchLimit,ct,
+                    request.Sorts?.GetValueOrDefault(source)??"relevance",request.TimeRanges?.GetValueOrDefault(source)??"all");}
                 catch(Exception e) when(e is SourceException or HttpRequestException or JsonException){found=new([],e is SourceException se?se.Code:"NativeSearchUnavailable");}
                 var urls=(request.SeedUrls??[]).Where(u=>LiveResearchService.TryId(source,u)!=null).Concat(found.Urls)
                     .DistinctBy(u=>SourceIds.Parse(source,u)).Take(request.PostsPerPlatform).ToArray();
-                if(urls.Length==0){progress[i]=new(source,"Unavailable",Detail:found.Limitation??"NativeSearchNoVisibleResults");await Save();continue;}
-                var collected=0;var partial=false;string? detail=found.Limitation;
+                if(urls.Length==0){progress[i]=new(source,"Unavailable",Found:found.Urls.Length,Detail:found.Limitation??"NativeSearchNoVisibleResults",Search:found);await Save();continue;}
+                var collected=0;var collectedUrls=new List<string>();var partial=found.Limitation!=null;string? detail=found.Limitation;
                 foreach(var url in urls){
-                    await Check();progress[i]=new(source,"Collecting",urls.Length,collected,detail);await Save();
+                    await Check();progress[i]=new(source,"Collecting",found.Urls.Length,collected,detail,found,collectedUrls.ToArray());await Save();
                     var postId=SourceIds.Parse(source,url);var key=SourceIds.PostKey(source,postId);
                     var crawl=new CrawlRun{IdempotencyKey="live:"+id+":"+source+":"+postId,RequestHash=run.RequestHash,
-                        Source=source,PostExternalId=postId,MaxComments=50,MaxRequests=6,State="Running",Topic=request.Focus};
+                        Source=source,SourceUrl=url,PostExternalId=postId,MaxComments=50,MaxRequests=6,State="Running",Topic=request.Focus};
                     db.CrawlRuns.Add(crawl);await db.SaveChangesAsync(ct);
                     if(source=="reddit")await redditCollector.CollectAsync(crawl.Id,ct);else await collector.CollectAsync(crawl.Id,ct);
                     await db.Entry(crawl).ReloadAsync(ct);
                     if(crawl.InitialFetched&&await db.Contents.AnyAsync(p=>p.Id==key&&p.Kind=="Post"&&p.Availability=="Available"&&p.ExpiresUtc>DateTime.UtcNow,ct)){
-                        posts.Add(key);collected++;
+                        posts.Add(key);collected++;collectedUrls.Add(url);
                     }
+                    progress[i]=progress[i] with{Collected=collected,CollectedUrls=collectedUrls.ToArray()};
                     await Save();
                     if(crawl.State!="Complete"){partial=true;detail=crawl.ErrorCode??crawl.State;}
                 }
-                progress[i]=new(source,collected==0?"Unavailable":partial?"Partial":"Collected",urls.Length,collected,detail);await Save();
+                progress[i]=new(source,collected==0?"Unavailable":partial?"Partial":"Collected",found.Urls.Length,collected,detail,found,collectedUrls.ToArray());await Save();
             }
             await Check();
             if(request.Synthesize&&posts.Count>0){

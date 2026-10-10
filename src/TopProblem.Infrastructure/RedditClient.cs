@@ -76,12 +76,30 @@ public sealed class RedditClient(HttpClient http, RedditOptions options, IReddit
 
     public async Task<string[]> SearchPostsAsync(string query,int limit,CancellationToken token)
     {
-        if(string.IsNullOrWhiteSpace(query)||query.Length>650||limit is <1 or >10)throw new ArgumentException("Invalid Reddit search.");
-        using var json=await FetchJsonAsync("search?q="+Uri.EscapeDataString(query)+"&type=link&sort=relevance&limit="+limit+"&raw_json=1",new RequestBudget(3),token);
+        return (await SearchNativePostsAsync(query,limit,token)).Urls;
+    }
+    public async Task<SocialSearchResult> SearchNativePostsAsync(string query,int limit,CancellationToken token,string sort="relevance",string timeRange="all")
+    {
+        if(string.IsNullOrWhiteSpace(query)||query.Length>650||limit is <1 or >20||!NativeSearchSpec.Supports("reddit",sort)||!NativeSearchSpec.SupportsTime("reddit",timeRange))throw new ArgumentException("Invalid Reddit search.");
+        query=query.Trim();var nativeSort=sort=="recent"?"new":sort;
+        using var json=await FetchJsonAsync("search?q="+Uri.EscapeDataString(query)+"&type=link&sort="+nativeSort+"&t="+timeRange+"&limit="+limit+"&raw_json=1",new RequestBudget(3),token);
         if(!json.RootElement.TryGetObjectProperty("data",out var data)||!data.TryGetObjectProperty("children",out var children)||children.ValueKind!=JsonValueKind.Array)
             throw new SourceException("UnexpectedSourcePayload");
-        return children.EnumerateArray().Where(c=>RedditParser.Text(c,"kind")=="t3")
-            .Select(c=>"https://www.reddit.com/comments/"+ValidateId(RedditParser.Text(c.GetProperty("data"),"id")??"")+"/").Distinct().Take(limit).ToArray();
+        var hits=new List<NativeSearchHit>();var seen=new HashSet<string>();
+        static string? Clip(string? s,int n)=>s==null?null:s[..Math.Min(s.Length,n)];
+        foreach(var child in children.EnumerateArray()){
+            if(RedditParser.Text(child,"kind")!="t3"||!child.TryGetObjectProperty("data",out var item))continue;
+            var id=RedditParser.Text(item,"id");if(id==null||!Regex.IsMatch(id,"^[a-z0-9]{1,32}$")||!seen.Add(id))continue;
+            DateTime? published=null;
+            if(item.TryGetProperty("created_utc",out var stamp)&&stamp.ValueKind==JsonValueKind.Number&&stamp.TryGetDouble(out var seconds)&&
+                double.IsFinite(seconds)&&seconds>=0&&seconds<=253402300799)published=DateTime.UnixEpoch.AddSeconds(seconds);
+            hits.Add(new("https://www.reddit.com/comments/"+id+"/",hits.Count+1,Clip(RedditParser.Text(item,"title"),500),
+                Clip(RedditParser.Text(item,"selftext"),1000),Clip(RedditParser.Text(item,"subreddit"),100),
+                RedditParser.Number(item,"score"),RedditParser.Number(item,"num_comments"),published));
+            if(hits.Count>=limit)break;
+        }
+        return new(hits.Select(h=>h.Url).ToArray(),Hits:hits.ToArray(),Query:query,SearchUrl:NativeSearchSpec.Url("reddit",query,sort,timeRange),
+            Ranking:NativeSearchSpec.Ranking("reddit",sort),ObservedUtc:DateTime.UtcNow,TimeRange:timeRange);
     }
 
     public Task<RedditPage> FetchThreadAsync(string postId, RequestBudget budget, CancellationToken token) =>

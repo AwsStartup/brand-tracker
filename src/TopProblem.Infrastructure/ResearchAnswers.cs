@@ -181,9 +181,13 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
         if (changed == 0) throw new AnalysisException("ResearchStopped");
     }
 
-    public async Task<bool> FreshAsync(ResearchAnswerRun run, CancellationToken ct)
+    public async Task<bool> FreshAsync(ResearchAnswerRun run, CancellationToken ct, bool historical=false)
     {
-        if (run.State == "Stale" || run.ExpiresUtc <= DateTime.UtcNow) return false;
+        if (run.State == "Stale" || !historical&&run.ExpiresUtc <= DateTime.UtcNow) return false;
+        if(!historical&&run.CorpusHash.Length>0){
+            var scope=JsonSerializer.Deserialize<ResearchQuestion>(run.QuestionJson,Intelligence.Json);
+            if(scope==null||await ResearchReuse.CorpusAsync(db,scope,ct)!=run.CorpusHash)return false;
+        }
         var dependencies = JsonSerializer.Deserialize<ContentDependency[]>(run.DependenciesJson, Intelligence.Json)!;
         var ids = dependencies.Select(d => d.Id).ToArray();
         var rows = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
@@ -198,8 +202,13 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
         if (fresh.State != "Running" || !await FreshAsync(fresh, ct)) throw new AnalysisException("ResearchEvidenceChanged");
         var answer = new ResearchAnswer(run.Id, findings.Length == 0 ? "insufficient" : "limited", overview, plan, findings, coverage, gaps,
             new(fresh.ProviderCalls, fresh.InputTokens, fresh.OutputTokens, fresh.UsageIncomplete, fresh.EmbeddingRequests), DateTime.UtcNow);
+        var dependencies=JsonSerializer.Deserialize<ContentDependency[]>(fresh.DependenciesJson,Intelligence.Json)!;
+        var ids=dependencies.Select(d=>d.Id).ToArray();
+        var expiry=await db.Contents.Where(c=>ids.Contains(c.Id)).Select(c=>(DateTime?)c.ExpiresUtc).MinAsync(ct);
+        var cacheExpiry=expiry is {} end&&end<DateTime.UtcNow.Add(ResearchReuse.Lifetime)?end:DateTime.UtcNow.Add(ResearchReuse.Lifetime);
+        answer=answer with{Cache=new(false,null,cacheExpiry)};
         await db.ResearchAnswerRuns.Where(r => r.Id == run.Id && r.State == "Running").ExecuteUpdateAsync(p => p
-            .SetProperty(r => r.State, "Complete").SetProperty(r => r.AnswerJson, JsonSerializer.Serialize(answer, Intelligence.Json)), ct);
+            .SetProperty(r => r.State, "Complete").SetProperty(r=>r.ExpiresUtc,cacheExpiry).SetProperty(r => r.AnswerJson, JsonSerializer.Serialize(answer, Intelligence.Json)), ct);
         // Publish and release an unused allowance atomically; a crash after commit must not charge an empty corpus.
         if (fresh.ProviderCalls == 0 && fresh.UsageId.HasValue)
             await db.BusinessUsage.Where(u => u.Id == fresh.UsageId).ExecuteUpdateAsync(p => p.SetProperty(u => u.Refunded, true), ct);
