@@ -25,6 +25,8 @@ Kiểm tra kho thật ngày 11/10: giữ **3.507 dòng**, nhưng chỉ **1.198**
 
 ## Các phase và điều kiện hoàn thành
 
+**QUALITY-01 đã triển khai:** [công cụ đánh giá retrieval + answer tiếng Việt](research-quality-evaluation.vi.md) chạy offline, có provenance, review coverage, báo lỗi và kiểm tra group/evidence không lọt giữa hai split. Sáu ca tự tạo chỉ kiểm tra scorer. Thứ tự kế tiếp: QUALITY-02 trace truy hồi có quyền owner → QUALITY-03 baseline hai người gán nhãn → COST-02 budget live/AI → RELEASE-02 staging và pilot email/payment. Không xem điểm fixture là hoàn tất PROD-03.
+
 | Phase | Công việc cụ thể | Điều kiện để chuyển phase |
 |---|---|---|
 | PROD-01: quan sát hệ thống | Dashboard 7/30/90 ngày, source/run/customer feedback, chi phí có coverage, bảng chi tiết và theme | **Đã triển khai đợt này.** SQL/HTTP/UI đạt; KPI có định nghĩa, null/empty đúng. [Hướng dẫn](studio-analytics.vi.md) |

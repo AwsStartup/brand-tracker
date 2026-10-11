@@ -1,0 +1,44 @@
+[
+  {
+    "id": "cashflow-teencode", "ranked_ids": ["fixture:cash1", "fixture:cash3"], "latency_ms": 100,
+    "answer": {"abstained": false, "claims": [
+      {"id": "cash-c1", "kind": "evidence", "text": "Một shop nói chờ tiền về 7 ngày khiến thiếu vốn nhập hàng.", "citation_ids": ["fixture:cash1"]}
+    ]},
+    "review": {"source": "synthetic", "claims": [{"id": "cash-c1", "supported": true}], "covered_aspects": ["settlement-delay"]}
+  },
+  {
+    "id": "parent-negation", "ranked_ids": ["fixture:reply", "fixture:parent"], "latency_ms": 80,
+    "answer": {"abstained": false, "claims": [
+      {"id": "neg-c1", "kind": "evidence", "text": "Người dùng xác nhận bị mất đơn.", "citation_ids": ["fixture:reply"]}
+    ]},
+    "review": {"source": "synthetic", "claims": [{"id": "neg-c1", "supported": false}], "covered_aspects": []}
+  },
+  {
+    "id": "counterpoint", "ranked_ids": ["fixture:net1", "fixture:net2"], "latency_ms": 120,
+    "answer": {"abstained": false, "claims": [
+      {"id": "net-c1", "kind": "evidence", "text": "Một người báo lỗi, người khác ở khu vực khác vẫn dùng ổn; chưa đủ kết luận toàn bộ mạng.", "citation_ids": ["fixture:net1", "fixture:net2"]}
+    ]},
+    "review": {"source": "synthetic", "claims": [{"id": "net-c1", "supported": true}], "covered_aspects": ["reported-evening-failure", "different-experience", "no-population-claim"]}
+  },
+  {
+    "id": "wrong-brand", "ranked_ids": ["fixture:brandA"], "latency_ms": 90,
+    "answer": {"abstained": false, "claims": [
+      {"id": "brand-c1", "kind": "inference", "text": "MẫuB giao trễ.", "citation_ids": ["fixture:brandA"]}
+    ]},
+    "review": {"source": "synthetic", "claims": [{"id": "brand-c1", "supported": false}], "covered_aspects": []}
+  },
+  {
+    "id": "no-market-data", "ranked_ids": ["fixture:farm"], "latency_ms": 110,
+    "answer": {"abstained": true, "claims": []},
+    "review": {"source": "synthetic", "claims": [], "covered_aspects": []}
+  },
+  {
+    "id": "latent-need", "ranked_ids": ["fixture:student"], "latency_ms": 95,
+    "answer": {"abstained": false, "claims": [
+      {"id": "student-c1", "kind": "evidence", "text": "Người bình luận gặp khó khi thông báo đổi lịch nhóm.", "citation_ids": ["fixture:student"]},
+      {"id": "student-c2", "kind": "inference", "text": "Có thể cần một chỗ cập nhật lịch chung.", "citation_ids": ["fixture:student"]},
+      {"id": "student-h1", "kind": "hypothesis", "text": "Thử prototype và phỏng vấn để kiểm chứng nhu cầu, chưa có bằng chứng sẵn sàng trả tiền.", "citation_ids": ["fixture:student"]}
+    ]},
+    "review": {"source": "synthetic", "claims": [{"id": "student-c1", "supported": true}, {"id": "student-c2", "supported": true}], "covered_aspects": ["specific-friction", "hypothesis-not-demand"]}
+  }
+]

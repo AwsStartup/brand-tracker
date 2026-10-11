@@ -179,3 +179,11 @@ Biên bản `artifacts/recovery-backup-audit.json`, `artifacts/recovery-tool-smo
 GitNexus impact UpsertAsync HIGH (10 caller trực tiếp, 4 nhóm luồng) đã cảnh báo; không sửa thân hàm này, tái sử dụng trong workflow mới và hồi quy toàn bộ. Symbol mới/registration UNKNOWN do index cũ, rà thủ công/integration; detect_changes(all) vẫn HIGH trên các thay đổi AI/embedding từ đợt trước. [Hướng dẫn và giới hạn](data-recovery.vi.md). Tiếp theo: phục hồi nguồn còn khả dụng theo batch có budget, đối chiếu chất lượng Việt/teencode và câu trả lời trước/sau phục hồi; các gate thanh toán/worker production vẫn chưa hoàn tất.
 
 Publish Release phần recovery thành công vào artifacts/data-recovery-release. Đã kiểm tra API/Infrastructure DLL và các asset recovery/dashboard có trong output; appsettings.Local.json không được đóng gói. Biên bản artifacts/data-recovery-release-check.json. Chưa thay thế kiểm chứng staging, worker image hoặc cấu hình production bên ngoài.
+
+## Cập nhật 11/10/2026 — QUALITY-01 và chia commit production
+
+Đã chia năm task email/kinh tế, cost/feedback, provider journal, dashboard và recovery thành commit riêng; từng snapshot trung gian build độc lập đạt, task recovery dùng bản Release và 543 kiểm thử đã đạt trước đó. Dashboard/recovery UI chạy lại đạt. GitNexus staged: LOW cho business/dashboard/recovery, MEDIUM cho measurement (hai luồng), HIGH cho journal (bảy luồng đã hồi quy). Đã push lần lượt lên origin/main, không đưa artifacts, credentials hoặc nội dung backup vào Git.
+
+Thêm tools/research-evaluation/quality.py: chấm retrieval và reviewed answer độc lập, support/review/citation coverage, aspect coverage, abstention, failure/completion và slice; kiểm tra split theo conversation/copy group và evidence ID; giữ unknown thay vì tự tính đúng. Báo cáo SHA-256 đầu vào, không chứa câu hỏi/raw text. Sáu ca Việt/teencode/parent/phản chứng/nhầm brand/thiếu evidence là synthetic, runs cố ý có lỗi và không phải output production. 22/22 kiểm thử Python đạt, CLI smoke đạt. Symbol mới GitNexus UNKNOWN, kiểm tra bằng contract/unit/CLI; không sửa luồng runtime hay gọi AI.
+
+Kế hoạch kế tiếp: trace truy hồi theo quyền owner và revision → pilot hai người gán nhãn → budget nguồn/live+AI → staging/email/payment thật. Hợp đồng và giới hạn: [research-quality-evaluation.vi.md](research-quality-evaluation.vi.md).
