@@ -1,6 +1,6 @@
 /* Navigation and presentation; data operations live in app.js / intelligence.js. */
 let activePage = 'explore', returnPage = 'conversations';
-const validPages = new Set(['explore', 'problems', 'conversations', 'sources', 'thread', 'graph', 'audiences','account','pricing','admin']);
+const validPages = new Set(['explore', 'problems', 'conversations', 'sources', 'thread', 'graph', 'audiences','account','pricing','admin','research']);
 function showPage(name, updateHash = true) {
   if (!validPages.has(name)) name = 'explore';
   const session=window.businessSession;
@@ -18,7 +18,7 @@ function showPage(name, updateHash = true) {
     else link.removeAttribute('aria-current');
   });
   if (updateHash && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
-  document.title = `ProblemRadar · ${{explore:'Khám phá vấn đề',problems:'Vấn đề & bằng chứng',conversations:'Hội thoại',sources:'Nguồn dữ liệu',audiences:'Nhóm nghiên cứu',graph:'Đồ thị bằng chứng',thread:'Chi tiết hội thoại',account:'Tài khoản',pricing:'Gói dịch vụ',admin:'Quản trị kinh doanh'}[name]}`;
+  document.title = `ProblemRadar · ${{research:'Nghiên cứu chủ đề',explore:'Khám phá vấn đề',problems:'Vấn đề & bằng chứng',conversations:'Hội thoại',sources:'Nguồn dữ liệu',audiences:'Nhóm nghiên cứu',graph:'Đồ thị bằng chứng',thread:'Chi tiết hội thoại',account:'Tài khoản',pricing:'Gói dịch vụ',admin:'Quản trị kinh doanh'}[name]}`;
   window.scrollTo({top: 0, behavior: 'instant'});
   if(typeof businessPageChanged==='function')businessPageChanged(name);
 }

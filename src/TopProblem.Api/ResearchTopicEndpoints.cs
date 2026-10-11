@@ -24,9 +24,9 @@ public sealed class ResearchTopicService(ProblemDbContext db, ResearchHistory hi
     public async Task<TopicResult> Save(Guid id, Guid user, TopicInput input, CancellationToken ct)
     {
         var name = input.Name?.Trim() ?? ""; var question = input.Question?.Trim() ?? ""; var focus = input.Focus?.Trim() ?? "";
-        if (id == Guid.Empty || name.Length is < 1 or > 120 || question.Length is < 5 or > 500 || focus.Length > 160 ||
+        if (id == Guid.Empty || name.Length is < 1 or > 120 || question.Length is < 5 or > 500 || focus.Length > 120 ||
             input.Mode is not ("startup" or "feedback") || input.Revision < 0 || (name + question + focus).Any(char.IsControl))
-            throw new ArgumentException("Điền tên chủ đề (1–120), câu hỏi (5–500), phạm vi (tối đa 160 ký tự) và mục tiêu hợp lệ.");
+            throw new ArgumentException("Điền tên chủ đề (1–120), câu hỏi (5–500), phạm vi (tối đa 120 ký tự) và mục tiêu hợp lệ.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         await Lock(user, ct);
         var row = await Owned(user).SingleOrDefaultAsync(x => x.Id == id, ct);

@@ -73,6 +73,7 @@
     open.onclick = () => perform(() => openThread(item.postId, item.contentId)); row.append(open); block.append(row); return block;
   }
   function render(answer) {
+    queueMicrotask(()=>window.dispatchEvent(new CustomEvent('research-answer-rendered',{detail:answer})));
     const area = $('discovery-results'); area.replaceChildren();
     const lead = el('section', null, 'research-answer-lead');
     if(answer.cache?.hit||answer.replayed)lead.append(el('p',answer.cache?.historical?'Lịch sử đã lưu · 0 token mới · kết quả tại thời điểm '+new Date(answer.asOfUtc).toLocaleString('vi-VN'):'Dùng kết quả cache · 0 token mới · không trừ lượt','hint'));
@@ -107,9 +108,8 @@
       for (const [label, text, cls] of [['Bằng chứng', finding.observation, 'observed'], ['Suy luận', finding.inference, 'inferred'], ['Cần kiểm chứng', finding.hypothesis, 'hypothesis'], ['Bước tiếp theo', finding.validationStep, 'next']]) {
         if (!text) continue; const part = el('div', null, 'research-part ' + cls); part.append(el('h4', label), el('p', text)); card.append(part);
       }
-      const evidence = el('details'); evidence.append(el('summary', `Đối chiếu ${finding.evidence.length} trích dẫn`));
-      finding.evidence.forEach(item => evidence.append(citation(item))); card.append(evidence);
-      if (finding.counterEvidence.length) { const counter = el('details', null, 'research-counter'); counter.append(el('summary', `Góc nhìn trái chiều · ${finding.counterEvidence.length}`)); finding.counterEvidence.forEach(item => counter.append(citation(item))); card.append(counter); }
+      const evidence = el('button', `Đối chiếu ${finding.evidence.length} dẫn chứng · ${finding.counterEvidence.length} trái chiều`, 'secondary');
+      evidence.type='button';evidence.onclick=()=>window.inspectResearchFinding?.(finding);card.append(evidence);
       area.append(card);
     });
     const gaps = el('section', null, 'research-gaps'); gaps.append(el('h3', 'Phần cần tìm hiểu thêm'));

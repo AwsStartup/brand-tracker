@@ -39,7 +39,7 @@
   backdrop.onclick = () => { document.body.classList.remove('studio-menu-open'); updateSidebar(); toggle.focus(); };
   mobile.addEventListener('change', updateSidebar);
   updateSidebar();
-  const names = {explore:'Khám phá',problems:'Vấn đề',conversations:'Hội thoại',thread:'Chi tiết hội thoại',graph:'Đồ thị',audiences:'Nhóm nghiên cứu',sources:'Nguồn dữ liệu',account:'Tài khoản',pricing:'Gói dịch vụ',admin:'Quản trị'};
+  const names = {research:'Nghiên cứu chủ đề',explore:'Khám phá',problems:'Vấn đề',conversations:'Hội thoại',thread:'Chi tiết hội thoại',graph:'Đồ thị',audiences:'Nhóm nghiên cứu',sources:'Nguồn dữ liệu',account:'Tài khoản',pricing:'Gói dịch vụ',admin:'Quản trị'};
   window.updateStudioRoute = name => {
     document.getElementById('studio-route-title').textContent = names[name] || 'Khám phá';
     document.body.dataset.studioPage = name;

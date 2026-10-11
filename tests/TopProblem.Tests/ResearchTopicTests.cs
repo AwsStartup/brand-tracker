@@ -34,6 +34,7 @@ public class ResearchTopicTests
         await Assert.ThrowsAsync<ArgumentException>(()=>service.Save(Guid.NewGuid(),user.Id,Input() with {Mode="invalid"},default));
         await Assert.ThrowsAsync<ArgumentException>(()=>service.Save(Guid.NewGuid(),user.Id,Input() with {Name="\n"},default));
         await Assert.ThrowsAsync<ArgumentException>(()=>service.Save(Guid.NewGuid(),user.Id,Input() with {Question=new string('x',501)},default));
+        await Assert.ThrowsAsync<ArgumentException>(()=>service.Save(Guid.NewGuid(),user.Id,Input() with {Focus=new string('x',121)},default));
         for(var i=0;i<30;i++)f.Db.Add(new ResearchTopic{Id=Guid.NewGuid(),UserId=user.Id,Name="Topic",Question="Question"});await f.Db.SaveChangesAsync();
         Assert.Equal(409,(await Assert.ThrowsAsync<BusinessException>(()=>service.Save(Guid.NewGuid(),user.Id,Input(),default))).Status);Assert.Equal(30,await f.Db.Set<ResearchTopic>().CountAsync());
     }
