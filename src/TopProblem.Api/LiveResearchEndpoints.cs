@@ -201,7 +201,8 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
                 run.ErrorCode="AiSynthesisRunning";await Save();
                 // Separate explicit paid option, using the existing idempotent AI receipt and allowance.
                 try{
-                    var answer=await synthesis.Answer(new(new(request.Q,"general",request.Focus,PostIds:posts.Distinct().ToArray()),"live-ai:"+id),run.UserId,run.Admin,ct);
+                    var input=new ResearchAnswerRequest(new(request.Q,"general",request.Focus,PostIds:posts.Distinct().ToArray()),"live-ai:"+id);
+                    var answer=await synthesis.TryReuseFollow(input,id,run.UserId,ct) ?? await synthesis.Answer(input,run.UserId,run.Admin,ct);
                     run.AnswerRunId=answer.Id;run.ErrorCode=null;
                 }catch(Exception e) when(e is BusinessException or AnalysisException or HttpRequestException){run.ErrorCode=e is BusinessException be?"AiUnavailable:"+be.Status:"AiSynthesisUnavailable";}
             }

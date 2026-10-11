@@ -28,6 +28,57 @@ public static class ResearchAnswerEndpoints
 public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers answers, BusinessService business,
     IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null, ResearchCostOptions? researchCosts=null,IProviderCallJournal? journal=null)
 {
+    // Scheduled collection has just re-observed its sources. An unchanged, exact corpus can
+    // reuse its own successful answer beyond the ordinary 24-hour interactive cache window.
+    // Never use the notification's bounded 500-comment fingerprint as an AI freshness check.
+    public async Task<ResearchAnswer?> TryReuseFollow(ResearchAnswerRequest request, Guid liveId, Guid? userId, CancellationToken ct)
+    {
+        if (userId == null) return null;
+        var owner = userId.Value.ToString("N");
+        var topic = await (from c in db.Set<TopicFollowCycle>()
+            join t in db.Set<ResearchTopic>() on c.TopicId equals t.Id
+            join l in db.LiveResearchRuns on c.RunId equals l.Id
+            where c.RunId == liveId && t.UserId == userId && l.OwnerKey == owner && l.State == "Running"
+            select (Guid?)t.Id).SingleOrDefaultAsync(ct);
+        if (topic == null) return null; // Manual live searches retain their existing TTL and billing behavior.
+        if (request.RequestKey != "live-ai:" + liveId) throw new ArgumentException("Mã tổng hợp không khớp lượt theo dõi.");
+        var plan = ResearchPlanning.Plan(request.Question);
+        if (plan.Status != "ready") return null;
+        var hash = ResearchReuse.Key(plan.Scope, intelligence, localSemantic);
+        var candidate = await (from a in db.ResearchAnswerRuns.AsNoTracking()
+            where a.OwnerKey == owner && a.RequestHash == hash && a.State == "Complete" && a.AnswerJson != null
+                && db.Set<TopicFollowCycle>().Any(c => c.TopicId == topic && c.RunId != liveId &&
+                    db.LiveResearchRuns.Any(l => l.Id == c.RunId && l.OwnerKey == owner && l.AnswerRunId == a.Id))
+            orderby a.CreatedUtc descending
+            select a.Id).FirstOrDefaultAsync(ct);
+        if (candidate == Guid.Empty) return null;
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var resource = "business-usage:" + userId.Value;
+        await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research request busy',1;", ct);
+        if (!await db.BusinessUsers.AnyAsync(u => u.Id == userId && !u.Disabled, ct)) throw new BusinessException(401, "Tài khoản không còn khả dụng.");
+        // Let Answer handle idempotent replays and conflicts; this path must never replace a receipt.
+        if (await db.ResearchAnswerRuns.AnyAsync(a => a.OwnerKey == owner && a.RequestKey == request.RequestKey, ct)) return null;
+        var cached = await db.ResearchAnswerRuns.AsNoTracking().SingleAsync(a => a.Id == candidate, ct);
+        if (cached.State != "Complete" || cached.AnswerJson == null || cached.CorpusHash.Length == 0 ||
+            cached.CorpusHash != await ResearchReuse.CorpusAsync(db, plan.Scope, ct) || !await answers.FreshAsync(cached, ct, historical: true)) return null;
+        var dependencies = JsonSerializer.Deserialize<ContentDependency[]>(cached.DependenciesJson, Intelligence.Json)!;
+        var ids = dependencies.Select(d => d.Id).ToArray();
+        var expiry = await db.Contents.Where(c => ids.Contains(c.Id)).Select(c => (DateTime?)c.ExpiresUtc).MinAsync(ct);
+        var end = DateTime.UtcNow.Add(ResearchReuse.Lifetime);
+        if (expiry < end) end = expiry.Value;
+        var originalId = cached.CachedFromId ?? cached.Id;
+        var run = new ResearchAnswerRun { OwnerKey = owner, RequestKey = request.RequestKey, RequestHash = hash, State = "Complete",
+            QuestionJson = cached.QuestionJson, CorpusHash = cached.CorpusHash, CachedFromId = originalId,
+            DependenciesJson = cached.DependenciesJson, PostKeys = cached.PostKeys, ExpiresUtc = end };
+        var replay = ResearchReuse.Replay(JsonSerializer.Deserialize<ResearchAnswer>(cached.AnswerJson, Intelligence.Json)!, run.Id, originalId, end);
+        // Preserve AsOfUtc and original usage; the new receipt reports zero provider/embedding calls.
+        run.AnswerJson = JsonSerializer.Serialize(replay, Intelligence.Json);
+        db.ResearchAnswerRuns.Add(run); db.Add(ResearchCosting.Capture(run, intelligence.Extraction, researchCosts));
+        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+        return replay;
+    }
+
     public async Task<ResearchAnswer> Answer(ResearchAnswerRequest request, Guid? userId, bool admin, CancellationToken ct, PreparedTopicEvidence? prepared = null)
     {
         if (request.Question == null || string.IsNullOrWhiteSpace(request.RequestKey) || request.RequestKey.Length > 128)

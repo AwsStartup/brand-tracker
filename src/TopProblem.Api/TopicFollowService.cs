@@ -38,6 +38,12 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
         if (filter == "unread") query = query.Where(c => c.ReadUtc == null);
         var page = await query.OrderByDescending(c => c.CreatedUtc).ThenByDescending(c => c.RunId).Take(21).ToArrayAsync(ct);
         var rows = page.Take(20).ToArray();
+        var runIds = rows.Select(c => c.RunId).ToArray();
+        var ai = await (from l in db.LiveResearchRuns.AsNoTracking()
+            join a in db.ResearchAnswerRuns.AsNoTracking() on l.AnswerRunId equals (Guid?)a.Id
+            where runIds.Contains(l.Id) && a.OwnerKey == user.ToString("N") && a.State == "Complete"
+            select new { l.Id, Reused = a.CachedFromId != null, a.ProviderCalls, a.EmbeddingRequests, a.InputTokens, a.OutputTokens,
+                OriginalRunUtc = db.ResearchAnswerRuns.Where(o => o.Id == (a.CachedFromId ?? a.Id)).Select(o => o.CreatedUtc).FirstOrDefault() }).ToArrayAsync(ct);
         var ids = rows.SelectMany(c => JsonSerializer.Deserialize<string[]>(c.PostIdsJson, Intelligence.Json) ?? []).Distinct().ToArray();
         var now = DateTime.UtcNow;
         var posts = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id) && c.Kind == "Post" && c.Availability == "Available" && c.ExpiresUtc > now)
@@ -47,6 +53,7 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
             NextBefore = page.Length > 20 ? (Guid?)rows[^1].RunId : null, Filter = filter,
             EmailReady = email.Ready && await EmailReady(user, ct), Unread = await db.Set<TopicFollowCycle>().CountAsync(c => c.TopicId == id && c.ReadUtc == null && c.NewPosts + c.ChangedPosts > 0, ct),
             Cycles = rows.Select(c => new { c.RunId, c.State, c.CreatedUtc, c.CompletedUtc, c.ReadUtc, c.NewPosts, c.ChangedPosts,
+                Ai = ai.Where(a => a.Id == c.RunId).Select(a => new { a.Reused, a.ProviderCalls, a.EmbeddingRequests, a.InputTokens, a.OutputTokens, a.OriginalRunUtc }).SingleOrDefault(),
                 Posts = posts.Where(p => (JsonSerializer.Deserialize<string[]>(c.PostIdsJson, Intelligence.Json) ?? []).Contains(p.Id)) }) };
     }
 
@@ -164,7 +171,9 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
             else if (observation.Fingerprint != hash) { observation.Fingerprint = hash; cycle.ChangedPosts++; changed.Add(id); }
         }
         cycle.State = run.State; cycle.CompletedUtc = now; cycle.PostIdsJson = JsonSerializer.Serialize(changed, Intelligence.Json);
-        if (run.AnswerRunId is {} answer && await db.ResearchAnswerRuns.AnyAsync(r => r.Id == answer && r.OwnerKey == user.ToString("N") && r.State == "Complete", ct) &&
+        var original = run.AnswerRunId is {} answerId ? await db.ResearchAnswerRuns.Where(r => r.Id == answerId && r.OwnerKey == user.ToString("N") && r.State == "Complete")
+            .Select(r => (Guid?)(r.CachedFromId ?? r.Id)).SingleOrDefaultAsync(ct) : null;
+        if (original is {} answer &&
             !await db.Set<ResearchTopicAnswer>().AnyAsync(a => a.TopicId == cycle.TopicId && a.RunId == answer, ct) && await db.Set<ResearchTopicAnswer>().CountAsync(a => a.TopicId == cycle.TopicId, ct) < 50)
             db.Add(new ResearchTopicAnswer { TopicId = cycle.TopicId, RunId = answer });
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);

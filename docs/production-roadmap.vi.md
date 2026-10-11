@@ -66,7 +66,7 @@ Kênh doanh nghiệp trước Team: nghiên cứu có người phụ trách và 
 
 ## Theo dõi chủ đề theo tài khoản
 
-**WATCH-01–04 đã có luồng triển khai:** [bản nháp/dự toán](topic-watch-draft.vi.md) và [bật theo dõi keyword, thông báo, email opt-in](topic-follow.vi.md). Lịch có owner, snapshot cấu hình, trần 30 ngày, atomic cycle/live/usage, pause/refund, phục hồi enqueue, fingerprint bài/comment/react và digest ngày. Không tự bật khi tạo chủ đề hoặc lưu nháp. Lượt AI chưa được giữ trước: quota được kiểm tra lại khi gọi AI; cần bổ sung cổng chỉ chạy AI khi dữ liệu đổi, reservation AI, soak test nguồn/SMTP trước mở bán rộng. Lịch thông báo đã có phân trang 20 lượt, lọc thay đổi/chưa đọc và bảo vệ phản hồi khi đổi chủ đề. Lịch quản trị toàn cục vẫn độc lập.
+**WATCH-01–04 đã có luồng triển khai:** [bản nháp/dự toán](topic-watch-draft.vi.md) và [bật theo dõi keyword, thông báo, email opt-in](topic-follow.vi.md). Lịch có owner, snapshot cấu hình, trần 30 ngày, atomic cycle/live/usage, pause/refund, phục hồi enqueue, fingerprint bài/comment/react và digest ngày. Không tự bật khi tạo chủ đề hoặc lưu nháp. Lượt AI chưa được giữ trước: quota được kiểm tra lại khi gọi AI; đã có kiểm tra toàn corpus để dùng lại kết quả AI gốc sau TTL cho lịch theo dõi. Cache hit có receipt 0 AI/embedding, giữ AsOfUtc, không nhân bản kết quả trong chủ đề. Cần bổ sung reservation AI và soak test nguồn/SMTP trước mở bán rộng. Lịch thông báo đã có phân trang 20 lượt, lọc thay đổi/chưa đọc và bảo vệ phản hồi khi đổi chủ đề. Lịch quản trị toàn cục vẫn độc lập.
 
 ## Gate phát hành chính thức
 
