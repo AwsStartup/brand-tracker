@@ -41,7 +41,8 @@ def blank_labels(packet):
                 'judgments': {v['id']: None for v in c['context']}} for c in packet['cases']}}
 
 
-def finalize(cases, labels):
+def validate_labels(cases, labels):
+    """Validate saved work, including pending labels; never treat pending as false/zero."""
     packet = packet_from_drafts(cases)
     expected = blank_labels(packet)
     if (not isinstance(labels, dict) or set(labels) != set(expected) or labels.get('schema_version') != 1
@@ -52,21 +53,36 @@ def finalize(cases, labels):
         raise ValueError('Reviewer ID required (1–64 characters)')
     if not isinstance(labels.get('cases'), dict) or set(labels['cases']) != set(expected['cases']):
         raise ValueError('Missing or extra case labels')
-    reviewed = copy.deepcopy(cases)
-    for case in reviewed:
+    for case in cases:
         row = labels['cases'][case['id']]
         if not isinstance(row, dict) or set(row) != set(expected['cases'][case['id']]):
             raise ValueError('Unexpected annotation fields')
-        if type(row['answerable']) is not bool:
-            raise ValueError('Answerability is still pending')
-        if (not isinstance(row['slice'], str) or not row['slice'].strip() or row['slice'].strip().lower() == 'pending'
-                or len(row['slice']) > 120 or not isinstance(row['notes'], str) or len(row['notes']) > 4000):
-            raise ValueError('Name the slice (1–120 characters); notes at most 4000 characters')
+        if row['answerable'] is not None and type(row['answerable']) is not bool:
+            raise ValueError('Answerability must be boolean or null')
+        if (not isinstance(row['slice'], str) or len(row['slice']) > 120
+                or not isinstance(row['notes'], str) or len(row['notes']) > 4000
+                or row['split'] not in ('development', 'test')):
+            raise ValueError('Invalid slice, notes or split')
         if not isinstance(row['judgments'], dict) or set(row['judgments']) != set(case['judgments']):
             raise ValueError('Missing or extra relevance judgments')
+        if any(v is not None and (type(v) is not int or v not in (0, 1, 2, 3)) for v in row['judgments'].values()):
+            raise ValueError('Relevance must be an integer 0–3 or null')
         identifiers(row['required_aspects'], 'required aspects')
         if any(a != a.strip() or len(a) > 500 for a in row['required_aspects']) or len(row['required_aspects']) > 30:
             raise ValueError('Use up to 30 trimmed aspects, each at most 500 characters')
+    return packet
+
+
+def finalize(cases, labels):
+    validate_labels(cases, labels)
+    reviewer = labels['reviewer']
+    reviewed = copy.deepcopy(cases)
+    for case in reviewed:
+        row = labels['cases'][case['id']]
+        if type(row['answerable']) is not bool:
+            raise ValueError('Answerability is still pending')
+        if not row['slice'].strip() or row['slice'].strip().lower() == 'pending':
+            raise ValueError('Name the slice (1–120 characters)')
         for field in ('answerable', 'required_aspects', 'split', 'judgments'):
             case[field] = copy.deepcopy(row[field])
         case['slice'] = row['slice'].strip()

@@ -38,7 +38,7 @@ python tools/research-evaluation/annotate.py finalize --cases artifacts/private/
 
 Lệnh từ chối nhãn còn trống, sai kiểu/ngoài 0–3, thiếu ca/nội dung, ý trùng, thiếu ý cho câu có thể trả lời, không có bằng chứng liên quan, hoặc cùng hội thoại/nội dung xuất hiện ở hai tập. Kiểm tra tất cả ca trước khi ghi file, không ghi đè output cũ.
 
-Kết quả gồm `cases.reviewed.json` và `annotation-audit.json` có mã người gán nhãn, ghi chú và hash draft/labels/output. `label_source=human:<mã>` là khai báo của người dùng; không phải chứng minh danh tính, tính độc lập, sự đồng thuận hay nhãn đúng. Không có AI tự gán hoặc phân xử nhãn ở đây. Có thể phát cùng phiếu cho hai người làm độc lập; việc so sánh và phân xử nhãn nguồn vẫn cần biên bản riêng.
+Kết quả gồm `cases.reviewed.json` và `annotation-audit.json` có mã người gán nhãn, ghi chú và hash draft/labels/output. `label_source=human:<mã>` là khai báo của người dùng; không phải chứng minh danh tính, tính độc lập, sự đồng thuận hay nhãn đúng. Không có AI tự gán hoặc phân xử nhãn ở đây. Có thể phát cùng phiếu cho hai người làm độc lập; đã có [báo cáo đối chiếu nhãn nguồn](source-agreement.vi.md) để tìm bất đồng, phần chưa chấm và lỗi chia tập. Quyết định phân xử vẫn cần người phụ trách và biên bản riêng.
 
 ```powershell
 python tools/research-evaluation/paired.py prepare --cases artifacts/private/labeled-new/cases.reviewed.json --pairs artifacts/private/annotations-new/pairs.json --split all --review-source human --output-dir artifacts/private/ab-new
@@ -48,6 +48,6 @@ Tiếp tục [quy trình hai người chấm câu trả lời A/B](paired-synthe
 
 ## Kiểm chứng và giới hạn
 
-46 kiểm thử Python của bộ evaluation và Playwright cho phiếu nguồn đã đạt local. Có kiểm tra vòng prepare → lưu/nạp → finalize → chuẩn bị A/B, dữ liệu thiếu/sai hash/sai kiểu, XSS, parent khác trang, bàn phím và mobile/light/dark. HTML có CSP chặn kết nối mạng; dữ liệu ngoài chỉ hiển thị bằng text.
+54 kiểm thử Python của bộ evaluation hiện tại và Playwright cho phiếu nguồn đã đạt local. Có kiểm tra vòng prepare → lưu/nạp → finalize → chuẩn bị A/B, dữ liệu thiếu/sai hash/sai kiểu, XSS, parent khác trang, bàn phím và mobile/light/dark. HTML có CSP chặn kết nối mạng; dữ liệu ngoài chỉ hiển thị bằng text.
 
 Đây là công cụ hỗ trợ xây bộ nhãn thật. Các fixture kiểm thử vẫn là mô phỏng; chưa có kết quả đánh giá chất lượng model từ đợt triển khai này. Phiếu chứa dữ liệu nguồn trên máy; chỉ chia sẻ trong phạm vi được phép. Câu quá rộng hoặc thiếu nguồn nên giữ kết luận chưa đủ và ghi phạm vi còn thiếu, không ép chọn đáp án có ích.
