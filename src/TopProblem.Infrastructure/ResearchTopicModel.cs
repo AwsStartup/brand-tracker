@@ -19,5 +19,10 @@ internal static class ResearchTopicModel
         link.HasKey(x => new { x.TopicId, x.RunId });
         link.HasOne<ResearchTopic>().WithMany().HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Cascade);
         link.HasOne<ResearchAnswerRun>().WithMany().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Restrict);
+        var watch = b.Entity<TopicWatchDraft>();
+        watch.HasKey(x => x.TopicId);
+        watch.Property(x => x.PlanJson).HasMaxLength(4000);
+        watch.Property(x => x.Revision).IsConcurrencyToken();
+        watch.HasOne<ResearchTopic>().WithOne().HasForeignKey<TopicWatchDraft>(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -64,6 +64,10 @@ Kênh doanh nghiệp trước Team: nghiên cứu có người phụ trách và 
 4. Chế độ cơ bản mặc định, nâng cao thu gọn: budget, threshold, lớp lọc, model và source state. Nút hành động chỉ xuất hiện khi có tác dụng; trạng thái giữ/thu hồi kết quả giải thích bằng dữ liệu thật.
 5. ECharts cho time series/distribution, D3 cho network; không đưa Chart.js/Plotly cùng nhiệm vụ chỉ để tăng số thư viện. Thư viện thêm phải có nhu cầu, bundle budget, version pin, license, accessibility và lifecycle test.
 
+## Theo dõi chủ đề theo tài khoản
+
+**WATCH-01 đã triển khai:** [tab Theo dõi, bản nháp riêng và dự toán 30 ngày](topic-watch-draft.vi.md), nâng workspace lên sáu tab. Có chọn nguồn/tần suất/trần lượt, cảnh báo cấu hình chưa xác minh và kiểm tra xung đột revision. Xem/lưu không tạo tác vụ hoặc trừ lượt. Kế tiếp WATCH-02: owner scheduler + reservation/refund ngân sách kỳ + kích hoạt chủ động; WATCH-03: lease/dedup/refresh/kết quả đúng chủ đề; WATCH-04: digest email opt-in. Lịch quản trị toàn cục chưa bảo đảm các điều kiện này cho thuê bao, nên chưa nối bản nháp vào worker hoặc quảng bá tự theo dõi là tính năng đã hoạt động.
+
 ## Gate phát hành chính thức
 
 Đã chuẩn bị [phiếu A/B và scorer tổng hợp tiếng Việt](paired-synthesis-evaluation.vi.md), gồm 8 ca synthetic và output cố ý có lỗi; có [xuất snapshot theo owner từ dashboard và import offline](topic-evaluation-export.vi.md), [giao diện gán nhãn nguồn và kiểm tra trước A/B](source-annotation.vi.md), [đối chiếu hai phiếu nhãn nguồn](source-agreement.vi.md). Đây là công cụ phục vụ review độc lập; chưa hoàn thành gate chất lượng. Tiếp tục gán nhãn ca thực tế, hai reviewer, phân tích lỗi theo slice. Hạng mục kỹ thuật tiếp theo cho chủ đề: preview/cấu hình lịch opt-in và reservation ngân sách, chưa tự bật cron/email từ chủ đề mới.

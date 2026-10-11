@@ -1629,6 +1629,31 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("ScheduledPost");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.TopicWatchDraft", b =>
+                {
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PlanJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int>("TopicRevision")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("TopicId");
+
+                    b.ToTable("TopicWatchDraft");
+                });
+
             modelBuilder.Entity("TopProblem.Infrastructure.CorpusEmbedding", b =>
                 {
                     b.Property<string>("ContentId")
@@ -1842,6 +1867,15 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ScheduleId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.TopicWatchDraft", b =>
+                {
+                    b.HasOne("TopProblem.Core.ResearchTopic", null)
+                        .WithOne()
+                        .HasForeignKey("TopProblem.Core.TopicWatchDraft", "TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

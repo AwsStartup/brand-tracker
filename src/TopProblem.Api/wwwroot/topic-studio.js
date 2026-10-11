@@ -12,7 +12,7 @@
  const main=el('div',null,'topic-main'),toolbar=el('div',null,'topic-toolbar'),title=el('div'),actions=el('div',null,'topic-actions');toolbar.append(title,actions);
  const notice=el('p',null,'topic-status');notice.setAttribute('role','status');
  const tabs=el('div',null,'topic-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Góc nhìn nghiên cứu');
- const panels={};for(const [id,label]of [['overview','Tổng quan'],['findings','Phát hiện'],['evidence','Bằng chứng'],['history','Lịch sử'],['compare','So sánh']]){
+ const panels={};for(const [id,label]of [['overview','Tổng quan'],['findings','Phát hiện'],['evidence','Bằng chứng'],['history','Lịch sử'],['compare','So sánh'],['watch','Theo dõi']]){
   const b=button(label,()=>switchTab(id));b.id='topic-tab-'+id;b.dataset.tab=id;b.setAttribute('role','tab');b.setAttribute('aria-controls','topic-panel-'+id);tabs.append(b);
   const panel=el('section',null,'topic-panel');panel.id='topic-panel-'+id;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',b.id);panel.tabIndex=0;panels[id]=panel;
  }
@@ -24,7 +24,7 @@
  dialog.addEventListener('close',()=>returnFocus?.isConnected&&returnFocus.focus());
  function error(e){notice.textContent=e.message||String(e);}
  function dispose(){chart?.dispose();chart=null;}
- function switchTab(id){tab=id;for(const b of tabs.children){const on=b.dataset.tab===id;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}for(const [key,p]of Object.entries(panels))p.hidden=key!==id;if(id==='overview')draw();else dispose();}
+ function switchTab(id){tab=id;for(const b of tabs.children){const on=b.dataset.tab===id;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}for(const [key,p]of Object.entries(panels))p.hidden=key!==id;if(id==='overview')draw();else dispose();if(id==='watch')window.renderTopicWatch?.(panels.watch,selected);}
  function renderList(){list.replaceChildren();for(const t of topics){const b=button('',()=>open(t.id),'topic-choice');b.setAttribute('aria-pressed',String(t.id===selected?.id));b.append(el('span',t.mode==='feedback'?'PHẢN HỒI':'STARTUP','topic-kind'),el('strong',t.name),el('small',`${t.savedAnswers} kết quả đã lưu`));list.append(b);}if(!topics.length)list.append(el('p','Tạo chủ đề đầu tiên để bắt đầu theo dõi.','hint'));}
  async function load(){const ticket=++epoch;notice.textContent='Đang tải chủ đề…';try{const data=await api('/api/account/research-topics');if(ticket!==epoch)return;topics=data;loaded=true;renderList();if(topics.length)await open(selected?.id&&topics.some(t=>t.id===selected.id)?selected.id:topics[0].id);else{selected=null;answer=null;entries=[];render();}}catch(e){if(ticket===epoch){loaded=false;error(e);list.replaceChildren(button('Thử tải lại',load));}}}
  async function open(id){const ticket=++epoch;answer=null;entries=[];dispose();notice.textContent='Đang mở chủ đề…';Object.values(panels).forEach(p=>p.replaceChildren());try{const data=await api('/api/account/research-topics/'+id);if(ticket!==epoch)return;selected=data.topic;entries=data.entries;renderList();render();const latest=entries.find(x=>x.canOpen);if(latest)await readAnswer(latest.id,ticket);}catch(e){if(ticket===epoch)error(e);}}
@@ -33,7 +33,7 @@
  function render(){dispose();title.replaceChildren(el('span',selected?(selected.mode==='feedback'?'PHẢN HỒI DOANH NGHIỆP':'Ý TƯỞNG STARTUP'):'BẮT ĐẦU MỘT HƯỚNG TÌM HIỂU','topic-kind'),el('h2',selected?.name||'Nghiên cứu có mục tiêu'),el('p',selected?.question||'Tạo chủ đề, lưu kết quả và đối chiếu các tín hiệu trong cùng một không gian.'));
   actions.replaceChildren();if(selected)actions.append(button('Sửa chủ đề',()=>edit(selected)),button('Thêm kết quả',chooseAnswer),button('Nghiên cứu tiếp',prepare,'topic-primary'));
   notice.textContent=answer?`Kết quả ngày ${date(answer.asOfUtc)} · Xem lại không gọi AI · Số liệu thuộc kết quả đang chọn, không phải toàn bộ chủ đề.`:selected?'Chọn kết quả đã lưu để xem dữ liệu. Mở dashboard không dùng lượt AI.':'Chủ đề được lưu riêng theo tài khoản.';
-  Object.values(panels).forEach(p=>p.replaceChildren());
+  Object.entries(panels).forEach(([key,p])=>{if(key!=='watch')p.replaceChildren();});
   if(!answer){const empty=el('div',null,'topic-empty');empty.append(el('div','◎','topic-empty-icon'),el('h3',selected?'Chưa chọn kết quả nghiên cứu':'Một chủ đề. Nhiều góc nhìn.'),el('p',selected?'Thêm kết quả từ lịch sử hoặc chuẩn bị câu hỏi để nghiên cứu.':'Bắt đầu với một lĩnh vực startup hoặc doanh nghiệp bạn muốn tìm hiểu.'));empty.append(button(selected?'Thêm kết quả đã lưu':'Tạo chủ đề',selected?chooseAnswer:()=>edit(),'topic-primary'));panels.overview.append(empty);for(const key of ['findings','evidence'])panels[key].append(el('p','Chọn một kết quả còn hiệu lực để xem nội dung.','topic-empty'));}
   else renderAnswer();
   window.renderTopicComparison?.(panels.compare,entries,selected);

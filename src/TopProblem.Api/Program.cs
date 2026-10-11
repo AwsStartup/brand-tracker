@@ -99,6 +99,7 @@ builder.Services.AddScoped<ResearchHistory>();
 builder.Services.AddScoped<ResearchTopicService>();
 builder.Services.AddScoped<TopicSynthesisService>();
 builder.Services.AddScoped<TopicEvaluationExport>();
+builder.Services.AddScoped<TopicWatchService>();
 var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
 liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);
 if(liveOptions.SessionDirectory!=null)liveOptions.SessionDirectory=Path.GetFullPath(liveOptions.SessionDirectory,builder.Environment.ContentRootPath);
