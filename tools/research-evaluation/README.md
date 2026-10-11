@@ -1,5 +1,7 @@
 # Đánh giá truy hồi trước khi đổi model
 
+Đã thêm `paired.py` và phiếu HTML A/B để so sánh tập kết quả nguồn với tổng hợp chủ đề. [Cách chuẩn bị, chấm hai người và đọc báo cáo](../../docs/paired-synthesis-evaluation.vi.md). Mẫu có 8 ca tự tạo; chưa có nhãn người thật hoặc điểm chất lượng production.
+
 Đã bổ sung `quality.py` để đo riêng kết luận có căn cứ, độ phủ câu hỏi, từ chối và lỗi thực thi, cùng kiểm tra rò rỉ giữa development/test. [Hợp đồng, lệnh chạy và kế hoạch pilot](../../docs/research-quality-evaluation.vi.md). Bộ mẫu tiếng Việt là synthetic; điểm mẫu không phải accuracy của ứng dụng.
 
 Chạy offline, không gọi AI hoặc sửa dữ liệu. Nhận hai file JSON:

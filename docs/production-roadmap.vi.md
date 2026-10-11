@@ -66,6 +66,8 @@ Kênh doanh nghiệp trước Team: nghiên cứu có người phụ trách và 
 
 ## Gate phát hành chính thức
 
+Đã chuẩn bị [phiếu A/B và scorer tổng hợp tiếng Việt](paired-synthesis-evaluation.vi.md), gồm 8 ca synthetic và output cố ý có lỗi. Đây là công cụ phục vụ review độc lập; chưa hoàn thành gate chất lượng. Tiếp tục thu snapshots thực tế có owner/context, hai reviewer, phân tích lỗi theo slice. Hạng mục kỹ thuật tiếp theo cho chủ đề: preview/cấu hình lịch opt-in và reservation ngân sách, chưa tự bật cron/email từ chủ đề mới.
+
 - CI build Release và kiểm thử SQL không skip; browser mobile/light/dark/keyboard, owner isolation, CSRF, cache không thu hai lần, source cancellation và receipt recovery.
 - Image worker capability phải ready trên staging; cấu hình AI/SMTP/payment không được dùng như bằng chứng provider hoạt động.
 - Backup DB + khóa Data Protection và restore độc lập thành công. Container cần khóa bền vững qua restart/redeploy. [Microsoft Data Protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/default-settings).

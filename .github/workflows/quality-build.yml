@@ -33,6 +33,10 @@ jobs:
           --cases evaluation/research-quality/vi-synthetic-cases.json
           --runs evaluation/research-quality/vi-synthetic-runs.json
           --output artifacts/research-quality/synthetic-report.json --k 3
+      - name: Prepare paired review and verify unknown labels stay unknown
+        run: |
+          python tools/research-evaluation/paired.py prepare --cases evaluation/research-quality/vi-paired-cases.json --pairs evaluation/research-quality/vi-paired-outputs.json --output-dir artifacts/paired-review --review-source synthetic
+          python tools/research-evaluation/paired.py score --packet artifacts/paired-review/packet.json --key artifacts/paired-review/private-key.json --review-a artifacts/paired-review/review-a.json --review-b artifacts/paired-review/review-b.json --output artifacts/paired-review/pending-report.json
       - name: State evaluation scope
         run: |
           echo 'Synthetic scorer checks passed. This is not a model accuracy benchmark.' >> "$GITHUB_STEP_SUMMARY"

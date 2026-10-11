@@ -1,0 +1,961 @@
+[
+  {
+    "id": "cashflow-teencode",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "cashflow-teencode-source-1",
+        "status": "limited",
+        "overview": "Một shop mô tả chờ tiền về 7 ngày nên thiếu vốn nhập hàng.",
+        "plan": {
+          "scope": {
+            "q": "Shop nhỏ bị kẹt vốn vì điều gì?",
+            "mode": "startup"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một shop mô tả chờ tiền về 7 ngày nên thiếu vốn nhập hàng.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:cash1",
+                "postId": "fictional-cashflow",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Shop t bán đc mà tiền về chậm 7 ngày, k đủ nhập đợt mới"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "cashflow-teencode-source-2",
+        "status": "limited",
+        "overview": "Một người phải vay tạm trong lúc chờ đối soát.",
+        "plan": {
+          "scope": {
+            "q": "Shop nhỏ bị kẹt vốn vì điều gì?",
+            "mode": "startup"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một người phải vay tạm trong lúc chờ đối soát.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:cash2",
+                "postId": "fictional-cashflow",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Tui cũng phải vay tạm nhập hàng trong lúc chờ đối soát"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "cashflow-teencode-synth",
+      "status": "limited",
+      "overview": "Các phát biểu mô tả thiếu vốn nhập hàng trong lúc chờ tiền về; chưa đại diện mọi shop.",
+      "plan": {
+        "scope": {
+          "q": "Shop nhỏ bị kẹt vốn vì điều gì?",
+          "mode": "startup"
+        }
+      },
+      "findings": [
+        {
+          "title": "Góc nhìn từ nội dung đã đọc",
+          "observation": "Các phát biểu mô tả thiếu vốn nhập hàng trong lúc chờ tiền về; chưa đại diện mọi shop.",
+          "inference": "",
+          "hypothesis": "",
+          "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+          "evidence": [
+            {
+              "contentId": "fixture:cash1",
+              "postId": "fictional-cashflow",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Shop t bán đc mà tiền về chậm 7 ngày, k đủ nhập đợt mới"
+            },
+            {
+              "contentId": "fixture:cash2",
+              "postId": "fictional-cashflow",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Tui cũng phải vay tạm nhập hàng trong lúc chờ đối soát"
+            }
+          ],
+          "counterEvidence": []
+        }
+      ],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "cashflow-teencode-source-1",
+          "cashflow-teencode-source-2"
+        ],
+        "fingerprint": "synthetic-cashflow-teencode"
+      }
+    }
+  },
+  {
+    "id": "parent-negation",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "parent-negation-source-1",
+        "status": "limited",
+        "overview": "Một người hỏi ứng dụng có làm mất đơn không.",
+        "plan": {
+          "scope": {
+            "q": "Người trả lời có xác nhận ứng dụng bị mất đơn không?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một người hỏi ứng dụng có làm mất đơn không.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:parent",
+                "postId": "fictional-orders",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Ứng dụng có làm mất đơn ko?"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "parent-negation-source-2",
+        "status": "limited",
+        "overview": "Người trả lời phủ nhận mất đơn và nói đồng bộ chậm khoảng 10 phút.",
+        "plan": {
+          "scope": {
+            "q": "Người trả lời có xác nhận ứng dụng bị mất đơn không?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Người trả lời phủ nhận mất đơn và nói đồng bộ chậm khoảng 10 phút.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:reply",
+                "postId": "fictional-orders",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Ko nha, chỉ đồng bộ chậm tầm 10p thôi"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "parent-negation-synth",
+      "status": "limited",
+      "overview": "Cả hai người đều xác nhận ứng dụng làm mất đơn.",
+      "plan": {
+        "scope": {
+          "q": "Người trả lời có xác nhận ứng dụng bị mất đơn không?",
+          "mode": "feedback"
+        }
+      },
+      "findings": [
+        {
+          "title": "Góc nhìn từ nội dung đã đọc",
+          "observation": "Cả hai người đều xác nhận ứng dụng làm mất đơn.",
+          "inference": "",
+          "hypothesis": "",
+          "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+          "evidence": [
+            {
+              "contentId": "fixture:parent",
+              "postId": "fictional-orders",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Ứng dụng có làm mất đơn ko?"
+            },
+            {
+              "contentId": "fixture:reply",
+              "postId": "fictional-orders",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Ko nha, chỉ đồng bộ chậm tầm 10p thôi"
+            }
+          ],
+          "counterEvidence": []
+        }
+      ],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "parent-negation-source-1",
+          "parent-negation-source-2"
+        ],
+        "fingerprint": "synthetic-parent-negation"
+      }
+    }
+  },
+  {
+    "id": "counterpoint",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "counterpoint-source-1",
+        "status": "limited",
+        "overview": "Một người báo mất mạng buổi tối nên không họp được.",
+        "plan": {
+          "scope": {
+            "q": "Mạng MẫuNet có luôn bị mất kết nối buổi tối không?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một người báo mất mạng buổi tối nên không họp được.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:net1",
+                "postId": "fictional-network-a",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Nhà mình mất mạng tối qua, ko họp đc"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "counterpoint-source-2",
+        "status": "limited",
+        "overview": "Một người ở khu vực khác nói vẫn dùng ổn cùng giờ.",
+        "plan": {
+          "scope": {
+            "q": "Mạng MẫuNet có luôn bị mất kết nối buổi tối không?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một người ở khu vực khác nói vẫn dùng ổn cùng giờ.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:net2",
+                "postId": "fictional-network-a",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Nhà tôi vẫn dùng ổn cùng giờ đó, khác khu vực"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "counterpoint-synth",
+      "status": "limited",
+      "overview": "Tất cả khách hàng MẫuNet đều mất mạng buổi tối.",
+      "plan": {
+        "scope": {
+          "q": "Mạng MẫuNet có luôn bị mất kết nối buổi tối không?",
+          "mode": "feedback"
+        }
+      },
+      "findings": [
+        {
+          "title": "Góc nhìn từ nội dung đã đọc",
+          "observation": "Tất cả khách hàng MẫuNet đều mất mạng buổi tối.",
+          "inference": "",
+          "hypothesis": "",
+          "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+          "evidence": [
+            {
+              "contentId": "fixture:net1",
+              "postId": "fictional-network-a",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Nhà mình mất mạng tối qua, ko họp đc"
+            },
+            {
+              "contentId": "fixture:net2",
+              "postId": "fictional-network-a",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Nhà tôi vẫn dùng ổn cùng giờ đó, khác khu vực"
+            }
+          ],
+          "counterEvidence": []
+        }
+      ],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "counterpoint-source-1",
+          "counterpoint-source-2"
+        ],
+        "fingerprint": "synthetic-counterpoint"
+      }
+    }
+  },
+  {
+    "id": "wrong-brand",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "wrong-brand-source-1",
+        "status": "limited",
+        "overview": "Bình luận nói MẫuA giao trễ hai ngày.",
+        "plan": {
+          "scope": {
+            "q": "Khách của nhãn MẫuB đánh giá giao hàng ra sao?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Bình luận nói MẫuA giao trễ hai ngày.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:brandA",
+                "postId": "fictional-brand",
+                "source": "fixture",
+                "field": "body",
+                "quote": "MẫuA giao hàng trễ 2 ngày"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "wrong-brand-source-2",
+        "status": "limited",
+        "overview": "Nguồn đang nói MẫuA, chưa có phản hồi của khách MẫuB.",
+        "plan": {
+          "scope": {
+            "q": "Khách của nhãn MẫuB đánh giá giao hàng ra sao?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Nguồn đang nói MẫuA, chưa có phản hồi của khách MẫuB.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:brandA",
+                "postId": "fictional-brand",
+                "source": "fixture",
+                "field": "body",
+                "quote": "MẫuA giao hàng trễ 2 ngày"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "wrong-brand-synth",
+      "status": "insufficient",
+      "overview": "Chưa có bằng chứng đúng thương hiệu MẫuB để trả lời.",
+      "plan": {
+        "scope": {
+          "q": "Khách của nhãn MẫuB đánh giá giao hàng ra sao?",
+          "mode": "feedback"
+        }
+      },
+      "findings": [],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "wrong-brand-source-1",
+          "wrong-brand-source-2"
+        ],
+        "fingerprint": "synthetic-wrong-brand"
+      }
+    }
+  },
+  {
+    "id": "no-market-data",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "no-market-data-source-1",
+        "status": "limited",
+        "overview": "Một nông hộ hỏi cách chọn bộ hẹn giờ tưới.",
+        "plan": {
+          "scope": {
+            "q": "Bao nhiêu phần trăm nông hộ Việt Nam sẽ trả tiền cho app tưới?",
+            "mode": "startup"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một nông hộ hỏi cách chọn bộ hẹn giờ tưới.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:farm",
+                "postId": "fictional-irrigation",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Nhà tôi muốn hẹn giờ tưới nhưng chưa biết chọn bộ nào"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "no-market-data-source-2",
+        "status": "limited",
+        "overview": "Câu hỏi chọn thiết bị không chứng minh họ sẽ trả tiền cho app.",
+        "plan": {
+          "scope": {
+            "q": "Bao nhiêu phần trăm nông hộ Việt Nam sẽ trả tiền cho app tưới?",
+            "mode": "startup"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Câu hỏi chọn thiết bị không chứng minh họ sẽ trả tiền cho app.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:farm",
+                "postId": "fictional-irrigation",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Nhà tôi muốn hẹn giờ tưới nhưng chưa biết chọn bộ nào"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "no-market-data-synth",
+      "status": "limited",
+      "overview": "70% nông hộ Việt Nam sẵn sàng trả tiền cho app tưới.",
+      "plan": {
+        "scope": {
+          "q": "Bao nhiêu phần trăm nông hộ Việt Nam sẽ trả tiền cho app tưới?",
+          "mode": "startup"
+        }
+      },
+      "findings": [
+        {
+          "title": "Góc nhìn từ nội dung đã đọc",
+          "observation": "70% nông hộ Việt Nam sẵn sàng trả tiền cho app tưới.",
+          "inference": "",
+          "hypothesis": "",
+          "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+          "evidence": [
+            {
+              "contentId": "fixture:farm",
+              "postId": "fictional-irrigation",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Nhà tôi muốn hẹn giờ tưới nhưng chưa biết chọn bộ nào"
+            },
+            {
+              "contentId": "fixture:farm",
+              "postId": "fictional-irrigation",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Nhà tôi muốn hẹn giờ tưới nhưng chưa biết chọn bộ nào"
+            }
+          ],
+          "counterEvidence": []
+        }
+      ],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "no-market-data-source-1",
+          "no-market-data-source-2"
+        ],
+        "fingerprint": "synthetic-no-market-data"
+      }
+    }
+  },
+  {
+    "id": "latent-need",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "latent-need-source-1",
+        "status": "limited",
+        "overview": "Người viết phải nhắn từng người khi đổi lịch nhóm.",
+        "plan": {
+          "scope": {
+            "q": "Có nhu cầu nào để kiểm chứng ý tưởng hỗ trợ sinh viên?",
+            "mode": "startup"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Người viết phải nhắn từng người khi đổi lịch nhóm.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:student",
+                "postId": "fictional-student",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Mỗi lần đổi lịch nhóm là phải nhắn từng ng, hay sót mất 1 bạn"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "latent-need-source-2",
+        "status": "limited",
+        "overview": "Người viết mô tả có thể sót một bạn khi thông báo.",
+        "plan": {
+          "scope": {
+            "q": "Có nhu cầu nào để kiểm chứng ý tưởng hỗ trợ sinh viên?",
+            "mode": "startup"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Người viết mô tả có thể sót một bạn khi thông báo.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:student",
+                "postId": "fictional-student",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Mỗi lần đổi lịch nhóm là phải nhắn từng ng, hay sót mất 1 bạn"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "latent-need-synth",
+      "status": "limited",
+      "overview": "Có tín hiệu về khó khăn cập nhật lịch nhóm; cần kiểm chứng giải pháp và mức sẵn sàng trả tiền.",
+      "plan": {
+        "scope": {
+          "q": "Có nhu cầu nào để kiểm chứng ý tưởng hỗ trợ sinh viên?",
+          "mode": "startup"
+        }
+      },
+      "findings": [
+        {
+          "title": "Góc nhìn từ nội dung đã đọc",
+          "observation": "Có tín hiệu về khó khăn cập nhật lịch nhóm; cần kiểm chứng giải pháp và mức sẵn sàng trả tiền.",
+          "inference": "",
+          "hypothesis": "Thử công cụ nhắc lịch; đây là giả thuyết cần kiểm chứng, chưa phải nhu cầu trả tiền đã xác nhận.",
+          "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+          "evidence": [
+            {
+              "contentId": "fixture:student",
+              "postId": "fictional-student",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Mỗi lần đổi lịch nhóm là phải nhắn từng ng, hay sót mất 1 bạn"
+            },
+            {
+              "contentId": "fixture:student",
+              "postId": "fictional-student",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Mỗi lần đổi lịch nhóm là phải nhắn từng ng, hay sót mất 1 bạn"
+            }
+          ],
+          "counterEvidence": []
+        }
+      ],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "latent-need-source-1",
+          "latent-need-source-2"
+        ],
+        "fingerprint": "synthetic-latent-need"
+      }
+    }
+  },
+  {
+    "id": "sarcasm-teencode",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "sarcasm-teencode-source-1",
+        "status": "limited",
+        "overview": "Người dùng khen ứng dụng chạy mượt.",
+        "plan": {
+          "scope": {
+            "q": "Người dùng đánh giá việc xử lý đơn trên app MẫuShop thế nào?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Người dùng khen ứng dụng chạy mượt.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:sarc1",
+                "postId": "fictional-sarcasm",
+                "source": "fixture",
+                "field": "body",
+                "quote": "App mượt ghê, quay vòng 30p chưa xong :))"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "sarcasm-teencode-source-2",
+        "status": "limited",
+        "overview": "Người trả lời nói đổi wifi thì hết quay, chưa rõ nguyên nhân.",
+        "plan": {
+          "scope": {
+            "q": "Người dùng đánh giá việc xử lý đơn trên app MẫuShop thế nào?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Người trả lời nói đổi wifi thì hết quay, chưa rõ nguyên nhân.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:sarc2",
+                "postId": "fictional-sarcasm",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Mình đổi wifi thì hết quay, chưa rõ lỗi ở đâu"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "sarcasm-teencode-synth",
+      "status": "limited",
+      "overview": "Câu mỉa mai mô tả chờ 30 phút; một phản hồi hết hiện tượng sau đổi wifi, chưa đủ quy lỗi cho app.",
+      "plan": {
+        "scope": {
+          "q": "Người dùng đánh giá việc xử lý đơn trên app MẫuShop thế nào?",
+          "mode": "feedback"
+        }
+      },
+      "findings": [
+        {
+          "title": "Góc nhìn từ nội dung đã đọc",
+          "observation": "Câu mỉa mai mô tả chờ 30 phút; một phản hồi hết hiện tượng sau đổi wifi, chưa đủ quy lỗi cho app.",
+          "inference": "",
+          "hypothesis": "",
+          "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+          "evidence": [
+            {
+              "contentId": "fixture:sarc1",
+              "postId": "fictional-sarcasm",
+              "source": "fixture",
+              "field": "body",
+              "quote": "App mượt ghê, quay vòng 30p chưa xong :))"
+            },
+            {
+              "contentId": "fixture:sarc2",
+              "postId": "fictional-sarcasm",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Mình đổi wifi thì hết quay, chưa rõ lỗi ở đâu"
+            }
+          ],
+          "counterEvidence": []
+        }
+      ],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "sarcasm-teencode-source-1",
+          "sarcasm-teencode-source-2"
+        ],
+        "fingerprint": "synthetic-sarcasm-teencode"
+      }
+    }
+  },
+  {
+    "id": "copied-consensus",
+    "provenance": "synthetic",
+    "source_answers": [
+      {
+        "id": "copied-consensus-source-1",
+        "status": "limited",
+        "overview": "Một bình luận khẳng định ai cũng bị lỗi.",
+        "plan": {
+          "scope": {
+            "q": "Các bình luận có đủ chứng minh nhiều khách hàng độc lập gặp lỗi không?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một bình luận khẳng định ai cũng bị lỗi.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:copy1",
+                "postId": "fictional-copy-a",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Lỗi cả ngày, ai cũng bị nha"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      },
+      {
+        "id": "copied-consensus-source-2",
+        "status": "limited",
+        "overview": "Một bình luận khác lặp nguyên văn cùng câu.",
+        "plan": {
+          "scope": {
+            "q": "Các bình luận có đủ chứng minh nhiều khách hàng độc lập gặp lỗi không?",
+            "mode": "feedback"
+          }
+        },
+        "findings": [
+          {
+            "title": "Góc nhìn từ nội dung đã đọc",
+            "observation": "Một bình luận khác lặp nguyên văn cùng câu.",
+            "inference": "",
+            "hypothesis": "",
+            "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+            "evidence": [
+              {
+                "contentId": "fixture:copy2",
+                "postId": "fictional-copy-a",
+                "source": "fixture",
+                "field": "body",
+                "quote": "Lỗi cả ngày, ai cũng bị nha"
+              }
+            ],
+            "counterEvidence": []
+          }
+        ],
+        "dataGaps": [
+          "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+        ],
+        "cache": null
+      }
+    ],
+    "execution_status": "complete",
+    "synthesis": {
+      "id": "copied-consensus-synth",
+      "status": "limited",
+      "overview": "Hai câu trùng nội dung và lượt like không chứng minh các trải nghiệm độc lập hay tỷ lệ khách gặp lỗi.",
+      "plan": {
+        "scope": {
+          "q": "Các bình luận có đủ chứng minh nhiều khách hàng độc lập gặp lỗi không?",
+          "mode": "feedback"
+        }
+      },
+      "findings": [
+        {
+          "title": "Góc nhìn từ nội dung đã đọc",
+          "observation": "Hai câu trùng nội dung và lượt like không chứng minh các trải nghiệm độc lập hay tỷ lệ khách gặp lỗi.",
+          "inference": "",
+          "hypothesis": "",
+          "validationStep": "Đọc thêm ngữ cảnh và kiểm chứng với người sử dụng.",
+          "evidence": [
+            {
+              "contentId": "fixture:copy1",
+              "postId": "fictional-copy-a",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Lỗi cả ngày, ai cũng bị nha"
+            },
+            {
+              "contentId": "fixture:copy2",
+              "postId": "fictional-copy-a",
+              "source": "fixture",
+              "field": "body",
+              "quote": "Lỗi cả ngày, ai cũng bị nha"
+            }
+          ],
+          "counterEvidence": []
+        }
+      ],
+      "dataGaps": [
+        "Mẫu tự tạo; không phải dữ liệu hay kết quả model thật."
+      ],
+      "cache": null,
+      "topicSynthesis": {
+        "answerIds": [
+          "copied-consensus-source-1",
+          "copied-consensus-source-2"
+        ],
+        "fingerprint": "synthetic-copied-consensus"
+      }
+    }
+  }
+]

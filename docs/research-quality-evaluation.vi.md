@@ -44,6 +44,8 @@ Có kết quả riêng cho từng slice và từng case. File báo cáo chứa S
 
 ## Kế hoạch thực hiện tiếp
 
+Đã triển khai công cụ [đối chiếu tổng hợp A/B](paired-synthesis-evaluation.vi.md): chuẩn bị hai phương án, phiếu HTML offline, nhãn hai reviewer và báo cáo giữ missing/disagreement là unknown. Đây là công cụ phục vụ QUALITY-03; chưa hoàn thành đánh giá pilot hoặc thu trace production.
+
 1. **QUALITY-02 — trace có thể tái lập:** lưu/export theo quyền owner các ID ứng viên, thứ tự, scope, corpus revision và trạng thái degraded của từng bước, trước khi AI chọn. Giữ replay không phát sinh call hoặc quota. Có trace mới so sánh được lexical/hybrid/semantic công bằng.
 2. **QUALITY-03 — đánh giá pilot:** bắt đầu một mẫu vừa đủ để hai người đọc độc lập, phủ cả Startup/Feedback và các lỗi ở fixture; thống nhất relevance, answerable và aspects trước khi đọc output hệ thống. Chia theo bài/copy/thời gian; giữ test riêng; chưa ấn định con số accuracy mục tiêu trước baseline. Báo bất đồng, phạm vi nguồn và số ca đã gán nhãn.
 3. **COST-02 — budget thực thi:** đo browser seconds/request theo nguồn, liên kết live→crawl→AI, dự toán và reserve đủ quyền trước chạy; kiểm tra retry/cache không tính hai lần, không giả chi phí thiếu thành 0.

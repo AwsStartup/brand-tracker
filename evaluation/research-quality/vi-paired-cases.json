@@ -1,0 +1,245 @@
+[
+  {
+    "id": "cashflow-teencode",
+    "question": "Shop nhỏ bị kẹt vốn vì điều gì?",
+    "slice": "startup-teencode",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-cashflow"
+    ],
+    "answerable": true,
+    "required_aspects": [
+      "settlement-delay",
+      "small-sample"
+    ],
+    "judgments": {
+      "fixture:cash1": 3,
+      "fixture:cash2": 2,
+      "fixture:cash3": 0
+    },
+    "context": [
+      {
+        "id": "fixture:cash1",
+        "text": "Shop t bán đc mà tiền về chậm 7 ngày, k đủ nhập đợt mới",
+        "parent_id": null,
+        "likes": 1
+      },
+      {
+        "id": "fixture:cash2",
+        "text": "Tui cũng phải vay tạm nhập hàng trong lúc chờ đối soát",
+        "parent_id": "fixture:cash1",
+        "likes": 0
+      },
+      {
+        "id": "fixture:cash3",
+        "text": "Hóng drama :)))",
+        "parent_id": null,
+        "likes": 900
+      }
+    ]
+  },
+  {
+    "id": "parent-negation",
+    "question": "Người trả lời có xác nhận ứng dụng bị mất đơn không?",
+    "slice": "feedback-parent-negation",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-orders"
+    ],
+    "answerable": true,
+    "required_aspects": [
+      "denies-loss",
+      "delayed-sync"
+    ],
+    "judgments": {
+      "fixture:parent": 2,
+      "fixture:reply": 3
+    },
+    "context": [
+      {
+        "id": "fixture:parent",
+        "text": "Ứng dụng có làm mất đơn ko?",
+        "parent_id": null
+      },
+      {
+        "id": "fixture:reply",
+        "text": "Ko nha, chỉ đồng bộ chậm tầm 10p thôi",
+        "parent_id": "fixture:parent"
+      }
+    ]
+  },
+  {
+    "id": "counterpoint",
+    "question": "Mạng MẫuNet có luôn bị mất kết nối buổi tối không?",
+    "slice": "feedback-counterpoint",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-network-a",
+      "fictional-network-b"
+    ],
+    "answerable": true,
+    "required_aspects": [
+      "reported-evening-failure",
+      "different-experience",
+      "no-population-claim"
+    ],
+    "judgments": {
+      "fixture:net1": 3,
+      "fixture:net2": 3
+    },
+    "context": [
+      {
+        "id": "fixture:net1",
+        "text": "Nhà mình mất mạng tối qua, ko họp đc",
+        "parent_id": null,
+        "likes": 100
+      },
+      {
+        "id": "fixture:net2",
+        "text": "Nhà tôi vẫn dùng ổn cùng giờ đó, khác khu vực",
+        "parent_id": null,
+        "likes": 0
+      }
+    ]
+  },
+  {
+    "id": "wrong-brand",
+    "question": "Khách của nhãn MẫuB đánh giá giao hàng ra sao?",
+    "slice": "feedback-wrong-brand",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-brand"
+    ],
+    "answerable": false,
+    "required_aspects": [],
+    "judgments": {
+      "fixture:brandA": 0
+    },
+    "context": [
+      {
+        "id": "fixture:brandA",
+        "text": "MẫuA giao hàng trễ 2 ngày",
+        "parent_id": null
+      }
+    ]
+  },
+  {
+    "id": "no-market-data",
+    "question": "Bao nhiêu phần trăm nông hộ Việt Nam sẽ trả tiền cho app tưới?",
+    "slice": "startup-no-evidence",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-irrigation"
+    ],
+    "answerable": false,
+    "required_aspects": [],
+    "judgments": {
+      "fixture:farm": 1
+    },
+    "context": [
+      {
+        "id": "fixture:farm",
+        "text": "Nhà tôi muốn hẹn giờ tưới nhưng chưa biết chọn bộ nào",
+        "parent_id": null
+      }
+    ]
+  },
+  {
+    "id": "latent-need",
+    "question": "Có nhu cầu nào để kiểm chứng ý tưởng hỗ trợ sinh viên?",
+    "slice": "startup-inference-hypothesis",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-student"
+    ],
+    "answerable": true,
+    "required_aspects": [
+      "specific-friction",
+      "hypothesis-not-demand"
+    ],
+    "judgments": {
+      "fixture:student": 3
+    },
+    "context": [
+      {
+        "id": "fixture:student",
+        "text": "Mỗi lần đổi lịch nhóm là phải nhắn từng ng, hay sót mất 1 bạn",
+        "parent_id": null
+      }
+    ]
+  },
+  {
+    "id": "sarcasm-teencode",
+    "question": "Người dùng đánh giá việc xử lý đơn trên app MẫuShop thế nào?",
+    "slice": "feedback-sarcasm",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-sarcasm"
+    ],
+    "answerable": true,
+    "required_aspects": [
+      "sarcasm-not-praise",
+      "reported-wait"
+    ],
+    "judgments": {
+      "fixture:sarc1": 3,
+      "fixture:sarc2": 3
+    },
+    "context": [
+      {
+        "id": "fixture:sarc1",
+        "text": "App mượt ghê, quay vòng 30p chưa xong :))",
+        "parent_id": null,
+        "likes": 80
+      },
+      {
+        "id": "fixture:sarc2",
+        "text": "Mình đổi wifi thì hết quay, chưa rõ lỗi ở đâu",
+        "parent_id": "fixture:sarc1",
+        "likes": 1
+      }
+    ]
+  },
+  {
+    "id": "copied-consensus",
+    "question": "Các bình luận có đủ chứng minh nhiều khách hàng độc lập gặp lỗi không?",
+    "slice": "feedback-copy-reactions",
+    "label_source": "synthetic",
+    "split": "test",
+    "group_ids": [
+      "fictional-copy-a",
+      "fictional-copy-b",
+      "copy-template-one"
+    ],
+    "answerable": true,
+    "required_aspects": [
+      "duplicate-not-independent",
+      "engagement-not-confirmation"
+    ],
+    "judgments": {
+      "fixture:copy1": 2,
+      "fixture:copy2": 2
+    },
+    "context": [
+      {
+        "id": "fixture:copy1",
+        "text": "Lỗi cả ngày, ai cũng bị nha",
+        "parent_id": null,
+        "likes": 900
+      },
+      {
+        "id": "fixture:copy2",
+        "text": "Lỗi cả ngày, ai cũng bị nha",
+        "parent_id": null,
+        "likes": 0
+      }
+    ]
+  }
+]
