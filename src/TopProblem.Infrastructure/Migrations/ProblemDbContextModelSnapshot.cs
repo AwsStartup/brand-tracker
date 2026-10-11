@@ -1629,6 +1629,114 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("ScheduledPost");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.TopicFollow", b =>
+                {
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DraftRevision")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("EmailEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("EmailEnabledUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("NextRunUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PlanJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("TopicRevision")
+                        .HasColumnType("int");
+
+                    b.HasKey("TopicId");
+
+                    b.HasIndex("Enabled", "NextRunUtc");
+
+                    b.ToTable("TopicFollow");
+                });
+
+            modelBuilder.Entity("TopProblem.Core.TopicFollowCycle", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ChangedPosts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NewPosts")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlannedCredits")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PostIdsJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("ReadUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("RunId");
+
+                    b.HasIndex("CompletedUtc", "CreatedUtc");
+
+                    b.HasIndex("TopicId", "CreatedUtc");
+
+                    b.ToTable("TopicFollowCycle");
+                });
+
+            modelBuilder.Entity("TopProblem.Core.TopicFollowObservation", b =>
+                {
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PostId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("TopicId", "PostId");
+
+                    b.ToTable("TopicFollowObservation");
+                });
+
             modelBuilder.Entity("TopProblem.Core.TopicWatchDraft", b =>
                 {
                     b.Property<Guid>("TopicId")
@@ -1867,6 +1975,39 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ScheduleId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.TopicFollow", b =>
+                {
+                    b.HasOne("TopProblem.Core.ResearchTopic", null)
+                        .WithOne()
+                        .HasForeignKey("TopProblem.Core.TopicFollow", "TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.TopicFollowCycle", b =>
+                {
+                    b.HasOne("TopProblem.Core.LiveResearchRun", null)
+                        .WithOne()
+                        .HasForeignKey("TopProblem.Core.TopicFollowCycle", "RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.TopicFollow", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.TopicFollowObservation", b =>
+                {
+                    b.HasOne("TopProblem.Core.TopicFollow", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

@@ -83,7 +83,7 @@ public sealed class TopicWatchService(ProblemDbContext db, BusinessService busin
         var warnings = new List<string> {
             "Bản nháp chưa kích hoạt lịch. Xem trước và lưu nháp không tạo job, gọi AI, gửi email hoặc giữ/trừ lượt.",
             "Dự toán cho 30 ngày liên tục theo khoảng giờ, không phải tháng lịch; chưa chọn giờ chạy đầu tiên.",
-            "Một chu kỳ dự kiến dùng 1 lượt thu thập; nếu chọn AI thì thêm tối đa 1 lượt nghiên cứu. Đây là dự toán, chưa có reservation cho lịch chủ đề.",
+            "Một chu kỳ dự kiến dùng 1 lượt thu thập; nếu chọn AI thì thêm tối đa 1 lượt nghiên cứu. Khi bật theo dõi, mỗi chu kỳ tính vào trần 30 ngày gần nhất dù tài khoản được hoàn lượt vì nguồn không có dữ liệu.",
             "Dùng tìm kiếm gốc của nền tảng với thứ tự liên quan, mọi thời gian; giới hạn bài không phải cam kết lấy đủ hoặc chỉ lấy bài mới.",
             "Hạn mức tài khoản là ảnh chụp kỳ hiện tại, dùng chung với các nghiên cứu khác; không bảo đảm ngân sách cho 30 ngày tiếp theo.",
             "Chưa dự toán tiền/token hoặc xác minh truy cập nguồn trực tiếp. Cần kiểm tra quyền, nguồn và ngân sách lần nữa trước khi kích hoạt." };

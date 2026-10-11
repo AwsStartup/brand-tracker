@@ -1,6 +1,6 @@
 # Kế hoạch theo dõi riêng cho chủ đề — bản nháp
 
-Ngày 11/10/2026. Mở **Nghiên cứu → chọn chủ đề → Theo dõi**. Chức năng này lưu phạm vi và dự toán để chuẩn bị cho lịch riêng của người dùng; **chưa kích hoạt thu thập, AI hoặc email tự động**. Lịch quản trị tại Nguồn dữ liệu vẫn là luồng riêng.
+Ngày 11/10/2026. Mở **Nghiên cứu → chọn chủ đề → Theo dõi**. Chức năng nháp lưu phạm vi và dự toán; **lưu nháp không tự kích hoạt hoặc sửa lịch**. Đã bổ sung [bật theo dõi riêng và thông báo](topic-follow.vi.md) bằng hành động xác nhận riêng. Lịch quản trị tại Nguồn dữ liệu vẫn là luồng riêng.
 
 ## Thao tác và giới hạn
 
@@ -40,10 +40,10 @@ Bảng `TopicWatchDraft` có một dòng/chủ đề, JSON tối đa 4.000 ký t
 
 20 kiểm thử backend liên quan đã qua, không skip: bộ mới kiểm tra validation, owner, HTTP/CSRF/no-store, canonical save, hai DbContext sửa đồng thời, thay revision chủ đề, phép tính theo giờ/ngày và không tạo usage/crawl/live/AI/schedule/provider call. Các kiểm thử chủ đề/tổng hợp hiện hữu được chạy hồi quy. Playwright kiểm tra lazy load, bàn phím, giữ sửa khi đổi tab, dự toán/lưu chủ động, lỗi 409, scope warning, phản hồi cũ, dark/mobile; ảnh populated dùng fixture.
 
-Các phase tiếp theo, chưa triển khai trong đợt này:
+Các phase được đề ra ở đợt bản nháp (cập nhật triển khai tại [theo dõi chủ đề](topic-follow.vi.md)):
 
 1. **WATCH-02 — giữ ngân sách và kích hoạt:** lịch có owner riêng, đồng ý kích hoạt rõ ràng, quota dùng chung theo kỳ, reservation/refund idempotent và trần nguồn/browser. Không nối trực tiếp nháp vào lịch quản trị toàn cục.
 2. **WATCH-03 — thực thi và kết quả:** lease/dedup chu kỳ, cập nhật comment bài đã có, theo dõi coverage và lỗi nguồn, AI chỉ khi có dữ liệu thay đổi và còn budget, lưu kết quả vào đúng chủ đề. Kiểm thử restart/cancel/quota exhaustion và soak test nguồn thật.
 3. **WATCH-04 — thông báo:** dùng xác minh email/opt-in/outbox hiện hữu, tần suất digest, gửi khi có kết quả hữu ích; người dùng có thể dừng lịch và tắt thông báo riêng. Kiểm chứng SMTP trên staging trước mở pilot.
 
-Chỉ mở bán tính năng tự theo dõi sau khi các phase này có bằng chứng vận hành; hiện tại giao diện luôn ghi “chưa kích hoạt”.
+Luồng bật/tạm dừng, trần 30 ngày, native collection và email digest đã được bổ sung sau đợt nháp. Chưa hoàn tất soak test nguồn/SMTP thật hoặc reservation trước cho lượt AI; chưa nên coi là chứng minh sẵn sàng mở bán rộng.

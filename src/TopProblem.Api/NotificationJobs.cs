@@ -36,13 +36,29 @@ public sealed class NotificationPlanner(ProblemDbContext db,NotificationService 
             // Metadata only. Email never copies comments or AI conclusions that may be invalidated later.
             var owner=id.ToString("N");
             var runs=await db.ResearchAnswerRuns.AsNoTracking().Where(r=>r.OwnerKey==owner&&r.CreatedUtc>=cutoff&&r.State=="Complete"&&r.CachedFromId==null&&
+                !db.Set<TopicFollowCycle>().Any(c=>db.LiveResearchRuns.Any(l=>l.Id==c.RunId&&l.AnswerRunId==r.Id))&&
                 !db.Set<EmailNotification>().Any(n=>n.UserId==id&&n.EventKey=="answer:"+r.Id.ToString()))
                 .OrderBy(r=>r.CreatedUtc).Take(30).Select(r=>r.Id).ToArrayAsync(ct);
             foreach(var run in runs)await Queue("answer:"+run,"Research","Nghiên cứu của bạn đã hoàn tất","Kết quả tổng hợp đã được lưu. Mở lịch sử trong Khám phá để đọc kết quả và kiểm tra bằng chứng còn hiệu lực.","explore");
             var live=await db.LiveResearchRuns.AsNoTracking().Where(r=>r.UserId==id&&r.CreatedUtc>=cutoff&&(r.State=="Complete"||r.State=="Partial"||r.State=="Failed"||r.State=="Cancelled")&&
+                !db.Set<TopicFollowCycle>().Any(c=>c.RunId==r.Id)&&
                 !db.Set<EmailNotification>().Any(n=>n.UserId==id&&n.EventKey=="live:"+r.Id.ToString()))
                 .OrderBy(r=>r.CreatedUtc).Take(30).Select(r=>new{r.Id,r.State}).ToArrayAsync(ct);
             foreach(var run in live)await Queue("live:"+run.Id,"Research","Lượt tìm trực tiếp đã kết thúc",$"Trạng thái: {run.State}. Mở lịch sử để xem phần dữ liệu thu được và giới hạn nguồn.","explore");
+            // One digest per followed topic after 08:00 UTC+7; only changed observations from the completed prior day.
+            var localDay=DateTime.SpecifyKind(now.AddHours(7).Date,DateTimeKind.Utc);var end=localDay.AddHours(-7);var start=end.AddDays(-1);
+            if(now.AddHours(7).Hour>=8)
+            {
+                var follows=await (from f in db.Set<TopicFollow>() join t in db.Set<ResearchTopic>() on f.TopicId equals t.Id
+                    where t.UserId==id&&f.Enabled&&f.EmailEnabled select new{t.Id,t.Name,f.EmailEnabledUtc}).ToArrayAsync(ct);
+                foreach(var f in follows)
+                {
+                    var since=new[]{start,p.EnabledSinceUtc,f.EmailEnabledUtc}.Max();
+                    var count=await db.Set<TopicFollowCycle>().CountAsync(c=>c.TopicId==f.Id&&c.CompletedUtc>=since&&c.CompletedUtc<end&&c.NewPosts+c.ChangedPosts>0,ct);
+                    if(count>0)await Queue($"follow:{f.Id:N}:{localDay:yyyyMMdd}","Research","Theo dõi: "+f.Name,
+                        $"Chủ đề {f.Name} có {count} lượt quan sát phát hiện bài lần đầu xuất hiện hoặc hội thoại có thay đổi trong ngày {localDay.AddDays(-1):dd/MM/yyyy} (UTC+7). Mở tab Theo dõi để đối chiếu nguồn và giới hạn mẫu. Đây không phải kết luận về xu hướng thị trường.","research");
+                }
+            }
         }
         if(p.CollectionDigest&&user.Role=="Admin")
         {
@@ -81,6 +97,10 @@ public sealed class EmailDispatcher(ProblemDbContext db,NotificationService serv
             var allowed=!user.Disabled&&p!=null&&payload.To==user.Email&&p.Email==user.Email&&
                 (n.Category=="Verification"?p.VerifiedUtc==null&&p.VerificationExpiresUtc>now&&p.VerificationExpiresUtc==n.ExpiresUtc:
                  p.VerifiedUtc!=null&&(n.Category=="Billing"&&p.Billing||n.Category=="Research"&&p.Research||n.Category=="CollectionDigest"&&p.CollectionDigest&&user.Role=="Admin"));
+            if(n.EventKey.StartsWith("follow:",StringComparison.Ordinal))
+                allowed=allowed&&Guid.TryParseExact(n.EventKey.Split(':').ElementAtOrDefault(1),"N",out var topic)&&
+                    await db.Set<TopicFollow>().AnyAsync(f=>f.TopicId==topic&&f.Enabled&&f.EmailEnabled&&f.EmailEnabledUtc<=n.CreatedUtc&&
+                        db.Set<ResearchTopic>().Any(t=>t.Id==topic&&t.UserId==user.Id),ct);
             if(!allowed)state="Cancelled";
             else {await transport.SendAsync(n.Id,n.Subject,payload,ct);state="Sent";sent=DateTime.UtcNow;}
         }

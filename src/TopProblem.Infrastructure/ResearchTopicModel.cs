@@ -24,5 +24,18 @@ internal static class ResearchTopicModel
         watch.Property(x => x.PlanJson).HasMaxLength(4000);
         watch.Property(x => x.Revision).IsConcurrencyToken();
         watch.HasOne<ResearchTopic>().WithOne().HasForeignKey<TopicWatchDraft>(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
+        var follow = b.Entity<TopicFollow>();
+        follow.HasKey(x => x.TopicId); follow.Property(x => x.PlanJson).HasMaxLength(4000);
+        follow.Property(x => x.Status).HasMaxLength(40); follow.Property(x => x.Revision).IsConcurrencyToken();
+        follow.HasIndex(x => new { x.Enabled, x.NextRunUtc });
+        follow.HasOne<ResearchTopic>().WithOne().HasForeignKey<TopicFollow>(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
+        var cycle = b.Entity<TopicFollowCycle>(); cycle.HasKey(x => x.RunId);
+        cycle.Property(x => x.State).HasMaxLength(40); cycle.Property(x => x.PostIdsJson).HasMaxLength(4000);
+        cycle.HasIndex(x => new { x.TopicId, x.CreatedUtc }); cycle.HasIndex(x => new { x.CompletedUtc, x.CreatedUtc });
+        cycle.HasOne<TopicFollow>().WithMany().HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
+        cycle.HasOne<LiveResearchRun>().WithOne().HasForeignKey<TopicFollowCycle>(x => x.RunId).OnDelete(DeleteBehavior.Restrict);
+        var observation = b.Entity<TopicFollowObservation>(); observation.HasKey(x => new { x.TopicId, x.PostId });
+        observation.Property(x => x.PostId).HasMaxLength(100); observation.Property(x => x.Fingerprint).HasMaxLength(64);
+        observation.HasOne<TopicFollow>().WithMany().HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
     }
 }

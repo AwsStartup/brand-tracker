@@ -66,7 +66,7 @@ Kênh doanh nghiệp trước Team: nghiên cứu có người phụ trách và 
 
 ## Theo dõi chủ đề theo tài khoản
 
-**WATCH-01 đã triển khai:** [tab Theo dõi, bản nháp riêng và dự toán 30 ngày](topic-watch-draft.vi.md), nâng workspace lên sáu tab. Có chọn nguồn/tần suất/trần lượt, cảnh báo cấu hình chưa xác minh và kiểm tra xung đột revision. Xem/lưu không tạo tác vụ hoặc trừ lượt. Kế tiếp WATCH-02: owner scheduler + reservation/refund ngân sách kỳ + kích hoạt chủ động; WATCH-03: lease/dedup/refresh/kết quả đúng chủ đề; WATCH-04: digest email opt-in. Lịch quản trị toàn cục chưa bảo đảm các điều kiện này cho thuê bao, nên chưa nối bản nháp vào worker hoặc quảng bá tự theo dõi là tính năng đã hoạt động.
+**WATCH-01–04 đã có luồng triển khai:** [bản nháp/dự toán](topic-watch-draft.vi.md) và [bật theo dõi keyword, thông báo, email opt-in](topic-follow.vi.md). Lịch có owner, snapshot cấu hình, trần 30 ngày, atomic cycle/live/usage, pause/refund, phục hồi enqueue, fingerprint bài/comment/react và digest ngày. Không tự bật khi tạo chủ đề hoặc lưu nháp. Lượt AI chưa được giữ trước: quota được kiểm tra lại khi gọi AI; cần bổ sung cổng chỉ chạy AI khi dữ liệu đổi, reservation AI, soak test nguồn/SMTP và phân trang thông báo trước mở bán rộng. Lịch quản trị toàn cục vẫn độc lập.
 
 ## Gate phát hành chính thức
 

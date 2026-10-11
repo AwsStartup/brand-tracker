@@ -1,4 +1,4 @@
-/* Account-owned planning only. No collection, AI or notification submission from this tab. */
+/* Draft editing remains free. Activation is a separate, explicit subscription action. */
 (()=>{
  const names={facebook:'Facebook',threads:'Threads',tiktok:'TikTok',youtube:'YouTube',reddit:'Reddit'};
  const setups={Disabled:'Chưa bật',ScriptMissing:'Thiếu công cụ tìm kiếm',SessionMissing:'Chưa có phiên truy cập',SessionPresentUnverified:'Có phiên · chưa xác minh',AnonymousUnverified:'Truy cập công khai · chưa xác minh',ApiConfiguredUnverified:'Đã cấu hình API · chưa xác minh'};
@@ -7,11 +7,12 @@
   if(!topic){panel.replaceChildren(el('p','Tạo hoặc chọn chủ đề trước khi lập kế hoạch theo dõi.','topic-empty'));panel.dataset.watchKey='';return;}
   const key=topic.id+':'+topic.revision;if(panel.dataset.watchKey===key&&panel.children.length)return;panel.dataset.watchKey=key;
   const shell=el('div',null,'topic-watch'),header=el('article',null,'topic-card'),status=el('p',null,'topic-status');status.setAttribute('role','status');
-  header.append(el('span','KẾ HOẠCH THEO DÕI · CHƯA KÍCH HOẠT','topic-kind'),el('h3','Chủ động giới hạn phạm vi và ngân sách'),el('p','Lưu bản nháp riêng cho chủ đề. Chưa có lịch chạy, AI hoặc email tự động từ kế hoạch này.','hint'));shell.append(header,status);panel.replaceChildren(shell);
+  const follow=el('div',null,'topic-follow');
+  header.append(el('span','BẢN NHÁP CẤU HÌNH','topic-kind'),el('h3','Từ khóa và phạm vi theo dõi'),el('p','Lưu nháp không tự bật hoặc thay đổi lịch đang chạy. Sau khi lưu, chọn bật theo dõi hoặc áp dụng bản nháp ở phía trên.','hint'));shell.append(follow,header,status);panel.replaceChildren(shell);window.mountTopicFollow?.(follow,topic);
   const active=()=>panel.firstChild===shell&&panel.dataset.watchKey===key;
   const path='/api/account/research-topics/'+topic.id+'/watch-draft';status.textContent='Đang tải bản nháp và cấu hình nguồn…';
   try{const data=await api(path);if(!active())return;let revision=data.draft?.revision||0;const plan=data.draft?.plan;
-   status.textContent=data.draft?.scopeChanged?'Chủ đề đã đổi phạm vi từ lần lưu trước. Kiểm tra lại từ khóa và nguồn, rồi lưu bản nháp mới.':plan?'Đã mở bản nháp · chưa có lịch chạy.':'Chưa có bản nháp. Chọn từ khóa cụ thể để theo dõi.';
+   status.textContent=data.draft?.scopeChanged?'Chủ đề đã đổi phạm vi từ lần lưu trước. Kiểm tra lại từ khóa và nguồn, rồi lưu bản nháp mới.':plan?'Đã mở bản nháp. Trạng thái lịch hiển thị phía trên.':'Chưa có bản nháp. Chọn từ khóa cụ thể để theo dõi.';
    const form=el('form',null,'topic-watch-form'),fields=el('fieldset'),grid=el('div',null,'topic-watch-grid'),preview=el('div',null,'topic-watch-preview');
    fields.append(el('legend','Phạm vi dự kiến'));const label=el('label','Từ khóa tìm trên nền tảng'),query=el('input');query.name='query';query.maxLength=250;query.minLength=2;query.required=true;query.placeholder='Ví dụ: phí giao hàng, quản lý đơn';query.value=plan?.query||topic.focus||'';label.append(query);fields.append(label);
    const sources=el('fieldset',null,'topic-watch-sources');sources.append(el('legend','Nền tảng'));const choices=[];

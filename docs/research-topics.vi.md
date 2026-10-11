@@ -6,10 +6,10 @@ Tab **Nghiên cứu** tại `/#research` dành cho người dùng đã đăng nh
 
 1. Chọn **Tạo chủ đề**; nhập câu hỏi và phạm vi trong popup, lưu lại.
 2. Chọn **Thêm kết quả** để lấy từ lịch sử của chính tài khoản. Kết quả cache gắn về bản gốc nên không tạo nhiều bản giống nhau. Hoặc bấm **Lưu vào chủ đề nghiên cứu** ngay trên kết quả Khám phá.
-3. Đọc sáu tab: **Tổng quan**, **Phát hiện**, **Bằng chứng**, **Lịch sử**, **So sánh**, **Theo dõi**. Chọn phiên bản khác trong Lịch sử để đổi dashboard. Trong So sánh, chọn 2–5 kết quả rồi bấm **So sánh đã chọn**. Theo dõi cho phép [lưu bản nháp và xem dự toán 30 ngày](topic-watch-draft.vi.md), chưa bật lịch tự động.
+3. Đọc sáu tab: **Tổng quan**, **Phát hiện**, **Bằng chứng**, **Lịch sử**, **So sánh**, **Theo dõi**. Chọn phiên bản khác trong Lịch sử để đổi dashboard. Trong So sánh, chọn 2–5 kết quả rồi bấm **So sánh đã chọn**. Theo dõi cho phép [lưu nháp và xem dự toán](topic-watch-draft.vi.md), rồi [bật lịch keyword và thông báo](topic-follow.vi.md) bằng hành động xác nhận riêng.
 4. **Nghiên cứu tiếp** điền câu hỏi, mục tiêu và phạm vi vào Khám phá; người dùng kiểm tra rồi bấm Khám phá để thực hiện lượt mới. Thao tác chuẩn bị không gọi AI. Kết quả mới cần được lưu vào chủ đề theo lựa chọn của người dùng.
 
-Mỗi tài khoản tối đa 30 chủ đề; mỗi chủ đề tối đa 50 kết quả. Đợt này hỗ trợ tạo/sửa, chưa có xóa/archive hoặc tự crawl theo lịch cho người dùng. Không tự đăng ký theo dõi nguồn hoặc tự chạy AI sau khi tạo chủ đề.
+Mỗi tài khoản tối đa 30 chủ đề; mỗi chủ đề tối đa 50 kết quả. Hỗ trợ tạo/sửa, chưa có xóa/archive. Tạo chủ đề không tự đăng ký nguồn hoặc chạy AI; người dùng phải bật theo dõi từ bản nháp đã lưu.
 
 ## Số liệu và thiết kế
 

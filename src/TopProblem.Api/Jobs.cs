@@ -33,7 +33,8 @@ public sealed class MaintenanceJob(ProblemDbContext db, ContentStore store, IBac
         var staleUsage=staleLive.Select(r=>r.UsageId);
         await db.BusinessUsage.Where(u=>staleUsage.Contains(u.Id)).ExecuteUpdateAsync(p=>p.SetProperty(u=>u.Refunded,true),token);
         await staleLive.ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Failed").SetProperty(r=>r.ErrorCode,"LiveResearchInterrupted"),token);
-        await db.LiveResearchRuns.Where(r=>r.ExpiresUtc<DateTime.UtcNow&&r.State!="Running"&&r.State!="Queued")
+        await db.LiveResearchRuns.Where(r=>r.ExpiresUtc<DateTime.UtcNow&&r.State!="Running"&&r.State!="Queued"&&
+                !db.Set<TopProblem.Core.TopicFollowCycle>().Any(c=>c.RunId==r.Id&&c.CompletedUtc==null))
             .ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Expired").SetProperty(r=>r.ProgressJson,"[]").SetProperty(r=>r.PostIdsJson,"[]"),token);
         var recoverAnalyses = await db.AnalysisRuns.Where(r => r.State == "Queued" || r.State == "Running" && r.LeaseUntilUtc < DateTime.UtcNow)
             .OrderBy(r => r.CreatedUtc).Take(50).Select(r => r.Id).ToListAsync(token);

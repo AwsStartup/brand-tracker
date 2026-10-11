@@ -100,6 +100,7 @@ builder.Services.AddScoped<ResearchTopicService>();
 builder.Services.AddScoped<TopicSynthesisService>();
 builder.Services.AddScoped<TopicEvaluationExport>();
 builder.Services.AddScoped<TopicWatchService>();
+builder.Services.AddScoped<TopicFollowService>();
 var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
 liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);
 if(liveOptions.SessionDirectory!=null)liveOptions.SessionDirectory=Path.GetFullPath(liveOptions.SessionDirectory,builder.Environment.ContentRootPath);
@@ -260,6 +261,8 @@ app.Lifetime.ApplicationStarted.Register(() =>
     scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ScheduledCollectionJob>("scheduled-collection-no-ai", "scheduler",
         j => j.RunAsync(CancellationToken.None), Cron.Minutely());
     scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<EmailNotificationJob>("email-notifications", "notifications",
+        j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<TopicFollowJob>("topic-follow", "scheduler",
         j => j.RunAsync(CancellationToken.None), Cron.Minutely());
 });
 app.Run();
