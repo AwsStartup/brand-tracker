@@ -122,7 +122,7 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
                 contents = new[] { new { role = "user", parts = new[] { new { text = input } } } },
                 generationConfig = new { maxOutputTokens = options.MaxOutputTokens, responseMimeType = "application/json", responseJsonSchema = schema } };
         if (observer != null) await observer.BeforeRequest(token);
-        using var result = await SendAsync(cfg, openAi ? "responses" : ":generateContent", body, token);
+        using var result = await SendAsync(cfg, openAi ? "responses" : ":generateContent", body, token, name);
         try
         {
             var root = result.RootElement; string json; long? inputTokens; long? outputTokens;
@@ -168,24 +168,37 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
         { throw new AnalysisException("InvalidEmbedding"); }
     }
 
-    private async Task<JsonDocument> SendAsync(AiModelOptions cfg, string operation, object body, CancellationToken token)
+    private async Task<JsonDocument> SendAsync(AiModelOptions cfg, string operation, object body, CancellationToken token,string? purpose=null)
     {
         var url = cfg.Provider == "OpenAI" ? "https://api.openai.com/v1/" + operation
             : "https://generativelanguage.googleapis.com/v1beta/models/" + Uri.EscapeDataString(cfg.Model) + operation;
         using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
         if (cfg.Provider == "OpenAI") request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cfg.ApiKey);
         else request.Headers.Add("x-goog-api-key", cfg.ApiKey);
+        var tracking=ProviderCallScope.Current;var embedding=operation is "embeddings" or ":embedContent";
+        Guid? callId=tracking==null?null:await tracking.Journal.StartAsync(tracking.RunId,cfg.Provider,cfg.Model,purpose??operation,embedding?"Embedding":"Generation",token);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
+        var watch=System.Diagnostics.Stopwatch.StartNew();int? status=null;string? requestId=null;
+        ProviderCallResult? outcome=null;
         try
         {
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            status=(int)response.StatusCode;
+            requestId=ProviderUsage.Identifier(response.Headers.TryGetValues("x-request-id",out var requestIds)?requestIds.FirstOrDefault():null);
+            if(!response.IsSuccessStatusCode)outcome=new("HttpRejected",watch.ElapsedMilliseconds,status,requestId,ErrorCode:"AiHttp"+status);
             if (!response.IsSuccessStatusCode) throw new AnalysisException($"AiHttp{(int)response.StatusCode}");
             await response.Content.LoadIntoBufferAsync(1_000_000, timeout.Token);
-            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+            var document=JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+            outcome=ProviderUsage.Read(document.RootElement,cfg.Provider,embedding,watch.ElapsedMilliseconds,status.Value,requestId);
+            return document;
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new AnalysisException("AiTimeout"); }
         catch (HttpRequestException) { throw new AnalysisException("AiTransportFailure"); }
-        catch (JsonException) { throw new AnalysisException("InvalidAiResponse"); }
+        catch (JsonException) {outcome=new("InvalidResponse",watch.ElapsedMilliseconds,status,requestId,ErrorCode:"InvalidAiResponse");throw new AnalysisException("InvalidAiResponse"); }
+        finally
+        {
+            if(callId.HasValue)await tracking!.Journal.FinishAsync(callId.Value,outcome??new("TransportUnknown",watch.ElapsedMilliseconds,status,requestId,ErrorCode:token.IsCancellationRequested?"Cancelled":"ResponseNotRecorded"));
+        }
     }
     private static long? Number(JsonElement root, string obj, string property) => root.TryGetProperty(obj, out var value) &&
         value.TryGetProperty(property, out var number) && number.TryGetInt64(out var n) ? n : null;

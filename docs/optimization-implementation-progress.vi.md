@@ -135,3 +135,15 @@ Thêm đánh giá Hữu ích/Một phần/Chưa hữu ích và lý do lựa ch�
 Backup COPY_ONLY/CHECKSUM đã VERIFYONLY; migration `20261011020642_ResearchMeasurement` đã áp dụng. Trước/sau đều **3.507 Contents**, API ready 200. Không gọi model thật hoặc tạo phiếu thử trong kho thật. Biên bản `artifacts/research-measurement-backup.json`, `artifacts/research-measurement-live-check.json`; kết quả `artifacts/research-measurement-full-tests`; ảnh `artifacts/ui-check/research-measurement`.
 
 GitNexus `Answer` HIGH (19 caller, chủ yếu test) đã được cảnh báo trước sửa và chạy hồi quy; `detect_changes(all)` MEDIUM, hai luồng ResearchAnswerEndpoints dự kiến bị ảnh hưởng. Symbol mới chưa nằm trong index được rà thủ công. [Cấu hình, công thức, giới hạn và phần còn lại của BIZ-04](research-cost-and-quality.vi.md).
+
+## Cập nhật 11/10/2026 — BIZ-04: nhật ký AI và embedding
+
+Thêm `ProviderCall` cho từng HTTP AI trong luồng tổng hợp, gắn lượt gốc, metadata request/response/model, latency và usage trước validation. Embedding cache cục bộ ghi sự kiện riêng 0 token mới; replay câu trả lời không tạo call. Ghi Started trước gửi; lỗi ghi sau gửi giữ bản ghi chưa xác định và không tự gọi lại. Snapshot giá riêng tại thời điểm bắt đầu call; OpenAI không cộng reasoning lần hai, Gemini đối chiếu tổng trước ước tính. Chưa có giá mặc định, chưa giảm giá cached input hoặc đối soát hóa đơn; không cộng trùng với dashboard receipt.
+
+Quản trị có bảng thu gọn, lọc loại/mã lượt, tối đa 25 dòng/trang trong cửa sổ 30 ngày và xem tối đa 5.025 dòng. API Admin/no-store; không trả prompt, comment, câu hỏi, key hoặc body lỗi. Bảng chỉ tải khi mở và không gọi AI.
+
+**528/528 kiểm thử .NET/SQL/HTTP đạt**, không skip; build 0 warning/error. Bao gồm response incomplete giữ usage, timeout/HTTP/transport/JSON không suy thành 0, journal lỗi trước gửi không gọi provider, lỗi ghi sau gửi giữ Started, giá không đổi, cache hai lượt đồng thời đúng owner, replay không thêm call, quyền Admin và phân trang. Bốn bộ Playwright nhật ký, measurement, email/business và lịch sử đạt; ảnh light/dark/mobile đã xem, không tràn ngang và metadata được escape.
+
+Backup COPY_ONLY/CHECKSUM đã VERIFYONLY; migration `20261011024650_ProviderCallJournal` đã áp dụng; **3.507 Contents** giữ nguyên, ProviderCall thật 0 vì không tạo lượt AI trả phí để thử, API health ready 200. Biên bản `artifacts/provider-journal-backup.json`, `artifacts/provider-journal-live-check.json`; kết quả `artifacts/provider-journal-full-tests`; ảnh `artifacts/ui-check/provider-calls`.
+
+GitNexus impact `SendAsync` CRITICAL (2 caller trực tiếp, 6 nhóm luồng), cache `EmbedAsync` CRITICAL (6 caller trực tiếp, 5 nhóm), `Answer` HIGH đã cảnh báo trước sửa; `detect_changes(all)` HIGH, 7 luồng được chỉ ra. Luồng gọi AI/embedding dùng chung đã được hồi quy toàn bộ; `VectorMath.Normalize` được công cụ đánh dấu theo hunk nhưng không có thay đổi thân hàm. Symbol mới chưa có trong index được rà thủ công/SQL/HTTP. [Hành vi, nguồn tài liệu chính thức, cấu hình và giới hạn](provider-call-journal.vi.md). Tiếp theo ưu tiên đo browser/nguồn và hợp nhất chi phí theo request trước top-up.

@@ -48,6 +48,7 @@ builder.Services.AddScoped<NotificationService>();builder.Services.AddScoped<Not
 builder.Services.AddSingleton<IEmailTransport,SmtpEmailTransport>();
 var researchCosts=builder.Configuration.GetSection("ResearchCosts").Get<ResearchCostOptions>()??new();researchCosts.Validate();
 builder.Services.AddSingleton(researchCosts);builder.Services.AddScoped<ResearchFeedbackService>();
+builder.Services.AddSingleton<TopProblem.Core.IProviderCallJournal,ProviderCallJournal>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o=>
 {
     o.Cookie.Name="ProblemRadar.Session";o.Cookie.HttpOnly=true;o.Cookie.SameSite=SameSiteMode.Strict;
@@ -240,6 +241,7 @@ app.MapBusinessEndpoints();
 app.MapCommercialEndpoints();
 app.MapNotificationEndpoints();
 app.MapResearchMeasurementEndpoints();
+app.MapProviderCallEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;

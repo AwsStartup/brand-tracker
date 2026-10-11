@@ -14,12 +14,12 @@ public sealed class CachedQueryEmbeddingProvider(IEmbeddingProvider inner, Intel
         token.ThrowIfCancellationRequested();
         if (!query) return await inner.EmbedAsync(text, false, token);
         var key = Intelligence.Hash(options.Embedding.Space + "\n" + text);
-        if (cache.TryGetValue<float[]>(key, out var hit)) return (float[])hit!.Clone();
+        if (cache.TryGetValue<float[]>(key, out var hit)){await ProviderCallScope.CacheHitAsync(options.Embedding.Provider,options.Embedding.Model,token);return (float[])hit!.Clone();}
         var gate = gates[Convert.ToByte(key[..2], 16) % gates.Length];
         await gate.WaitAsync(token);
         try
         {
-            if (cache.TryGetValue<float[]>(key, out hit)) return (float[])hit!.Clone();
+            if (cache.TryGetValue<float[]>(key, out hit)){await ProviderCallScope.CacheHitAsync(options.Embedding.Provider,options.Embedding.Model,token);return (float[])hit!.Clone();}
             var vector = await inner.EmbedAsync(text, true, token);
             token.ThrowIfCancellationRequested();
             cache.Set(key, (float[])vector.Clone(), new MemoryCacheEntryOptions

@@ -26,7 +26,7 @@ public static class ResearchAnswerEndpoints
 }
 
 public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers answers, BusinessService business,
-    IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null, ResearchCostOptions? researchCosts=null)
+    IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null, ResearchCostOptions? researchCosts=null,IProviderCallJournal? journal=null)
 {
     public async Task<ResearchAnswer> Answer(ResearchAnswerRequest request, Guid? userId, bool admin, CancellationToken ct)
     {
@@ -101,6 +101,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         }
         try
         {
+            using var tracking=new ProviderCallScope(run.Id,journal);
             var result = await answers.ExecuteAsync(run, plan, ct);
             return result;
         }
