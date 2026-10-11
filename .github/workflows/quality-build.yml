@@ -1,0 +1,66 @@
+name: Offline quality and Release build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-quality:
+    name: Offline quality contracts (synthetic, no model calls)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Test retrieval and answer scoring contracts
+        run: python -m unittest discover -s tools/research-evaluation -v
+      - name: Exercise synthetic Vietnamese cases
+        run: >-
+          python tools/research-evaluation/quality.py
+          --cases evaluation/research-quality/vi-synthetic-cases.json
+          --runs evaluation/research-quality/vi-synthetic-runs.json
+          --output artifacts/research-quality/synthetic-report.json --k 3
+      - name: State evaluation scope
+        run: |
+          echo 'Synthetic scorer checks passed. This is not a model accuracy benchmark.' >> "$GITHUB_STEP_SUMMARY"
+
+  release-build:
+    name: Release build and package contents (no SQL tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore and build all projects including test assemblies
+        run: dotnet build TopProblem.slnx -c Release -p:UseAppHost=false --nologo
+      - name: Publish API and studio assets
+        run: dotnet publish src/TopProblem.Api -c Release --no-restore -p:UseAppHost=false -o artifacts/ci-release --nologo
+      - name: Verify package assets and exclude local settings
+        shell: pwsh
+        run: |
+          $releaseRoot = Join-Path (Get-Location) 'artifacts/ci-release'
+          foreach ($asset in @('TopProblem.Api.dll','TopProblem.Infrastructure.dll','THIRD_PARTY_NOTICES.md','wwwroot/studio-analytics.js','wwwroot/studio-analytics.css','wwwroot/data-recovery.js','wwwroot/data-recovery.css','wwwroot/vendor/echarts.v6.1.0.min.js','wwwroot/vendor/echarts.LICENSE','wwwroot/vendor/echarts.NOTICE')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot $asset) -PathType Leaf)) { throw "Missing release asset: $asset" }
+          }
+          if (Get-ChildItem -LiteralPath $releaseRoot -Recurse -File -Filter 'appsettings.Local.json') { throw 'Private local settings in release package' }
+          'Release package checks passed. SQL integration, browser runtime, worker images and staging are separate gates.' >> $env:GITHUB_STEP_SUMMARY
