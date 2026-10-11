@@ -2,17 +2,19 @@
 (()=>{
  const make=(tag,text,cls)=>el(tag,text,cls),num=n=>n.toLocaleString('vi-VN');
  const date=v=>new Date(v.endsWith('Z')?v:v+'Z').toLocaleString('vi-VN');
- window.renderTopicComparison=(panel,entries)=>{
-  panel.replaceChildren();const heading=make('div',null,'topic-compare-heading');heading.append(make('h3','Đối chiếu các lần nghiên cứu'),make('p','Chọn 2–5 kết quả để so sánh bằng chứng. Không gọi AI hoặc trừ lượt.','hint'));panel.append(heading);
+ window.renderTopicComparison=(panel,entries,topic)=>{
+  panel.replaceChildren();const heading=make('div',null,'topic-compare-heading');heading.append(make('h3','Đối chiếu các lần nghiên cứu'),make('p','Chọn 2–5 kết quả. So sánh bằng chứng miễn lượt; tổng hợp AI có bước xem trước chi phí.','hint'));panel.append(heading);
   const choices=make('fieldset',null,'topic-compare-choices');choices.append(make('legend','Kết quả trong chủ đề'));
   const selected=new Set(),controls=[],status=make('p',null,'topic-status'),output=make('div',null,'topic-comparison-output');status.setAttribute('role','status');let version=0;
   const run=make('button','So sánh đã chọn','topic-primary');run.type='button';run.disabled=true;
+  const synthesis=make('button','Chuẩn bị tổng hợp AI','secondary');synthesis.type='button';synthesis.disabled=true;
+  synthesis.onclick=()=>window.prepareTopicSynthesis?.(topic,[...selected]);
   for(const entry of entries){const label=make('label',null,'topic-compare-choice'),input=make('input');input.type='checkbox';input.value=entry.id;input.disabled=!entry.canOpen;input.setAttribute('aria-label','Chọn '+entry.question+' · '+date(entry.createdUtc));
    const body=make('span');body.append(make('strong',entry.question),make('small',`${date(entry.createdUtc)} · ${entry.canOpen?'Có thể chọn':'Chưa có kết quả để mở'}`));label.append(input,body);choices.append(label);controls.push(input);
-   input.onchange=()=>{++version;output.replaceChildren();selected[input.checked?'add':'delete'](entry.id);for(const control of controls)control.disabled=!entries.find(e=>e.id===control.value).canOpen||(!control.checked&&selected.size>=5);run.disabled=selected.size<2;status.textContent=`Đã chọn ${selected.size}/5 kết quả`;};
+   input.onchange=()=>{++version;output.replaceChildren();selected[input.checked?'add':'delete'](entry.id);for(const control of controls)control.disabled=!entries.find(e=>e.id===control.value).canOpen||(!control.checked&&selected.size>=5);run.disabled=selected.size<2;synthesis.disabled=selected.size<2||!topic;status.textContent=`Đã chọn ${selected.size}/5 kết quả`;};
   }
   if(!entries.length)choices.append(make('p','Thêm kết quả vào chủ đề trước khi so sánh.','hint'));
-  panel.append(choices,run,status,output);
+  const actions=make('div',null,'topic-actions');actions.append(run,synthesis);panel.append(choices,actions,status,output);
   run.onclick=async()=>{
    const ticket=++version,ids=[...selected],current=()=>ticket===version&&run.isConnected&&!panel.closest('[data-page=research]').hidden;run.disabled=true;output.replaceChildren();status.textContent='Đang kiểm tra hiệu lực từng kết quả…';
    try{

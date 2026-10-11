@@ -1,0 +1,44 @@
+const {chromium}=require('../tools/native-search/node_modules/playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
+ const tid='11111111-1111-1111-1111-111111111111',ids=['22222222-2222-2222-2222-222222222222','33333333-3333-3333-3333-333333333333'],resultId='44444444-4444-4444-4444-444444444444';
+ const topic={id:tid,name:'Vận hành cửa hàng',question:'Cửa hàng gặp khó khăn gì?',mode:'startup',focus:'Bán lẻ',revision:1,savedAnswers:2};
+ const citation={contentId:'fixture:c1',postId:'fixture:p1',source:'reddit-archive',field:'body',quote:'Tôi phải chép đơn từ tin nhắn sang sổ.'};
+ const answer={id:resultId,status:'limited',overview:'Đối soát đơn hàng còn nhiều thao tác thủ công',plan:{scope:{q:topic.question,mode:'startup',focus:'Bán lẻ'}},findings:[{title:'Nhập đơn thủ công',observation:'Người viết mô tả việc chép lại đơn.',inference:'Có thể cần giảm thao tác nhập lặp.',hypothesis:'Thử nghiệm quy trình đối soát đơn.',validationStep:'Đo thời gian với 5 cửa hàng.',evidence:[citation],counterEvidence:[]}],coverage:{selectedPosts:1,catalogPosts:1,availablePosts:1,sampledComments:1,availableComments:1},dataGaps:['Chỉ đọc tập trích dẫn đã chọn.'],asOfUtc:'2026-10-11T04:00:00Z',usage:{calls:0,inputTokens:0,outputTokens:0},cache:{hit:true},topicSynthesis:{answerIds:ids,fingerprint:'fixture'}};
+ let fail=true,saved=false;const path='/api/account/research-topics/'+tid;
+ await page.route('**/api/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname;let json;
+  if(req.method()!=='GET')requests.push({path:p,body:req.postDataJSON()});
+  if(p==='/api/account/me')return route.fulfill({status:503,json:{}});
+  if(p==='/api/account/csrf')json={token:'fixture'};
+  else if(p==='/api/status')json={sources:[],intelligence:{configured:false}};
+  else if(p==='/api/billing/plans')json={plans:[],paymentReady:false};
+  else if(p==='/api/search')json={items:[],total:0};
+  else if(p==='/api/research/communities')json={items:[]};
+  else if(p==='/api/account/research-topics')json=[topic];
+  else if(p===path)json={topic,entries:(saved?[resultId,...ids]:ids).map(id=>({id,question:topic.question,state:'Complete',createdUtc:answer.asOfUtc,canOpen:true}))};
+  else if(p.startsWith('/api/research/answers/'))json={...answer,id:p.split('/').pop()};
+  else if(p===path+'/synthesis/preview')json={fingerprint:'fixture',question:answer.plan.scope,results:2,contents:12,posts:3,textCharacters:4300,maxCalls:2,maxOutputTokensPerCall:3000,maxResearchCredits:1,warnings:['Các kết quả khác phạm vi; không coi chênh lệch là tăng trưởng.']};
+  else if(p===path+'/synthesis'){if(fail)return route.fulfill({status:409,json:{error:'Lượt trước chưa hoàn tất'}});json=answer;}
+  else if(p===path+'/answers'){saved=true;return route.fulfill({status:204});}
+  else if(p==='/api/research/progress')return route.fulfill({status:404,json:{}});
+  else if(req.method()==='GET')json=[];else throw Error('Unexpected '+p);
+  await route.fulfill({json});
+ });
+ await page.goto('http://127.0.0.1:5188/#research');await page.getByRole('heading',{name:answer.overview,exact:true}).waitFor();await page.getByRole('tab',{name:'So sánh',exact:true}).click();
+ const prepare=page.getByRole('button',{name:'Chuẩn bị tổng hợp AI',exact:true});assert.equal(await prepare.isDisabled(),true);
+ await page.locator('#topic-panel-compare').getByRole('checkbox').nth(0).check();await page.locator('#topic-panel-compare').getByRole('checkbox').nth(1).check();await prepare.click();
+ const dialog=page.getByRole('dialog');await dialog.getByText('Bản chuẩn bị không gọi AI và không trừ lượt.',{exact:true}).waitFor();assert.equal(requests.filter(r=>r.path===path+'/synthesis').length,0);
+ await dialog.getByText(/Tối đa 2 lần gọi model/).waitFor();assert.equal(await dialog.getByRole('button',{name:'Tạo lượt mới',exact:true}).isVisible(),false);
+ fs.mkdirSync('artifacts/ui-check/topic-synthesis',{recursive:true});await page.screenshot({path:'artifacts/ui-check/topic-synthesis/preview.png'});
+ await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.dataset.theme='dark');assert.equal(await dialog.evaluate(d=>d.scrollWidth>d.clientWidth),false);await page.screenshot({path:'artifacts/ui-check/topic-synthesis/mobile.png'});await page.setViewportSize({width:1440,height:1000});
+ await dialog.getByRole('button',{name:'Tổng hợp · tối đa 1 lượt',exact:true}).click();await dialog.getByRole('button',{name:'Thử lại cùng yêu cầu',exact:true}).waitFor();
+ await dialog.getByRole('button',{name:'Thử lại cùng yêu cầu',exact:true}).click();await dialog.getByRole('button',{name:'Tạo lượt mới',exact:true}).waitFor();
+ let paid=requests.filter(r=>r.path===path+'/synthesis');assert.equal(paid.length,2);assert.equal(paid[0].body.requestKey,paid[1].body.requestKey);
+ await dialog.getByRole('button',{name:'Tạo lượt mới',exact:true}).click();assert.equal(requests.filter(r=>r.path===path+'/synthesis').length,2);
+ fail=false;await dialog.getByRole('button',{name:'Tổng hợp · tối đa 1 lượt',exact:true}).click();await dialog.getByText('Dùng cache · không có lượt AI mới.',{exact:true}).waitFor();paid=requests.filter(r=>r.path===path+'/synthesis');assert.notEqual(paid[2].body.requestKey,paid[1].body.requestKey);
+ await dialog.getByRole('heading',{name:answer.overview,exact:true}).waitFor();await page.screenshot({path:'artifacts/ui-check/topic-synthesis/result.png'});
+ await dialog.getByRole('button',{name:'Lưu vào chủ đề & mở dashboard',exact:true}).click();await page.getByRole('tab',{name:'Tổng quan',exact:true}).waitFor();await page.waitForFunction(()=>document.querySelector('#topic-tab-overview').getAttribute('aria-selected')==='true');
+ assert.equal(saved,true);assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(requests.filter(r=>r.path===path+'/synthesis').length,3);assert.deepEqual(errors,[]);
+ console.log('PASS synthesis UI: explicit free preview, budget disclosure, stable retry key, explicit fresh key, cached result, save to topic, dark/mobile, no automatic paid submit');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

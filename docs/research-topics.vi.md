@@ -44,4 +44,4 @@ Tab So sánh đọc tuần tự tối đa 5 kết quả qua API lịch sử hi�
 
 Kiểm thử bổ sung: 6 unit tests về khử trùng, namespace, phạm vi, dữ liệu thiếu, cache trùng và tính bất biến; Playwright về giới hạn chọn, phân trang, popup, stale, thay lựa chọn/rời trang giữa lượt đọc, bàn phím, dark/mobile và không có request ghi. Ảnh populated là fixture kiểm thử.
 
-Tiếp theo: tổng hợp chủ đề phải là tác vụ AI có budget riêng, có bằng chứng/counterpoint và biết abstain. Sau đó mới bật lịch theo dõi riêng và thông báo có opt-in. Không suy ra trend từ việc người dùng thêm lại các kết quả cũ.
+Đã thêm **Chuẩn bị tổng hợp AI** trong tab So sánh: preview miễn lượt, tổng hợp tối đa hai call, cache/receipt/quota hiện hữu, kiểm tra citation và trả thiếu bằng chứng khi cần. [Luồng, chi phí và giới hạn](topic-synthesis.vi.md). Sau đó mới bật lịch theo dõi riêng và thông báo có opt-in. Không suy ra trend từ việc người dùng thêm lại các kết quả cũ.
