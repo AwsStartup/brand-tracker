@@ -137,7 +137,11 @@ builder.Services.AddSingleton<TopProblem.Core.IRedditClient>(sp => sp.GetRequire
 builder.Services.AddSingleton<IRedditListingClient>(sp => sp.GetRequiredService<RedditClient>());
 builder.Services.AddHangfire(config => config.UseSimpleAssemblyNameTypeSerializer().UseRecommendedSerializerSettings()
     .UseSqlServerStorage(cs, new SqlServerStorageOptions { PrepareSchemaIfNecessary = true, QueuePollInterval = TimeSpan.FromSeconds(2) }));
-if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled",true)) builder.Services.AddHangfireServer(o => o.WorkerCount = 1);
+if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled",true))
+{
+    builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["default"]; });
+    builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["scheduler"]; });
+}
 builder.Services.AddProblemDetails();
 var app = builder.Build();
 if (builder.Configuration.GetValue<bool>("Database:AutoMigrate") || args.Contains("--migrate") || args.Contains("--bootstrap-admin"))
@@ -233,7 +237,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<MaintenanceJob>("content-lifecycle",
         j => j.RunAsync(CancellationToken.None), Cron.Minutely());
-    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ScheduledCollectionJob>("scheduled-collection-no-ai",
+    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ScheduledCollectionJob>("scheduled-collection-no-ai", "scheduler",
         j => j.RunAsync(CancellationToken.None), Cron.Minutely());
 });
 app.Run();

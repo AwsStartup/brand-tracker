@@ -101,3 +101,15 @@ Dùng chung phiên riêng cho search và tải bài/comment/reply, tự đọc l
 Thêm lịch sử SQL theo người dùng, mở lại qua GET không gọi AI; bộ lọc/phân trang trong Khám phá, usage và nhãn cache/usage chưa đầy đủ. Câu hỏi trùng với request key mới tự dùng kết quả còn hiệu lực, không trừ quota và không gọi embedding/model; cache tối đa 24 giờ, kiểm tra snapshot toàn phạm vi và bằng chứng. Hết TTL vẫn giữ lịch sử, nguồn bị gỡ/đổi không hiển thị kết luận cũ. Submit trích xuất trùng khi đang chạy dùng lại run, các lượt hoàn tất tiếp tục dùng cache unit/vector hiện có.
 
 **485/485 kiểm thử .NET/SQL/HTTP đạt**, build 0 warning/error; năm bộ Playwright liên quan đạt. Backup COPY_ONLY/CHECKSUM đã verify, migration áp dụng, 3.197 nội dung crawl giữ nguyên, API health ready 200. Tìm trực tiếp mới vẫn search/crawl mới; cache bước này áp dụng cho AI tổng hợp, không khẳng định cache native search. Xem [cách dùng, cơ chế, giới hạn và kiểm chứng](research-history-cache.vi.md).
+
+## Cập nhật 10/10/2026 — Hiệu ứng xử lý và tiến độ thật
+
+Thêm Processing Studio cho Khám phá, tổng hợp bài, trích xuất comment và native search: quỹ đạo/vệt quét, chữ nguồn hiện dần, bước xử lý, elapsed time và số liệu thực tế. Bộ tìm kiếm thu gọn khi chờ; kết quả hiện nhẹ nhàng. Hai API tiến độ chỉ đọc receipt/worker SQL, phân quyền theo người dùng/admin, không thêm AI/quota hoặc migration. Cache trả ngay, không đợi animation.
+
+**490/490 kiểm thử .NET/SQL/HTTP đạt**, sáu kiểm thử liên quan đạt lại sau bổ sung no-store; hai bộ Playwright mới và năm bộ liên quan đạt. Đã kiểm tra reduced motion, pause ngoài màn hình, cleanup, cancel, owner isolation, nguồn bị đổi/gỡ, dark/light và mobile. API build/chạy lại, health ready 200. [Chi tiết hành vi và giới hạn](processing-studio-motion.vi.md).
+
+## Cập nhật 10/10/2026 — Lịch thu thập theo chủ đề
+
+Xác định các lịch Reddit cũ vẫn được kiểm tra nhưng nguồn trả PublicJsonAccessDenied/lỗi mạng; tách worker scheduler khỏi crawl, thêm tình trạng worker và lỗi nguồn rõ ràng. Topic mode dùng native search của YouTube/Reddit/Facebook/Threads/TikTok, giữ thứ hạng, URL group, chủ đề và reuse pipeline cập nhật comment. Thêm chỉnh chu kỳ/budget, chạy ngay/cooldown, cách ly scope từng lịch; không tự gọi AI.
+
+**501/501 bộ đầy đủ đạt**, sau thay đổi thứ hạng **27/27 kiểm thử lịch đạt**, 12/12 topic đạt lại; Playwright lịch và lịch sử đạt. Đã verify backup, áp dụng migration, giữ nguyên 3.507 nội dung và ba lịch cũ. Hai worker online; job thật chạy queue scheduler/Succeeded. Discovery YouTube thật có kết quả; chưa kiểm chứng toàn luồng topic nhiều ngày hoặc phiên đăng nhập Facebook/Threads/TikTok. [Cách dùng, API và giới hạn vận hành](automated-topic-collection.vi.md).

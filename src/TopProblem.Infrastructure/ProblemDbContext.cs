@@ -79,6 +79,9 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         schedule.Property(x => x.Source).HasMaxLength(24);
         schedule.Property(x => x.Community).HasMaxLength(128);
         schedule.Property(x => x.Sort).HasMaxLength(16);
+        schedule.Property(x => x.Mode).HasMaxLength(16);
+        schedule.Property(x => x.Query).HasMaxLength(250);
+        schedule.Property(x => x.TimeRange).HasMaxLength(16);
         schedule.HasIndex(x => new { x.Enabled, x.NextRunUtc });
         var check = b.Entity<CollectionCheck>();
         check.HasKey(x => x.Id);

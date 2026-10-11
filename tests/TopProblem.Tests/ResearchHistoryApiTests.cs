@@ -40,12 +40,16 @@ public class ResearchHistoryApiTests
         });
         using var client=factory.CreateClient(new(){HandleCookies=true,AllowAutoRedirect=false,BaseAddress=new("http://localhost")});
         Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync("/api/research/history")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync("/api/research/progress?requestKey=first")).StatusCode);
         await Register(client,"first-cache@example.test");
         var q=new ResearchQuestion("Khó khăn khi xử lý đơn hàng của cửa hàng nhỏ?",Focus:"Cửa hàng nhỏ");
         var response=await client.PostAsJsonAsync("/api/research/answers",new ResearchAnswerRequest(q,"first"));response.EnsureSuccessStatusCode();
         var original=(await response.Content.ReadFromJsonAsync<ResearchAnswer>())!;
         response=await client.PostAsJsonAsync("/api/research/answers",new ResearchAnswerRequest(q,"new-key"));response.EnsureSuccessStatusCode();
         var cached=(await response.Content.ReadFromJsonAsync<ResearchAnswer>())!;Assert.True(cached.Cache!.Hit);Assert.Equal(0,cached.Usage.Calls);
+        var progressResponse=await client.GetAsync("/api/research/progress?requestKey=new-key");Assert.True(progressResponse.Headers.CacheControl!.NoStore);
+        var progress=await progressResponse.Content.ReadFromJsonAsync<ProcessingSnapshot>();Assert.Equal("cache",progress!.Stage);Assert.Equal(0,progress.Calls);
+        Assert.Equal(HttpStatusCode.Forbidden,(await client.GetAsync("/api/analyses/"+Guid.NewGuid()+"/progress")).StatusCode);
         client.DefaultRequestHeaders.Remove("X-CSRF-Token");
         var history=await client.GetFromJsonAsync<JsonElement>("/api/research/history");Assert.Equal(2,history.GetProperty("total").GetInt32());
         var saved=await client.GetFromJsonAsync<ResearchAnswer>("/api/research/answers/"+original.Id);Assert.True(saved!.Cache!.Historical);Assert.Equal(0,saved.Usage.InputTokens);
@@ -53,6 +57,7 @@ public class ResearchHistoryApiTests
         using var other=factory.CreateClient(new(){HandleCookies=true,AllowAutoRedirect=false,BaseAddress=new("http://localhost")});
         await Register(other,"other-cache@example.test");
         Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/research/answers/"+original.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/api/research/progress?requestKey=first")).StatusCode);
         var empty=await other.GetFromJsonAsync<JsonElement>("/api/research/history");Assert.Equal(0,empty.GetProperty("total").GetInt32());
         Assert.Equal(3,model.Calls);Assert.Single(await f.Db.BusinessUsage.Where(u=>!u.Refunded).ToArrayAsync());
     }

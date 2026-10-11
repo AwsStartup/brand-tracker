@@ -623,6 +623,11 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<int>("MaxRequests")
                         .HasColumnType("int");
 
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -630,6 +635,10 @@ namespace TopProblem.Infrastructure.Migrations
 
                     b.Property<DateTime>("NextRunUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Query")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("Sort")
                         .IsRequired()
@@ -640,6 +649,11 @@ namespace TopProblem.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(24)
                         .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("TimeRange")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
 
                     b.HasKey("Id");
 

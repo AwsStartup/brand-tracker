@@ -136,6 +136,8 @@
     showPage('problems'); $('discovery-overview').hidden = true; $('research-brief').hidden = true; $('evidence-selection').replaceChildren();
     window.setDiscoveryNetworkItems?.(null);
     const area = $('discovery-results'); area.replaceChildren(el('p', 'Đang kiểm tra phạm vi và đọc các hội thoại liên quan…', 'research-loading'));
+    if(window.ProcessingStudio)area.replaceChildren();
+    const processing=window.ProcessingStudio?.create(area,{question:q.q,title:'Kiểm tra phạm vi & cache câu trả lời',focus:true});
     const metrics = $('found-count')?.closest('.search-scope-details'); if (metrics) metrics.hidden = true;
     $('discovery-title').textContent = $('discovery-query').value;
     ['found-count', 'indexed-count', 'vector-count'].forEach(id => $(id).textContent = '—');
@@ -153,8 +155,12 @@
         try { sessionStorage.setItem('problemradar.research.request', JSON.stringify({signature, requestKey})); } catch {}
       }
       $('discovery-status').textContent = 'Chọn hội thoại theo nghĩa → tổng hợp bằng chứng → kiểm tra kết luận. Tối đa 3 lượt gọi AI.';
-      const answer = await api('/api/research/answers', 'POST', {question: q, requestKey});
+      const response=api('/api/research/answers', 'POST', {question: q, requestKey});
+      processing?.followAnswer(requestKey);
+      const answer = await response;
+      processing?.finish({cached:answer.replayed});
       render(answer);
+      window.ProcessingStudio?.reveal(area,true);
       $('discovery-status').textContent = answer.status === 'insufficient' ? 'Chưa đủ bằng chứng phù hợp' : 'Tổng hợp có dẫn chứng · Phạm vi khảo sát giới hạn';
     } catch (error) {
       area.replaceChildren(el('h2', 'Chưa hoàn tất nghiên cứu'), el('p', error.message));
@@ -166,6 +172,7 @@
       };
       area.append(retry, fresh); $('discovery-status').textContent = 'Kết quả chưa được công bố';
     } finally {
+      processing?.dispose();
       busy = false; controls.forEach(control => control.disabled = false); button.textContent = 'Khám phá';
     }
   };

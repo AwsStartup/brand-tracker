@@ -24,6 +24,7 @@ try{
   else if(p.endsWith('/intelligence'))json={status:'NotAnalyzed',problems:[]};
   else if(p.endsWith('/comment-quality'))json={postId:'p1',version:'comment-quality-v2-vi-social',snapshot:'fixture',observed:1,assessable:1,concreteCandidates:0,contextMissing:0,repeatedComments:0,items:[],nextOffset:null};
   else if(p.endsWith('/problem-graph'))json={nodes:[],edges:[]};
+  else if(p==='/api/research/progress')return route.fulfill({status:404,json:{title:'Receipt pending'}});
   else throw Error('Unexpected API '+p);
   if(p==='/api/research/answers') {
    json.coverage.retrieval={mode:resultMode==='empty'?'lexical-corpus-with-recency':'hybrid-corpus-rrf',semanticPosts:2,degradedReason:resultMode==='empty'?'NoEmbeddingsInScope':null};

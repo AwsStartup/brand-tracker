@@ -47,8 +47,9 @@ public sealed class AnalysisJob(ThreadIntelligence intelligence)
     public Task RunAsync(Guid id, CancellationToken token) => intelligence.RunAsync(id, token);
 }
 
-public sealed class ScheduledCollectionJob(ProblemDbContext db, CollectionSchedules schedules, IBackgroundJobClient jobs)
+public sealed class ScheduledCollectionJob(ProblemDbContext db, IServiceScopeFactory scopes, IBackgroundJobClient jobs, ILogger<ScheduledCollectionJob> logger)
 {
+    [Queue("scheduler")]
     [AutomaticRetry(Attempts = 0)]
     [DisableConcurrentExecution(600)]
     public async Task RunAsync(CancellationToken token)
@@ -57,6 +58,17 @@ public sealed class ScheduledCollectionJob(ProblemDbContext db, CollectionSchedu
         var due=await db.CollectionSchedules.AsNoTracking().Where(s=>s.Enabled && s.NextRunUtc<=now && (s.LeaseUntilUtc==null || s.LeaseUntilUtc<now))
             .OrderBy(s=>s.NextRunUtc).Take(3).Select(s=>s.Id).ToArrayAsync(token);
         foreach(var id in due)
-            foreach(var run in await schedules.CheckAsync(id,token)) jobs.Enqueue<CrawlJob>(j=>j.RunAsync(run,CancellationToken.None));
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                // A failed schedule cannot poison the DbContext or prevent another schedule from running.
+                await using var scope=scopes.CreateAsyncScope();
+                var schedules=scope.ServiceProvider.GetRequiredService<CollectionSchedules>();
+                foreach(var run in await schedules.CheckAsync(id,token)) jobs.Enqueue<CrawlJob>(j=>j.RunAsync(run,CancellationToken.None));
+            }
+            catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
+            catch(Exception e){logger.LogWarning("Scheduled collection {ScheduleId} failed: {ErrorType}",id,e.GetType().Name);}
+        }
     }
 }

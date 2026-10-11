@@ -16,7 +16,8 @@ public static class ScheduledObservationPlanner
     };
 
     // Called within the schedule's serializable queue transaction; no network or AI calls here.
-    public static async Task<ScheduledWork> PlanAsync(ProblemDbContext db, CollectionSchedule schedule, string[] discovered, DateTime now, int slots, CancellationToken ct)
+    public static async Task<ScheduledWork> PlanAsync(ProblemDbContext db, CollectionSchedule schedule, string[] discovered, DateTime now, int slots, CancellationToken ct,
+        IReadOnlyDictionary<string,string>? urls = null)
     {
         await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sp_getapplock @Resource='scheduled-observation-queue', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Schedule queue busy',1;", ct);
         var backlog = await db.CrawlRuns.CountAsync(r => r.State == "Queued" || r.State == "Running", ct);
@@ -35,8 +36,9 @@ public static class ScheduledObservationPlanner
             .GroupBy(w=>w.LastRunId).Select(g=>new {Id=g.Key,Continued=g.Sum(w=>w.Continuations),Retried=g.Sum(w=>w.Retries)}).ToArrayAsync(ct);
         var sourceKeys = keys.Select(id => SourceIds.PostKey(schedule.Source, id)).ToArray();
         var posts = await db.Contents.AsNoTracking().Where(c => sourceKeys.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
+        var ranks=discovered.Distinct(StringComparer.Ordinal).Select((id,rank)=>new{id,rank}).ToDictionary(x=>x.id,x=>x.rank,StringComparer.Ordinal);
         var selected = new List<Guid>(); var selectedPosts = new List<string>(); var refresh = 0; var continued = 0; var retried = 0;
-        foreach (var watch in watches.OrderBy(w => w.NextDueUtc).ThenBy(w => w.ExternalId, StringComparer.Ordinal))
+        foreach (var watch in watches.OrderBy(w => w.NextDueUtc).ThenBy(w=>ranks.GetValueOrDefault(w.ExternalId,int.MaxValue)).ThenBy(w => w.ExternalId, StringComparer.Ordinal))
         {
             var history = runs.Where(r => r.PostExternalId == watch.ExternalId).ToArray();
             if (history.Any(r => r.State is "Queued" or "Running")) continue;
@@ -99,7 +101,8 @@ public static class ScheduledObservationPlanner
                 var stored = await db.Contents.CountAsync(c => c.PostId == postKey && c.Kind == "Comment", ct);
                 run = new CrawlRun { Source = schedule.Source, PostExternalId = watch.ExternalId,
                     MaxComments = Math.Min(MaxStoredComments, stored + schedule.MaxComments), MaxRequests = schedule.MaxRequests,
-                    SourceUrl = latest?.SourceUrl, Topic = latest?.Topic,
+                    SourceUrl = urls?.GetValueOrDefault(watch.ExternalId) is {Length:>0} url ? url : latest?.SourceUrl ?? post?.Permalink,
+                    Topic = latest?.Topic ?? schedule.Query,
                     IdempotencyKey = "auto:" + schedule.Id.ToString("N") + ":" + Guid.NewGuid().ToString("N"),
                     RequestHash = RedditParser.Hash(schedule.Source, watch.ExternalId, action, "scheduled-no-ai") };
                 db.CrawlRuns.Add(run); watch.LastRunId = run.Id; watch.Continuations = 0; watch.Retries = 0;

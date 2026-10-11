@@ -7,6 +7,9 @@ public sealed class CollectionSchedule
     public string Source { get; set; } = "hackernews";
     public string? Community { get; set; }
     public string Sort { get; set; } = "top";
+    public string Mode { get; set; } = "listing";
+    public string? Query { get; set; }
+    public string TimeRange { get; set; } = "all";
     public bool Enabled { get; set; } = true;
     public int IntervalMinutes { get; set; } = 360;
     public int MaxPosts { get; set; } = 2;

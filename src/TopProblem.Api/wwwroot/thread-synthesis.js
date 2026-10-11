@@ -20,8 +20,10 @@
       try{sessionStorage.setItem('problemradar.thread-synthesis.request',JSON.stringify({signature,requestKey}));}catch{}
       running.add(signature);submit.disabled=true;fresh.disabled=true;input.disabled=true;result.replaceChildren();
       state.textContent='Đang chọn bằng chứng, nối ngữ cảnh và kiểm tra kết luận…';
+      const processing=window.ProcessingStudio?.create(result,{question:question.q,title:'Kiểm tra cache & ngữ cảnh bài viết',focus:true});
       try{
-        const answer=await api('/api/research/answers','POST',{question,requestKey});if(!current())return;
+        const response=api('/api/research/answers','POST',{question,requestKey});processing?.followAnswer(requestKey);
+        const answer=await response;if(!current())return;processing?.dispose();
         state.textContent=answer.replayed?'Kết quả đã lưu · không trừ lượt mới':answer.status==='insufficient'?'Chưa đủ bằng chứng phù hợp':'Tổng hợp có dẫn chứng · cần người đánh giá xác nhận';
         result.append(el('h3',answer.overview||'Chưa có kết luận đủ bằng chứng'));
         const c=answer.coverage;result.append(el('p',`Đã đọc ${c.sampledComments}/${c.availableComments} comment trong phạm vi bài · ${answer.usage.calls}/3 lượt gọi AI`,'hint'));
@@ -42,8 +44,9 @@
         }
         const gaps=el('details');gaps.append(el('summary','Giới hạn kết luận'));const list=el('ul');answer.dataGaps.forEach(g=>list.append(el('li',g)));gaps.append(list);result.append(gaps);
         fresh.hidden=false;submit.textContent='Xem lại lượt này';
+        window.ProcessingStudio?.reveal(result,true);
       }catch(error){if(current()){state.textContent=error.message;submit.textContent='Kiểm tra lại lượt này';fresh.hidden=false;}}
-      finally{running.delete(signature);submit.disabled=false;fresh.disabled=false;input.disabled=false;}
+      finally{processing?.dispose();running.delete(signature);submit.disabled=false;fresh.disabled=false;input.disabled=false;}
     };
   };
 })();

@@ -12,6 +12,7 @@ public static class ResearchAnswerEndpoints
 {
     public static void MapResearchAnswerEndpoints(this WebApplication app)
     {
+        app.MapProcessingProgressEndpoints();
         app.MapPost("/api/research/plan", (ResearchQuestion request) => ResearchPlanning.Plan(request));
         app.MapGet("/api/research/history",async(int? offset,string? kind,HttpContext context,ResearchHistory history,BusinessOptions options,CancellationToken ct)=>
             await history.List(options.Enabled?BusinessEndpoints.UserId(context):null,!options.Enabled||BusinessEndpoints.IsAdmin(context),offset??0,kind??"all",ct));
