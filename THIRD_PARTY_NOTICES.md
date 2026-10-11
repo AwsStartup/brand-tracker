@@ -55,3 +55,7 @@ The browser search workflow is informed by galihkjaya/threadscraper's searcher.p
 ## MailKit and MimeKit
 
 Email notifications use MailKit 4.18.1 and its MimeKit 4.18.1 dependency via NuGet, licensed under MIT (Jeffrey Stedfast and contributors). Upstream: https://github.com/jstedfast/MailKit and https://github.com/jstedfast/MimeKit. SMTP credentials and provider services are not bundled. Package license expressions are recorded in their NuGet metadata; transitive dependencies retain their own licenses.
+
+## Apache ECharts 6.1.0
+
+The system analytics dashboard uses the pinned npm package `echarts@6.1.0` (Apache-2.0), loaded locally from `wwwroot/vendor/echarts.v6.1.0.min.js` only when the admin dashboard opens. Full upstream LICENSE and NOTICE are retained in `wwwroot/vendor/echarts.LICENSE` and `wwwroot/vendor/echarts.NOTICE`, including bundled-component notices. Upstream: https://github.com/apache/echarts/releases/tag/6.1.0. SHA-256 of the bundled distribution: `b66b25aeb4df84e33199dc21694014d336d222cbd9deb0e5a7c14bd6aa0d0fd0`. Chart data is rendered locally and is not sent to a CDN.

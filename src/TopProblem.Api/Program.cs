@@ -242,6 +242,7 @@ app.MapCommercialEndpoints();
 app.MapNotificationEndpoints();
 app.MapResearchMeasurementEndpoints();
 app.MapProviderCallEndpoints();
+app.MapStudioAnalytics();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;
