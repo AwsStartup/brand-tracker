@@ -42,6 +42,10 @@ if (!builder.Environment.IsDevelopment() && !businessOptions.Enabled && string.I
     throw new InvalidOperationException("Set Security__ApiKey outside local Development.");
 builder.Services.AddSingleton(businessOptions);
 builder.Services.AddScoped<BusinessService>();builder.Services.AddScoped<AccountService>();
+var emailOptions=builder.Configuration.GetSection("Email").Get<EmailOptions>()??new();
+builder.Services.AddSingleton(emailOptions);
+builder.Services.AddScoped<NotificationService>();builder.Services.AddScoped<NotificationPlanner>();builder.Services.AddScoped<EmailDispatcher>();
+builder.Services.AddSingleton<IEmailTransport,SmtpEmailTransport>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o=>
 {
     o.Cookie.Name="ProblemRadar.Session";o.Cookie.HttpOnly=true;o.Cookie.SameSite=SameSiteMode.Strict;
@@ -141,6 +145,7 @@ if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builde
 {
     builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["default"]; });
     builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["scheduler"]; });
+    builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["notifications"]; });
 }
 builder.Services.AddProblemDetails();
 var app = builder.Build();
@@ -231,6 +236,7 @@ app.MapEngagementEndpoints();
 app.MapCollectionEndpoints();
 app.MapBusinessEndpoints();
 app.MapCommercialEndpoints();
+app.MapNotificationEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;
@@ -238,6 +244,8 @@ app.Lifetime.ApplicationStarted.Register(() =>
     scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<MaintenanceJob>("content-lifecycle",
         j => j.RunAsync(CancellationToken.None), Cron.Minutely());
     scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ScheduledCollectionJob>("scheduled-collection-no-ai", "scheduler",
+        j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<EmailNotificationJob>("email-notifications", "notifications",
         j => j.RunAsync(CancellationToken.None), Cron.Minutely());
 });
 app.Run();

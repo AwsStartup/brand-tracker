@@ -8,6 +8,7 @@ public static class CommercialEndpoints
 {
     public static void MapCommercialEndpoints(this WebApplication app)
     {
+        app.MapBusinessInsights();
         app.MapPost("/api/billing/quote",(OrderInput input,HttpContext c,ProblemDbContext db,CancellationToken ct)=>
             new CommercialService(db).Quote(BusinessEndpoints.UserId(c),input.PlanId,input.DiscountCode,ct));
         app.MapPost("/api/admin/plan-templates",async(HttpContext c,ProblemDbContext db,CancellationToken ct)=>

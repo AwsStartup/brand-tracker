@@ -51,3 +51,7 @@ FacebookCommentContext.cs also uses the parent-story field paths described in th
 ## Native platform search
 
 The browser search workflow is informed by galihkjaya/threadscraper's searcher.py (MIT; existing attribution in third-party). It opens each platform's own search interface and reads visible post links. The implementation uses Playwright 1.63.0 (Apache-2.0), installed through tools/native-search/package-lock.json; no browser session is bundled.
+
+## MailKit and MimeKit
+
+Email notifications use MailKit 4.18.1 and its MimeKit 4.18.1 dependency via NuGet, licensed under MIT (Jeffrey Stedfast and contributors). Upstream: https://github.com/jstedfast/MailKit and https://github.com/jstedfast/MimeKit. SMTP credentials and provider services are not bundled. Package license expressions are recorded in their NuGet metadata; transitive dependencies retain their own licenses.

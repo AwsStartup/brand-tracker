@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using TopProblem.Core;
@@ -28,6 +28,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
     protected override void OnModelCreating(ModelBuilder b)
     {
+        NotificationModel.Configure(b);
         var cache = b.Entity<ExtractionCache>();
         cache.HasKey(x => x.Id);
         cache.Property(x => x.Id).HasMaxLength(64);

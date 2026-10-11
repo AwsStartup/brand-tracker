@@ -1,6 +1,12 @@
 # ProblemRadar: mô hình kinh doanh, gói dịch vụ và ưu đãi
 
-Cập nhật 08/10/2026. Đây là phương án giá thử nghiệm cho thị trường Việt Nam, bằng VND; chưa phải giá đã được kiểm chứng bằng hành vi mua. Các gói và chương trình khuyến mại cần được bật trong quản trị mới áp dụng. Website hiện là sản phẩm trả trước, không tự trừ tiền định kỳ.
+Cập nhật 11/10/2026. Đây là phương án giá thử nghiệm cho thị trường Việt Nam, bằng VND; chưa phải giá đã được kiểm chứng bằng hành vi mua. Các gói và chương trình khuyến mại cần được bật trong quản trị mới áp dụng. Website hiện là sản phẩm trả trước, không tự trừ tiền định kỳ.
+
+Đã bổ sung bảng hiệu quả kinh doanh 30 ngày, công cụ mô phỏng biên đóng góp theo giá/quota/discount và thông báo email có xác minh, opt-in, lịch sử gửi. Hướng dẫn vận hành, giới hạn và phase tiếp theo: [Business operations và email](business-operations-and-email.vi.md). SMTP chưa cấu hình thì không gửi; chưa có đo chi phí đầy đủ hoặc lợi nhuận thực.
+
+Đã có bước đầu [đo chi phí tổng hợp và mức hữu ích](research-cost-and-quality.vi.md): đóng băng model/đơn giá khi tạo lượt, ước tính phần token đã biết và thu phản hồi Useful/Partial/NotUseful theo kết quả gốc. Đơn giá mặc định chưa cấu hình; thiếu usage/giá không được tính thành 0. Phản hồi khách không phải accuracy hoặc bằng chứng thị trường.
+
+Đã thêm [Analytics Studio](studio-analytics.vi.md) với timeline, nguồn, trạng thái tổng hợp, phản hồi và chi phí có coverage. [Lộ trình production](production-roadmap.vi.md) chốt thứ tự tiếp theo: giá thành/hạn mức → chất lượng và khôi phục dữ liệu lịch sử → hạ tầng staging → pilot thanh toán/email thật → top-up/Team. Giá và discount hiện vẫn là giả thuyết thử nghiệm; các gate chưa đạt không được quảng cáo thành quyền đã có.
 
 ## 1. Giá trị khách hàng trả tiền
 
@@ -48,7 +54,7 @@ Mua kỳ tiếp theo cùng gói nối tiếp thời gian, không nạp thêm lư
 |---|---|
 | Thu hẹp câu hỏi bằng bước lập kế hoạch | Không trừ lượt nghiên cứu |
 | Tìm vấn đề | Một lượt, kể cả kết quả rỗng; lỗi xử lý được hoàn |
-| Tạo câu trả lời tổng hợp trong kho | Một lượt; replay cùng request hợp lệ không thu thêm |
+| Tạo câu trả lời tổng hợp trong kho | Một lượt cho lần xử lý mới; replay/cache hợp lệ và đọc lịch sử không thu thêm |
 | Tổng hợp không gọi AI do thiếu dữ liệu | Hoàn lượt; vẫn có thể đã tốn chi phí embedding |
 | AI đã xử lý nhưng không đưa ra phát hiện | Vẫn tính lượt |
 | Tạo lượt tìm trực tiếp trên nền tảng | Một lượt; không thu được bài thì hoàn; có kết quả một phần vẫn tính |
