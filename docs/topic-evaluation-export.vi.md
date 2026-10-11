@@ -20,19 +20,26 @@ python tools/research-evaluation/import_snapshot.py artifacts/private/export-1.j
 
 Công cụ offline tạo `cases.draft.json`, `pairs.json` và manifest hash đầu vào. Phát hiện mẫu trùng, provenance/câu hỏi không khớp và thiếu context; không ghi đè công việc gán nhãn. Không dùng file tải thật làm fixture công khai hoặc commit vào Git.
 
-Người gán nhãn đọc câu hỏi và nguồn, **trước khi xem kết luận AI**, rồi sửa bản sao của `cases.draft.json`:
+Người gán nhãn đọc câu hỏi và nguồn **trước khi xem kết luận AI**. Đã có [phiếu gán nhãn offline](source-annotation.vi.md) để thao tác qua giao diện, không cần sửa JSON thủ công:
+
+```powershell
+python tools/research-evaluation/annotate.py prepare --cases artifacts/private/annotations-new/cases.draft.json --output-dir artifacts/private/source-form-new
+```
+
+Mở `source-form-new/annotate.html`, gán nhãn và tải file tiến độ. Các trường cần xác định:
 
 - `slice`: nhóm ca, chẳng hạn teencode/phủ định/phản chứng/thiếu ngữ cảnh.
-- `label_source`: người/nhóm và phiên bản quy trình gán nhãn; chỉ ghi đã phân xử khi thực sự làm.
+- `label_source`: bước finalize ghi mã người gán nhãn đã khai báo; không tự coi nhãn là đã phân xử.
 - `answerable`: true/false theo nguồn. Null nghĩa chưa biết, không phải false.
 - `required_aspects`: các ý bắt buộc nếu nguồn đủ trả lời; mảng rỗng nếu không đủ.
 - `judgments`: mức liên quan 0–3 cho từng nội dung, theo rubric trong bộ đánh giá truy hồi. Không lấy score/react làm relevance grade.
 - `split`: mặc định development. Khi tạo test, tách theo hội thoại/copy group và kiểm tra cả tập development; không đổi group ID để tránh kiểm tra leakage.
 
-Không suy ra nhãn đúng từ status, citation hoặc kết luận model. Sau gán nhãn, lưu thành `cases.reviewed.json` rồi tạo phiếu:
+Không suy ra nhãn đúng từ status, citation hoặc kết luận model. Kiểm tra file nhãn đã tải bằng finalize rồi tạo phiếu A/B:
 
 ```powershell
-python tools/research-evaluation/paired.py prepare --cases artifacts/private/annotations-new/cases.reviewed.json --pairs artifacts/private/annotations-new/pairs.json --split all --review-source human --output-dir artifacts/private/review-new
+python tools/research-evaluation/annotate.py finalize --cases artifacts/private/annotations-new/cases.draft.json --labels artifacts/private/source-labels-lan.json --output-dir artifacts/private/labeled-new
+python tools/research-evaluation/paired.py prepare --cases artifacts/private/labeled-new/cases.reviewed.json --pairs artifacts/private/annotations-new/pairs.json --split all --review-source human --output-dir artifacts/private/review-new
 ```
 
 `paired.py prepare` từ chối bản draft còn nhãn null. Quy trình hai reviewer và scorer ở [đánh giá A/B](paired-synthesis-evaluation.vi.md). Giữ nhãn chuẩn/private key tách khỏi người chấm A/B; chỉ gửi phiếu có phạm vi dữ liệu đã được phép chia sẻ.

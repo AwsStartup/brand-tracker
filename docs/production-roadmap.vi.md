@@ -66,7 +66,7 @@ Kênh doanh nghiệp trước Team: nghiên cứu có người phụ trách và 
 
 ## Gate phát hành chính thức
 
-Đã chuẩn bị [phiếu A/B và scorer tổng hợp tiếng Việt](paired-synthesis-evaluation.vi.md), gồm 8 ca synthetic và output cố ý có lỗi; có [xuất snapshot theo owner từ dashboard và import offline](topic-evaluation-export.vi.md). Đây là công cụ phục vụ review độc lập; chưa hoàn thành gate chất lượng. Tiếp tục gán nhãn ca thực tế, hai reviewer, phân tích lỗi theo slice. Hạng mục kỹ thuật tiếp theo cho chủ đề: preview/cấu hình lịch opt-in và reservation ngân sách, chưa tự bật cron/email từ chủ đề mới.
+Đã chuẩn bị [phiếu A/B và scorer tổng hợp tiếng Việt](paired-synthesis-evaluation.vi.md), gồm 8 ca synthetic và output cố ý có lỗi; có [xuất snapshot theo owner từ dashboard và import offline](topic-evaluation-export.vi.md), [giao diện gán nhãn nguồn và kiểm tra trước A/B](source-annotation.vi.md). Đây là công cụ phục vụ review độc lập; chưa hoàn thành gate chất lượng. Tiếp tục gán nhãn ca thực tế, hai reviewer, phân tích lỗi theo slice. Hạng mục kỹ thuật tiếp theo cho chủ đề: preview/cấu hình lịch opt-in và reservation ngân sách, chưa tự bật cron/email từ chủ đề mới.
 
 - CI build Release và kiểm thử SQL không skip; browser mobile/light/dark/keyboard, owner isolation, CSRF, cache không thu hai lần, source cancellation và receipt recovery.
 - Image worker capability phải ready trên staging; cấu hình AI/SMTP/payment không được dùng như bằng chứng provider hoạt động.

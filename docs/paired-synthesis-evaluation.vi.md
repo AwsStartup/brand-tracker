@@ -63,4 +63,4 @@ Hash input/packet/key/reviews giúp tái lập và phát hiện chọn nhầm fi
 
 35 kiểm thử Python (13 mới) và Playwright kiểm tra export/import, mismatch, XSS text, keyboard, mobile/light/dark, không có request HTTP. CI có prepare/score bằng nhãn trống để kiểm tra hợp đồng; GitHub runner hiện vẫn có blocker billing đã ghi trong tài liệu CI.
 
-Đã bổ sung xuất snapshot theo owner và import offline (39 kiểm thử Python hiện tại). Tiếp theo: hai người gán nhãn trên ca thực tế, ghi bất đồng, phân tích lỗi theo slice rồi mới đổi prompt/layer. Công việc độc lập có thể tiếp tục là preview/cấu hình lịch theo dõi chủ đề, nhưng chưa tự chạy lịch, AI hoặc gửi email khi chưa opt-in và chưa reserve budget.
+Đã bổ sung xuất snapshot theo owner, import offline và [phiếu gán nhãn chỉ từ nguồn](source-annotation.vi.md), cùng 46 kiểm thử Python hiện tại. Tiếp theo: hai người gán nhãn trên ca thực tế, ghi bất đồng, phân tích lỗi theo slice rồi mới đổi prompt/layer. Công việc độc lập có thể tiếp tục là preview/cấu hình lịch theo dõi chủ đề, nhưng chưa tự chạy lịch, AI hoặc gửi email khi chưa opt-in và chưa reserve budget.
