@@ -191,3 +191,5 @@ Kế hoạch kế tiếp: trace truy hồi theo quyền owner và revision → p
 ## Cập nhật 11/10/2026 — CI-01: kiểm tra tự động trên GitHub
 
 Thêm hai job GitHub Actions: scorer Python/fixture synthetic và build/publish Release trên Ubuntu 24.04. Actions pin SHA/tag đã kiểm tra upstream; quyền contents read, không giữ checkout credentials, timeout và hủy lượt cũ cùng ref. Kiểm tra JS/CSS/DLL/LICENSE/NOTICE trong output và loại appsettings.Local.json. Không deploy hoặc gọi AI/SQL/SMTP/payment/crawler. YAML parse đạt; toàn solution Release local build 0 warning/error. GitHub đã bật Actions; kết quả chạy theo SHA theo dõi ở tab Actions. Chưa coi build test assemblies là SQL tests, chưa cấu hình branch protection. [Scope và phần cần bổ sung](ci-quality-build.vi.md).
+
+Kiểm tra thực tế: actionlint 1.7.12 đạt, nhưng GitHub run 38112649401 bị Startup failure trước khi cấp runner. Annotation trong giao diện xác nhận lỗi thanh toán/spending limit của tài khoản, không có job nào chạy; không báo CI xanh. Cần chủ tài khoản xử lý Billing rồi rerun. Không thay cấu hình tài chính hoặc bật runner có quyền truy cập máy local để tránh giới hạn này.

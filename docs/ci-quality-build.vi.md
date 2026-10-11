@@ -12,3 +12,7 @@ Nguồn cấu hình: [actions/checkout](https://github.com/actions/checkout), [a
 Build test assemblies **không phải chạy SQL tests**. CI này chưa có SQL instance, phiên mạng xã hội, Node/browser hoặc Python encoder runtime của ứng dụng. Không chạy `dotnet test` thiếu SQL rồi coi các test bị skip là đạt production. Bộ 543 .NET/SQL/HTTP đã đạt ở máy local được lưu biên bản riêng trong progress; gate staging vẫn cần chạy trong môi trường sạch.
 
 Các bước tiếp theo: thêm job SQL integration có database riêng và xác nhận không skip; thêm browser smoke của studio; kiểm chứng image worker, persistent keys và restore. Branch protection/required checks chưa được cấu hình bởi workflow này. Khi repo bật Actions, theo dõi hai job tại tab Actions trước khi dùng chúng làm required checks.
+
+## Kiểm chứng 11/10/2026
+
+YAML parse và actionlint 1.7.12 đạt; Release solution build local 0 warning/error, 22 kiểm thử scorer đạt. Publish local và kiểm tra đủ 10 asset/DLL/notice, không đóng gói local settings, đều đạt. GitHub nhận workflow nhưng [lượt chạy 38112649401](https://github.com/huyplay/TopProblem/actions/runs/38112649401) bị **Startup failure trước khi chạy job**. Annotation trên GitHub xác nhận tài khoản có thanh toán thất bại hoặc cần tăng spending limit. Không có kết quả Ubuntu CI để báo pass. Chủ tài khoản cần xử lý Billing & plans, sau đó rerun/workflow_dispatch; không cần đổi workflow chỉ để né lỗi tài khoản. Không thay phương thức thanh toán hoặc giới hạn chi tiêu trong đợt triển khai này.
