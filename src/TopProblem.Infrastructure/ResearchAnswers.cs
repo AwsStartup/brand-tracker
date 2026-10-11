@@ -6,7 +6,7 @@ namespace TopProblem.Infrastructure;
 
 // First bounded vertical slice: semantic selection -> grounded synthesis -> semantic audit.
 // Raw conversations are usable even when the legacy per-comment extraction has never run.
-public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval)
+public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval)
 {
     public const string Version = "research-answer-v8-branch-evidence";
     public static string RequestHash(ResearchQuestion question) => Intelligence.Hash(Version + JsonSerializer.Serialize(question, Intelligence.Json));
@@ -195,13 +195,13 @@ public sealed class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer mo
     }
 
     private async Task<ResearchAnswer> Finish(ResearchAnswerRun run, ResearchPlan plan, ResearchFinding[] findings, string overview,
-        ResearchCoverage coverage, string[] gaps, CancellationToken ct)
+        ResearchCoverage coverage, string[] gaps, CancellationToken ct, TopicSynthesisBasis? topicSynthesis = null)
     {
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var fresh = await db.ResearchAnswerRuns.AsNoTracking().SingleAsync(r => r.Id == run.Id, ct);
         if (fresh.State != "Running" || !await FreshAsync(fresh, ct)) throw new AnalysisException("ResearchEvidenceChanged");
         var answer = new ResearchAnswer(run.Id, findings.Length == 0 ? "insufficient" : "limited", overview, plan, findings, coverage, gaps,
-            new(fresh.ProviderCalls, fresh.InputTokens, fresh.OutputTokens, fresh.UsageIncomplete, fresh.EmbeddingRequests), DateTime.UtcNow);
+            new(fresh.ProviderCalls, fresh.InputTokens, fresh.OutputTokens, fresh.UsageIncomplete, fresh.EmbeddingRequests), DateTime.UtcNow, TopicSynthesis: topicSynthesis);
         var dependencies=JsonSerializer.Deserialize<ContentDependency[]>(fresh.DependenciesJson,Intelligence.Json)!;
         var ids=dependencies.Select(d=>d.Id).ToArray();
         var expiry=await db.Contents.Where(c=>ids.Contains(c.Id)).Select(c=>(DateTime?)c.ExpiresUtc).MinAsync(ct);

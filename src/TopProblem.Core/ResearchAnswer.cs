@@ -52,10 +52,11 @@ public sealed record ResearchRetrievalInfo(string Mode, int LexicalPosts, int Ve
     int LocalDocuments = 0, int LocalAvailable = 0, string? LocalError = null);
 public sealed record ResearchUsage(int Calls, long InputTokens, long OutputTokens, bool Incomplete, int EmbeddingRequests = 0);
 public sealed record ResearchCache(bool Hit, Guid? SourceId, DateTime ExpiresUtc, ResearchUsage? OriginalUsage = null, bool Historical = false);
+public sealed record TopicSynthesisBasis(Guid[] AnswerIds, string Fingerprint, string Method = "saved-original-citations-v1");
 public sealed record ResearchAnswer(Guid? Id, string Status, string Overview, ResearchPlan Plan,
     ResearchFinding[] Findings, ResearchCoverage Coverage, string[] DataGaps, ResearchUsage Usage,
     DateTime AsOfUtc, bool Replayed = false,
-    string Validation = "source-quotes-checked-model-reviewed-not-human-verified", ResearchCache? Cache = null);
+    string Validation = "source-quotes-checked-model-reviewed-not-human-verified", ResearchCache? Cache = null, TopicSynthesisBasis? TopicSynthesis = null);
 
 public interface IResearchSynthesizer
 {

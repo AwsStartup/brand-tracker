@@ -97,5 +97,9 @@ public static class ResearchTopicEndpoints
         app.MapPut(root + "/{id:guid}", (Guid id, TopicInput input, HttpContext c, ResearchTopicService service, CancellationToken ct) => service.Save(id, BusinessEndpoints.UserId(c), input, ct));
         app.MapPost(root + "/{id:guid}/answers", async (Guid id, TopicAnswerInput input, HttpContext c, ResearchTopicService service, CancellationToken ct) =>
         { await service.Attach(id, BusinessEndpoints.UserId(c), input.RunId, ct); return Results.NoContent(); });
+        app.MapPost(root + "/{id:guid}/synthesis/preview", (Guid id, TopicSynthesisInput input, HttpContext c, TopicSynthesisService service, CancellationToken ct) =>
+            service.Preview(id, BusinessEndpoints.UserId(c), input, ct));
+        app.MapPost(root + "/{id:guid}/synthesis", (Guid id, TopicSynthesisInput input, HttpContext c, TopicSynthesisService service, CancellationToken ct) =>
+            service.Run(id, BusinessEndpoints.UserId(c), BusinessEndpoints.IsAdmin(c), input, ct));
     }
 }

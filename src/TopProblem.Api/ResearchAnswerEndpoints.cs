@@ -28,7 +28,7 @@ public static class ResearchAnswerEndpoints
 public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers answers, BusinessService business,
     IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null, ResearchCostOptions? researchCosts=null,IProviderCallJournal? journal=null)
 {
-    public async Task<ResearchAnswer> Answer(ResearchAnswerRequest request, Guid? userId, bool admin, CancellationToken ct)
+    public async Task<ResearchAnswer> Answer(ResearchAnswerRequest request, Guid? userId, bool admin, CancellationToken ct, PreparedTopicEvidence? prepared = null)
     {
         if (request.Question == null || string.IsNullOrWhiteSpace(request.RequestKey) || request.RequestKey.Length > 128)
             throw new ArgumentException("Cần câu hỏi và mã yêu cầu hợp lệ.");
@@ -38,6 +38,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         if (!admin && !userId.HasValue) throw new BusinessException(401, "Vui lòng đăng nhập.");
         var owner = userId?.ToString("N") ?? "local-workspace";
         var hash = ResearchReuse.Key(plan.Scope,intelligence,localSemantic);
+        if (prepared != null) hash = Intelligence.Hash(hash + ":topic-synthesis-v1:" + prepared.Fingerprint);
         ResearchAnswerRun run;
         await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
         {
@@ -102,7 +103,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         try
         {
             using var tracking=new ProviderCallScope(run.Id,journal);
-            var result = await answers.ExecuteAsync(run, plan, ct);
+            var result = prepared == null ? await answers.ExecuteAsync(run, plan, ct) : await answers.ExecuteTopicAsync(run, plan, prepared, ct);
             return result;
         }
         catch

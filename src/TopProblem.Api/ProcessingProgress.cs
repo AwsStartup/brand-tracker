@@ -33,6 +33,8 @@ public static class ProcessingProgress
         var state=run.State=="Running"&&run.ExpiresUtc<=DateTime.UtcNow?"Stale":run.State;
         var stage=state=="Running"?run.ProviderCalls switch{0=>"retrieval",1=>"selection",2=>"synthesis",_=>"verification"}:
             state=="Complete"?(run.CachedFromId.HasValue?"cache":"complete"):"failed";
+        if(state=="Running" && run.RequestKey.StartsWith("topic:",StringComparison.Ordinal))
+            stage=run.ProviderCalls switch{0=>"retrieval",1=>"synthesis",_=>"verification"};
         var title=stage switch{"retrieval"=>"Truy hồi hội thoại phù hợp","selection"=>"Chọn bài & sàng lọc comment",
             "synthesis"=>"Tổng hợp từ bằng chứng","verification"=>"Kiểm chứng kết luận và trích dẫn",
             "cache"=>"Đã tìm thấy cache hợp lệ","complete"=>"Kết quả đã sẵn sàng",_=>"Lượt xử lý đã dừng"};
