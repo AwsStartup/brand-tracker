@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           $releaseRoot = Join-Path (Get-Location) 'artifacts/ci-release'
-          foreach ($asset in @('TopProblem.Api.dll','TopProblem.Infrastructure.dll','THIRD_PARTY_NOTICES.md','wwwroot/studio-analytics.js','wwwroot/studio-analytics.css','wwwroot/topic-studio.js','wwwroot/topic-studio.css','wwwroot/data-recovery.js','wwwroot/data-recovery.css','wwwroot/vendor/echarts.v6.1.0.min.js','wwwroot/vendor/echarts.LICENSE','wwwroot/vendor/echarts.NOTICE')) {
+          foreach ($asset in @('TopProblem.Api.dll','TopProblem.Infrastructure.dll','THIRD_PARTY_NOTICES.md','wwwroot/studio-analytics.js','wwwroot/studio-analytics.css','wwwroot/topic-studio.js','wwwroot/topic-studio.css','wwwroot/topic-comparison.js','wwwroot/topic-comparison-data.js','wwwroot/data-recovery.js','wwwroot/data-recovery.css','wwwroot/vendor/echarts.v6.1.0.min.js','wwwroot/vendor/echarts.LICENSE','wwwroot/vendor/echarts.NOTICE')) {
             if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot $asset) -PathType Leaf)) { throw "Missing release asset: $asset" }
           }
           if (Get-ChildItem -LiteralPath $releaseRoot -Recurse -File -Filter 'appsettings.Local.json') { throw 'Private local settings in release package' }

@@ -56,7 +56,7 @@ Kênh doanh nghiệp trước Team: nghiên cứu có người phụ trách và 
 
 ## Studio cho khách: phase UI kế tiếp
 
-**Đã triển khai workspace chủ đề** tại `/#research`: lưu riêng theo tài khoản, chọn kết quả lịch sử, dashboard ECharts và bốn tab Tổng quan/Phát hiện/Bằng chứng/Lịch sử; popup tạo/sửa/đối chiếu. [Hành vi và giới hạn](research-topics.vi.md). Số liệu thuộc kết quả đang chọn; chưa cộng gộp nhiều lượt thành xu hướng, chưa tự crawl/AI theo lịch chủ đề. Ưu tiên kế tiếp là chọn tập kết quả có khử trùng bằng chứng, rồi mới tổng hợp nhiều phiên bản và theo dõi có budget.
+**Đã triển khai workspace chủ đề** tại `/#research`: lưu riêng theo tài khoản, chọn kết quả lịch sử, dashboard ECharts và năm tab Tổng quan/Phát hiện/Bằng chứng/Lịch sử/So sánh; popup tạo/sửa/đối chiếu. [Hành vi và giới hạn](research-topics.vi.md). Tab So sánh chọn 2–5 kết quả, khử trùng bằng chứng, cảnh báo phạm vi khác nhau và giữ kiểm tra hiệu lực từng lượt; không gọi AI. Các chênh lệch mô tả tập trích dẫn, chưa phải xu hướng xã hội. Ưu tiên kế tiếp: tổng hợp nhiều phiên bản có budget/cache riêng và kiểm chứng citation; sau đó theo dõi có opt-in, quota và thông báo. Chưa tự crawl/AI theo lịch chủ đề.
 
 1. Trang bắt đầu chỉ có hai mục tiêu Startup/Feedback; chọn lĩnh vực/thương hiệu, nhóm người và khoảng thời gian. Gợi ý thu hẹp câu quá rộng trước bước tính phí.
 2. Research dashboard theo phạm vi đã chọn: nguồn/thời điểm, bài độc lập, comment đọc được, nhánh thiếu, phương pháp phân loại và coverage. Màu nhận diện pain/experience/solution/counterpoint phải giữ cùng nghĩa từ chart tới graph.

@@ -6,7 +6,7 @@ Tab **Nghiên cứu** tại `/#research` dành cho người dùng đã đăng nh
 
 1. Chọn **Tạo chủ đề**; nhập câu hỏi và phạm vi trong popup, lưu lại.
 2. Chọn **Thêm kết quả** để lấy từ lịch sử của chính tài khoản. Kết quả cache gắn về bản gốc nên không tạo nhiều bản giống nhau. Hoặc bấm **Lưu vào chủ đề nghiên cứu** ngay trên kết quả Khám phá.
-3. Đọc bốn tab: **Tổng quan**, **Phát hiện**, **Bằng chứng**, **Lịch sử**. Chọn phiên bản khác trong Lịch sử để đổi dashboard.
+3. Đọc năm tab: **Tổng quan**, **Phát hiện**, **Bằng chứng**, **Lịch sử**, **So sánh**. Chọn phiên bản khác trong Lịch sử để đổi dashboard. Trong So sánh, chọn 2–5 kết quả rồi bấm **So sánh đã chọn**.
 4. **Nghiên cứu tiếp** điền câu hỏi, mục tiêu và phạm vi vào Khám phá; người dùng kiểm tra rồi bấm Khám phá để thực hiện lượt mới. Thao tác chuẩn bị không gọi AI. Kết quả mới cần được lưu vào chủ đề theo lựa chọn của người dùng.
 
 Mỗi tài khoản tối đa 30 chủ đề; mỗi chủ đề tối đa 50 kết quả. Đợt này hỗ trợ tạo/sửa, chưa có xóa/archive hoặc tự crawl theo lịch cho người dùng. Không tự đăng ký theo dõi nguồn hoặc tự chạy AI sau khi tạo chủ đề.
@@ -33,4 +33,15 @@ Migration `20261011045640_ResearchTopics` thêm hai bảng và index, không s�
 
 Kiểm thử SQL/HTTP bao phủ owner, CSRF/no-store, replay, revision, giới hạn 30 chủ đề, validation, foreign/stale answer, canonical cache và không trừ quota/gọi AI. Playwright bao phủ dashboard đếm đúng, tab/bàn phím, popup evidence/counterpoint, XSS text, tạo chủ đề, chuẩn bị câu hỏi, dark/mobile và stale guard; hồi quy lịch sử/measurement/admin dashboard.
 
-Tiếp theo: lựa chọn nhiều kết quả với khử trùng content và cảnh báo phạm vi/thời gian khác nhau; tổng hợp chủ đề phải là tác vụ AI có budget riêng, có bằng chứng/counterpoint và biết abstain. Sau đó mới bật lịch theo dõi riêng và thông báo có opt-in. Không suy ra trend từ việc người dùng thêm lại các kết quả cũ.
+## So sánh nhiều kết quả
+
+Tab So sánh đọc tuần tự tối đa 5 kết quả qua API lịch sử hiện hữu, kiểm tra owner/freshness mỗi lần. Không gọi model, trừ quota, ghi dữ liệu hay tự tổng hợp kết luận. Nếu bất kỳ lượt đọc nào thất bại, xóa bảng đang hiển thị và báo lỗi; không công bố số liệu từ một phần lựa chọn. Thay lựa chọn, đổi chủ đề hoặc rời trang sẽ loại phản hồi cũ.
+
+- Đếm nội dung duy nhất theo `(source, contentId)` và bài theo `(source, postId)`. Gộp trích dẫn khác nhau và giữ vai trò bằng chứng/phản chứng, không cộng trùng một comment giữa nhiều lượt. Từ chối các kết quả có cùng bản gốc cache hoặc định danh bài không nhất quán.
+- Sắp theo `asOfUtc`, đối chiếu lượt sớm nhất/mới nhất: mới được trích dẫn, tiếp tục xuất hiện, không có trong kết quả mới; ghi riêng nội dung chỉ ở lượt trung gian. Đây là thay đổi **tập trích dẫn**, không phải bằng chứng nội dung bị xóa hoặc xu hướng xã hội.
+- Cảnh báo khác câu hỏi, mục tiêu, lĩnh vực, nguồn, cộng đồng, ngày hoặc tập bài; cảnh báo cùng mốc thời gian. Bảng từng lượt giữ phạm vi và số liệu riêng, không cộng số comment đã đọc.
+- Lọc nhóm bằng chứng, hiển thị 25 nội dung mỗi đợt, mở popup để đọc các trích dẫn và vai trò trái chiều. Phân trang phía giao diện chỉ giới hạn DOM; dữ liệu mỗi kết quả được tải theo endpoint lịch sử hiện hữu.
+
+Kiểm thử bổ sung: 6 unit tests về khử trùng, namespace, phạm vi, dữ liệu thiếu, cache trùng và tính bất biến; Playwright về giới hạn chọn, phân trang, popup, stale, thay lựa chọn/rời trang giữa lượt đọc, bàn phím, dark/mobile và không có request ghi. Ảnh populated là fixture kiểm thử.
+
+Tiếp theo: tổng hợp chủ đề phải là tác vụ AI có budget riêng, có bằng chứng/counterpoint và biết abstain. Sau đó mới bật lịch theo dõi riêng và thông báo có opt-in. Không suy ra trend từ việc người dùng thêm lại các kết quả cũ.

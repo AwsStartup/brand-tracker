@@ -12,7 +12,7 @@
  const main=el('div',null,'topic-main'),toolbar=el('div',null,'topic-toolbar'),title=el('div'),actions=el('div',null,'topic-actions');toolbar.append(title,actions);
  const notice=el('p',null,'topic-status');notice.setAttribute('role','status');
  const tabs=el('div',null,'topic-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Góc nhìn nghiên cứu');
- const panels={};for(const [id,label]of [['overview','Tổng quan'],['findings','Phát hiện'],['evidence','Bằng chứng'],['history','Lịch sử']]){
+ const panels={};for(const [id,label]of [['overview','Tổng quan'],['findings','Phát hiện'],['evidence','Bằng chứng'],['history','Lịch sử'],['compare','So sánh']]){
   const b=button(label,()=>switchTab(id));b.id='topic-tab-'+id;b.dataset.tab=id;b.setAttribute('role','tab');b.setAttribute('aria-controls','topic-panel-'+id);tabs.append(b);
   const panel=el('section',null,'topic-panel');panel.id='topic-panel-'+id;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',b.id);panel.tabIndex=0;panels[id]=panel;
  }
@@ -36,6 +36,7 @@
   Object.values(panels).forEach(p=>p.replaceChildren());
   if(!answer){const empty=el('div',null,'topic-empty');empty.append(el('div','◎','topic-empty-icon'),el('h3',selected?'Chưa chọn kết quả nghiên cứu':'Một chủ đề. Nhiều góc nhìn.'),el('p',selected?'Thêm kết quả từ lịch sử hoặc chuẩn bị câu hỏi để nghiên cứu.':'Bắt đầu với một lĩnh vực startup hoặc doanh nghiệp bạn muốn tìm hiểu.'));empty.append(button(selected?'Thêm kết quả đã lưu':'Tạo chủ đề',selected?chooseAnswer:()=>edit(),'topic-primary'));panels.overview.append(empty);for(const key of ['findings','evidence'])panels[key].append(el('p','Chọn một kết quả còn hiệu lực để xem nội dung.','topic-empty'));}
   else renderAnswer();
+  window.renderTopicComparison?.(panels.compare,entries);
   const history=panels.history;history.append(el('p','Chọn một phiên bản để xem. Các kết quả được giữ riêng, chưa tự tổng hợp thành kết luận chung.','hint'));
   for(const entry of entries){const row=el('article',null,'topic-history-row'),body=el('div');body.append(el('h3',entry.question),el('small',`${date(entry.createdUtc)} · ${entry.state==='Complete'?'Đã lưu':entry.state}`));const b=button(answer?.id===entry.id?'Đang xem':'Mở dashboard',()=>readAnswer(entry.id));b.disabled=!entry.canOpen;row.append(body,b);history.append(row);}if(!entries.length)history.append(el('p','Chưa có kết quả trong chủ đề.','topic-empty'));switchTab(tab);
  }
