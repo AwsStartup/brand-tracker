@@ -11,6 +11,7 @@ public static class Endpoints
 {
     public static void MapTopProblemEndpoints(this WebApplication app)
     {
+        app.MapCrawlImportEndpoints();
         app.MapGet("/api/archive/discover", async ([AsParameters] ArchiveDiscoveryRequest request, ArcticShiftClient archive, CancellationToken ct) =>
             await archive.DiscoverAsync(request, ct));
         app.MapPost("/api/sources/{source}/threads/batch", async (string source, BatchCrawlRequest request, HttpContext context,

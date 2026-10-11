@@ -61,7 +61,7 @@ async function status() {
 }
 function updateSource() {
   const source = selectedSource();
-  const enabled = sourceStatus?.sources.find(s => s.id === source)?.enabled;
+  const enabled = source === 'auto' ? sourceStatus?.sources.some(s=>s.enabled) : sourceStatus?.sources.find(s => s.id === source)?.enabled;
   $('crawl-button').disabled = $('batch-button').disabled = !enabled || !!window.SourceCollection?.busy;
   $('discover-button').disabled = !enabled || !['reddit','reddit-archive'].includes(source);
   $('discover-next').disabled = true; discoveryCursor = null; discoveryScope = '';
@@ -76,6 +76,7 @@ function updateSource() {
       ? `Tự xóa nội dung sau ${source==='reddit'?storage.redditRetentionHours:storage.otherSourcesRetentionHours} giờ kể từ lần thu thập.`
       : 'Lưu không thời hạn · không tự xóa bài viết, bình luận và reply do hết hạn.');
   }
+  if(source==='auto'){$('url').placeholder='Dán URL Facebook, Threads, TikTok, YouTube, Reddit…';$('crawl-help').textContent='Tự nhận diện nền tảng từ URL. Danh sách và file có thể trộn nhiều nền tảng. Reddit ưu tiên live khi đã cấu hình, nếu chưa thì dùng archive. Kiểm tra URL không xác nhận bài còn công khai hoặc phiên truy cập còn hiệu lực.';}
 }
 $('crawl-source').onchange = updateSource;
 function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads|facebook)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
