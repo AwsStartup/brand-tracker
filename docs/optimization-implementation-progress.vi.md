@@ -123,3 +123,15 @@ Triển khai ba phase: dashboard hiệu quả 30 ngày, mô phỏng giá/quota/d
 Backup `COPY_ONLY/CHECKSUM` đã `VERIFYONLY`, migration `BusinessEmailNotifications` đã áp dụng, số Contents trước/sau đều **3.507**; API ready 200, ba queue `default`/`scheduler`/`notifications` online. Email chưa cấu hình, outbox thật 0 thư. Biên bản: `artifacts/business-email-backup.json`, `artifacts/business-email-live-check.json`; kết quả kiểm thử ở `artifacts/business-email-full-tests`, `artifacts/business-email-final-tests`, ảnh UI ở `artifacts/ui-check/business-email`.
 
 GitNexus báo LOW cho phần sửa đã được index; symbol mới chưa có trong index được rà thủ công và kiểm thử tích hợp. [Hướng dẫn SMTP, business model và phase tiếp theo](business-operations-and-email.vi.md): cost ledger/đo insight hữu ích → top-up/hạn mức thu thập → vận hành email thật → workspace/ghế doanh nghiệp → tăng trưởng có đo lường. Chưa có top-up, tenant isolation hoặc bounce webhook.
+
+## Cập nhật 11/10/2026 — BIZ-04 bước đầu: chi phí và phản hồi hữu ích
+
+Thêm `ResearchCostSnapshot` trong transaction tạo receipt mới/cache: model cấu hình, revision, phiên bản và đơn giá VND/triệu token tại thời điểm tạo. Replay không tạo thêm snapshot hoặc dùng quota. Dashboard admin đọc token/hoàn lượt/cache, tính phần AI tạo nội dung đã biết và báo rõ phần thiếu giá/usage; mặc định bảng giá rỗng, không suy ngược giá cũ. Chưa gồm embedding, browser/nguồn, discount token cache provider hoặc hóa đơn thực tế.
+
+Thêm đánh giá Hữu ích/Một phần/Chưa hữu ích và lý do lựa chọn, có sửa/gỡ. Cache giải về kết quả gốc cùng owner, một phiếu/kết quả; lưu không gọi AI hoặc trừ quota. Kiểm tra freshness như khi mở lịch sử; dashboard loại admin, cache độc lập và lượt đã stale khỏi mẫu khách hàng. Báo tỷ lệ phản hồi cùng tỷ lệ hữu ích trong số đã phản hồi, không gọi là accuracy.
+
+**517/517 kiểm thử .NET/SQL/HTTP đạt**, không skip; build 0 warning/error. Kiểm thử gồm đơn giá không đổi theo config mới, giá chưa hiệu lực/thiếu usage, cache không thu thêm, lỗi có hoàn quota, quyền owner/CSRF/admin, phiếu cache không trùng, bằng chứng đổi, loại phiếu admin/stale và legacy thiếu giá. Ba bộ Playwright measurement, email/business và lịch sử đều đạt; đã xem ảnh light/dark/mobile và kiểm tra escape HTML, lỗi 409, sửa/gỡ phiếu không gửi request AI.
+
+Backup COPY_ONLY/CHECKSUM đã VERIFYONLY; migration `20261011020642_ResearchMeasurement` đã áp dụng. Trước/sau đều **3.507 Contents**, API ready 200. Không gọi model thật hoặc tạo phiếu thử trong kho thật. Biên bản `artifacts/research-measurement-backup.json`, `artifacts/research-measurement-live-check.json`; kết quả `artifacts/research-measurement-full-tests`; ảnh `artifacts/ui-check/research-measurement`.
+
+GitNexus `Answer` HIGH (19 caller, chủ yếu test) đã được cảnh báo trước sửa và chạy hồi quy; `detect_changes(all)` MEDIUM, hai luồng ResearchAnswerEndpoints dự kiến bị ảnh hưởng. Symbol mới chưa nằm trong index được rà thủ công. [Cấu hình, công thức, giới hạn và phần còn lại của BIZ-04](research-cost-and-quality.vi.md).

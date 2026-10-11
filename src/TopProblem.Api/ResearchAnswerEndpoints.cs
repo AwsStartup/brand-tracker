@@ -26,7 +26,7 @@ public static class ResearchAnswerEndpoints
 }
 
 public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers answers, BusinessService business,
-    IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null)
+    IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null, ResearchCostOptions? researchCosts=null)
 {
     public async Task<ResearchAnswer> Answer(ResearchAnswerRequest request, Guid? userId, bool admin, CancellationToken ct)
     {
@@ -77,7 +77,8 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
                     DependenciesJson=cached.DependenciesJson,PostKeys=cached.PostKeys,ExpiresUtc=cached.ExpiresUtc};
                 var replay=ResearchReuse.Replay(saved,run.Id,cached.Id,cached.ExpiresUtc);
                 run.AnswerJson=JsonSerializer.Serialize(replay,Intelligence.Json);
-                db.ResearchAnswerRuns.Add(run);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return replay;
+                db.ResearchAnswerRuns.Add(run);db.Add(ResearchCosting.Capture(run,intelligence.Extraction,researchCosts));
+                await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return replay;
             }
             if (await db.ResearchAnswerRuns.AnyAsync(r => r.OwnerKey == owner && r.State == "Running" && r.ExpiresUtc > DateTime.UtcNow, ct))
                 throw new BusinessException(409, "Bạn đang có một lượt nghiên cứu chạy. Hãy chờ hoàn tất trước khi bắt đầu lượt khác.");
@@ -95,6 +96,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
                 db.BusinessUsage.Add(usage); run.UsageId = usage.Id;
             }
             db.ResearchAnswerRuns.Add(run);
+            db.Add(ResearchCosting.Capture(run,intelligence.Extraction,researchCosts));
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         }
         try

@@ -29,6 +29,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     protected override void OnModelCreating(ModelBuilder b)
     {
         NotificationModel.Configure(b);
+        ResearchMeasurementModel.Configure(b);
         var cache = b.Entity<ExtractionCache>();
         cache.HasKey(x => x.Id);
         cache.Property(x => x.Id).HasMaxLength(64);

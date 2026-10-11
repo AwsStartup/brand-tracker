@@ -1355,6 +1355,81 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("ResearchAudiences");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.ResearchCostSnapshot", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("InputVndPerMillion")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("ModelRevision")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<decimal?>("OutputVndPerMillion")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("RateEffectiveUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RateVersion")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("RunId");
+
+                    b.ToTable("ResearchCostSnapshot");
+                });
+
+            modelBuilder.Entity("TopProblem.Core.ResearchFeedback", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Rating")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("RunId");
+
+                    b.HasIndex("UpdatedUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ResearchFeedback");
+                });
+
             modelBuilder.Entity("TopProblem.Core.ScheduledPost", b =>
                 {
                     b.Property<Guid>("ScheduleId")
@@ -1535,6 +1610,30 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("UnitId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.ResearchCostSnapshot", b =>
+                {
+                    b.HasOne("TopProblem.Core.ResearchAnswerRun", null)
+                        .WithOne()
+                        .HasForeignKey("TopProblem.Core.ResearchCostSnapshot", "RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.ResearchFeedback", b =>
+                {
+                    b.HasOne("TopProblem.Core.ResearchAnswerRun", null)
+                        .WithOne()
+                        .HasForeignKey("TopProblem.Core.ResearchFeedback", "RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.BusinessUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

@@ -119,6 +119,7 @@
       const collect = el('button', 'Bổ sung bài viết', 'secondary'); collect.onclick = () => showPage('sources'); gaps.append(collect);
     }
     area.append(gaps);
+    const feedback=window.createResearchFeedback?.(answer.id);if(feedback)area.append(feedback);
     const usage = el('details', null, 'research-usage'); usage.append(el('summary', 'Phạm vi & lượt sử dụng'));
     usage.append(el('p', `${answer.replayed ? 'Đang xem lại kết quả đã lưu; không trừ lượt mới.' : answer.usage.calls === 0 ? 'Không gọi AI; không trừ lượt.' : 'Lượt tổng hợp mới dùng 1 lượt tìm kiếm của gói (quản trị viên được miễn).'} Cache tối đa 24 giờ, tự vô hiệu khi dữ liệu hoặc cấu hình đổi. Lịch sử được giữ riêng.`, 'hint'));
     usage.append(el('p', `${answer.usage.calls}/3 lượt gọi AI · ${answer.usage.inputTokens} input / ${answer.usage.outputTokens} output tokens${answer.usage.incomplete ? ' · usage chưa đầy đủ' : ''}. Không chạy thu thập mới.`, 'hint')); area.append(usage);
