@@ -92,7 +92,7 @@ public static class ResearchTopicEndpoints
     public static void MapResearchTopicEndpoints(this WebApplication app)
     {
         const string root = "/api/account/research-topics";
-        app.MapGet(root + "/{id:guid}/follow", (Guid id, HttpContext c, TopicFollowService s, CancellationToken ct) => s.Read(id, BusinessEndpoints.UserId(c), ct));
+        app.MapGet(root + "/{id:guid}/follow", (Guid id, Guid? before, string? filter, HttpContext c, TopicFollowService s, CancellationToken ct) => s.Read(id, BusinessEndpoints.UserId(c), ct, before, filter));
         app.MapPut(root + "/{id:guid}/follow", async (Guid id, TopicFollowInput input, HttpContext c, TopicFollowService s, CancellationToken ct) =>
         { await s.Set(id, BusinessEndpoints.UserId(c), input, ct); return Results.NoContent(); });
         app.MapPost(root + "/{id:guid}/follow/{run:guid}/read", async (Guid id, Guid run, HttpContext c, TopicFollowService s, CancellationToken ct) =>

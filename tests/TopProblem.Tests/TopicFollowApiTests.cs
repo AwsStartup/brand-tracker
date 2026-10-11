@@ -38,6 +38,13 @@ public class TopicFollowApiTests
         (await client.PutAsJsonAsync(path, new TopicInput("FPT", "Người dùng FPT gặp khó khăn gì?", "feedback", "FPT"))).EnsureSuccessStatusCode();
         var read = await client.GetAsync(path + "/follow"); read.EnsureSuccessStatusCode(); Assert.True(read.Headers.CacheControl!.NoStore);
         Assert.Equal(JsonValueKind.Null, (await read.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("follow").ValueKind);
+        foreach (var query in new[] { "?filter=invalid", "?before=invalid" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "/follow" + query)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path + "/follow?before=" + Guid.NewGuid())).StatusCode);
+        var filtered = await client.GetFromJsonAsync<JsonElement>(path + "/follow?filter=unread");
+        Assert.Empty(filtered.GetProperty("cycles").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, filtered.GetProperty("nextBefore").ValueKind);
+        Assert.Equal("unread", filtered.GetProperty("filter").GetString());
         client.DefaultRequestHeaders.Remove("X-CSRF-Token");
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path + "/follow", input)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(path + "/follow/" + notification + "/read", new {})).StatusCode);

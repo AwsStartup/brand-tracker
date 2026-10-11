@@ -20,17 +20,31 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
     private Task<bool> EmailReady(Guid user, CancellationToken ct) => db.Set<NotificationPreference>().AnyAsync(p => p.UserId == user && p.VerifiedUtc != null && p.Research &&
         db.BusinessUsers.Any(u => u.Id == user && !u.Disabled && u.Email == p.Email), ct);
 
-    public async Task<object> Read(Guid id, Guid user, CancellationToken ct)
+    public async Task<object> Read(Guid id, Guid user, CancellationToken ct, Guid? before = null, string? filter = null)
     {
         await Owned(id, user, ct);
+        filter ??= "all";
+        if (filter is not ("all" or "changes" or "unread")) throw new ArgumentException("Chọn tất cả lượt, có thay đổi hoặc chưa đọc.");
         var follow = await db.Set<TopicFollow>().AsNoTracking().SingleOrDefaultAsync(f => f.TopicId == id, ct);
-        var rows = await db.Set<TopicFollowCycle>().AsNoTracking().Where(c => c.TopicId == id).OrderByDescending(c => c.CreatedUtc).ThenBy(c => c.RunId).Take(20).ToArrayAsync(ct);
+        var query = db.Set<TopicFollowCycle>().AsNoTracking().Where(c => c.TopicId == id);
+        if (before is {} anchorId)
+        {
+            // Resolve in the owned topic, independently of read-state filters so reading the anchor does not break pagination.
+            var anchor = await query.Where(c => c.RunId == anchorId).Select(c => new { c.CreatedUtc, c.RunId }).SingleOrDefaultAsync(ct)
+                ?? throw new BusinessException(404, "Không tìm thấy mốc lịch sử trong chủ đề này.");
+            query = query.Where(c => c.CreatedUtc < anchor.CreatedUtc || c.CreatedUtc == anchor.CreatedUtc && c.RunId.CompareTo(anchor.RunId) < 0);
+        }
+        if (filter is "changes" or "unread") query = query.Where(c => c.NewPosts + c.ChangedPosts > 0);
+        if (filter == "unread") query = query.Where(c => c.ReadUtc == null);
+        var page = await query.OrderByDescending(c => c.CreatedUtc).ThenByDescending(c => c.RunId).Take(21).ToArrayAsync(ct);
+        var rows = page.Take(20).ToArray();
         var ids = rows.SelectMany(c => JsonSerializer.Deserialize<string[]>(c.PostIdsJson, Intelligence.Json) ?? []).Distinct().ToArray();
         var now = DateTime.UtcNow;
         var posts = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id) && c.Kind == "Post" && c.Availability == "Available" && c.ExpiresUtc > now)
             .Select(c => new { c.Id, c.Title, c.Source }).ToArrayAsync(ct);
         var used = await db.Set<TopicFollowCycle>().Where(c => c.TopicId == id && c.CreatedUtc > now.AddDays(-30)).SumAsync(c => (int?)c.PlannedCredits, ct) ?? 0;
         return new { Follow = follow, RollingCredits = used, JobsEnabled = config.GetValue("Jobs:Enabled", true), EmailAvailable = email.Ready,
+            NextBefore = page.Length > 20 ? (Guid?)rows[^1].RunId : null, Filter = filter,
             EmailReady = email.Ready && await EmailReady(user, ct), Unread = await db.Set<TopicFollowCycle>().CountAsync(c => c.TopicId == id && c.ReadUtc == null && c.NewPosts + c.ChangedPosts > 0, ct),
             Cycles = rows.Select(c => new { c.RunId, c.State, c.CreatedUtc, c.CompletedUtc, c.ReadUtc, c.NewPosts, c.ChangedPosts,
                 Posts = posts.Where(p => (JsonSerializer.Deserialize<string[]>(c.PostIdsJson, Intelligence.Json) ?? []).Contains(p.Id)) }) };

@@ -7,7 +7,7 @@ Triển khai 11/10/2026. Trong **Nghiên cứu → chọn/tạo chủ đề → 
 1. Tạo chủ đề, ví dụ **FPT Internet**, câu hỏi “Khách hàng gặp khó khăn gì về kết nối?”, mục tiêu Feedback; hoặc chủ đề “Chi phí nông nghiệp”, mục tiêu Startup.
 2. Trong Theo dõi, nhập keyword cụ thể như **FPT lỗi mạng** hoặc **chi phí phân bón**. Chọn nền tảng, chu kỳ 1/6/24 giờ, 1–2 bài mỗi nguồn và trần lượt 30 ngày. Lưu bản nháp.
 3. Bấm **Bật theo dõi từ bản nháp**. Popup hiển thị đúng cấu hình đã lưu, phạm vi và lượt dự kiến; chỉnh sửa chưa lưu không được tự áp dụng. Bấm **Xác nhận bật theo dõi** để bắt đầu. Việc tạo chủ đề, mở dashboard hoặc lưu nháp không tự chạy lịch.
-4. Xem **Thông báo & lịch chạy**: bài lần đầu thấy, hội thoại thay đổi, trạng thái thiếu dữ liệu/lỗi, mở hội thoại hoặc đánh dấu đã đọc. Tab tự đọc lại trạng thái mỗi 30 giây khi đang hiển thị; đọc lại không dùng AI/quota. Hiển thị 20 lượt gần nhất, số chưa đọc tính toàn bộ lịch sử; chưa có push notification của trình duyệt/mobile hoặc hộp thư toàn cục.
+4. Xem **Thông báo & lịch chạy**: bài lần đầu thấy, hội thoại thay đổi, trạng thái thiếu dữ liệu/lỗi, mở hội thoại hoặc đánh dấu đã đọc. Lịch chia 20 lượt/trang, có bộ lọc **Tất cả lượt / Có thay đổi / Chưa đọc**, nút **Mới hơn / Cũ hơn / Mới nhất**. Đánh dấu đã đọc giữ nguyên mốc trang. Tải lỗi giữ danh sách hiện tại để thử lại. Tab tự đọc lại mỗi 30 giây ở trang đầu của bộ lọc Tất cả khi không thao tác, không mở popup; các trang cũ và bộ lọc khác chờ cập nhật thủ công. Đọc lại không dùng AI/quota; số chưa đọc tính toàn bộ lịch sử; chưa có push notification của trình duyệt/mobile hoặc hộp thư toàn cục.
 5. **Tạm dừng theo dõi** ngăn chu kỳ mới, hủy lượt còn Queued và hoàn quota tài khoản của lượt đó; lượt đang Running được yêu cầu hủy qua cơ chế live hiện hữu. Không xóa dữ liệu đã thu. Áp dụng bản nháp mới cần chờ lượt cũ được xử lý xong.
 
 ## Tìm kiếm và nhận diện thay đổi
@@ -38,11 +38,11 @@ Event key theo chủ đề/ngày chống trùng. Lượt live/AI thuộc follow 
 
 ## API, migration và kiểm chứng
 
-- `GET /api/account/research-topics/{id}/follow`: trạng thái, quota phân bổ gần nhất, cấu hình email, 20 cycle và số chưa đọc.
+- `GET /api/account/research-topics/{id}/follow`: trạng thái, quota phân bổ gần nhất, cấu hình email, tối đa 20 cycle và số chưa đọc. Tham số `filter=all|changes|unread`, `before={runId}`; response có `nextBefore` cho trang cũ hơn. Cursor dựa trên ngày tạo và ID (SQL order), thuộc đúng chủ đề của owner; vẫn dùng được nếu cycle mốc vừa được đánh dấu đã đọc. Không tải toàn bộ lịch sử về trình duyệt.
 - `PUT .../follow`: `{enabled,emailEnabled,topicRevision,draftRevision,revision}`. Bật yêu cầu đúng owner/revision và nguồn khả dụng. Tắt không bắt người dùng hoàn thiện draft/source. Tất cả thao tác ghi yêu cầu CSRF; GET không tạo công việc; mọi response tài khoản dùng no-store.
 - `POST .../follow/{runId}/read`: đánh dấu đã đọc, có owner check.
 - Migration `20261011123535_TopicFollows`: thêm TopicFollow, TopicFollowCycle, TopicFollowObservation, index và khóa ngoại Restrict; không sửa Contents hoặc NotificationPreference.
 
 Kiểm thử SQL dùng database riêng; native search, nội dung và email transport dùng giả lập, không gửi email thật hoặc gọi mạng xã hội. Bao phủ owner/CSRF, revision, nguồn/jobs disabled, email opt-in, hai worker chạy đồng thời, account quota/trần 30 ngày, pause/refund, fingerprint mới/không đổi/comment/react, retention và native pipeline, digest đúng giờ/dedup/hủy thư. Browser kiểm tra bật có xác nhận, draft snapshot, lỗi 409, noti/đã đọc/tạm dừng, sáng/tối/mobile; ảnh sử dụng fixture.
 
-Trước mở production: cần soak test phiên nguồn thật, SMTP/domain và inbox thật; đo backlog/chi phí nguồn/AI; thêm cổng chỉ gọi AI khi có thay đổi, trang thông báo có phân trang và nhiều keyword/điều kiện loại trừ. Không coi file phiên tồn tại hoặc bộ kiểm thử giả lập là kiểm chứng nguồn hoạt động ngoài thực tế.
+Trước mở production: cần soak test phiên nguồn thật, SMTP/domain và inbox thật; đo backlog/chi phí nguồn/AI; thêm cổng chỉ gọi AI khi có thay đổi, hộp thư thông báo toàn cục và nhiều keyword/điều kiện loại trừ. Không coi file phiên tồn tại hoặc bộ kiểm thử giả lập là kiểm chứng nguồn hoạt động ngoài thực tế.
