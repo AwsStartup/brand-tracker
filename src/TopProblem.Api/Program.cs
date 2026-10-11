@@ -96,6 +96,7 @@ if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builde
     builder.Services.AddHostedService<CorpusIndexWorker>();
 builder.Services.AddScoped<ResearchAnswerService>();
 builder.Services.AddScoped<ResearchHistory>();
+builder.Services.AddScoped<ResearchTopicService>();
 var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
 liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);
 if(liveOptions.SessionDirectory!=null)liveOptions.SessionDirectory=Path.GetFullPath(liveOptions.SessionDirectory,builder.Environment.ContentRootPath);
@@ -246,6 +247,7 @@ app.MapResearchMeasurementEndpoints();
 app.MapProviderCallEndpoints();
 app.MapStudioAnalytics();
 app.MapDataRecoveryEndpoints();
+app.MapResearchTopicEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;

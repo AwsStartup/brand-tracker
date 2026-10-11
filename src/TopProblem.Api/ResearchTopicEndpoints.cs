@@ -1,0 +1,101 @@
+using System.Data;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using TopProblem.Core;
+using TopProblem.Infrastructure;
+namespace TopProblem.Api;
+
+public sealed record TopicInput(string Name, string Question, string Mode, string? Focus, int Revision = 0);
+public sealed record TopicAnswerInput(Guid RunId);
+public sealed record TopicResult(Guid Id, string Name, string Question, string Mode, string Focus,
+    int Revision, DateTime CreatedUtc, DateTime UpdatedUtc, int SavedAnswers);
+public sealed record TopicHistoryItem(Guid Id, string Question, string State, DateTime CreatedUtc, DateTime AddedUtc, bool CanOpen);
+
+public sealed class ResearchTopicService(ProblemDbContext db, ResearchHistory history)
+{
+    private IQueryable<ResearchTopic> Owned(Guid user) => db.Set<ResearchTopic>().Where(x => x.UserId == user);
+    private async Task<ResearchTopic> Find(Guid id, Guid user, CancellationToken ct) =>
+        await Owned(user).SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new BusinessException(404, "Không tìm thấy chủ đề này.");
+    private static TopicResult Result(ResearchTopic row, int count) => new(row.Id, row.Name, row.Question, row.Mode, row.Focus, row.Revision, row.CreatedUtc, row.UpdatedUtc, count);
+    public async Task<TopicResult[]> List(Guid user, CancellationToken ct) => await Owned(user).AsNoTracking()
+        .OrderByDescending(x => x.UpdatedUtc).ThenBy(x => x.Id)
+        .Select(x => new TopicResult(x.Id, x.Name, x.Question, x.Mode, x.Focus, x.Revision, x.CreatedUtc, x.UpdatedUtc,
+            db.Set<ResearchTopicAnswer>().Count(a => a.TopicId == x.Id))).ToArrayAsync(ct);
+    public async Task<TopicResult> Save(Guid id, Guid user, TopicInput input, CancellationToken ct)
+    {
+        var name = input.Name?.Trim() ?? ""; var question = input.Question?.Trim() ?? ""; var focus = input.Focus?.Trim() ?? "";
+        if (id == Guid.Empty || name.Length is < 1 or > 120 || question.Length is < 5 or > 500 || focus.Length > 160 ||
+            input.Mode is not ("startup" or "feedback") || input.Revision < 0 || (name + question + focus).Any(char.IsControl))
+            throw new ArgumentException("Điền tên chủ đề (1–120), câu hỏi (5–500), phạm vi (tối đa 160 ký tự) và mục tiêu hợp lệ.");
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await Lock(user, ct);
+        var row = await Owned(user).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (row == null)
+        {
+            if (input.Revision != 0 || await db.Set<ResearchTopic>().AnyAsync(x => x.Id == id, ct))
+                throw new BusinessException(404, "Không tìm thấy chủ đề này.");
+            if (await Owned(user).CountAsync(ct) >= 30) throw new BusinessException(409, "Mỗi tài khoản lưu tối đa 30 chủ đề.");
+            row = new() { Id = id, UserId = user, Name = name, Question = question, Mode = input.Mode, Focus = focus };
+            db.Add(row);
+        }
+        else if (row.Name != name || row.Question != question || row.Mode != input.Mode || row.Focus != focus)
+        {
+            if (row.Revision != input.Revision) throw new BusinessException(409, "Chủ đề đã được sửa ở nơi khác. Hãy cập nhật trước khi lưu.");
+            row.Name = name; row.Question = question; row.Mode = input.Mode; row.Focus = focus;
+            row.UpdatedUtc = DateTime.UtcNow; row.Revision++;
+        }
+        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+        return Result(row, await db.Set<ResearchTopicAnswer>().CountAsync(x => x.TopicId == id, ct));
+    }
+    public async Task Attach(Guid id, Guid user, Guid runId, CancellationToken ct)
+    {
+        await Find(id, user, ct);
+        var owner = user.ToString("N");
+        var run = await db.ResearchAnswerRuns.AsNoTracking().SingleOrDefaultAsync(x => x.Id == runId && x.OwnerKey == owner, ct)
+            ?? throw new BusinessException(404, "Không tìm thấy kết quả này.");
+        var canonical = run.CachedFromId ?? run.Id;
+        await history.Read(canonical, user, false, ct); // Same freshness/owner rules as history, no model call.
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await Lock(user, ct);
+        var topic = await Find(id, user, ct);
+        if (!await db.Set<ResearchTopicAnswer>().AnyAsync(x => x.TopicId == id && x.RunId == canonical, ct))
+        {
+            if (await db.Set<ResearchTopicAnswer>().CountAsync(x => x.TopicId == id, ct) >= 50)
+                throw new BusinessException(409, "Chủ đề đã có 50 kết quả. Hãy tạo chủ đề cụ thể hơn.");
+            db.Add(new ResearchTopicAnswer { TopicId = id, RunId = canonical });
+            topic.UpdatedUtc = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
+        await tx.CommitAsync(ct);
+    }
+    public async Task<object> Read(Guid id, Guid user, CancellationToken ct)
+    {
+        var topic = await Find(id, user, ct); var owner = user.ToString("N");
+        var rows = await (from link in db.Set<ResearchTopicAnswer>().AsNoTracking()
+            join run in db.ResearchAnswerRuns.AsNoTracking() on link.RunId equals run.Id
+            where link.TopicId == id && run.OwnerKey == owner
+            orderby run.CreatedUtc descending, run.Id descending
+            select new { run.Id, run.QuestionJson, run.State, run.CreatedUtc, link.AddedUtc, HasAnswer = run.AnswerJson != null }).ToArrayAsync(ct);
+        var entries = rows.Select(r => new TopicHistoryItem(r.Id, Question(r.QuestionJson), r.State, r.CreatedUtc, r.AddedUtc, r.State == "Complete" && r.HasAnswer));
+        return new { Topic = Result(topic, rows.Length), Entries = entries };
+    }
+    private static string Question(string json)
+    {
+        try { return JsonSerializer.Deserialize<ResearchQuestion>(json, Intelligence.Json)?.Q ?? "Kết quả đã lưu"; }
+        catch (JsonException) { return "Kết quả đã lưu"; }
+    }
+    private Task Lock(Guid user, CancellationToken ct) => db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={"research-topics:" + user},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Topic busy',1;", ct);
+}
+
+public static class ResearchTopicEndpoints
+{
+    public static void MapResearchTopicEndpoints(this WebApplication app)
+    {
+        const string root = "/api/account/research-topics";
+        app.MapGet(root, (HttpContext c, ResearchTopicService service, CancellationToken ct) => service.List(BusinessEndpoints.UserId(c), ct));
+        app.MapGet(root + "/{id:guid}", (Guid id, HttpContext c, ResearchTopicService service, CancellationToken ct) => service.Read(id, BusinessEndpoints.UserId(c), ct));
+        app.MapPut(root + "/{id:guid}", (Guid id, TopicInput input, HttpContext c, ResearchTopicService service, CancellationToken ct) => service.Save(id, BusinessEndpoints.UserId(c), input, ct));
+        app.MapPost(root + "/{id:guid}/answers", async (Guid id, TopicAnswerInput input, HttpContext c, ResearchTopicService service, CancellationToken ct) =>
+        { await service.Attach(id, BusinessEndpoints.UserId(c), input.RunId, ct); return Results.NoContent(); });
+    }
+}

@@ -28,6 +28,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
     protected override void OnModelCreating(ModelBuilder b)
     {
+        ResearchTopicModel.Configure(b);
         NotificationModel.Configure(b);
         ResearchMeasurementModel.Configure(b);
         ProviderCallModel.Configure(b);
