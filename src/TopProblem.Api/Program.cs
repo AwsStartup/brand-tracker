@@ -49,6 +49,8 @@ builder.Services.AddSingleton<IEmailTransport,SmtpEmailTransport>();
 var researchCosts=builder.Configuration.GetSection("ResearchCosts").Get<ResearchCostOptions>()??new();researchCosts.Validate();
 builder.Services.AddSingleton(researchCosts);builder.Services.AddScoped<ResearchFeedbackService>();
 builder.Services.AddSingleton<TopProblem.Core.IProviderCallJournal,ProviderCallJournal>();
+builder.Services.AddScoped<IRecoverySnapshotReader,RecoverySnapshotReader>();
+builder.Services.AddScoped<ContentRecovery>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o=>
 {
     o.Cookie.Name="ProblemRadar.Session";o.Cookie.HttpOnly=true;o.Cookie.SameSite=SameSiteMode.Strict;
@@ -243,6 +245,7 @@ app.MapNotificationEndpoints();
 app.MapResearchMeasurementEndpoints();
 app.MapProviderCallEndpoints();
 app.MapStudioAnalytics();
+app.MapDataRecoveryEndpoints();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;

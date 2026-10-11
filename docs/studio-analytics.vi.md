@@ -11,6 +11,7 @@ Cập nhật 11/10/2026. Đã triển khai dashboard tại **Quản trị → T�
 - Coverage & vận hành có call đã ghi/thiếu usage, token, p50/p95 HTTP, thiếu chi phí, nội dung không dùng được, thanh toán cần đối soát và trạng thái filter/crawl.
 - Chi tiết nội dung không dùng được tách Expired, Deleted, Removed, Suppressed và Available đã qua ExpiresUtc (`ExpiredByClock`); không tự phục hồi trạng thái hoặc body đã mất.
 - Nút liên kết mở nhật ký call, dashboard đánh giá, mô phỏng giá gói và email. Nút Cập nhật quản trị nằm cạnh khu vực tài khoản/giao dịch, có nhiệm vụ riêng với cập nhật dashboard.
+- Coverage có nút **Khôi phục dữ liệu** chuyển đến panel recovery trong Nguồn dữ liệu. [Cách phục hồi từ backup hoặc crawl lại](data-recovery.vi.md).
 
 ECharts **6.1.0** được pin từ npm, phân phối tại chỗ, tải khi mở dashboard Admin; dữ liệu không đi tới CDN. D3 **7.9.0** hiện có tiếp tục phục vụ mạng quan hệ; dashboard không đổi renderer của đồ thị. Giữ thống nhất theme, màu trạng thái và typography. Không thêm thư viện khác cho cùng một nhiệm vụ. Nguồn: [ECharts release](https://github.com/apache/echarts/releases/tag/6.1.0), [SVG renderer](https://echarts.apache.org/handbook/en/best-practices/canvas-vs-svg/), [accessibility](https://echarts.apache.org/handbook/en/best-practices/aria/), [resize/dispose](https://echarts.apache.org/handbook/en/concepts/chart-size/). LICENSE/NOTICE nằm cạnh distribution; SHA-256 ở [third-party notices](../THIRD_PARTY_NOTICES.md).
 

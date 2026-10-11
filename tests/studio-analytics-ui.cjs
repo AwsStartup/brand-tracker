@@ -17,6 +17,7 @@ function fixture(days=30,empty=false){return {asOfUtc:'2026-10-11T00:00:00Z',day
   else if(path==='/api/search')json={items:[],total:0};
   else if(path==='/api/research/communities')json={items:[]};
   else if(path==='/api/billing/plans')json={plans:[],proposals:[],freeSearchLimit:5,checkoutEnabled:false};
+  else if(path==='/api/admin/data-recovery')json={asOfUtc:'2026-10-11T00:00:00Z',missingText:0,bySource:[],snapshots:[],roots:[],history:[]};
   else if(path==='/api/admin/overview')json={customers:2,activeSubscriptions:0,collectedVnd:0,pendingOrders:0,collectedThisMonthVnd:0,paymentsToReview:0,searchesThisMonth:0,crawlBacklog:0};
   else if(['/api/admin/users','/api/admin/orders','/api/admin/payments'].includes(path))json={items:[],total:0};
   else if(path==='/api/admin/analytics/studio'){
@@ -46,5 +47,6 @@ function fixture(days=30,empty=false){return {asOfUtc:'2026-10-11T00:00:00Z',day
  assert.equal(await page.locator('script[src*="echarts.v"]').count(),1);
  mode='normal';await page.route('**/vendor/echarts.v6.1.0.min.js',route=>route.abort());await page.reload();await page.waitForFunction(()=>typeof businessReady!=='undefined'&&businessReady);await page.evaluate(()=>showPage('admin'));
  await page.waitForFunction(()=>document.querySelector('#studio-analytics .analytics-status')?.textContent.includes('Không tải được thư viện'));assert.equal(await root.locator('.analytics-data').count(),6);assert.equal(await root.locator('.analytics-kpi').count(),6);
- assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);console.log('PASS six charts, real tables, date windows, missing data, request race, lifecycle/cache, theme/motion/mobile, escape, library fallback, no AI/payment writes');
+ await root.getByRole('button',{name:'Khôi phục dữ liệu',exact:true}).click();await page.locator('#data-recovery').getByText('Không có nhóm Expired thiếu body.',{exact:true}).waitFor();assert.equal(await page.locator('#data-recovery').evaluate(e=>e.open),true);
+ assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);console.log('PASS six charts, real tables, date windows, missing data, request race, lifecycle/cache, theme/motion/mobile, escape, library fallback, recovery navigation, no AI/payment writes');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,70 @@
+# ProblemRadar: lộ trình bản production
+
+Cập nhật 11/10/2026. Mục tiêu thương mại: một studio biến hội thoại thành vấn đề có bằng chứng cho **ý tưởng startup** và **feedback doanh nghiệp**. Chất lượng phân tích, chi phí phục vụ và vận hành nguồn phải được đo trước khi mở bán rộng. Các tiêu chí dưới là mục tiêu release đề xuất, không phải chứng nhận hoặc kết quả đã đạt.
+
+## Trạng thái hiện tại và khoảng cách tới release
+
+| Hạng mục | Đã có | Còn cần chứng minh |
+|---|---|---|
+| Studio | Hội thoại theo bài/nhánh, comment paging, graph D3, tổng hợp có bằng chứng, lịch sử/cache; dashboard ECharts hệ thống | Dashboard nghiên cứu của khách theo phạm vi; kiểm tra usability với người mới, font/nhãn/nút xuyên suốt |
+| Ngữ nghĩa/tiếng Việt | Chuẩn hóa teencode, filter/selection có ngữ cảnh, semantic index, budget, tách bằng chứng/suy luận/giả thuyết | Tập Việt Nam được người gán nhãn độc lập; precision/coverage theo câu hỏi; không đồng nhất heuristic với nhãn chuẩn |
+| Thu thập | Native search nhiều nền tảng, cập nhật bài/comment, lịch theo chủ đề, worker/job state | Phiên hợp lệ Facebook/Threads/TikTok và đủ reply; soak test lịch dài ngày; xử lý hạn chế nguồn trong môi trường deploy |
+| Dữ liệu | SQL, metadata liên kết/react khi nguồn trả, chính sách giữ nội dung, backup đã verify local | Restore vào máy sạch, đối chiếu phiên bản/quan hệ và đủ khóa; capacity/index/restore time dưới tải thật |
+| Business | Gói trả trước, snapshot quyền, mã giảm giá, quota/refund, payment review, mô phỏng biên | Thanh toán thật/đối soát hoàn tiền, renewal cohort, trần chi phí server theo gói, quota thu thập riêng |
+| Chi phí | Snapshot giá, journal AI/embedding trong tổng hợp, unknown/coverage, feedback khách | Browser/source/corpus/legacy, cached token pricing, đối soát hóa đơn; chưa có lợi nhuận thực |
+| Email | Xác minh/opt-in, outbox mã hóa, dedup/lease/retry, lịch sử và worker riêng | SMTP/domain/inbox thật, bounce/complaint, khôi phục khóa và cảnh báo queue age |
+| Hạ tầng | Docker .NET, local compose, health ready, jobs tách queue | Image worker Node/Playwright/Python, HTTPS, persistent keys, CI/staging/load/rollback; Docker production chưa kiểm chứng |
+
+`compose.yaml` hiện ghi rõ local development, dùng SQL Developer, tài khoản sa và trust server certificate; không lấy nguyên cấu hình này làm production. SQL Developer được cấp phép cho development/test, không phải server production. [Microsoft SQL editions](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2022?view=sql-server-ver17).
+
+`Dockerfile` runtime chỉ có .NET, không copy `tools/` hoặc cài môi trường browser/Python. API-only container chưa chứng minh chạy native search và encoder/filter ngoài tiến trình. Nên tách worker image được pin version/model digest, health capability và ngân sách tài nguyên; API giữ workflow/receipt. Node/Python phải được smoke test trong đúng image phát hành, không dùng kết quả Windows local thay cho bằng chứng Linux deploy.
+
+Kiểm tra kho thật ngày 11/10: giữ **3.507 dòng**, nhưng chỉ **1.198** dòng Available đang dùng được. Có **2.289** dòng Expired lịch sử đều không còn Body, cùng 20 dòng Deleted/Removed/Suppressed. Chính sách hiện tại `AutoExpireContent=false`; đợt dashboard không thay nội dung hoặc trạng thái. Cần tìm backup trước lúc mất body hoặc crawl lại từ nguồn khả dụng và upsert có kiểm tra phiên bản; không đổi Expired thành Available khi chưa có nội dung. Admin inventory cũng có 7 dòng source `fixture`; cần phân biệt dữ liệu mô phỏng khi đánh giá thị trường/pilot. Biên bản: `artifacts/studio-analytics-storage-check.json`.
+
+**Đợt phục hồi tiếp theo ngày 11/10:** đã thêm [workspace recovery](data-recovery.vi.md), kiểm tra backup ở database tạm chỉ đọc, preview/apply có transaction/idempotency/audit và crawl/resume có budget. Backup ngày 04/10 phục hồi 332 dòng; thử nguồn Hacker News phục hồi thêm 21 dòng cũ và thu 9 comment mới. Kho có 3.516 dòng, 1.560 dùng được; còn 1.936 Expired thiếu body. Native pilot vẫn Partial tại 30 request vì còn cursor, dù 21 dòng mất của bài đã phục hồi. Không đổi Deleted/Removed/Suppressed. Đây là cải thiện dữ liệu có kiểm chứng, chưa phải khôi phục toàn bộ kho hoặc đánh giá chất lượng insight.
+
+## Các phase và điều kiện hoàn thành
+
+| Phase | Công việc cụ thể | Điều kiện để chuyển phase |
+|---|---|---|
+| PROD-01: quan sát hệ thống | Dashboard 7/30/90 ngày, source/run/customer feedback, chi phí có coverage, bảng chi tiết và theme | **Đã triển khai đợt này.** SQL/HTTP/UI đạt; KPI có định nghĩa, null/empty đúng. [Hướng dẫn](studio-analytics.vi.md) |
+| PROD-02: giá thành và hạn mức | Ghi browser seconds/request theo nguồn; liên kết live→crawl→AI; dự toán trước chạy, reserve đủ quyền cho live+AI; trần tiền/thời gian server và chi phí vẫn giữ khi hoàn quota | Replay/cạnh tranh không thu hai lần; không vượt budget; chi phí thiếu được báo; các đơn cũ giữ quyền snapshot. Ưu tiên tiếp theo |
+| PROD-03: chất lượng insight | Khôi phục/crawl lại body lịch sử theo nguồn khả dụng; tách fixture; bộ đánh giá Việt/teencode, nhãn pain/experience/counterpoint/context, tập test theo bài/thời gian; đo retrieval và grounded answer riêng | Có tập khách thật được gán nhãn, phản chứng và câu không có lời đáp; nguồn trích dẫn mở đúng; lỗi ngoài phạm vi biết abstain. Regression test không thay cho accuracy |
+| PROD-04: vận hành release | CI + SQL integration, images/API-worker, capability checks, HTTPS/keys, secrets, backup/restore, tracing/correlation, queue age/alerts, load và rollback | Chạy trên staging từ môi trường sạch; restore có số đếm/checksum/quan hệ; restart không mất session/outbox/history; chạy lịch ít nhất 72 giờ có biên bản. Thời gian này là gate đề xuất |
+| PROD-05: pilot trả tiền | Payment/SMTP thật, quy trình review/refund, tự phục vụ khôi phục account, support và incident runbook; thử bán các gói cá nhân hiện có | Có đối soát giao dịch đúng/sai/trùng/hết hạn và hoàn tiền; email gửi/opt-out/bounce; khách nhận giá trị có nguồn, chi phí và hỗ trợ được ghi |
+| PROD-06: mở rộng | Top-up ledger, hạn mức live riêng, báo cáo định kỳ; sau đó workspace/ghế/tenant isolation rồi cohort/discount tăng trưởng | Test chéo tenant trên query/cache/export/source/report; gói có quyền thực thi; không mở Team trước khi dữ liệu cách ly |
+
+Không đợi mọi nền tảng truy cập được mới tạo giá trị: pilot chỉ mở những nguồn đã chứng minh và nói rõ phần thiếu. Tác vụ source bị login/challenge phải trả trạng thái nguyên nhân, không giả số comment hoặc âm thầm dùng web search thay native. Không thu thập nội dung bí mật vào catalog chung.
+
+## Business model thực thi được
+
+Giữ **Free → Explorer → Founder → Research Pro**, cùng chất lượng bằng chứng; khác hạn mức phục vụ. Dùng giá thử nghiệm hiện có 149.000/399.000/999.000 VND cho 30 ngày và 30/100/300 lượt. Giá chưa được chứng minh có lợi nhuận. Quyền đơn đã mua không đổi khi cấu hình gói thay đổi. [Bảng giá, quota và discount hiện có](business-model-and-pricing.vi.md).
+
+Hai đường sử dụng: (1) tìm trong kho → tổng quan → chọn hướng → đọc bằng chứng; (2) thiếu dữ liệu → chọn nguồn/keyword/budget → thu thập bổ sung → AI tổng hợp tùy chọn. Màn hình trước chạy phải chỉ rõ phần dùng lượt và nguồn chưa xác minh. Đọc lịch sử/cache còn hiệu lực và mở bằng chứng không tiêu thêm lượt nghiên cứu. Với live+AI hiện có thể là hai lượt; PROD-02 cần kiểm tra/reserve đủ trước khi bắt đầu live.
+
+Tách quota **nghiên cứu** và **thu thập bổ sung** cho các gói mới sau khi có ledger và dữ liệu giá thành. Tránh bán “unlimited crawl”, lifetime hoặc SLA mọi nền tảng khi chi phí/nguồn không kiểm soát được. Research Pro hiện là một người dùng; Team chưa có ghế/workspace và không mở bán bằng cách đổi tên gói.
+
+Discount ra mắt đề xuất: dùng cơ chế hiện có, 20% lần mua đầu, giới hạn tài khoản/tổng lượt và ngày kết thúc; nhập dạng nháp, chỉ bật sau kiểm tra biên đóng góp trong kịch bản dùng hết quota. Không tự tạo/bật mã từ lộ trình này. Ưu đãi sinh viên dùng danh sách xác minh riêng; hoàn tiền cần đảo quyền/thưởng theo ledger khi cơ chế thưởng được triển khai. Không ghi “bán chạy nhất” hoặc giảm giá so với giá chưa từng bán.
+
+Đo ba kết quả để quyết định nâng/giảm giá: **giá thành theo loại tác vụ**, **insight được khách đánh giá hữu ích**, **khách quay lại/gia hạn**. Luôn đi kèm mẫu, coverage, hoàn lượt và hỗ trợ. Tiền gói đã xác nhận chưa phải MRR/lợi nhuận. Biên đóng góp tính cả nguồn/browser/support; tổng token đơn lẻ không đủ quyết định discount. [Mô phỏng kinh tế và email](business-operations-and-email.vi.md).
+
+Kênh doanh nghiệp trước Team: nghiên cứu có người phụ trách và báo giá theo phạm vi, xác minh dữ liệu khả dụng trước cam kết. Báo cáo giao bằng chứng/giới hạn/câu hỏi kiểm chứng, không hứa doanh thu startup hoặc kết luận đại diện toàn xã hội từ mẫu drama.
+
+## Studio cho khách: phase UI kế tiếp
+
+1. Trang bắt đầu chỉ có hai mục tiêu Startup/Feedback; chọn lĩnh vực/thương hiệu, nhóm người và khoảng thời gian. Gợi ý thu hẹp câu quá rộng trước bước tính phí.
+2. Research dashboard theo phạm vi đã chọn: nguồn/thời điểm, bài độc lập, comment đọc được, nhánh thiếu, phương pháp phân loại và coverage. Màu nhận diện pain/experience/solution/counterpoint phải giữ cùng nghĩa từ chart tới graph.
+3. Biểu đồ chọn nhánh/cụm và mở inspector bằng chứng tại chỗ; không kéo người dùng xuống toàn bộ comment. Heatmap/treemap chỉ thêm khi có metadata đủ, không dựng tỷ lệ cảm xúc/bot từ nhãn Unknown.
+4. Chế độ cơ bản mặc định, nâng cao thu gọn: budget, threshold, lớp lọc, model và source state. Nút hành động chỉ xuất hiện khi có tác dụng; trạng thái giữ/thu hồi kết quả giải thích bằng dữ liệu thật.
+5. ECharts cho time series/distribution, D3 cho network; không đưa Chart.js/Plotly cùng nhiệm vụ chỉ để tăng số thư viện. Thư viện thêm phải có nhu cầu, bundle budget, version pin, license, accessibility và lifecycle test.
+
+## Gate phát hành chính thức
+
+- CI build Release và kiểm thử SQL không skip; browser mobile/light/dark/keyboard, owner isolation, CSRF, cache không thu hai lần, source cancellation và receipt recovery.
+- Image worker capability phải ready trên staging; cấu hình AI/SMTP/payment không được dùng như bằng chứng provider hoạt động.
+- Backup DB + khóa Data Protection và restore độc lập thành công. Container cần khóa bền vững qua restart/redeploy. [Microsoft Data Protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/default-settings).
+- Chạy tác vụ nghiên cứu và thu thập thật có trần; quan sát retry, lỗi, queue age, SQL cost và RAM/CPU; đề ra SLO dựa trên kết quả đo, không tự tuyên bố 99,9%.
+- Thanh toán/hoàn tiền/email và quy trình hỗ trợ có biên bản; phạm vi gói/quyền truy cập/retention được mô tả khớp code. Nội dung crawl không tự xóa theo yêu cầu đã chốt.
+- Chất lượng insight được người đánh giá ngoài nhóm phát triển; đo theo từng mục tiêu và nguồn. Không gọi heuristic comment, bot Unknown hoặc feedback tự chọn là thang chuẩn đã được xác thực.
+
+Sau PROD-01, tiếp tục phục hồi 1.936 dòng lịch sử còn thiếu từ nguồn khả dụng trong PROD-03; không tự lặp nguồn bị chặn. Chuẩn bị tập đánh giá tiếng Việt để đo lợi ích của dữ liệu phục hồi đối với kết luận. PROD-02 tiếp tục đo chi phí nguồn/browser và chặn vượt budget trước mở bán rộng. Chỉ mở pilot sau khi các gate dữ liệu/chất lượng/vận hành/thanh toán phù hợp phạm vi nguồn đã đạt. Kết quả kiểm thử đợt này và các giới hạn ở [báo cáo triển khai](optimization-implementation-progress.vi.md).

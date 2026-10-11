@@ -73,6 +73,7 @@
   telemetry.append(el('p','Chi phí và token chỉ thuộc nhật ký luồng tổng hợp mới, tối đa 10.000 call. Chi phí dùng giá cấu hình, chưa gồm browser/nguồn, giá ưu đãi cache provider hoặc hóa đơn. p50/p95 chỉ đo HTTP có JSON trong mẫu. Cấu hình bật không chứng minh dịch vụ bên ngoài đã hoạt động.','hint'));
   const links=el('div',null,'analytics-links');
   for(const [name,id]of [['Nhật ký AI','provider-calls'],['Đánh giá & chi phí','research-measurement'],['Mô phỏng giá gói','business-operations'],['Email','admin-email-outbox']]){const button=el('button',name,'secondary');button.type='button';button.onclick=()=>{const panel=document.getElementById(id);if(panel){panel.open=true;panel.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});}};links.append(button);}
+  const recovery=el('button','Khôi phục dữ liệu','secondary');recovery.type='button';recovery.onclick=()=>{showPage('sources');const panel=document.getElementById('data-recovery');if(panel){panel.open=true;panel.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});}};links.append(recovery);
   telemetry.append(links);output.append(telemetry);
  }
  function renderCharts(){
