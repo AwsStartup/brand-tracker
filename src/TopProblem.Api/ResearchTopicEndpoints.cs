@@ -94,6 +94,8 @@ public static class ResearchTopicEndpoints
         const string root = "/api/account/research-topics";
         app.MapGet(root, (HttpContext c, ResearchTopicService service, CancellationToken ct) => service.List(BusinessEndpoints.UserId(c), ct));
         app.MapGet(root + "/{id:guid}", (Guid id, HttpContext c, ResearchTopicService service, CancellationToken ct) => service.Read(id, BusinessEndpoints.UserId(c), ct));
+        app.MapGet(root + "/{id:guid}/answers/{answerId:guid}/evaluation", async (Guid id, Guid answerId, HttpContext c, TopicEvaluationExport service, CancellationToken ct) =>
+            Results.File(await service.Read(id, answerId, BusinessEndpoints.UserId(c), ct), "application/json", $"topic-evaluation-{answerId:N}.json"));
         app.MapPut(root + "/{id:guid}", (Guid id, TopicInput input, HttpContext c, ResearchTopicService service, CancellationToken ct) => service.Save(id, BusinessEndpoints.UserId(c), input, ct));
         app.MapPost(root + "/{id:guid}/answers", async (Guid id, TopicAnswerInput input, HttpContext c, ResearchTopicService service, CancellationToken ct) =>
         { await service.Attach(id, BusinessEndpoints.UserId(c), input.RunId, ct); return Results.NoContent(); });

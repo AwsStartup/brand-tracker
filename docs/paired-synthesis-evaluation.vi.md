@@ -35,7 +35,7 @@ Mỗi phần tử `pairs`:
 }
 ```
 
-Ví dụ trên chỉ minh họa cấu trúc, không phải đầu vào chạy được. Xem `vi-paired-outputs.json` cho JSON hợp lệ. Source IDs phải khác nhau, không trùng canonical cache; `topicSynthesis.answerIds` phải đúng tập nguồn. Câu hỏi synthesis phải bằng câu hỏi case. Nếu tác vụ lỗi, giữ case với `execution_status=failed`, `synthesis=null`, không loại khỏi mẫu hoặc biến thành abstention. Trước chạy thật, chuẩn bị snapshots/context qua quyền truy cập hợp lệ và giữ dữ liệu ở artifacts/kho nội bộ; công cụ chưa tự export từ API hoặc xác minh live freshness.
+Ví dụ trên chỉ minh họa cấu trúc, không phải đầu vào chạy được. Xem `vi-paired-outputs.json` cho JSON hợp lệ. Source IDs phải khác nhau, không trùng canonical cache; `topicSynthesis.answerIds` phải đúng tập nguồn. Câu hỏi synthesis phải bằng câu hỏi case. Nếu tác vụ lỗi, giữ case với `execution_status=failed`, `synthesis=null`, không loại khỏi mẫu hoặc biến thành abstention. Đã có [xuất snapshot từ dashboard chủ đề](topic-evaluation-export.vi.md), kiểm tra owner và hiệu lực dependency tại thời điểm xuất. Công cụ import tạo draft nhãn null, không tự gán đáp án; giữ dữ liệu thật ở artifacts/kho nội bộ. Bản xuất chỉ có kết quả hoàn tất đã lưu nên không dùng riêng nó để đo tỷ lệ thất bại toàn hệ thống.
 
 Baseline là **toàn bộ source answers**, không phải chọn kết quả tốt nhất sau khi xem synthesis. Chưa cung cấp ablation theo từng lượt hoặc kiểm định thống kê. A/B tráo vị trí ổn định theo salt/case; nhãn ẩn phương pháp nhưng độ dài/số phần có thể làm lộ loại phương án. Người chấm không thấy đáp án answerable/relevance grade; vẫn thấy required aspects để chấm độ phủ. Dữ liệu synthetic giữ nguyên nhãn, không đổi sang human-adjudicated khi chưa thực hiện.
 
@@ -63,4 +63,4 @@ Hash input/packet/key/reviews giúp tái lập và phát hiện chọn nhầm fi
 
 35 kiểm thử Python (13 mới) và Playwright kiểm tra export/import, mismatch, XSS text, keyboard, mobile/light/dark, không có request HTTP. CI có prepare/score bằng nhãn trống để kiểm tra hợp đồng; GitHub runner hiện vẫn có blocker billing đã ghi trong tài liệu CI.
 
-Tiếp theo: thu snapshots theo owner cùng ngữ cảnh/phiên bản nguồn; hai người gán nhãn trên ca thực tế, ghi bất đồng, phân tích lỗi theo slice rồi mới đổi prompt/layer. Công việc độc lập có thể tiếp tục là preview/cấu hình lịch theo dõi chủ đề, nhưng chưa tự chạy lịch, AI hoặc gửi email khi chưa opt-in và chưa reserve budget.
+Đã bổ sung xuất snapshot theo owner và import offline (39 kiểm thử Python hiện tại). Tiếp theo: hai người gán nhãn trên ca thực tế, ghi bất đồng, phân tích lỗi theo slice rồi mới đổi prompt/layer. Công việc độc lập có thể tiếp tục là preview/cấu hình lịch theo dõi chủ đề, nhưng chưa tự chạy lịch, AI hoặc gửi email khi chưa opt-in và chưa reserve budget.

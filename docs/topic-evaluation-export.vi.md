@@ -1,0 +1,46 @@
+# Xuất bộ đánh giá từ nghiên cứu đã lưu
+
+Trong **Nghiên cứu → Tổng quan**, mở bản tổng hợp đã lưu vào chủ đề, chọn **Xuất bộ đánh giá** dưới phần Kết quả nguồn. Tải JSON về máy, không gọi AI, không crawl, không trừ lượt và không tự gửi dữ liệu đi đâu.
+
+File gồm câu hỏi tại thời điểm tổng hợp, bản tổng hợp, toàn bộ 2–5 câu trả lời nguồn, các nội dung phụ thuộc còn hiệu lực và hash quan sát. Giữ usage gốc để đối chiếu, không thay bằng usage=0 của lần đọc lịch sử. Đổi tên/câu hỏi chủ đề sau đó không thay câu hỏi trong bộ đánh giá cũ.
+
+Ngữ cảnh gồm title/body, quan hệ parent/post, nguồn, ngày đăng, score và reported comments nếu có. Đây là toàn văn của các dòng phụ thuộc đã lưu, có thể rộng hơn đoạn gửi vào model; **không phải toàn bộ hội thoại hoặc bản sao chính xác prompt**. Không xuất author, raw payload, owner key hay request key. Text và permalink vẫn có thể chứa thông tin cá nhân: kiểm tra trước khi chia sẻ. File đã tải không tự thu hồi nếu nguồn thay đổi sau này.
+
+## Quyền và tính nhất quán
+
+`GET /api/account/research-topics/{topicId}/answers/{answerId}/evaluation` yêu cầu phiên tài khoản, ownership của chủ đề và mọi lượt nguồn; kết quả tổng hợp phải được lưu vào chủ đề. Không có đặc quyền đọc chéo chủ sở hữu cho admin. Response là JSON attachment và `Cache-Control: no-store`.
+
+Giao dịch RepeatableRead giữ nhất quán các dòng đã đọc trong quá trình kiểm tra và tuần tự hóa. Kiểm tra lịch sử và observation hash của mọi dependency; nguồn thay đổi/bị gỡ/không khả dụng trả 409, thiếu quyền/không tìm thấy trả 404. Giữ query filter hiện có. Không cắt nhỏ hoặc bỏ qua nguồn lỗi để vẫn xuất thành công. Tối đa 1.000 dependency và 2 MB JSON; quá giới hạn trả 409. Bản sao cache không được dùng như một mẫu độc lập.
+
+## Chuẩn bị phiếu từ nhiều file xuất
+
+```powershell
+python tools/research-evaluation/import_snapshot.py artifacts/private/export-1.json artifacts/private/export-2.json --output-dir artifacts/private/annotations-new
+```
+
+Công cụ offline tạo `cases.draft.json`, `pairs.json` và manifest hash đầu vào. Phát hiện mẫu trùng, provenance/câu hỏi không khớp và thiếu context; không ghi đè công việc gán nhãn. Không dùng file tải thật làm fixture công khai hoặc commit vào Git.
+
+Người gán nhãn đọc câu hỏi và nguồn, **trước khi xem kết luận AI**, rồi sửa bản sao của `cases.draft.json`:
+
+- `slice`: nhóm ca, chẳng hạn teencode/phủ định/phản chứng/thiếu ngữ cảnh.
+- `label_source`: người/nhóm và phiên bản quy trình gán nhãn; chỉ ghi đã phân xử khi thực sự làm.
+- `answerable`: true/false theo nguồn. Null nghĩa chưa biết, không phải false.
+- `required_aspects`: các ý bắt buộc nếu nguồn đủ trả lời; mảng rỗng nếu không đủ.
+- `judgments`: mức liên quan 0–3 cho từng nội dung, theo rubric trong bộ đánh giá truy hồi. Không lấy score/react làm relevance grade.
+- `split`: mặc định development. Khi tạo test, tách theo hội thoại/copy group và kiểm tra cả tập development; không đổi group ID để tránh kiểm tra leakage.
+
+Không suy ra nhãn đúng từ status, citation hoặc kết luận model. Sau gán nhãn, lưu thành `cases.reviewed.json` rồi tạo phiếu:
+
+```powershell
+python tools/research-evaluation/paired.py prepare --cases artifacts/private/annotations-new/cases.reviewed.json --pairs artifacts/private/annotations-new/pairs.json --split all --review-source human --output-dir artifacts/private/review-new
+```
+
+`paired.py prepare` từ chối bản draft còn nhãn null. Quy trình hai reviewer và scorer ở [đánh giá A/B](paired-synthesis-evaluation.vi.md). Giữ nhãn chuẩn/private key tách khỏi người chấm A/B; chỉ gửi phiếu có phạm vi dữ liệu đã được phép chia sẻ.
+
+## Giới hạn và kiểm chứng
+
+Chỉ xuất kết quả tổng hợp hoàn tất đã được lưu: không dùng mẫu này tính tỷ lệ thành công mọi lượt hoặc bỏ qua lượt lỗi trong đánh giá production. Muốn đo thất bại cần lập danh sách ca trước khi chạy và lưu cả execution_status=failed. Đây cũng không phải retrieval trace/ranking để đo recall hoặc nDCG.
+
+Đã kiểm tra SQL/HTTP quyền sở hữu, response private, nguồn đổi/gỡ/thiếu, không xuất quá kích thước, bảo toàn scope/usage và không có AI/quota write. Playwright kiểm tra tải đúng JSON, lỗi stale, đổi lựa chọn khi tải, giao diện mobile/theme; Python kiểm tra pending labels, provenance, trùng mẫu và chống ghi đè. JSON fixture do API test xuất đã nhập thành công qua CLI. Toàn bộ là kiểm thử hợp đồng bằng dữ liệu mô phỏng, chưa phải đo accuracy trên ca khách hàng.
+
+Bước tiếp theo: chọn ca thực tế theo startup/feedback và nguồn, gán nhãn độc lập, chấm A/B và phân tích lỗi trước khi điều chỉnh layer/prompt. Chưa có nhãn thật thì các số chất lượng vẫn là unknown.
