@@ -4,6 +4,8 @@ Phiếu này giúp người gán nhãn đọc câu hỏi và ngữ cảnh gốc,
 
 ## Tạo và dùng phiếu
 
+Ngoài snapshot tổng hợp chủ đề bên dưới, đã hỗ trợ [snapshot nguồn từ trace truy hồi](retrieval-source-evaluation.vi.md). Workflow này tạo cùng `cases.draft.json`; phiếu ẩn score/likes và không đưa rank/rule/model choices vào nguồn người review. Dùng khi đánh giá bài ứng viên, seed và mẫu comment của một lượt nghiên cứu.
+
 Trước tiên [xuất snapshot từ dashboard và nhập các file](topic-evaluation-export.vi.md) để có `cases.draft.json` và `pairs.json`. Chỉ gửi file HTML nguồn cho người gán nhãn; giữ `pairs.json` riêng để tránh xem đáp án AI trước.
 
 ```powershell

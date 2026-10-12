@@ -8,7 +8,7 @@
  const status=el('p',null,'hint'),list=el('ol',null,'research-history-list'),more=el('button','Xem thêm lịch sử','secondary');more.type='button';more.hidden=true;
  status.setAttribute('role','status');controls.append(filter,refresh);panel.append(controls,status,list,more);form.before(panel);
  const labels={answers:'Tổng hợp AI',live:'Tìm trực tiếp',analyses:'Phân tích hội thoại'},states={Complete:'Hoàn tất',Partial:'Một phần',Failed:'Lỗi',Stale:'Dữ liệu đã đổi',Expired:'Đã hết hạn',Queued:'Đang chờ',Running:'Đang chạy',Cancelled:'Đã dừng',Obsolete:'Dữ liệu đã đổi',Unavailable:'Không khả dụng'};
- let version=0,next=null;
+ let version=0,next=null,exportSequence=0;
  async function open(entry,button){
   button.disabled=true;
   try{
@@ -45,6 +45,27 @@
        status.textContent='Đã tải trace truy hồi đã lưu · không gọi AI. Thứ hạng và điểm ưu tiên cần người đánh giá kiểm tra.';
       }catch(e){status.textContent=e.message;}finally{trace.disabled=false;}
      };row.append(trace);
+     const sources=el('button','Bộ nguồn đánh giá','secondary');sources.type='button';
+     sources.title='Tải văn bản nguồn đúng phiên bản cùng trace để tạo phiếu chấm độc lập. File chứa nội dung bài và bình luận.';
+     const extra=el('button','⋯','secondary research-history-extra'),menu=el('div',null,'research-history-export-menu');extra.type='button';
+     extra.setAttribute('aria-label','Xuất dữ liệu nghiên cứu');extra.setAttribute('aria-expanded','false');
+     menu.id='history-export-'+(++exportSequence);menu.setAttribute('popover','auto');extra.setAttribute('aria-controls',menu.id);
+     extra.onclick=()=>{
+      if(menu.matches(':popover-open')){menu.hidePopover();return;}
+      const rect=extra.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(rect.right-220,innerWidth-228))+'px';
+      menu.style.top=Math.min(rect.bottom+6,innerHeight-80)+'px';menu.showPopover();sources.focus();
+     };
+     menu.addEventListener('toggle',()=>extra.setAttribute('aria-expanded',String(menu.matches(':popover-open'))));
+     sources.onclick=async()=>{
+      menu.hidePopover();extra.focus();
+      sources.disabled=true;
+      try{
+       const data=await api('/api/account/research-traces/'+entry.id+'/evaluation');
+       const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=el('a');
+       link.href=url;link.download='problemradar-evaluation-'+entry.id+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+       status.textContent='Đã tải bộ nguồn · file chứa văn bản bài/bình luận. Các nhãn còn chờ người review; không gọi AI.';
+      }catch(e){status.textContent=e.message;}finally{sources.disabled=false;}
+     };menu.append(sources);row.append(extra,menu);
     }
     list.append(row);
    }

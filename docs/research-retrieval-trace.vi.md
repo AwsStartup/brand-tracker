@@ -67,7 +67,7 @@ Việc đọc/gán nhãn tác vụ tương tác cần snapshot đúng thời đi
 4. Nếu nguồn đã ở packed mà kết luận vẫn sai, kiểm tra synthesis/verifier và citation thay vì điều chỉnh retrieval.
 5. Cho reviewer gán relevance/answerability/aspect trên snapshot nguồn. Không dùng `SelectedByModel`, `Priority` hoặc final citation làm gold labels.
 
-Đợt này cung cấp trace đủ để kiểm tra **cửa sổ truy hồi và lấy mẫu hiện tại**. Chưa export raw context cho toàn bộ candidates để gán nhãn, chưa ghi score từng chunk/vector, chưa có adapter đưa file trace trực tiếp vào scorer. QUA-02 tiếp theo cần snapshot nguồn có quyền, hai người review và group/split chống trùng. Kế thừa công cụ [gán nhãn](source-annotation.vi.md), [agreement](source-agreement.vi.md) và [quality scorer](research-quality-evaluation.vi.md); tách metric bài/seed/sampler/claim support, không gom thành một điểm accuracy.
+Đợt trace đầu cung cấp dữ liệu kiểm tra **cửa sổ truy hồi và lấy mẫu hiện tại**. Cập nhật tiếp 12/10/2026: đã có [snapshot nguồn và adapter chấm retrieval](retrieval-source-evaluation.vi.md), vẫn cần hai người review, phân xử và tập pilot thật. Chưa ghi score từng chunk/vector hoặc chấm claim support từ trace. Kế thừa công cụ [gán nhãn](source-annotation.vi.md), [agreement](source-agreement.vi.md) và [quality scorer](research-quality-evaluation.vi.md); tách metric bài/seed/sampler/claim support, không gom thành một điểm accuracy.
 
 ## Kiểm chứng
 

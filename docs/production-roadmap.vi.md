@@ -10,6 +10,8 @@ Cập nhật 11/10/2026. Mục tiêu thương mại: một studio biến hội t
 
 ## Trạng thái hiện tại và khoảng cách tới release
 
+**QUA-02 — bước công cụ, 12/10/2026:** đã nối [snapshot nguồn đúng phiên bản → phiếu review độc lập → chấm truy hồi theo đơn vị](retrieval-source-evaluation.vi.md). Snapshot kiểm tra owner/freshness và từ chối xuất một phần; phiếu ẩn tương tác/rank/rule. Scorer giữ stage chưa chạy là unknown, tách mẫu số bài/comment và chống leakage. Còn chọn pilot thật, hai reviewer, phân xử và đo baseline; chưa có gold accuracy.
+
 | Hạng mục | Đã có | Còn cần chứng minh |
 |---|---|---|
 | Studio | Hội thoại theo bài/nhánh, comment paging, graph D3, tổng hợp có bằng chứng, lịch sử/cache; dashboard ECharts hệ thống | Dashboard nghiên cứu của khách theo phạm vi; kiểm tra usability với người mới, font/nhãn/nút xuyên suốt |
