@@ -149,8 +149,13 @@ builder.Services.AddSingleton<RedditClient>(sp => new RedditClient(new HttpClien
     { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 }, redditOptions, sp.GetRequiredService<IRedditDelay>(), sp.GetRequiredService<ILogger<RedditClient>>()));
 builder.Services.AddSingleton<TopProblem.Core.IRedditClient>(sp => sp.GetRequiredService<RedditClient>());
 builder.Services.AddSingleton<IRedditListingClient>(sp => sp.GetRequiredService<RedditClient>());
-builder.Services.AddHangfire(config => config.UseSimpleAssemblyNameTypeSerializer().UseRecommendedSerializerSettings()
-    .UseSqlServerStorage(cs, new SqlServerStorageOptions { PrepareSchemaIfNecessary = true, QueuePollInterval = TimeSpan.FromSeconds(2) }));
+builder.Services.AddSingleton<HangfireLogConnection>();
+builder.Services.AddHangfire((sp, config) =>
+{
+    _ = sp.GetRequiredService<HangfireLogConnection>();
+    config.UseLogProvider(HangfireLogRouter.Shared).UseSimpleAssemblyNameTypeSerializer().UseRecommendedSerializerSettings()
+        .UseSqlServerStorage(cs, new SqlServerStorageOptions { PrepareSchemaIfNecessary = true, QueuePollInterval = TimeSpan.FromSeconds(2) });
+});
 if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled",true))
 {
     builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["default"]; });
