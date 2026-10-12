@@ -1,5 +1,7 @@
 # ProblemRadar: lộ trình bản production
 
+> Điểm kiểm kê mới ngày 12/10/2026: [Audit toàn hệ thống, đối chiếu 8 nền tảng và backlog triển khai](system-audit-and-product-plan-2026-10-12.vi.md). Báo cáo phân biệt chức năng đã có, bằng chứng kiểm thử và các gate chưa đạt; những số liệu bên dưới là snapshot lịch sử theo ngày ghi nhận.
+
 Cập nhật 11/10/2026. Mục tiêu thương mại: một studio biến hội thoại thành vấn đề có bằng chứng cho **ý tưởng startup** và **feedback doanh nghiệp**. Chất lượng phân tích, chi phí phục vụ và vận hành nguồn phải được đo trước khi mở bán rộng. Các tiêu chí dưới là mục tiêu release đề xuất, không phải chứng nhận hoặc kết quả đã đạt.
 
 ## Trạng thái hiện tại và khoảng cách tới release
