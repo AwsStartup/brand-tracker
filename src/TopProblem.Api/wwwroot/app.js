@@ -57,6 +57,17 @@ async function perform(work) { $('message').textContent = ''; try { await work()
 async function status() {
   sourceStatus = await api('/api/status');
   $('status').textContent = `${sourceStatus.sources.filter(s => s.enabled).length} nguồn đã bật · Tìm trong dữ liệu đã thu thập`;
+  const semantic = sourceStatus.localSemantic;
+  if (semantic) {
+    const labels = {Ready:'Ngữ nghĩa cục bộ sẵn sàng',Disabled:'Ngữ nghĩa cục bộ chưa bật',
+      Unauthorized:'Ngữ nghĩa cục bộ lỗi xác thực · dùng các đường tìm kiếm còn khả dụng',
+      ModelMismatch:'Ngữ nghĩa cục bộ sai phiên bản · dùng các đường tìm kiếm còn khả dụng',
+      Starting:'Ngữ nghĩa cục bộ đang khởi động · dùng các đường tìm kiếm còn khả dụng'};
+    $('status').textContent += ` · ${labels[semantic.state] || 'Ngữ nghĩa cục bộ chưa sẵn sàng · dùng các đường tìm kiếm còn khả dụng'}`;
+    $('status').title = 'Kiểm tra dịch vụ, không xác nhận toàn bộ kho đã được lập chỉ mục. ' +
+      (semantic.checkedUtc ? `Lần kiểm tra: ${new Date(semantic.checkedUtc).toLocaleString('vi-VN')}.` : '');
+    $('status').closest('.connection')?.setAttribute('data-semantic', semantic.ready ? 'ready' : semantic.configured ? 'degraded' : 'disabled');
+  }
   updateSource();
 }
 function updateSource() {

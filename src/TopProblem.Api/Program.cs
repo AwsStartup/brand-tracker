@@ -86,6 +86,8 @@ builder.Services.AddScoped<ResearchRetrieval>();
 var localSemanticOptions = builder.Configuration.GetSection("LocalSemantic").Get<LocalSemanticOptions>() ?? new();
 localSemanticOptions.Validate();
 builder.Services.AddSingleton(localSemanticOptions);
+builder.Services.AddSingleton(_ => new SemanticHealth(new HttpClient(new SocketsHttpHandler {
+    AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSemanticOptions, TimeProvider.System));
 builder.Services.AddSingleton<ILocalSemanticRanker>(_ => new LocalSemanticClient(new HttpClient(new SocketsHttpHandler {
     AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSemanticOptions));
 builder.Services.AddScoped<LocalSemanticRetrieval>();
@@ -222,7 +224,8 @@ app.MapGet("/health/ready", async (ProblemDbContext db, CancellationToken ct) =>
     try { await db.Contents.AsNoTracking().Take(1).Select(c => c.Id).ToListAsync(ct); return Results.Ok(new { status = "ready" }); }
     catch { return Results.StatusCode(503); }
 });
-app.MapGet("/api/status", () => new { redditEnabled = redditOptions.IsConfigured,
+app.MapGet("/api/status", async (SemanticHealth semantic, CancellationToken ct) => new { redditEnabled = redditOptions.IsConfigured,
+    localSemantic = await semantic.ReadAsync(ct),
     redditMode = redditOptions.Mode, redditRequestsPerMinute = redditOptions.EffectiveRequestsPerMinute,
     searchEngine = searchOptions.FullTextEnabled ? "sql-full-text" : "sql-substring", analysisMode = intelligenceOptions.Ready ? "structured-evidence-extraction" : "rule-signals-only",
     externalAiEnabled = intelligenceOptions.Ready, retentionHours = contentStorageOptions.AutoExpireContent?(int?)redditOptions.RetentionHours:null,
