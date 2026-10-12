@@ -1790,6 +1790,23 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("CorpusEmbedding");
                 });
 
+            modelBuilder.Entity("TopProblem.Infrastructure.ResearchTraceRow", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("RunId");
+
+                    b.ToTable("ResearchTraceRow");
+                });
+
             modelBuilder.Entity("TopProblem.Core.AnalysisUnit", b =>
                 {
                     b.HasOne("TopProblem.Core.AnalysisRun", null)
@@ -2026,6 +2043,15 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ContentId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Infrastructure.ResearchTraceRow", b =>
+                {
+                    b.HasOne("TopProblem.Core.ResearchAnswerRun", null)
+                        .WithOne()
+                        .HasForeignKey("TopProblem.Infrastructure.ResearchTraceRow", "RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

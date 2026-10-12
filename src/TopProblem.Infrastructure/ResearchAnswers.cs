@@ -25,16 +25,28 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         }, ct);
         now = DateTime.UtcNow;
         var posts = retrieved.Posts; var count = retrieved.AvailablePosts;
+        var trace = retrieved.Trace!;
+        await ResearchTrace.SaveAsync(db, run.Id, trace, ct);
         var dependencies = posts.ToDictionary(c => c.Id, StringComparer.Ordinal);
         var catalog = new List<ResearchCatalogItem>();
+        var traceExamples = new List<TraceSeed>();
         foreach (var post in posts)
         {
             var popular = await db.Contents.AsNoTracking().Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && c.Availability == "Available" && c.ExpiresUtc > now)
                 .OrderByDescending(c => c.Score).ThenBy(c => c.Id).Take(2).ToArrayAsync(ct);
             var examples = retrieved.Seeds.Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment").Concat(popular).DistinctBy(c => c.Id).Take(4).ToArray();
-            foreach (var c in examples) dependencies[c.Id] = c;
+            for (var i = 0; i < examples.Length; i++)
+            {
+                var c = examples[i]; dependencies[c.Id] = c;
+                traceExamples.Add(new(c.Id, post.Id, c.Version, ContentRevisions.Observation(c), i + 1, ["catalog-example"]));
+            }
             catalog.Add(new(post.Id, Clip(post.Title, 180), ResearchRetrieval.Excerpt(post.Body, q, 240) + "\n" +
                 string.Join("\n", examples.Select(c => ResearchRetrieval.Excerpt(c.Body, q, 220))), post.Source, post.Community));
+        }
+        if (posts.Length > 0)
+        {
+            trace = trace with { Stage = "CatalogPrepared", CatalogExamples = traceExamples.ToArray() };
+            await ResearchTrace.SaveAsync(db, run.Id, trace, ct);
         }
         await StoreDependencies(run, dependencies.Values, ct);
         var coverage = new ResearchCoverage(count, posts.Length, 0, 0, 0, 0, count > posts.Length, Retrieval: retrieved.Info);
@@ -54,6 +66,9 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         var chosen = await model.SelectAsync(q, catalog.ToArray(), observer, ct);
         if (chosen == null || chosen.Length > 4 || chosen.Any(id => !posts.Any(p => p.Id == id))) throw new AnalysisException("InvalidResearchSelection");
         var selected = posts.Where(p => chosen.Contains(p.Id)).ToArray();
+        trace = trace with { Stage = "CatalogSelected", Posts = trace.Posts.Select(p => p.CatalogRank == null ? p :
+            p with { Decision = chosen.Contains(p.Id) ? "SelectedByModel" : "NotSelectedByModel" }).ToArray() };
+        await ResearchTrace.SaveAsync(db, run.Id, trace, ct);
         if (selected.Length == 0) return await Finish(run, plan, [], "Chưa tìm thấy hội thoại phù hợp để trả lời câu hỏi này.", coverage,
             ["Các bài trong cửa sổ khảo sát chưa đủ liên quan. Bổ sung bài đúng chủ đề hoặc chọn một phạm vi khác."], ct);
 
@@ -61,6 +76,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         var selections = new Dictionary<string, string>(StringComparer.Ordinal);
         var assessments = new Dictionary<string, CommentAssessment>();
         var inspected = new Dictionary<string, Content>(); var poolLimited = false;
+        var traceComments = new List<TraceComment>();
         foreach (var post in selected)
         {
             var comments = db.Contents.AsNoTracking().Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && c.Availability == "Available" && c.ExpiresUtc > now);
@@ -75,6 +91,16 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
             foreach (var c in pool) inspected[c.Id] = c;
             foreach (var pick in ResearchBranches.Select(quality, inspected, 24, seeds.Select(c => c.Id)))
             { anchors.Add(inspected[pick.ContentId]); selections[pick.ContentId] = pick.Selection; }
+            var picks = anchors.Where(c => c.PostId == post.Id).Select(c => c.Id).ToArray();
+            foreach (var a in quality.Comments)
+            {
+                var c = inspected[a.ContentId];
+                var rank = Array.IndexOf(picks, c.Id);
+                traceComments.Add(new(c.Id, post.Id, c.Version, ContentRevisions.Observation(c), a.Priority, a.Roles,
+                    a.ContextComplete, rank >= 0 ? rank + 1 : null, rank >= 0 ? selections[c.Id] : "NotSelectedBySampler",
+                    new(a.Specificity, a.Experience, a.Reasoning, a.Actionability, a.BranchId, a.ReplyCount,
+                        a.DuplicateCount, a.EngagementCount, a.EngagementPercentile, a.Reasons, a.Method)));
+            }
         }
         var selectedPostIds = selected.Select(p => p.Id).ToArray();
         bool Related(Content child, Content parent) => child.Source == parent.Source && child.Id != parent.Id &&
@@ -127,6 +153,15 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
                 Add(c, 650);
             }
         sources = ResearchBranches.Annotate(sources.ToArray(), branchRows, selections).ToList();
+        var packedIds = sources.Select(s => s.ContentId).ToHashSet(StringComparer.Ordinal);
+        trace = trace with { Stage = "SamplePacked", AvailableComments = availableComments, PoolLimited = poolLimited,
+            Comments = traceComments.Select(c => c with { Decision = packedIds.Contains(c.Id) ?
+                (c.SelectionRank.HasValue ? "Packed:" + c.Decision : "Packed:AncestorContext") :
+                c.SelectionRank.HasValue ? "SelectedButNotPacked" : c.Decision }).ToArray(),
+            Packed = sources.Select(s => { var c = branchRows[s.ContentId]; return new TracePacked(c.Id, s.PostId,
+                c.Version, ContentRevisions.Observation(c), s.Field, s.Text.Length, s.Truncated,
+                c.Kind == "Post" ? "Post" : anchorIds.Contains(c.Id) ? "SelectedComment" : "AncestorContext"); }).ToArray() };
+        await ResearchTrace.SaveAsync(db, run.Id, trace, ct);
         var branchCoverage = ResearchBranches.Coverage(sources.ToArray(), branchRows, poolLimited);
         await StoreDependencies(run, dependencies.Values, ct);
         var sampled = sources.Select(s => s.ContentId).Distinct().Count(id => sourceRows[id].Kind == "Comment");

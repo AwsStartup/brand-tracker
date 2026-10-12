@@ -6,6 +6,8 @@
 
 Cập nhật 11/10/2026. Mục tiêu thương mại: một studio biến hội thoại thành vấn đề có bằng chứng cho **ý tưởng startup** và **feedback doanh nghiệp**. Chất lượng phân tích, chi phí phục vụ và vận hành nguồn phải được đo trước khi mở bán rộng. Các tiêu chí dưới là mục tiêu release đề xuất, không phải chứng nhận hoặc kết quả đã đạt.
 
+**QUA-01 — 12/10/2026:** đã bổ sung [trace truy hồi và lấy mẫu](research-retrieval-trace.vi.md), lưu checkpoint vào bảng riêng và tải từ lịch sử theo quyền owner. Trace có rank từng đường, mẫu chọn bài, thành phần điểm comment và phần thực sự đóng gói; cache dùng trace gốc. Dữ liệu đã thay đổi/gỡ không được xuất trace cũ. Đây là nền đo cửa sổ truy hồi hiện tại; QUA-02 còn snapshot nguồn, nhãn người review và adapter vào scorer.
+
 ## Trạng thái hiện tại và khoảng cách tới release
 
 | Hạng mục | Đã có | Còn cần chứng minh |

@@ -98,6 +98,7 @@ if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builde
     builder.Services.AddHostedService<CorpusIndexWorker>();
 builder.Services.AddScoped<ResearchAnswerService>();
 builder.Services.AddScoped<ResearchHistory>();
+builder.Services.AddScoped<ResearchTraceExport>();
 builder.Services.AddScoped<ResearchTopicService>();
 builder.Services.AddScoped<TopicSynthesisService>();
 builder.Services.AddScoped<TopicEvaluationExport>();
@@ -260,6 +261,7 @@ app.MapProviderCallEndpoints();
 app.MapStudioAnalytics();
 app.MapDataRecoveryEndpoints();
 app.MapResearchTopicEndpoints();
+ResearchTraceExport.Map(app);
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;

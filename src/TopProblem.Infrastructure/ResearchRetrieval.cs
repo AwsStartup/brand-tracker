@@ -7,7 +7,8 @@ using TopProblem.Core;
 
 namespace TopProblem.Infrastructure;
 
-public sealed record ResearchCandidateSet(Content[] Posts, Content[] Seeds, int AvailablePosts, ResearchRetrievalInfo Info);
+public sealed record ResearchCandidateSet(Content[] Posts, Content[] Seeds, int AvailablePosts, ResearchRetrievalInfo Info,
+    ResearchTraceData? Trace = null);
 
 // Retrieve candidate conversations, not answers. Original excerpts still pass semantic selection and review.
 public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions options, IEmbeddingProvider embeddings,
@@ -41,7 +42,11 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
         var now = DateTime.UtcNow;
         var posts = Posts(db, question, now);
         var total = await posts.CountAsync(ct);
-        if (total == 0) return new([], [], 0, new("empty-corpus", 0, 0, 0, null));
+        if (total == 0)
+        {
+            var empty = new ResearchRetrievalInfo("empty-corpus", 0, 0, 0, null);
+            return new([], [], 0, empty, new(1, ResearchTrace.Method, "Retrieved", now, empty, 0, [], [], [], []));
+        }
         var terms = Terms(question);
         var contents = db.Contents.AsNoTracking().Where(c => c.Availability == "Available" && c.ExpiresUtc > now &&
             (c.Kind == "Post" || c.Kind == "Comment") && posts.Any(p => p.Id == (c.Kind == "Post" ? c.Id : c.PostId!) && p.Source == c.Source));
@@ -50,6 +55,11 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
         var lexicalCount = await lexicalQuery.CountAsync(ct);
         var lexical = await lexicalQuery.OrderByDescending(c => c.Score).ThenBy(c => c.PostId).Take(120).ToArrayAsync(ct);
         var ranks = new Dictionary<string, double>(StringComparer.Ordinal);
+        var mentionRanks = new Dictionary<string, int>(StringComparer.Ordinal);
+        var localRanks = new Dictionary<string, int>(StringComparer.Ordinal);
+        var mentionSeeds = new HashSet<string>(StringComparer.Ordinal);
+        var localSeeds = new HashSet<string>(StringComparer.Ordinal);
+        var traceSeeds = new List<TraceSeed>();
         for (var i = 0; i < lexical.Length; i++) ranks[lexical[i].PostId] = 1d / (60 + i + 1);
         var semanticSeeds = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var local = localSemantic?.Enabled == true ? await localSemantic.RetrieveAsync(db, question, ct) : null;
@@ -88,6 +98,8 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
                         // Never promote stale derived vectors even if an edit bypassed normal invalidation.
                         if (rows.Length > 5001 || Intelligence.ThreadHash(rows, DateTime.UtcNow) != entry.ContextHash) continue;
                         semanticSeeds[entry.PostId] = group.Take(3).Select(h => byId[h.Id].AnchorId).Distinct().ToList();
+                        mentionRanks[entry.PostId] = semanticSeeds.Count;
+                        foreach (var id in semanticSeeds[entry.PostId]) mentionSeeds.Add(id);
                         ranks[entry.PostId] = ranks.GetValueOrDefault(entry.PostId) + 1d / (60 + semanticSeeds.Count);
                     }
                     if (semanticSeeds.Count == 0) degraded = "NoFreshSemanticMatches";
@@ -103,6 +115,8 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
             for (var i = 0; i < groups.Length; i++)
             {
                 var group = groups[i];
+                localRanks[group.Key] = i + 1;
+                foreach (var c in group.Where(c => c.Kind == "Comment")) localSeeds.Add(c.Id);
                 ranks[group.Key] = ranks.GetValueOrDefault(group.Key) + 1d / (61 + i);
                 semanticSeeds[group.Key] = group.Where(c => c.Kind == "Comment").Take(3).Select(c => c.Id)
                     .Concat(semanticSeeds.GetValueOrDefault(group.Key, [])).Distinct().Take(6).ToList();
@@ -123,11 +137,31 @@ public sealed class ResearchRetrieval(ProblemDbContext db, IntelligenceOptions o
                 .OrderByDescending(c => c.Score).ThenBy(c => c.ContentId).Select(c => c.ContentId).Take(3).ToArrayAsync(ct);
             var seedIds = semanticSeeds.GetValueOrDefault(post.Id, []).Concat(matchingIds).Distinct().Take(6).ToArray();
             var seedRows = await contents.Where(c => seedIds.Contains(c.Id)).ToArrayAsync(ct);
-            seeds.AddRange(seedRows.OrderBy(c => Array.IndexOf(seedIds, c.Id)));
+            var orderedSeeds = seedRows.OrderBy(c => Array.IndexOf(seedIds, c.Id)).ToArray();
+            seeds.AddRange(orderedSeeds);
+            foreach (var c in orderedSeeds)
+                traceSeeds.Add(new(c.Id, post.Id, c.Version, ContentRevisions.Observation(c), Array.IndexOf(seedIds, c.Id) + 1,
+                    new[] { matchingIds.Contains(c.Id) ? "lexical" : null, mentionSeeds.Contains(c.Id) ? "mention-vector" : null,
+                        localSeeds.Contains(c.Id) ? "local-semantic" : null }.OfType<string>().ToArray()));
         }
         var mode = local?.Seeds.Length > 0 ? (local.Indexed ? "hybrid-corpus-index-rrf" : "hybrid-local-semantic-rrf") : semanticSeeds.Count > 0 ? "hybrid-corpus-rrf" : "lexical-corpus-with-recency";
-        return new(candidates, seeds.ToArray(), total, new(mode, lexicalCount, vectorCount, semanticSeeds.Count, degraded,
-            LocalDocuments: local?.Documents ?? 0, LocalAvailable: local?.Available ?? 0, LocalError: local?.Error));
+        var info = new ResearchRetrievalInfo(mode, lexicalCount, vectorCount, semanticSeeds.Count, degraded,
+            LocalDocuments: local?.Documents ?? 0, LocalAvailable: local?.Available ?? 0, LocalError: local?.Error);
+        var fusionOrder = ranks.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key).ToArray();
+        var lexicalRanks = lexical.Select((p, i) => (p.PostId, Rank: i + 1)).ToDictionary(p => p.PostId, p => p.Rank, StringComparer.Ordinal);
+        var traceIds = fusionOrder.Concat(ids).Distinct().ToArray();
+        var traceRows = await posts.Where(p => traceIds.Contains(p.Id)).ToArrayAsync(ct);
+        var candidateIds = candidates.Select(p => p.Id).ToArray();
+        var tracePosts = traceRows.Select(p => new TracePost(p.Id, p.Version, ContentRevisions.Observation(p),
+            lexicalRanks.TryGetValue(p.Id, out var lr) ? lr : null, mentionRanks.TryGetValue(p.Id, out var mr) ? mr : null,
+            localRanks.TryGetValue(p.Id, out var sr) ? sr : null, ranks.GetValueOrDefault(p.Id),
+            Array.IndexOf(fusionOrder, p.Id) is var fr && fr >= 0 ? fr + 1 : null,
+            Array.IndexOf(candidateIds, p.Id) is var cr && cr >= 0 ? cr + 1 : null,
+            candidateIds.Contains(p.Id) ? "CatalogCandidate" : "OutsideCandidateWindow"))
+            .OrderBy(p => p.CatalogRank ?? int.MaxValue).ThenBy(p => p.FusionRank ?? int.MaxValue).ThenBy(p => p.Id, StringComparer.Ordinal).ToArray();
+        return new(candidates, seeds.ToArray(), total, info,
+            new(1, ResearchTrace.Method, "Retrieved", DateTime.UtcNow, info, total, tracePosts, traceSeeds.ToArray(), [], [],
+                RecheckedExcludedPosts: traceIds.Length - traceRows.Length));
     }
 
     private static string Normalize(string text) => new string(text.ToLowerInvariant().Normalize(NormalizationForm.FormD)

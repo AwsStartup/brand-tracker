@@ -34,6 +34,18 @@
     body.append(el('span',`${labels[entry.kind]} · ${new Date(entry.createdUtc).toLocaleString('vi-VN')} · ${states[entry.state]||entry.state}${entry.kind==='live'?'':` · ${entry.cached?'Cache · ':''}${tokens.toLocaleString('vi-VN')} token${entry.usageIncomplete?' (chưa đầy đủ)':''} · ${entry.calls} AI · ${entry.embeddings} embedding`}`,'hint'));
     row.append(body);
     if(entry.canOpen){const button=el('button',entry.kind==='analyses'?'Mở hội thoại':'Xem lại','secondary');button.type='button';button.onclick=()=>open(entry,button);row.append(button);}
+    if(entry.kind==='answers'&&window.businessSession?.user){
+     const trace=el('button','Tải trace','secondary');trace.type='button';trace.title='Tải dấu vết truy hồi đã lưu để kiểm tra lựa chọn nguồn. Không chạy lại AI.';
+     trace.onclick=async()=>{
+      trace.disabled=true;
+      try{
+       const data=await api('/api/account/research-traces/'+entry.id);
+       const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=el('a');
+       link.href=url;link.download='problemradar-trace-'+entry.id+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+       status.textContent='Đã tải trace truy hồi đã lưu · không gọi AI. Thứ hạng và điểm ưu tiên cần người đánh giá kiểm tra.';
+      }catch(e){status.textContent=e.message;}finally{trace.disabled=false;}
+     };row.append(trace);
+    }
     list.append(row);
    }
    next=result.nextOffset;more.hidden=next===null;status.textContent=result.total?`${result.total} lượt đã lưu · xem lại không gọi AI`:'Chưa có lịch sử tìm kiếm hoặc phân tích.';
