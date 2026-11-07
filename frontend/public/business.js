@@ -145,7 +145,7 @@ function renderPaymentActions(row,p){
 }
 async function loadAudit(){const rows=await api('/api/admin/audit?page='+adminAuditPage),root=$('admin-audit');root.replaceChildren();for(const a of rows){const row=el('article',null,'business-row');row.append(el('strong',a.action),el('p',a.note||a.target),el('small',`${businessDate(a.createdUtc)} · ${a.actorId||'Hệ thống'} · ${a.target}`));root.append(row);}$('audit-page').textContent='Trang '+adminAuditPage;$('audit-prev').disabled=adminAuditPage<=1;$('audit-next').disabled=rows.length<50;}
 async function startBusiness(){
-  const fragment=await fetch('/business-fragment.html?v=20261005-subscription',{cache:'no-cache'});if(!fragment.ok)throw Error('Chưa tải được giao diện tài khoản.');const wrapper=el('div');wrapper.innerHTML=await fragment.text();$('main').append(...wrapper.children);
+  const fragment=await fetch('/business-fragment.html?v=20261107-ui5r1',{cache:'no-cache'});if(!fragment.ok)throw Error('Chưa tải được giao diện tài khoản.');const wrapper=el('div');wrapper.innerHTML=await fragment.text();$('main').append(...wrapper.children);
   bindForm('login-form',async data=>{await api('/api/account/login','POST',data);location.reload();});
   bindForm('register-form',async data=>{await api('/api/account/register','POST',data);location.reload();});
   bindForm('password-form',async data=>{await api('/api/account/password','POST',data);location.reload();});

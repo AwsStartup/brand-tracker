@@ -1,0 +1,696 @@
+/* BrandTracker Enterprise Utilities — UI-05 Account, Pricing & Admin Surface Synchronization
+   Scope: ONLY .business-page[data-page="account"|"pricing"|"admin"] / .page-view[data-page="..."] / utility IDs.
+   Twenty-inspired compact patterns with semantic --bt-* tokens.
+   Tasks 6–7: Account / Auth, Pricing, Admin Operations & Analytics.
+   Design intent: WCAG AA contrast (>= 4.5:1 normal, >= 3:1 large/controls) in both light and dark.
+*/
+
+/* ==========================================================================
+   TASK 6: ACCOUNT / AUTHENTICATION — .business-page[data-page="account"]
+   ========================================================================== */
+
+/* Account Page Container */
+.page-view.business-page[data-page="account"] {
+  padding: 8px 0 24px;
+}
+
+.page-view.business-page[data-page="account"] h1 {
+  font-family: var(--bt-font-heading);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--bt-text-primary) !important;
+  margin: 4px 0 6px;
+}
+
+/* Eyebrow — WCAG AA >= 4.5:1 in both light (#0b57d0) and dark (#93c5fd) */
+.page-view.business-page[data-page="account"] .eyebrow {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  color: var(--bt-accent-text) !important;
+  text-transform: uppercase !important;
+  margin-bottom: 4px !important;
+  line-height: 1.4 !important;
+}
+
+/* Business Lead — High contrast in light (7.4:1) and dark (6.9:1) */
+.page-view.business-page[data-page="account"] .business-lead {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--bt-text-secondary) !important;
+  max-width: 680px;
+  margin: 0 0 16px;
+}
+
+/* Two-column Layout for Forms & Orders */
+.page-view.business-page[data-page="account"] .business-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Account Form Panels */
+.page-view.business-page[data-page="account"] .business-form {
+  display: grid;
+  gap: 12px;
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--bt-shadow-sm);
+  box-sizing: border-box;
+}
+
+.page-view.business-page[data-page="account"] .business-form h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 4px;
+}
+
+.page-view.business-page[data-page="account"] .business-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view.business-page[data-page="account"] .business-form input:not([type="checkbox"]):not([type="radio"]) {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--bt-text-primary) !important;
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  box-sizing: border-box;
+  transition: border-color var(--bt-duration-fast) ease;
+}
+
+.page-view.business-page[data-page="account"] .business-form input:focus-visible {
+  border-color: var(--bt-accent);
+  outline: 2px solid var(--bt-accent-subtle);
+}
+
+.page-view.business-page[data-page="account"] .business-form button {
+  justify-self: start;
+  min-height: 34px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-accent) !important;
+  color: var(--bt-accent-contrast) !important;
+  border: 1px solid var(--bt-accent) !important;
+  cursor: pointer;
+}
+
+.page-view.business-page[data-page="account"] .business-form button:hover:not(:disabled) {
+  background-color: var(--bt-accent-hover) !important;
+  border-color: var(--bt-accent-hover) !important;
+}
+
+.page-view.business-page[data-page="account"] .hint {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--bt-text-secondary) !important;
+  margin: 0;
+}
+
+/* Account Summary & Subscription */
+.page-view.business-page[data-page="account"] #account-summary,
+.page-view.business-page[data-page="account"] #subscription-summary {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--bt-shadow-sm);
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view.business-page[data-page="account"] .subscription-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.page-view.business-page[data-page="account"] .subscription-stats > div {
+  background-color: var(--bt-surface-subtle) !important;
+  border: 1px solid var(--bt-surface-border-subtle) !important;
+  border-radius: var(--bt-radius-md);
+  padding: 12px 14px;
+}
+
+.page-view.business-page[data-page="account"] .subscription-stats strong {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-accent-text) !important;
+  display: block;
+}
+
+.page-view.business-page[data-page="account"] .subscription-stats span {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view.business-page[data-page="account"] #subscription-summary progress {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--bt-radius-full);
+  background-color: var(--bt-surface-subtle);
+  accent-color: var(--bt-accent);
+}
+
+.page-view.business-page[data-page="account"] #subscription-summary progress::-webkit-progress-bar {
+  background-color: var(--bt-surface-subtle);
+  border-radius: var(--bt-radius-full);
+}
+
+.page-view.business-page[data-page="account"] #subscription-summary progress::-webkit-progress-value {
+  background-color: var(--bt-accent);
+  border-radius: var(--bt-radius-full);
+}
+
+/* Account Orders List */
+.page-view.business-page[data-page="account"] #my-orders.business-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.page-view.business-page[data-page="account"] .business-row {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.page-view.business-page[data-page="account"] .business-row h3 {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+}
+
+.page-view.business-page[data-page="account"] .business-row p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--bt-text-secondary) !important;
+  margin: 0;
+}
+
+.page-view.business-page[data-page="account"] .business-row small {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+/* ==========================================================================
+   TASK 7: PRICING / ADMIN — .business-page[data-page="pricing"|"admin"]
+   ========================================================================== */
+
+/* --- PRICING PAGE --- */
+
+.page-view.business-page[data-page="pricing"] {
+  padding: 8px 0 24px;
+}
+
+.page-view.business-page[data-page="pricing"] h1 {
+  font-family: var(--bt-font-heading);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--bt-text-primary) !important;
+  margin: 4px 0 8px;
+}
+
+.page-view.business-page[data-page="pricing"] .eyebrow {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  color: var(--bt-accent-text) !important;
+  text-transform: uppercase !important;
+  margin-bottom: 4px !important;
+  line-height: 1.4 !important;
+}
+
+/* Pricing Lead — High contrast in light (7.4:1) and dark (6.9:1) */
+.page-view.business-page[data-page="pricing"] .business-lead {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--bt-text-secondary) !important;
+  max-width: 720px;
+  margin: 0 0 16px;
+}
+
+/* Pricing Paragraphs — Overrides old 4.43 contrast ratio text */
+.page-view.business-page[data-page="pricing"] p,
+.page-view.business-page[data-page="pricing"] .commercial-usecases p,
+.page-view.business-page[data-page="pricing"] .commercial-included p,
+.page-view.business-page[data-page="pricing"] .commercial-faq p,
+.page-view.business-page[data-page="pricing"] .plan-card p,
+.page-view.business-page[data-page="pricing"] .plan-card small,
+.page-view.business-page[data-page="pricing"] .hint {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--bt-text-secondary) !important;
+  margin: 0;
+}
+
+.page-view.business-page[data-page="pricing"] .commercial-usecases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 18px;
+}
+
+.page-view.business-page[data-page="pricing"] .commercial-usecases article {
+  padding: 14px 16px;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+}
+
+.page-view.business-page[data-page="pricing"] .commercial-usecases strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* Plan Cards Grid */
+.page-view.business-page[data-page="pricing"] #plan-cards.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.page-view.business-page[data-page="pricing"] .plan-card {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--bt-shadow-sm);
+  transition: border-color var(--bt-duration-fast) ease;
+}
+
+.page-view.business-page[data-page="pricing"] .plan-card.featured {
+  border-color: var(--bt-accent) !important;
+  box-shadow: var(--bt-shadow-md);
+}
+
+.plan-pill,
+.plan-card .plan-pill,
+.page-view.business-page[data-page="pricing"] .plan-card .plan-pill {
+  align-self: flex-start;
+  font-size: 11px !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: var(--bt-radius-xs);
+  background-color: var(--bt-accent-subtle) !important;
+  color: var(--bt-accent-text) !important;
+  border: 1px solid var(--bt-accent-border) !important;
+  line-height: 1.4 !important;
+}
+
+.page-view.business-page[data-page="pricing"] .plan-card h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+}
+
+.page-view.business-page[data-page="pricing"] .plan-card .plan-price {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view.business-page[data-page="pricing"] .plan-card button {
+  margin-top: auto;
+  min-height: 34px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-accent) !important;
+  color: var(--bt-accent-contrast) !important;
+  border: 1px solid var(--bt-accent) !important;
+  cursor: pointer;
+}
+
+.page-view.business-page[data-page="pricing"] .plan-card button:hover:not(:disabled) {
+  background-color: var(--bt-accent-hover) !important;
+  border-color: var(--bt-accent-hover) !important;
+}
+
+/* Checkout Detail Panel */
+.page-view.business-page[data-page="pricing"] #checkout-detail {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 18px 20px;
+  margin: 18px 0;
+  box-shadow: var(--bt-shadow-sm);
+  color: var(--bt-text-primary) !important;
+}
+
+/* FAQ Accordion */
+.page-view.business-page[data-page="pricing"] .commercial-faq {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 16px 20px;
+  margin-top: 18px;
+}
+
+.page-view.business-page[data-page="pricing"] .commercial-faq details {
+  border-top: 1px solid var(--bt-surface-border-subtle);
+  padding: 10px 0;
+}
+
+.page-view.business-page[data-page="pricing"] .commercial-faq summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  cursor: pointer;
+}
+
+/* --- ADMIN OPERATIONS & ANALYTICS --- */
+
+.page-view.business-page[data-page="admin"] {
+  padding: 8px 0 24px;
+}
+
+.page-view.business-page[data-page="admin"] .business-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.page-view.business-page[data-page="admin"] .business-heading h1 {
+  font-family: var(--bt-font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+}
+
+.page-view.business-page[data-page="admin"] .business-heading .business-lead {
+  font-size: 13px;
+  color: var(--bt-text-secondary) !important;
+  margin: 2px 0 0;
+}
+
+.page-view.business-page[data-page="admin"] .eyebrow {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  color: var(--bt-accent-text) !important;
+  text-transform: uppercase !important;
+  margin-bottom: 4px !important;
+  line-height: 1.4 !important;
+}
+
+/* Admin KPIs — Resolves 109 dark errors where span was ratio 2.6 */
+.page-view.business-page[data-page="admin"] #business-kpis.business-kpis,
+.page-view.business-page[data-page="admin"] .business-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-view.business-page[data-page="admin"] .business-kpi {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 12px 14px;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view.business-page[data-page="admin"] .business-kpi strong {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-text-primary) !important;
+  display: block;
+  margin-top: 4px;
+}
+
+.page-view.business-page[data-page="admin"] .business-kpi span {
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: var(--bt-text-secondary) !important; /* WCAG >= 6.9:1 in dark */
+}
+
+/* Admin Segmented Tabs */
+.page-view.business-page[data-page="admin"] .admin-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 3px;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-subtle) !important;
+  width: fit-content;
+}
+
+.page-view.business-page[data-page="admin"] .admin-tabs button {
+  min-height: 28px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--bt-radius-xs);
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--bt-text-secondary) !important;
+  cursor: pointer;
+}
+
+.page-view.business-page[data-page="admin"] .admin-tabs button:hover:not([aria-pressed="true"]) {
+  background-color: var(--bt-surface-hover) !important;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view.business-page[data-page="admin"] .admin-tabs button[aria-pressed="true"] {
+  background-color: var(--bt-surface-panel) !important;
+  color: var(--bt-accent-text) !important;
+  font-weight: 600;
+  box-shadow: var(--bt-shadow-sm);
+}
+
+/* Admin Panels */
+.page-view.business-page[data-page="admin"] section.panel[data-admin-panel] {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--bt-shadow-sm);
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view.business-page[data-page="admin"] section.panel[data-admin-panel] > h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 8px;
+}
+
+/* Billing & Order Filters */
+.page-view.business-page[data-page="admin"] .billing-filters {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1fr 1fr auto;
+  gap: 8px 12px;
+  align-items: end;
+  margin: 12px 0;
+}
+
+.page-view.business-page[data-page="admin"] .billing-filters label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bt-text-secondary) !important;
+  display: grid;
+  gap: 3px;
+}
+
+.page-view.business-page[data-page="admin"] .billing-filters input,
+.page-view.business-page[data-page="admin"] .billing-filters select {
+  font-size: 12px;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  color: var(--bt-text-primary) !important;
+  padding: 5px 8px;
+  min-height: 30px;
+}
+
+.page-view.business-page[data-page="admin"] .billing-filters button {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+/* Compact Admin List Rows */
+.page-view.business-page[data-page="admin"] .business-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.page-view.business-page[data-page="admin"] .business-row {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 10px 14px;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  transition: background-color var(--bt-duration-fast) ease;
+}
+
+.page-view.business-page[data-page="admin"] .business-row:hover {
+  background-color: var(--bt-surface-subtle) !important;
+}
+
+.page-view.business-page[data-page="admin"] .business-row h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+}
+
+.page-view.business-page[data-page="admin"] .business-row .business-inline {
+  font-size: 12px;
+  color: var(--bt-text-secondary) !important;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.page-view.business-page[data-page="admin"] .business-row small,
+.page-view.business-page[data-page="admin"] small {
+  font-size: 11px !important;
+  color: var(--bt-text-secondary) !important; /* Resolves old 4.21 contrast ratio */
+}
+
+.page-view.business-page[data-page="admin"] .business-badge {
+  font-size: 11px !important;
+  font-weight: 600;
+  border-radius: var(--bt-radius-xs);
+  padding: 2px 6px;
+  background-color: var(--bt-surface-subtle) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  color: var(--bt-text-secondary) !important;
+}
+
+/* Analytics & Telemetry in Admin */
+.page-view.business-page[data-page="admin"] .analytics-kpi > span,
+.page-view.business-page[data-page="admin"] .analytics-kpi > small,
+.page-view.business-page[data-page="admin"] .analytics-telemetry-grid span,
+.page-view.business-page[data-page="admin"] .analytics-data th,
+.page-view.business-page[data-page="admin"] .analytics-card > .hint,
+.page-view.business-page[data-page="admin"] #admin-readiness,
+.page-view.business-page[data-page="admin"] .business-form label,
+.page-view.business-page[data-page="admin"] .hint {
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view.business-page[data-page="admin"] .analytics-kpi strong,
+.page-view.business-page[data-page="admin"] .analytics-card h3,
+.page-view.business-page[data-page="admin"] .analytics-telemetry h3,
+.page-view.business-page[data-page="admin"] .analytics-telemetry strong {
+  color: var(--bt-text-primary) !important;
+}
+
+/* Visible Error, Empty, and Disabled States */
+.page-view.business-page button:disabled,
+.page-view.business-page input:disabled,
+.page-view.business-page select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.page-view.business-page .business-notice {
+  padding: 10px 14px;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-status-info-subtle) !important;
+  border: 1px solid var(--bt-status-info-border) !important;
+  color: var(--bt-status-info) !important;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 800px) {
+  .page-view.business-page[data-page="account"] .business-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-view.business-page[data-page="pricing"] .commercial-usecases,
+  .page-view.business-page[data-page="pricing"] #plan-cards.plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-view.business-page[data-page="admin"] #business-kpis.business-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-view.business-page[data-page="admin"] .billing-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-view.business-page button:not(.text-button),
+  .page-view.business-page select,
+  .page-view.business-page input:not([type="checkbox"]):not([type="radio"]),
+  .page-view.business-page summary:not([hidden]),
+  .page-view.business-page details > summary:not([hidden]) {
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+  }
+
+  .page-view.business-page summary:not([hidden]),
+  .page-view.business-page details > summary:not([hidden]) {
+    display: flex !important;
+    align-items: center !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-view.business-page[data-page="admin"] .billing-filters,
+  .page-view.business-page[data-page="admin"] #business-kpis.business-kpis,
+  .page-view.business-page[data-page="account"] .subscription-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

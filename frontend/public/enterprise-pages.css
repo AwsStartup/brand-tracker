@@ -1,0 +1,1472 @@
+/* BrandTracker Enterprise Pages — UI-05 Legacy Surface Synchronization
+   Scope: ONLY .page-view[data-page="..."] / IDs / body metadata.
+   Excludes #crm-workspace and #brand-identity-dialog.
+   Twenty-inspired compact patterns with semantic --bt-* tokens.
+   Tasks 1–5: Page Anatomy, Explore/Discovery, Conversations/Thread, Research/Graph, Sources/Audiences.
+   Design intent: WCAG AA contrast (>= 4.5:1 normal, >= 3:1 large/controls) in both light and dark.
+*/
+
+/* ==========================================================================
+   TASK 1: PAGE ANATOMY — HEADINGS, LEADS, SECTION HEADERS, TOOLBARS, ROWS, EMPTY
+   ========================================================================== */
+
+/* Unified Page Heading across legacy views (excluding graph to preserve full-viewport geometry) */
+.page-view:not(#crm-workspace):not([data-page="graph"]) .page-heading {
+  padding: 4px 0 16px;
+  border-bottom: 1px solid var(--bt-surface-border-subtle);
+  margin-bottom: 16px;
+}
+
+.page-view[data-page="graph"] .page-heading {
+  margin-bottom: 0 !important;
+}
+
+.page-view[data-page="graph"] .page-heading h1 {
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="graph"] #graph-context {
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view:not(#crm-workspace):not([data-page="graph"]) .page-heading h1,
+.page-view[data-page="problems"] .results-heading,
+.page-view[data-page="thread"] #thread-title {
+  font-family: var(--bt-font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 4px;
+}
+
+/* Eyebrows across all legacy views — WCAG AA >= 4.5:1 in both light (#0b57d0) and dark (#93c5fd) */
+.page-view:not(#crm-workspace) .eyebrow {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  color: var(--bt-accent-text) !important;
+  text-transform: uppercase !important;
+  margin-bottom: 4px !important;
+  line-height: 1.4 !important;
+}
+
+.page-view:not(#crm-workspace):not([data-page="graph"]) .page-heading p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--bt-text-secondary) !important;
+  max-width: 720px;
+  margin: 0;
+}
+
+/* Compact Section Titles & Toolbars */
+.page-view:not(#crm-workspace) .section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.page-view:not(#crm-workspace) .section-title h2 {
+  font-family: var(--bt-font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+}
+
+/* Summary element across legacy pages — WCAG AA >= 4.5:1 in both light & dark */
+.page-view:not(#crm-workspace) summary {
+  color: var(--bt-text-primary) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  line-height: 1.5;
+  box-sizing: border-box !important;
+}
+
+/* Topic Kind Pill / Tag across research and exploration */
+.topic-kind,
+.page-view[data-page="research"] .topic-kind {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--bt-accent-text) !important;
+  line-height: 1.4 !important;
+}
+
+/* Standardized Panels on Legacy Pages — Excludes graph canvas to preserve full-viewport workspace UX */
+.page-view:not(#crm-workspace):not([data-page="graph"]) .panel,
+.page-view:not(#crm-workspace) .panel:not(.graph-canvas):not(#problem-graph) {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--bt-shadow-sm);
+  margin-bottom: 16px;
+  box-sizing: border-box;
+}
+
+.page-view:not(#crm-workspace):not([data-page="graph"]) .panel > h2,
+.page-view:not(#crm-workspace) .panel:not(.graph-canvas):not(#problem-graph) > h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 8px;
+}
+
+.page-view:not(#crm-workspace):not([data-page="graph"]) .panel > p,
+.page-view:not(#crm-workspace) .panel:not(.graph-canvas):not(#problem-graph) > p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bt-text-secondary) !important;
+  margin-top: 0;
+}
+
+/* Graph Canvas Geometry Preserved for graph-workspace UX */
+.page-view[data-page="graph"] .graph-canvas,
+.page-view[data-page="graph"] .graph-canvas.panel,
+.page-view[data-page="graph"] #problem-graph {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  margin-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+.page-view:not(#crm-workspace) .hint {
+  color: var(--bt-text-secondary) !important;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Twenty-Inspired Compact Empty States */
+.page-view:not(#crm-workspace) .empty {
+  padding: 32px 24px;
+  border: 1px dashed var(--bt-surface-border-strong) !important;
+  border-radius: var(--bt-radius-lg);
+  background-color: var(--bt-surface-subtle) !important;
+  color: var(--bt-text-secondary) !important;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.page-view:not(#crm-workspace) .empty .empty-icon {
+  display: inline-grid;
+  place-items: center;
+  font-size: 28px;
+  width: 48px;
+  height: 48px;
+  background-color: var(--bt-accent-subtle);
+  color: var(--bt-accent-text);
+  border-radius: var(--bt-radius-xl);
+  margin: 0 auto 10px;
+}
+
+.page-view:not(#crm-workspace) .empty h2,
+.page-view:not(#crm-workspace) .empty h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 6px;
+}
+
+.page-view:not(#crm-workspace) .empty p {
+  font-size: 13px;
+  color: var(--bt-text-secondary) !important;
+  max-width: 480px;
+  margin: 0 auto 12px;
+}
+
+.page-view:not(#crm-workspace) .empty button {
+  min-height: 32px;
+  padding: 5px 14px;
+  font-size: 13px;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-accent) !important;
+  color: var(--bt-accent-contrast) !important;
+  border: 1px solid var(--bt-accent) !important;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   TASK 2: PHÂN TÍCH / THU THẬP — EXPLORE FORM, CONTROLS, PROBLEMS OUTPUT
+   ========================================================================== */
+
+/* Explore Hero — Compact utility surface, no oversized marketing hero */
+.hero.page-view[data-page="explore"] {
+  padding: 8px 0 16px;
+  border-bottom: 1px solid var(--bt-surface-border-subtle);
+  margin-bottom: 16px;
+}
+
+.hero.page-view[data-page="explore"] h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--bt-text-primary) !important;
+  margin: 4px 0 6px;
+}
+
+.hero.page-view[data-page="explore"] .hero-description {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--bt-text-secondary) !important;
+  max-width: 680px;
+  margin: 0;
+}
+
+/* Discovery Form Surface */
+#discovery.discovery {
+  margin-bottom: 18px;
+}
+
+#discovery.compact {
+  margin: 12px 0 16px;
+}
+
+#discovery-form.discovery-form {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--bt-shadow-sm);
+  display: grid;
+  gap: 10px;
+}
+
+.discovery-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-canvas) !important;
+  padding: 2px 10px;
+  min-height: 38px;
+  transition: border-color var(--bt-duration-fast) ease;
+}
+
+.discovery-input:focus-within {
+  border-color: var(--bt-accent);
+  outline: 2px solid var(--bt-accent-subtle);
+}
+
+.discovery-input input#discovery-query {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13.5px;
+  color: var(--bt-text-primary) !important;
+  padding: 6px 0;
+  min-height: 32px;
+}
+
+.discovery-input .search-icon {
+  font-size: 14px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.discovery-input kbd {
+  font-family: var(--bt-font-mono);
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-xs);
+  padding: 2px 5px;
+}
+
+.search-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.pill-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.pill-select select {
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  color: var(--bt-text-primary) !important;
+  padding: 4px 0;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.filter-toggle {
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  color: var(--bt-text-secondary) !important;
+  padding: 5px 10px;
+  min-height: 30px;
+  cursor: pointer;
+}
+
+.filter-toggle:hover {
+  background-color: var(--bt-surface-hover) !important;
+  color: var(--bt-text-primary) !important;
+}
+
+#discovery-filters.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px 14px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+  margin-top: 8px;
+}
+
+#discovery-filters label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--bt-text-secondary) !important;
+  display: grid;
+  gap: 4px;
+}
+
+#discovery-filters input,
+#discovery-filters select {
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  color: var(--bt-text-primary) !important;
+  min-height: 32px;
+}
+
+.search-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+  font-size: 12px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.search-bottom button#discovery-submit {
+  min-height: 32px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-accent) !important;
+  color: var(--bt-accent-contrast) !important;
+  border: 1px solid var(--bt-accent) !important;
+  cursor: pointer;
+}
+
+.search-bottom button#discovery-submit:hover {
+  background-color: var(--bt-accent-hover) !important;
+  border-color: var(--bt-accent-hover) !important;
+}
+
+#discovery .connection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+  margin-top: 6px;
+  padding-left: 4px;
+}
+
+#discovery .green-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--bt-status-success);
+  display: inline-block;
+}
+
+/* Explore Recent Grid */
+.page-view[data-page="explore"] .recent-section {
+  margin-top: 18px;
+}
+
+.page-view[data-page="explore"] #home-recent.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.page-view[data-page="explore"] .recent-card {
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color var(--bt-duration-fast) ease;
+}
+
+.page-view[data-page="explore"] .recent-card:hover {
+  border-color: var(--bt-surface-border-strong);
+}
+
+.page-view[data-page="explore"] .recent-card h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="explore"] .recent-card .recent-excerpt {
+  font-size: 12px;
+  color: var(--bt-text-secondary) !important;
+  line-height: 1.5;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="explore"] .card-top,
+.page-view[data-page="explore"] .card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="explore"] .card-bottom button {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+/* Problems View — Results Layout & Summary */
+.page-view[data-page="problems"] .results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+
+.page-view[data-page="problems"] .results-layout:has(#studio-inspector[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page-view[data-page="problems"] .insight-summary {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--bt-shadow-sm);
+}
+
+.page-view[data-page="problems"] .insight-summary h2#discovery-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 4px 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="problems"] .insight-summary #discovery-status {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bt-text-secondary) !important;
+  margin: 0;
+}
+
+.page-view[data-page="problems"] .summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+}
+
+.page-view[data-page="problems"] .summary-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-view[data-page="problems"] .summary-stats strong {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-accent-text) !important;
+}
+
+.page-view[data-page="problems"] .summary-stats span {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="problems"] .studio-summary {
+  margin-bottom: 12px;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+}
+
+.page-view[data-page="problems"] .studio-summary > summary {
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bt-text-primary) !important;
+  cursor: pointer;
+}
+
+.page-view[data-page="problems"] #discovery-results {
+  display: grid;
+  gap: 10px;
+}
+
+.page-view[data-page="problems"] .problem-card,
+.page-view[data-page="problems"] .result {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 14px 16px;
+  box-shadow: var(--bt-shadow-sm);
+  display: grid;
+  gap: 8px;
+  transition: border-color var(--bt-duration-fast) ease;
+}
+
+.page-view[data-page="problems"] .problem-card:hover,
+.page-view[data-page="problems"] .result:hover {
+  border-color: var(--bt-surface-border-strong);
+}
+
+.page-view[data-page="problems"] .problem-card h3,
+.page-view[data-page="problems"] .result h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="problems"] .snippet {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--bt-text-secondary) !important;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="problems"] .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="problems"] .meta > span {
+  background-color: var(--bt-surface-subtle) !important;
+  border: 1px solid var(--bt-surface-border-subtle) !important;
+  border-radius: var(--bt-radius-xs);
+  padding: 2px 6px;
+  color: var(--bt-text-secondary) !important;
+}
+
+/* Docked Inspector */
+.page-view[data-page="problems"] #studio-inspector.studio-inspector {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--bt-shadow-md);
+  position: sticky;
+  top: 70px;
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+}
+
+.page-view[data-page="problems"] .inspector-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--bt-surface-border-subtle);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.page-view[data-page="problems"] .inspector-heading h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+}
+
+/* ==========================================================================
+   TASK 3: PHẢN HỒI / READER — CONVERSATIONS & THREAD DETAIL
+   ========================================================================== */
+
+/* Search Toolbar & Filter */
+.page-view[data-page="conversations"] #search-form.panel {
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.page-view[data-page="conversations"] .searchbar {
+  display: flex;
+  gap: 8px;
+}
+
+.page-view[data-page="conversations"] .searchbar input#query {
+  flex: 1;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--bt-text-primary) !important;
+  min-height: 32px;
+}
+
+.page-view[data-page="conversations"] .searchbar button {
+  min-height: 32px;
+  padding: 5px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.page-view[data-page="conversations"] .filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+}
+
+.page-view[data-page="conversations"] .filters label {
+  font-size: 11.5px;
+  color: var(--bt-text-secondary) !important;
+  display: grid;
+  gap: 4px;
+}
+
+.page-view[data-page="conversations"] .filters select,
+.page-view[data-page="conversations"] .filters input {
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--bt-text-primary) !important;
+  min-height: 30px;
+}
+
+.page-view[data-page="conversations"] .conversation-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="conversations"] .conversation-list-controls select {
+  font-size: 12px;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  color: var(--bt-text-primary) !important;
+  padding: 3px 8px;
+  min-height: 28px;
+}
+
+/* Compact Conversation Cards */
+.page-view[data-page="conversations"] #results {
+  display: grid;
+  gap: 8px;
+}
+
+.page-view[data-page="conversations"] .conversation-card {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  overflow: hidden;
+  transition: border-color var(--bt-duration-fast) ease;
+}
+
+.page-view[data-page="conversations"] .conversation-card:hover {
+  border-color: var(--bt-surface-border-strong) !important;
+}
+
+.page-view[data-page="conversations"] .conversation-card > summary {
+  padding: 12px 38px 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  cursor: pointer;
+}
+
+.page-view[data-page="conversations"] .conversation-card h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="conversations"] .conversation-key-metrics {
+  display: flex;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.page-view[data-page="conversations"] .conversation-key-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 65px;
+  text-align: right;
+}
+
+.page-view[data-page="conversations"] .conversation-key-metric strong {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="conversations"] .conversation-key-metric span {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="conversations"] .conversation-expanded {
+  padding: 14px 16px;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+  background-color: var(--bt-surface-subtle) !important;
+}
+
+.page-view[data-page="conversations"] .conversation-post-body {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="conversations"] .pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  font-size: 12px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="conversations"] .pagination button {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+/* Thread Detail Reader */
+.page-view[data-page="thread"]#thread {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 18px 20px;
+}
+
+.page-view[data-page="thread"] #thread-title {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--bt-text-primary) !important;
+  margin: 8px 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="thread"] #thread-body {
+  background-color: var(--bt-surface-subtle) !important;
+  border: 1px solid var(--bt-surface-border-subtle) !important;
+  border-radius: var(--bt-radius-md);
+  padding: 14px 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--bt-text-primary) !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+
+/* Thread Post Metadata & Source Labels (WCAG AA >= 4.5:1, >= 11px) */
+.page-view[data-page="thread"] #thread-body .thread-post-meta > span:first-child,
+.page-view[data-page="thread"] .thread-post-meta > span:first-child,
+.page-view[data-page="thread"] .source-label,
+.page-view[data-page="thread"] #thread-meta span {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  color: var(--bt-accent-text) !important;
+  text-transform: uppercase !important;
+  line-height: 1.4 !important;
+}
+
+.page-view[data-page="thread"] #thread-body .thread-post-meta > span,
+.page-view[data-page="thread"] .thread-post-dates span {
+  font-size: 11px !important;
+  color: var(--bt-text-secondary) !important;
+  line-height: 1.4 !important;
+}
+
+.page-view[data-page="thread"] .thread-collection-details summary {
+  color: var(--bt-text-primary) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.page-view[data-page="thread"] #metrics.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px 12px;
+  margin: 14px 0;
+}
+
+.page-view[data-page="thread"] #metrics .metric {
+  background-color: var(--bt-surface-subtle) !important;
+  border: 1px solid var(--bt-surface-border-subtle) !important;
+  border-radius: var(--bt-radius-md);
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.page-view[data-page="thread"] #metrics .metric strong {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-accent-text) !important;
+  display: block;
+}
+
+.page-view[data-page="thread"] #metrics .metric span {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+/* Comment Tree Nested Rows */
+.page-view[data-page="thread"] .comment-tree {
+  max-width: 1050px;
+  margin-top: 12px;
+}
+
+.page-view[data-page="thread"] .comment-tree .comment {
+  margin-left: calc(var(--comment-depth, 0) * 16px);
+  padding: 10px 14px;
+  border-left: 2px solid var(--bt-surface-border) !important;
+  border-top: 1px solid var(--bt-surface-border-subtle) !important;
+  background-color: var(--bt-surface-panel) !important;
+  overflow-wrap: anywhere;
+  transition: border-left-color var(--bt-duration-fast) ease;
+}
+
+.page-view[data-page="thread"] .comment-tree .comment:hover {
+  border-left-color: var(--bt-accent) !important;
+}
+
+.page-view[data-page="thread"] .comment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="thread"] .comment-meta strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="thread"] .comment-meta .comment-score {
+  color: var(--bt-accent-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-view[data-page="thread"] .comment-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--bt-text-primary) !important;
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.page-view[data-page="thread"] .meta > span,
+.page-view[data-page="thread"] .source-badge,
+.page-view[data-page="thread"] .tag,
+.page-view:not(#crm-workspace) .source-badge,
+.page-view:not(#crm-workspace) .tag {
+  background-color: var(--bt-surface-subtle) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  color: var(--bt-text-secondary) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  padding: 2px 7px !important;
+  border-radius: var(--bt-radius-sm) !important;
+}
+
+.page-view[data-page="thread"] .thread-analysis {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  margin-top: 18px;
+  padding: 12px 16px;
+}
+
+.page-view[data-page="thread"] .thread-analysis > summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+/* ==========================================================================
+   TASK 4: MONITOR / GRAPH — TOPIC SHELL & ANALYTICAL GRAPH CONTROLS
+   ========================================================================== */
+
+/* Topic Shell (Research Monitor) */
+.page-view[data-page="research"] .topic-shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.page-view[data-page="research"] .topic-rail {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 14px;
+}
+
+.page-view[data-page="research"] .topic-rail-head h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 10px;
+}
+
+.page-view[data-page="research"] .topic-choice {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start !important;
+  gap: 3px;
+  padding: 10px 12px !important;
+  border-radius: var(--bt-radius-md) !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: inherit !important;
+  width: 100%;
+  text-align: left !important;
+  cursor: pointer;
+}
+
+.page-view[data-page="research"] .topic-choice:hover {
+  background-color: var(--bt-surface-hover) !important;
+}
+
+.page-view[data-page="research"] .topic-choice[aria-pressed="true"] {
+  background-color: var(--bt-surface-active) !important;
+  border-color: var(--bt-accent-border) !important;
+  color: var(--bt-accent-text) !important;
+}
+
+.page-view[data-page="research"] .topic-choice strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="research"] .topic-choice small {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="research"] .topic-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.page-view[data-page="research"] .topic-toolbar h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+}
+
+/* Research Tabs — High contrast in both light (#0b57d0) and dark (#93c5fd) */
+.page-view[data-page="research"] .topic-tabs {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--bt-surface-border) !important;
+  margin-bottom: 16px;
+}
+
+.page-view[data-page="research"] .topic-tabs button {
+  font-size: 13px !important;
+  padding: 8px 2px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--bt-text-secondary) !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  cursor: pointer;
+}
+
+.page-view[data-page="research"] .topic-tabs button:hover:not(:disabled) {
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="research"] .topic-tabs button[aria-selected="true"] {
+  color: var(--bt-accent-text) !important;
+  border-bottom-color: var(--bt-accent) !important;
+  font-weight: 600 !important;
+}
+
+.page-view[data-page="research"] .topic-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.page-view[data-page="research"] .topic-kpi {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 12px 14px;
+  border-top: 3px solid var(--bt-accent) !important;
+}
+
+.page-view[data-page="research"] .topic-kpi strong {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-text-primary) !important;
+  display: block;
+}
+
+.page-view[data-page="research"] .topic-kpi span {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="research"] .topic-card,
+.page-view[data-page="research"] .topic-finding {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+/* Graph Analytical Canvas Controls */
+.page-view[data-page="graph"] .network-toolbar {
+  background-color: var(--bt-surface-panel) !important;
+  border-bottom: 1px solid var(--bt-surface-border) !important;
+  padding: 6px 12px;
+  gap: 8px;
+}
+
+.page-view[data-page="graph"] .network-toolbar button.secondary {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="graph"] .network-filters {
+  background-color: var(--bt-surface-panel) !important;
+  border-right: 1px solid var(--bt-surface-border) !important;
+  padding: 14px;
+}
+
+.page-view[data-page="graph"] .network-filters h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 6px;
+}
+
+.page-view[data-page="graph"] .network-filters label {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="graph"] .network-filters select,
+.page-view[data-page="graph"] .network-filters input:not([type="checkbox"]):not([type="radio"]) {
+  font-size: 12px;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  color: var(--bt-text-primary) !important;
+  padding: 5px 8px;
+  min-height: 30px;
+}
+
+.page-view[data-page="graph"] .graph-filter-chips {
+  background-color: var(--bt-surface-panel) !important;
+  border-bottom: 1px solid var(--bt-surface-border) !important;
+  padding: 5px 10px;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   TASK 5: NGUỒN / NHÓM NGUỒN — SOURCES & AUDIENCES 2-COL DESKTOP / 1-COL MOBILE
+   ========================================================================== */
+
+/* Sources Page Layout */
+.page-view[data-page="sources"] .scheduled-collection {
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.page-view[data-page="sources"] #schedule-form .filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.page-view[data-page="sources"] #schedule-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.page-view[data-page="sources"] .schedule-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-subtle) !important;
+  font-size: 12.5px;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="sources"] .source-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.page-view[data-page="sources"] .source-grid > .panel {
+  margin: 0;
+}
+
+.page-view[data-page="sources"] .source-grid > section:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+.page-view[data-page="sources"] #crawl-form label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bt-text-secondary) !important;
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.page-view[data-page="sources"] #crawl-form input,
+.page-view[data-page="sources"] #crawl-form select,
+.page-view[data-page="sources"] #batch-urls {
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--bt-text-primary) !important;
+  min-height: 32px;
+}
+
+.page-view[data-page="sources"] .split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.page-view[data-page="sources"] #run-list {
+  display: grid;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+.page-view[data-page="sources"] .queue-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--bt-surface-border-subtle) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-subtle) !important;
+  font-size: 12px;
+  color: var(--bt-text-primary) !important;
+}
+
+/* Audiences Page Layout */
+.page-view[data-page="audiences"] .research-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="audiences"] .research-steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  color: var(--bt-text-secondary) !important;
+}
+
+.page-view[data-page="audiences"] .research-steps b {
+  color: var(--bt-accent-text) !important;
+  font-family: var(--bt-font-mono);
+}
+
+.page-view[data-page="audiences"] .source-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.page-view[data-page="audiences"] .source-grid > .panel {
+  margin: 0;
+}
+
+.page-view[data-page="audiences"] #audience-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.page-view[data-page="audiences"] .audience-card {
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-panel) !important;
+  padding: 12px 14px;
+  box-shadow: var(--bt-shadow-sm);
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="audiences"] .audience-card h3 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--bt-text-primary) !important;
+  margin: 0 0 4px !important;
+}
+
+/* Community Choice Button & Badges — Override blue button inheritance */
+.page-view[data-page="audiences"] #research-communities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.page-view[data-page="audiences"] .community-choice,
+#research-communities .community-choice {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background-color: var(--bt-surface-panel) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+  color: var(--bt-text-primary) !important;
+  border-radius: var(--bt-radius-md) !important;
+  padding: 6px 10px !important;
+  min-height: 32px !important;
+  font-weight: normal !important;
+  box-shadow: none !important;
+  text-align: left !important;
+  cursor: pointer;
+}
+
+.page-view[data-page="audiences"] .community-choice:hover:not(:disabled),
+#research-communities .community-choice:hover:not(:disabled) {
+  background-color: var(--bt-surface-hover) !important;
+  border-color: var(--bt-surface-border-strong) !important;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="audiences"] .community-choice strong,
+#research-communities .community-choice strong {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--bt-text-primary) !important;
+}
+
+.page-view[data-page="audiences"] .community-choice .hint,
+#research-communities .community-choice .hint {
+  font-size: 11px !important;
+  color: var(--bt-text-secondary) !important;
+  margin: 0 !important;
+}
+
+.page-view[data-page="audiences"] .community-choice .community-plus,
+#research-communities .community-choice .community-plus {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--bt-accent-text) !important;
+  margin-left: auto !important;
+}
+
+/* ==========================================================================
+   RESPONSIVE GUARDS & TOUCH TARGETS (44px ON MOBILE)
+   ========================================================================== */
+
+@media (max-width: 860px) {
+  .page-view[data-page="sources"] .source-grid,
+  .page-view[data-page="audiences"] .source-grid,
+  .page-view[data-page="research"] .topic-shell,
+  .page-view[data-page="problems"] .results-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-view[data-page="sources"] .source-grid > section:nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Keep the grouped 44px controls compact so the canvas retains useful height. */
+  .page-view[data-page="graph"] .graph-mode-group {
+    padding: 0;
+    gap: 0;
+  }
+  /* 44px Touch Targets on Mobile (<= 760px) */
+  .page-view[data-page="sources"] .check {
+    min-height: 44px;
+    align-items: center;
+  }
+  .page-view:not(#crm-workspace) button:not(.text-button):not(.comment-parent),
+  .page-view:not(#crm-workspace) select,
+  .page-view:not(#crm-workspace) input:not([type="checkbox"]):not([type="radio"]),
+  .page-view:not(#crm-workspace) summary:not([hidden]),
+  .page-view:not(#crm-workspace) details > summary:not([hidden]),
+  #crawl-source select,
+  #crawl-form select,
+  #crawl-form input:not([type="checkbox"]):not([type="radio"]),
+  .page-view[data-page="sources"] select,
+  .page-view[data-page="sources"] input:not([type="checkbox"]):not([type="radio"]),
+  .page-view[data-page="audiences"] .community-choice,
+  .community-choice,
+  .page-view[data-page="collected"] a,
+  .page-view[data-page="collected"] button,
+  .page-view[data-page="problems"] a,
+  .page-view[data-page="problems"] button,
+  .page-view[data-page="problems"] .inspect-problem,
+  .page-view[data-page="thread"] .thread-post-meta a,
+  .page-view[data-page="thread"] a {
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+  }
+
+  .page-view:not(#crm-workspace) summary:not([hidden]),
+  .page-view:not(#crm-workspace) details > summary:not([hidden]) {
+    display: flex !important;
+    align-items: center !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  .community-choice,
+  .page-view[data-page="audiences"] .community-choice,
+  .page-view[data-page="collected"] a,
+  .page-view[data-page="problems"] a,
+  .page-view[data-page="problems"] .inspect-problem,
+  .page-view[data-page="thread"] .thread-post-meta a,
+  .page-view[data-page="thread"] a {
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  .page-view:not(#crm-workspace) .searchbar {
+    flex-direction: column;
+  }
+
+  .page-view:not(#crm-workspace) .conversation-card > summary {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 8px;
+    padding-right: 16px;
+  }
+
+  .page-view:not(#crm-workspace) .conversation-key-metrics {
+    justify-content: flex-start;
+  }
+
+  .page-view:not(#crm-workspace) .conversation-key-metric {
+    text-align: left;
+  }
+
+  .page-view[data-page="thread"] .comment-tree .comment {
+    margin-left: calc(var(--comment-depth, 0) * 8px);
+    padding: 8px 10px;
+  }
+}

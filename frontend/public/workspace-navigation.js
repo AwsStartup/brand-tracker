@@ -98,7 +98,7 @@
       ];
       if (isAdminOrNoAccount) {
         tabs.push({ route: 'sources', label: 'Nguồn & vận hành', icon: 'database', isPrimary: false });
-        tabs.push({ route: 'audiences', label: 'Nhóm nghiên cứu', icon: 'users', isPrimary: false });
+        tabs.push({ route: 'audiences', label: 'Nhóm nguồn', icon: 'users', isPrimary: false });
       }
     } else if (section === 'analysis') {
       tabs = [
@@ -204,13 +204,15 @@
     if (problemsSection) {
       const insightEyebrow = problemsSection.querySelector('.insight-summary .eyebrow');
       const resultTabsH2 = problemsSection.querySelector('.section-title.result-tabs h2');
+      const placeholderTitle = document.getElementById('discovery-title');
+      const hasPlaceholderTitle = placeholderTitle && ['Từ câu hỏi đến vấn đề thực tế', 'Kết quả thu thập trực tiếp', 'Phân tích phản hồi đã thu thập'].includes(placeholderTitle.textContent);
 
       if (mode === 'collected') {
         if (insightEyebrow) insightEyebrow.textContent = 'TIẾN ĐỘ THU THẬP';
         if (resultTabsH2) resultTabsH2.textContent = 'Kết quả thu thập';
 
         const titleEl = document.getElementById('discovery-title');
-        if (titleEl && titleEl.textContent === 'Từ câu hỏi đến vấn đề thực tế') {
+        if (titleEl && hasPlaceholderTitle) {
           titleEl.textContent = 'Kết quả thu thập trực tiếp';
         }
         const statusEl = document.getElementById('discovery-status');
@@ -218,6 +220,7 @@
           statusEl.textContent = 'Xem tiến độ và các bài viết, bình luận đã tải từ các nền tảng.';
         }
       } else if (mode === 'analysis-results') {
+        if (hasPlaceholderTitle) placeholderTitle.textContent = 'Phân tích phản hồi đã thu thập';
         if (insightEyebrow) insightEyebrow.textContent = '✧ KHÁM PHÁ CÓ BẰNG CHỨNG';
         if (resultTabsH2) resultTabsH2.textContent = 'Kết quả phân tích';
       }

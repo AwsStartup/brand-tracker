@@ -1,0 +1,540 @@
+/* BrandTracker Workspace Motion — UI-05 Motion Reskin & Presentation API Styles
+   Scope: ONLY .processing-studio / .wm-operation / .wm-* / motion host components.
+   Twenty / CRM-inspired restrained motion, semantic --bt-* tokens, WCAG AA contrast.
+   Tasks 8, 9, 10: Observed Processing Reskin & Presentation-Only Motion API.
+   Contrast guaranteed >= 4.5:1 (normal text) and >= 3:1 (large text/controls) in both light and dark.
+*/
+
+/* ==========================================================================
+   TASK 8: OBSERVED PROCESSING — RESKIN .processing-studio TO CRM STYLE
+   ========================================================================== */
+
+.processing-studio {
+  position: relative;
+  overflow: hidden;
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  background-color: var(--bt-surface-panel) !important;
+  color: var(--bt-text-primary) !important;
+  isolation: isolate;
+  box-shadow: var(--bt-shadow-sm);
+  box-sizing: border-box;
+}
+
+/* Remove oversized glow / radial blobs */
+.processing-studio::before {
+  display: none !important;
+}
+
+/* Compact Aligned Header */
+.processing-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Compact Restrained Indicator (replacing 44px orb) */
+.processing-orb {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.processing-orbit {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--bt-surface-border-strong) !important;
+  border-top-color: var(--bt-accent) !important;
+  border-right-color: var(--bt-accent) !important;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.processing-core {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--bt-accent) !important;
+  border-radius: 3px;
+  background-color: var(--bt-accent-subtle) !important;
+  box-shadow: none !important;
+  position: relative;
+  will-change: transform, opacity;
+}
+
+.processing-core::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--bt-accent) !important;
+}
+
+.processing-satellite {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: var(--bt-accent) !important;
+}
+
+.processing-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.processing-eyebrow {
+  font-size: 11px !important;
+  letter-spacing: 0.08em !important;
+  font-weight: 600 !important;
+  color: var(--bt-accent-text) !important;
+  margin-bottom: 2px !important;
+  text-transform: uppercase !important;
+  line-height: 1.4 !important;
+}
+
+.processing-studio .processing-heading h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Compact Status Tag */
+.processing-state {
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--bt-accent-text) !important;
+  background-color: var(--bt-accent-subtle) !important;
+  border: 1px solid var(--bt-accent-border) !important;
+  border-radius: var(--bt-radius-xs);
+  padding: 3px 8px;
+}
+
+.processing-studio .processing-question {
+  margin: 8px 0 6px;
+  color: var(--bt-text-secondary) !important;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Clean Step Indicators */
+.processing-steps {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  gap: 8px 16px;
+  padding: 0;
+  margin: 12px 0 10px;
+}
+
+.processing-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--bt-text-secondary) !important;
+}
+
+.processing-steps li i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--bt-surface-border-strong);
+  border-radius: 50%;
+  background-color: var(--bt-surface-subtle);
+  display: inline-block;
+}
+
+.processing-steps li[data-state="active"] {
+  color: var(--bt-accent-text) !important;
+  font-weight: 600;
+}
+
+.processing-steps li[data-state="active"] i {
+  background-color: var(--bt-accent) !important;
+  border-color: var(--bt-accent) !important;
+  box-shadow: 0 0 0 2px var(--bt-accent-subtle) !important;
+}
+
+.processing-steps li[data-state="done"] {
+  color: var(--bt-text-secondary) !important;
+}
+
+.processing-steps li[data-state="done"] i {
+  background-color: var(--bt-status-success) !important;
+  border-color: var(--bt-status-success) !important;
+}
+
+/* Subtle Progress Beam */
+.processing-beam {
+  height: 2px;
+  background-color: var(--bt-surface-border-subtle) !important;
+  overflow: hidden;
+  border-radius: 1px;
+  margin: 10px 0;
+}
+
+.processing-beam > i {
+  display: block;
+  width: 32%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--bt-accent), transparent);
+  will-change: transform;
+}
+
+.processing-stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--bt-text-secondary) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.processing-stats time {
+  font-family: var(--bt-font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Observed Source Feed Details */
+.processing-details {
+  margin-top: 10px;
+  border: 1px solid var(--bt-surface-border-subtle) !important;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-subtle) !important;
+}
+
+.processing-details summary {
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bt-text-primary) !important;
+  padding: 8px 10px;
+}
+
+.processing-feed {
+  max-height: 160px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 10px 6px;
+}
+
+.processing-line {
+  padding: 6px 0;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+}
+
+.processing-line-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--bt-text-secondary) !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+
+.processing-line-meta > span {
+  font-size: 11px !important;
+}
+
+.processing-line-meta > span:last-child {
+  color: var(--bt-accent-text) !important;
+  font-weight: 500;
+}
+
+.processing-studio .processing-line p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 4px 0 0;
+  color: var(--bt-text-primary) !important;
+  overflow-wrap: anywhere;
+}
+
+.processing-line .is-writing::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+  margin-left: 2px;
+  vertical-align: middle;
+  background-color: var(--bt-accent) !important;
+}
+
+.processing-studio .processing-note {
+  font-size: 11px;
+  color: var(--bt-text-secondary) !important;
+  margin: 8px 0 0;
+}
+
+/* Terminal Result States */
+.processing-studio[data-result] {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.processing-studio[data-result] .processing-orb {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+}
+
+.processing-studio[data-result] .processing-heading h3 {
+  font-size: 13.5px;
+}
+
+.processing-studio[data-result="failed"] .processing-state {
+  color: #b91c1c !important;
+  background-color: var(--bt-status-danger-subtle) !important;
+  border-color: var(--bt-status-danger-border) !important;
+}
+
+:root[data-theme="dark"] .processing-studio[data-result="failed"] .processing-state {
+  color: var(--bt-status-danger) !important;
+}
+
+.processing-studio[data-result="failed"] .processing-orbit {
+  border-color: var(--bt-status-danger) !important;
+}
+
+.processing-studio[data-result="cache"] .processing-state {
+  color: var(--bt-status-success) !important;
+  background-color: var(--bt-status-success-subtle) !important;
+  border-color: var(--bt-status-success-border) !important;
+}
+
+.processing-studio[data-result="cache"] .processing-orbit {
+  border-color: var(--bt-status-success) !important;
+}
+
+.processing-studio[data-result="complete"] .processing-state {
+  color: var(--bt-status-success) !important;
+  background-color: var(--bt-status-success-subtle) !important;
+  border-color: var(--bt-status-success-border) !important;
+}
+
+.processing-studio[data-result="complete"] .processing-orbit {
+  border-color: var(--bt-status-success) !important;
+}
+
+/* ==========================================================================
+   TASK 9 & 10: PRESENTATION-ONLY MOTION API (.wm-operation & .wm-*)
+   ========================================================================== */
+
+/* Motion Mount Containers Added by Codex */
+#feedback-search-motion,
+#thread-loading-motion {
+  display: block;
+  margin: 8px 0;
+}
+
+#feedback-search-motion:empty,
+#thread-loading-motion:empty {
+  display: none;
+}
+
+/* Indeterminate Operation Container */
+.wm-operation {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--bt-surface-border) !important;
+  border-radius: var(--bt-radius-lg);
+  background-color: var(--bt-surface-panel) !important;
+  box-shadow: var(--bt-shadow-sm);
+  margin: 10px 0;
+  box-sizing: border-box;
+  color: var(--bt-text-primary) !important;
+}
+
+.wm-operation-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Restrained Indeterminate Spinner */
+.wm-indicator {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 2px solid var(--bt-surface-border-strong);
+  border-top-color: var(--bt-accent) !important;
+  border-radius: 50%;
+  animation: wm-spin 0.75s linear infinite;
+  box-sizing: border-box;
+}
+
+.wm-operation[data-motion="paused"] .wm-indicator {
+  animation-play-state: paused;
+}
+
+.wm-operation[aria-busy="false"] .wm-indicator {
+  display: none;
+}
+
+/* Finished State Icon */
+.wm-status-icon {
+  display: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wm-operation[data-state="complete"] .wm-status-icon {
+  display: inline-flex;
+  background-color: var(--bt-status-success-subtle) !important;
+  color: var(--bt-status-success) !important;
+  border: 1px solid var(--bt-status-success-border) !important;
+}
+
+.wm-operation[data-state="error"] .wm-status-icon {
+  display: inline-flex;
+  background-color: var(--bt-status-danger-subtle) !important;
+  color: var(--bt-status-danger) !important;
+  border: 1px solid var(--bt-status-danger-border) !important;
+}
+
+.wm-operation[data-state="cancelled"] .wm-status-icon {
+  display: inline-flex;
+  background-color: var(--bt-surface-subtle) !important;
+  color: var(--bt-text-secondary) !important;
+  border: 1px solid var(--bt-surface-border) !important;
+}
+
+.wm-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.wm-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--bt-text-primary) !important;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wm-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--bt-text-secondary) !important;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* 2–3 Skeleton Shimmer Lines */
+.wm-skeletons {
+  display: grid;
+  gap: 6px;
+  padding: 4px 0 2px;
+}
+
+.wm-skeleton-line {
+  height: 10px;
+  border-radius: var(--bt-radius-xs);
+  background: linear-gradient(
+    90deg,
+    var(--bt-surface-subtle) 25%,
+    var(--bt-surface-hover) 50%,
+    var(--bt-surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: wm-shimmer 1.4s ease-in-out infinite;
+}
+
+.wm-skeleton-short {
+  width: 55%;
+}
+
+.wm-operation[data-motion="paused"] .wm-skeleton-line {
+  animation-play-state: paused;
+}
+
+/* Fallback CSS Reveal (180–220ms entry, translation <= 4px) */
+.wm-revealed {
+  transition: transform 200ms var(--bt-ease-out), opacity 200ms var(--bt-ease-out) !important;
+}
+
+/* Accessible Focus Rings */
+.wm-operation button:focus-visible,
+.wm-operation a:focus-visible {
+  outline: 2px solid var(--bt-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Keyframes */
+@keyframes wm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wm-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Accessibility: Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .processing-studio *,
+  .processing-orbit,
+  .processing-core,
+  .processing-beam > i,
+  .wm-indicator,
+  .wm-skeleton-line,
+  .wm-revealed {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .processing-line .is-writing::after {
+    display: none !important;
+  }
+
+  .wm-skeleton-line {
+    background: var(--bt-surface-subtle) !important;
+  }
+}
+
+/* Mobile Touch Targets (<= 760px) */
+@media (max-width: 760px) {
+  .processing-studio summary:not([hidden]),
+  .processing-studio details > summary:not([hidden]),
+  .processing-studio button:not(.text-button) {
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+}

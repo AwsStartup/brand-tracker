@@ -93,12 +93,19 @@ $('crawl-source').onchange = updateSource;
 function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads|facebook)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
 async function search() {
   const version=++searchVersion;
+  const motion=document.body.dataset.workspaceRoute==='conversations'?
+    window.BrandTrackerMotion?.begin($('feedback-search-motion'),{title:'Đang tìm phản hồi',description:'Tìm trong bài viết và bình luận đã thu thập.',kind:'search'}):null;
   const params=new URLSearchParams({q:$('query').value,page,pageSize:20,groupThreads:true,sort:$('conversation-sort').value});
   for(const [field,id]of [['source','source'],['kind','kind'],['community','community'],['topic','topic-filter']])if($(id).value)params.set(field,$(id).value);
-  const data=await api('/api/search?'+params);if(version!==searchVersion)return;
-  renderHomeRecent(data.items);renderConversationResults(data.items);
-  $('result-count').textContent=`${data.total} bài viết · bấm để xem thông số`;
-  $('prev').disabled=page<=1;$('next').disabled=page*20>=data.total;$('page-label').textContent=`Trang ${page}`;
+  try{
+    const data=await api('/api/search?'+params);if(version!==searchVersion)return;
+    renderHomeRecent(data.items);renderConversationResults(data.items);
+    $('result-count').textContent=`${data.total} bài viết · bấm để xem thông số`;
+    $('prev').disabled=page<=1;$('next').disabled=page*20>=data.total;$('page-label').textContent=`Trang ${page}`;
+    motion?.finish({state:'complete'});
+    if(document.body.dataset.workspaceRoute==='conversations')window.BrandTrackerMotion?.reveal($('results'));
+  }catch(e){if(version===searchVersion)motion?.finish({state:'error',title:'Chưa tải được kết quả'});throw e;}
+  finally{motion?.dispose();}
 }
 let threadOpenVersion=0, threadReader;
 async function openThread(id, focus) {
@@ -107,15 +114,20 @@ async function openThread(id, focus) {
   showPage('thread');$('thread-title').textContent='Đang tải bài viết…';$('thread-body').textContent='';
   $('thread-coverage').textContent='';$('metrics').replaceChildren();$('thread-comments').replaceChildren();
   $('analysis-results').replaceChildren();$('analysis-status').textContent='';
-  const t=await ThreadReader.fetch(id,0,focus===id?null:focus);
-  if(version!==threadOpenVersion||currentThreadId!==id)return;
-  renderThreadOverview(t,id);
-  threadReader=ThreadReader.mount($('thread-comments'),id,t);
-  if(document.body.dataset.studioPage==='thread'){
-    if(focus&&focus!==id)await threadReader.focus(focus);
-    else{$('thread-title').tabIndex=-1;$('thread-title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
-  }
-  await loadIntelligence(id);
+  const motion=window.BrandTrackerMotion?.begin($('thread-loading-motion'),{title:'Đang mở hội thoại',description:'Tải bài viết, bình luận và ngữ cảnh đã lưu.',kind:'reader'});
+  try{
+    const t=await ThreadReader.fetch(id,0,focus===id?null:focus);
+    if(version!==threadOpenVersion||currentThreadId!==id)return;
+    renderThreadOverview(t,id);
+    threadReader=ThreadReader.mount($('thread-comments'),id,t);
+    motion?.finish({state:'complete'});
+    if(document.body.dataset.studioPage==='thread'){
+      if(focus&&focus!==id)await threadReader.focus(focus);
+      else{$('thread-title').tabIndex=-1;$('thread-title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+    }
+    await loadIntelligence(id);
+  }catch(e){if(version===threadOpenVersion)motion?.finish({state:'error',title:'Chưa mở được hội thoại'});throw e;}
+  finally{motion?.dispose();}
 }
 async function trackRun(id) {
   clearTimeout(runTimer);

@@ -217,6 +217,7 @@ body[data-workspace-mode="analysis-results"] .live-research-options {
 }
 
 /* Collected Mode (Tiến độ và kết quả thu thập) */
+body[data-workspace-mode="collected"] .insight-summary,
 body[data-workspace-mode="collected"] #discovery-results,
 body[data-workspace-mode="collected"] #discovery-overview,
 body[data-workspace-mode="collected"] #research-brief,
