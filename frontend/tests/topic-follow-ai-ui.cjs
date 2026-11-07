@@ -1,6 +1,6 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict');
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1200,height:900}}),errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
  const id='11111111-1111-1111-1111-111111111111',topic={id,name:'FPT',question:'Khách hàng gặp vấn đề gì?',mode:'feedback',focus:'FPT',revision:1,savedAnswers:1};
  const cycles=[true,false].map((reused,i)=>({runId:'cycle-'+i,state:'Complete',createdUtc:'2026-10-11T09:00:00Z',completedUtc:'2026-10-11T09:01:00Z',readUtc:null,newPosts:0,changedPosts:0,posts:[],

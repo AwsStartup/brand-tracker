@@ -1,6 +1,6 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict');
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1200,height:900},reducedMotion:'reduce'}),errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
  const id='11111111-1111-1111-1111-111111111111',other='22222222-2222-2222-2222-222222222222';
  const topics=[{id,name:'FPT',question:'Khách hàng gặp vấn đề gì?',mode:'feedback',focus:'FPT',revision:1,savedAnswers:0},{id:other,name:'Nông nghiệp',question:'Chi phí nào đang tăng?',mode:'startup',focus:'Phân bón',revision:1,savedAnswers:0}];

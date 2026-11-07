@@ -1,6 +1,6 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
  const tid='11111111-1111-1111-1111-111111111111',aid='22222222-2222-2222-2222-222222222222',sid='33333333-3333-3333-3333-333333333333';
  const topic={id:tid,name:'Cửa hàng nhỏ',question:'Khó khăn khi quản lý đơn?',mode:'startup',revision:1,savedAnswers:2};
