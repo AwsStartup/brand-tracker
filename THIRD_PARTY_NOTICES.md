@@ -59,3 +59,12 @@ Email notifications use MailKit 4.18.1 and its MimeKit 4.18.1 dependency via NuG
 ## Apache ECharts 6.1.0
 
 The system analytics dashboard uses the pinned npm package `echarts@6.1.0` (Apache-2.0), loaded locally from `wwwroot/vendor/echarts.v6.1.0.min.js` only when the admin dashboard opens. Full upstream LICENSE and NOTICE are retained in `wwwroot/vendor/echarts.LICENSE` and `wwwroot/vendor/echarts.NOTICE`, including bundled-component notices. Upstream: https://github.com/apache/echarts/releases/tag/6.1.0. SHA-256 of the bundled distribution: `b66b25aeb4df84e33199dc21694014d336d222cbd9deb0e5a7c14bd6aa0d0fd0`. Chart data is rendered locally and is not sent to a CDN.
+
+
+## Minia PHP template supplied by the project owner
+
+The admin UI and sample library use the supplied Minia PHP 2.1.0 distribution by Themesbrand. The original template author headers and bundled dependency notices are preserved in `frontend/public/minia`. The source inventory and SHA-256 values are recorded in `frontend/public/minia/manifest.json`. Presentation PHP has been compiled to HTML. Original server authentication, database configuration, SQL and PHPMailer handlers are kept in the local source folder and excluded from the deployed UI. Individual bundled libraries retain their own license files and metadata.
+
+## IBM Plex Sans
+
+The locally served font in `frontend/public/minia-fonts` comes from the official Google Fonts `ofl/ibmplexsans` distribution, based on IBM Plex. It is licensed under SIL Open Font License 1.1, retained as `OFL.txt`. Upstream https://github.com/google/fonts/tree/main/ofl/ibmplexsans and https://github.com/IBM/plex. SHA-256 of `IBMPlexSans-variable.ttf` is `3b031aa4216174205bd8471f88a49b91f093169e9e87bd5262242bc5967fe2e3`.

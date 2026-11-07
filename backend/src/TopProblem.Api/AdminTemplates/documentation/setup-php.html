@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8" />
+    <title>Setup | Minia - Responsive Bootstrap 5 Admin Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="Minia Premium Multipurpose Admin & Dashboard Template documentation of PHP" name="description" />
+    <meta content="Themesbrand" name="author" />
+    <meta name="keywords" content="Minia admin documentation, Minia PHP documentation, Minia documentation">
+    <!-- App favicon -->
+    <link rel="shortcut icon" href="/minia/documentation/assets/images/favicon.ico">
+
+    <!-- Bootstrap Css -->
+    <link href="/minia/documentation/assets/css/bootstrap.min.css" id="bootstrap-style" rel="stylesheet" type="text/css" />
+    <!-- Icons Css -->
+    <link href="/minia/documentation/assets/css/icons.min.css" rel="stylesheet" type="text/css" />
+    <!-- App Css-->
+    <link href="/minia/documentation/assets/css/app.min.css" id="app-style" rel="stylesheet" type="text/css" />
+
+<base href="/minia/">
+<link rel="stylesheet" href="/minia/gallery.css">
+<script src="/minia/gallery.js" defer></script>
+</head>
+
+<body data-topbar="dark" data-spy="scroll" data-target=".right-side-nav" data-offset="175"><aside class="minia-sample-banner" aria-label="Trang mẫu Minia"><strong>BrandTracker · Thư viện Minia</strong> <span>Trang mẫu · dữ liệu minh họa</span><a href="/#admin">Dashboard quản trị</a><a href="/api/admin/template/catalog">Tất cả thành phần</a></aside>
+
+    <!-- Begin page -->
+    <div id="layout-wrapper">
+
+        <header id="page-topbar">
+            <div class="navbar-header">
+                <div class="d-flex">
+                    <!-- LOGO -->
+                    <div class="navbar-brand-box">
+                        <a href="/api/admin/template/documentation/index" class="logo logo-light">
+                            <span class="logo-sm">
+                                <img src="/minia/documentation/assets/images/logo-sm.svg" alt="" height="24">
+                            </span>
+                            <span class="logo-lg">
+                                <img src="/minia/documentation/assets/images/logo-sm.svg" alt="" height="24"> <span class="logo-txt text-white">Minia</span>
+                            </span>
+                        </a>
+                    </div>
+
+                    <button type="button" class="btn btn-sm px-3 font-size-24 header-item waves-effect d-lg-none" id="vertical-menu-btn">
+                        <i class="mdi mdi-menu"></i>
+                    </button>
+
+
+                </div>
+
+                <div class="d-flex">
+
+
+          
+
+                    <div class="d-md-inline-block">
+                        <a href="https://docs.google.com/forms/d/e/1FAIpQLSfiP9bDHzIQdQoMXFrYvJx00wyFzSu_cqBWP0N0uUHpqjrbzQ/viewform" target="_blank" class="header-item">Need Customization?</a>
+                    </div>
+
+                    <div class="d-inline-block">
+                        <h5 class="header-item m-0"><span class="badge badge-danger">v2.1.0</span></h5>
+                    </div>
+
+                </div>
+            </div>
+        </header>
+
+        <!-- ========== Left Sidebar Start ========== -->
+        <div class="vertical-menu">
+
+            <div data-simplebar class="h-100">
+
+                <!--- Sidemenu -->
+                <div id="sidebar-menu">
+                    <!-- Left Menu Start -->
+                    <ul class="metismenu list-unstyled" id="side-menu">
+                        <li class="menu-title">Docs</li>
+
+                        <li>
+                            <a href="/api/admin/template/documentation/index" class="waves-effect">
+                                <i class="mdi mdi-text-box-outline"></i>
+                                <span>Introduction</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="/api/admin/template/documentation/setup-php" class=" waves-effect">
+                                <i class="mdi mdi-language-php"></i>
+                                <span>Setup PHP</span>
+                            </a>
+                        </li>
+
+                        <li class="menu-title">Themes</li>
+                
+                        <li>
+                            <a href="/api/admin/template/documentation/dark" class=" waves-effect">
+                                <i class="mdi mdi-weather-night"></i>
+                                <span>Dark Version</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="/api/admin/template/documentation/rtl" class=" waves-effect">
+                                <i class="mdi mdi-web"></i>
+                                <span>RTL Version</span>
+                            </a>
+                        </li>
+
+                        <li class="menu-title">Other</li>
+
+                        <li>
+                            <a href="/api/admin/template/documentation/changelog" class=" waves-effect">
+                                <i class="mdi mdi-format-list-bulleted"></i>
+                                <span>Changelog</span>
+                            </a>
+                        </li>
+
+                    </ul>
+                </div>
+                <!-- Sidebar -->
+            </div>
+        </div>
+        <!-- Left Sidebar End -->
+
+        <!-- ============================================================== -->
+        <!-- Start right Content here -->
+        <!-- ============================================================== -->
+        <div class="main-content">
+
+            <div class="page-content">
+                <div class="container-fluid">
+
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="card ">
+                                <div class="card-body">
+                                    <div class="p-lg-1">
+
+                                        <div class="d-xl-flex">
+
+                                            <div class="w-100">
+
+                                                <h4 class="mt-0 mb-4">Setup PHP</h4>
+
+                                                <div id="desc" class="mb-5">
+                                                    <h5 class="mt-4">Introduction</h5>
+                                                    <p>
+                                                        Minia – PHP is a simple and beautiful admin template built with
+                                                        Bootstrap 5 and PHP. It has 7+ different layouts and 3 modes
+                                                        ( Dark, Light & RTL ). It has working auth and email
+                                                        functionality. You can simply change to any layouts or modes by
+                                                        changing a couple of lines code. You can start small and large
+                                                        projects or update design in your existing project using Minia
+                                                        PHP. It is very quick and easy as it is beautiful, adroit, and
+                                                        delivers the ultimate user experience.
+                                                    </p>
+                                                </div>
+
+                                                <div id="structure" class="mb-5">
+                                                    <h5 class="mt-0 mb-2">📁 Folder & Files Structure</h5>
+
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <p class="text-muted mb-4">
+                                                                <strong>PHP</strong>
+                                                            </p>
+
+                                                            <pre class="mb-0">
+
+├── Admin
+├── Auth
+├── Documentation
+
+├── Admin
+    ├── assets directory
+        ├── css
+        ├── fonts
+        ├── images
+        ├── js
+        ├── lang
+        └── libs
+    ├── layouts directory
+    ├── vendor directory
+    ├── minia_php.sql
+    └── All php pages
+</pre>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div id="server" class="mb-5">
+                                                    <h5 class="mt-4">Server Requirements</h5>
+
+                                                    <p>
+                                                        Please use the PHP version 7.4 or the latest one.
+                                                    </p>
+                                                </div>
+
+                                                <div id="installation" class="mb-5">
+                                                    <h5 class="mt-4">Installation</h5>
+
+                                                    <p>
+                                                        To setup the admin template, you can simply run as other PHP
+                                                        projects.
+                                                    </p>
+
+                                                    <table class="table table-bordered m-0">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Description</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td>
+                                                                    Create a new database with name <code>minia_php</code>. Then import the <code>minia_php.sql</code> file in your database.
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>
+                                                                    Configure the Database credentials in the <code>config.php</code> file.
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>
+                                                                    You can test locally with signup as a new user to check all the pages.
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                                <!-- Layout start -->
+                                                <div id="menu-item" class="mb-5">
+                                                    <h5 class="mt-0 mb-2 font-size-18"><i
+                                                            class="mdi mdi-star text-warning"></i> How to add-new/change
+                                                        menu items?</h5>
+                                                    <p> To add, change or remove menu items from the
+                                                        left side navigation, simply edit in file
+                                                        <code>layouts/vertical-menu.php</code>.
+                                                    </p>
+                                                </div>
+
+                                                <div id="pre-built-layouts">
+
+                                                    <div class="row mb-2 mt-3">
+                                                        <div class="col">
+                                                            <h5 class="mt-0 mb-2 font-size-18"><i
+                                                                    class="mdi mdi-star text-warning"></i> How to use
+                                                                pre-built
+                                                                layouts?</h5>
+                                                            <p>
+                                                                For <b>Vertical</b> layout, Each of the layout options
+                                                                is provided below with
+                                                                steps you would need to perform in the
+                                                                <code>layouts/body.php</code> file:
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="row">
+
+                                                        <div class="col-lg-4 col-md-6">
+                                                            <div class="border p-3 text-center mb-3">
+                                                                <img src="/minia/documentation/assets/images/demo/layout-verti-dark-sidebar.png"
+                                                                    alt="image" class="img-fluid shadow" />
+                                                                <h5 class="font-size-16 mt-3">Dark Sidebar</h5>
+                                                                Add data attribute in body element
+                                                                <code>data-sidebar="dark"</code>  E.g.
+                                                                <code> &lt;body data-sidebar="dark"&gt;</code> to
+                                                                have dark sidebar.
+                                                            </div>
+                                                        </div> <!-- end col -->
+
+                                                        <div class="col-lg-4 col-md-6">
+                                                            <div class="border p-3 text-center mb-3">
+                                                                <img src="/minia/documentation/assets/images/demo/layout-verti-compact-sidebar.png"
+                                                                    alt="image" class="img-fluid shadow" />
+                                                                <h5 class="font-size-16 mt-3">Compact Sidebar</h5>
+                                                                Keep your body element with data attribute
+                                                                <code>data-sidebar-size="md"</code>  E.g.
+                                                                <code> &lt;body data-sidebar-size="md"&gt;</code>
+                                                                to have small sidebar.
+                                                            </div>
+                                                        </div> <!-- end col -->
+
+                                                        <div class="col-lg-4 col-md-6">
+                                                            <div class="border p-3 text-center mb-3">
+                                                                <img src="/minia/documentation/assets/images/demo/layout-verti-icon-sidebar.png"
+                                                                    alt="image" class="img-fluid shadow" />
+                                                                <h5 class="font-size-16 mt-3">Icon Sidebar</h5>
+                                                                Keep your body element with data attribute
+                                                                <code>data-sidebar-size="sm"</code> E.g.
+                                                                <code> &lt;body data-sidebar-size="sm"&gt;</code>
+                                                                to have small sidebar.
+                                                            </div>
+                                                        </div> <!-- end col -->
+
+                                                        <div class="col-lg-4 col-md-6">
+                                                            <div class="border p-3 text-center mb-3">
+                                                                <img src="/minia/documentation/assets/images/demo/layout-verti-boxed.png"
+                                                                    alt="image" class="img-fluid shadow" />
+                                                                <h5 class="font-size-16 mt-3">Boxed Layout</h5>
+                                                                Keep your body element with data attribute
+                                                                <code>data-layout-size="boxed"</code> and data attribute
+                                                                <code>data-sidebar-size="sm"</code>
+                                                                E.g.
+                                                                <code> &lt;body data-layout-size="boxed" data-sidebar-size="sm"&gt;</code>
+                                                                to have boxed layout with icon view sidebar.
+                                                            </div>
+                                                        </div> <!-- end col -->
+
+                                                        <div class="col-lg-4 col-md-6">
+                                                            <div class="border p-3 text-center">
+                                                                <img src="/minia/documentation/assets/images/demo/layout-verti-colored-sidebar.png"
+                                                                    alt="image" class="img-fluid shadow" />
+                                                                <h5 class="font-size-16 mt-3">Brand Sidebar</h5>
+                                                                Keep your body element with data attribute
+                                                                <code>data-sidebar="brand"</code> E.g.
+                                                                <code> &lt;body data-sidebar="brand"&gt;</code> to
+                                                                have colored sidebar.
+                                                            </div>
+                                                        </div> <!-- end col -->
+
+                                                        <div class="col-lg-4 col-md-6">
+                                                            <div class="border p-3 text-center">
+                                                                <img src="/minia/documentation/assets/images/demo/verti-light.png"
+                                                                    alt="image" class="img-fluid shadow" />
+                                                                <h5 class="font-size-16 mt-3">Scrollable Layout</h5>
+                                                                Keep your body element with data attribute
+                                                                <code>data-layout-scrollable="true"</code> E.g.
+                                                                <code> &lt;body data-layout-scrollable="true"&gt;</code> to
+                                                                have Scrollable Layout.
+                                                            </div>
+                                                        </div> <!-- end col -->
+
+                                                    </div>
+
+                                                    <!-- end row -->
+                                                    <p class="mt-4">
+                                                        For <b>Horizontal</b> layout, Please include <code>include
+                                                            'layouts/horizontal-menu.php';</code> in the
+                                                        <code>layouts/menu.php</code> <br /> Each of the layout options
+                                                        is provided below with
+                                                        steps you would need to perform in the
+                                                        <code>layouts/body.php</code> file:
+                                                    </p>
+                                                    <div class="row">
+                                                            <div class="col-lg-4 col-md-6">
+                                                                <div class="border p-3 text-center mb-3">
+                                                                    <img src="/minia/documentation/assets/images/demo/layout-hori-topbar-dark.png" alt="image"
+                                                                        class="img-fluid shadow" />
+                                                                    <h5 class="font-size-16 mt-3">Topbar Dark</h5>
+                                                                    Keep your body element with data attribute <code>data-topbar="dark" data-layout="horizontal"</code> E.g. <code> &lt;body data-topbar="dark" data-layout="horizontal"&gt;</code> to have Dark topbar and Light Menubar.
+                                                                </div>
+                                                            </div> <!-- end col -->
+                        
+                                                            <div class="col-lg-4 col-md-6">
+                                                                <div class="border p-3 text-center mb-3">
+                                                                    <img src="/minia/documentation/assets/images/demo/layout-hori-boxed.png" alt="image"
+                                                                        class="img-fluid shadow" />
+                                                                    <h5 class="font-size-16 mt-3">Boxed Layout</h5>
+                                                                    Keep your body element with data attribute <code>data-layout-size="boxed" data-layout="horizontal"</code> E.g. <code> &lt;body data-layout-size="boxed" data-layout="horizontal"&gt;</code> to have boxed layout.
+                                                                </div>
+                                                            </div> <!-- end col -->
+
+                                                            <div class="col-lg-4 col-md-6">
+                                                                <div class="border p-3 text-center mb-3">
+                                                                    <img src="/minia/documentation/assets/images/demo/hori-light.png" alt="image"
+                                                                        class="img-fluid shadow" />
+                                                                    <h5 class="font-size-16 mt-3">Scrollable Layout</h5>
+                                                                    Keep your body element with data attribute <code>data-layout="horizontal" data-layout-scrollable="true"</code> E.g. <code> &lt;body data-layout-scrollable="true" data-layout="horizontal"&gt;</code> to have Scrollable Layout.
+                                                                </div>
+                                                            </div> <!-- end col -->
+                        
+                                                        </div>
+                                                    <!-- end row -->
+
+                                                </div>
+                                                <!-- Layout start end-->
+
+                                                <div id="multi-language">
+                                                    <h5 class="mt-4">Multi-Language Settings</h5>
+
+                                                    <ol>
+                                                        <li>
+                                                            Let's add a new language Italy. <br />
+                                                            Create an it.php file in the <code>assets/lang</code>
+                                                            folder. And refer to the other languages to add or update
+                                                            the keys and values for translation.
+                                                        <li>
+                                                            You need to add a new language in the topbar dropdown in the
+                                                            file <code>layouts/topbar.php</code> file and fin the class
+                                                            "language-switch". You can add a new language flag so it
+                                                            will be able to render in the topbar.
+                                                        </li>
+                                                        <li>
+                                                            You can use <code>&lt;?php echo $language["Forms"];
+                                                                ?></code> in the view.
+                                                        </li>
+                                                        </ul>
+
+                                                </div>
+                                                <div id="email">
+                                                    <h5 class="mt-4">Email Settings</h5>
+
+                                                    <p>
+                                                        You can configure the email credentials in the
+                                                        <code>config.php</code> file. <br />
+                                                        NOTE: Manage your google account security with "Allow less
+                                                        secure apps" to ON. You check the setting from this link <a
+                                                            href="https://myaccount.google.com/lesssecureapps?gar=1"
+                                                            target="_blank">https://myaccount.google.com/lesssecureapps?gar=1</a>.
+                                                    </p>
+
+                                                </div>
+                                                <div id="tips">
+                                                    <h5 class="mt-4">Tips</h5>
+
+                                                    <p>
+                                                        CSS: We suggest you do not change any scss files from the
+                                                        assets/scss/custom folders because to get new updates will break
+                                                        your CSS changes if any you have made. We strongly suggest you
+                                                        create a new custom.css file and use that instead of overwriting
+                                                        any template's custom CSS files.
+                                                    </p>
+
+                                                </div>
+                                            </div>
+
+                                            <!-- Start right-side-nav -->
+                                            <div class="d-none d-xl-block">
+                                                <div class="right-side-nav">
+                                                    <ul class="nav nav-pills flex-column">
+                                                        <li class="nav-item">
+                                                            <a href="#desc" class="nav-link">Description</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#structure" class="nav-link">Folder & Files
+                                                                Structure</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#server" class="nav-link">Server Requirements</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#installation" class="nav-link">Installation</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#menu-item" class="nav-link">Add new menu
+                                                                items/change
+                                                                menu items</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#pre-built-layouts" class="nav-link">Use pre-built
+                                                                layouts</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#multi-language" class="nav-link">Multi Language
+                                                                Settings</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#email" class="nav-link">Email settings</a>
+                                                        </li>
+                                                        <li class="nav-item">
+                                                            <a href="#tips" class="nav-link">Tips</a>
+                                                        </li>
+
+                                                    </ul>
+                                                </div>
+                                            </div>
+
+                                            <!-- End right-side-nav -->
+                                        </div>
+
+                                    </div> <!-- end padding-->
+                                </div> <!-- end card-body-->
+                            </div> <!-- end card-->
+                        </div>
+                    </div>
+                    <!-- end row -->
+
+                </div> <!-- container-fluid -->
+            </div>
+            <!-- End Page-content -->
+
+
+            <footer class="footer">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <script>document.write(new Date().getFullYear())</script> © Themesbrand.
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-sm-right d-none d-sm-block">
+                                Crafted with <i class="mdi mdi-heart text-danger"></i> by <a href="https://themesbrand.com/" target="_blank" class="text-muted">Themesbrand</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+        <!-- end main content-->
+
+    </div>
+    <!-- END layout-wrapper -->
+
+
+    <!-- JAVASCRIPT -->
+    <script src="/minia/documentation/assets/libs/jquery/jquery.min.js"></script>
+    <script src="/minia/documentation/assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/minia/documentation/assets/libs/simplebar/simplebar.min.js"></script>
+    <script src="/minia/documentation/assets/libs/jquery.easing/jquery.easing.min.js"></script>
+
+    <script src="/minia/documentation/assets/js/app.js"></script>
+
+</body>
+
+</html>

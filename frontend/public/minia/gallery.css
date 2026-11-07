@@ -1,0 +1,127 @@
+/* BrandTracker sample-library additions. Original Minia styles live in assets/css. */
+.minia-sample-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 10px 24px;
+  background: #292d54;
+  color: #fff;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+.minia-sample-banner a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+}
+.minia-sample-banner span {
+  opacity: 0.9;
+}
+.minia-sample-banner + #layout-wrapper #page-topbar {
+  top: 48px;
+}
+body:has(.minia-sample-banner) .vertical-menu {
+  top: 118px;
+  height: calc(100% - 118px);
+}
+.minia-catalog {
+  padding: 36px;
+  max-width: 1600px;
+}
+.minia-catalog h1 {
+  font-size: 28px;
+}
+.minia-catalog h2 {
+  font-size: 18px;
+  margin: 32px 0 16px;
+}
+.minia-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.minia-catalog-item {
+  margin: 0;
+  gap: 8px;
+}
+.minia-catalog-item i {
+  font-size: 24px;
+  color: #5156be;
+}
+.minia-catalog-item span {
+  font-size: 16px;
+  font-weight: 600;
+}
+.minia-catalog-item small {
+  color: #656a7b;
+}
+.minia-catalog-item:focus-visible {
+  outline: 3px solid #5156be;
+  outline-offset: 3px;
+}
+#minia-demo-status {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 1200;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .minia-sample-banner {
+    padding: 8px 16px;
+    gap: 4px 14px;
+  }
+  .minia-sample-banner a {
+    min-height: 44px;
+  }
+  .minia-sample-banner + #layout-wrapper #page-topbar {
+    top: 105px;
+  }
+  body:has(.minia-sample-banner) .vertical-menu {
+    top: 175px;
+    height: calc(100% - 175px);
+  }
+  .minia-catalog {
+    padding: 24px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+/* Keep native modal/offcanvas layers above the template's fixed header. */
+.minia-sample-banner {
+  z-index: 1002;
+}
+.minia-sample-banner + #layout-wrapper #page-topbar {
+  top: var(--minia-banner-height, 48px);
+  z-index: 1001;
+}
+body:has(.minia-sample-banner) .vertical-menu {
+  top: calc(var(--minia-banner-height, 48px) + 70px);
+  height: calc(100% - var(--minia-banner-height, 48px) - 70px);
+}
+body:has(.minia-sample-banner) .right-bar {
+  z-index: 1045;
+}
+body:has(.minia-sample-banner) .rightbar-overlay {
+  z-index: 1040;
+}

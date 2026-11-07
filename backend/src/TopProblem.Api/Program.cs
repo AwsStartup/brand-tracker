@@ -270,6 +270,7 @@ app.MapNotificationEndpoints();
 app.MapResearchMeasurementEndpoints();
 app.MapProviderCallEndpoints();
 app.MapStudioAnalytics();
+app.MapAdminTemplateEndpoints();
 app.MapDataRecoveryEndpoints();
 app.MapResearchTopicEndpoints();
 app.MapCrmEndpoints();

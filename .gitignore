@@ -17,3 +17,8 @@ backend/src/TopProblem.Api/appsettings.Local.json
 **/__pycache__/
 *.py[cod]
 *.joblib
+
+# Supplied template source. Deployable HTML/assets are versioned separately.
+Minia_Template/
+
+.DS_Store
