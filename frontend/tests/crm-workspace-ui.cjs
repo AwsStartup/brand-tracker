@@ -29,8 +29,8 @@ const auditCrm = require('./crm-accessibility.cjs');
     page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',async d=>{dialogs.push(d.type());await d.dismiss();});
     page.on('response',r=>{if(r.url().includes('/api/crm/')&&r.status()>=500)unexpectedResponses.push(r.status());});
-    await page.goto('/#crm');await page.getByRole('heading',{name:'CRM thương hiệu',exact:true}).waitFor();
-    await page.getByRole('heading',{name:/Chưa có vấn đề/}).waitFor();
+    await page.goto('/#brands');await page.getByRole('heading',{name:'Danh bạ thương hiệu',exact:true}).waitFor();
+    await page.getByRole('heading',{name:/Chưa có thương hiệu/}).waitFor();
     assert.equal(await page.locator('#crm-workspace').getByText('Failed to bind',{exact:false}).count(),0);
     results.push({name:'Authenticated empty state with optional filters',result:'pass'});
 
@@ -42,6 +42,7 @@ const auditCrm = require('./crm-accessibility.cjs');
     assert.equal(await page.locator('label[for="crm-b-name"]').count(),1,'Brand input has associated label');
     await page.locator('#crm-b-submit').click();await page.locator('#crm-brand-dialog').waitFor({state:'hidden'});
     assert.equal((await get('/api/crm/brands')).length,1,'Brand dialog closes after a confirmed SQL save');
+    await page.evaluate(()=>showPage('crm'));
     await page.getByRole('button',{name:/vấn đề mới/i}).first().click();
     await page.locator('#crm-c-title').fill('Hàng chờ tại trạm sạc chưa rõ thứ tự · mô phỏng');
     await page.locator('#crm-c-desc').fill('Người vận hành ghi nhận phản hồi thử nghiệm; cần kiểm chứng bằng nguồn và hành động.');

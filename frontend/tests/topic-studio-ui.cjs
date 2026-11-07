@@ -28,7 +28,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  });
  await page.goto('http://127.0.0.1:5188/#research');await page.getByRole('heading',{name:answer.overview}).waitFor();
  assert.equal(await page.locator('.topic-kpi').count(),4);assert.equal(await page.locator('.topic-kpi strong').allTextContents().then(x=>x.join(',')),'1,3,3,42');
- assert.equal(await page.locator('[data-route=research]').getAttribute('aria-current'),'page');assert.match(await page.title(),/Nghiên cứu/);
+ assert.equal(await page.locator('[data-route=research]').getAttribute('aria-current'),'page');assert.equal(await page.title(),'BrandTracker · Theo dõi thương hiệu');
  await page.getByRole('tab',{name:'Phát hiện',exact:true}).click();await page.getByRole('button',{name:'Xem 2 dẫn chứng · 1 phản chứng'}).click();
  await page.getByRole('dialog').getByRole('button',{name:'Trái chiều',exact:true}).click();await page.getByRole('dialog').getByText('Shop tôi ít đơn nên bảng tính vẫn đủ dùng.').waitFor();
  await page.keyboard.press('Escape');assert.equal(await page.locator('dialog[open]').count(),0);

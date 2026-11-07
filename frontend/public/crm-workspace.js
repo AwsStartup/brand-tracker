@@ -1542,6 +1542,7 @@
     const resetBtn = document.getElementById('crm-filter-reset');
     if (resetBtn) resetBtn.hidden = !isFilterActive();
 
+    window.showPage?.('crm');
     switchMainTab('cases');
     const gen = ++currentFetchGen;
     const actorId = getCurrentActorId();
@@ -3063,6 +3064,7 @@
 
     isMounted = true;
     ensureWorkspaceSkeleton();
+    syncNavigationSection();
     refreshAll();
   }
 
@@ -3087,7 +3089,7 @@
   }
 
   function checkRouteAndMount() {
-    const isCrmRoute = window.location.hash === '#crm' || window.location.hash.startsWith('#crm?') || window.location.hash.startsWith('#crm&');
+    const isCrmRoute = isCrmLocation();
     const root = document.getElementById('crm-workspace');
     if (root && (!root.hidden || isCrmRoute)) {
       safeMount();
@@ -3104,7 +3106,7 @@
   });
 
   window.addEventListener('hashchange', () => {
-    const isCrmRoute = window.location.hash === '#crm' || window.location.hash.startsWith('#crm?') || window.location.hash.startsWith('#crm&');
+    const isCrmRoute = isCrmLocation();
     if (isCrmRoute) {
       safeMount();
       const urlCase = getUrlCaseParam();
@@ -3117,7 +3119,7 @@
   });
 
   window.addEventListener('popstate', () => {
-    const isCrmRoute = window.location.hash === '#crm' || window.location.hash.startsWith('#crm?') || window.location.hash.startsWith('#crm&');
+    const isCrmRoute = isCrmLocation();
     if (isCrmRoute) {
       safeMount();
       const urlCase = getUrlCaseParam();
@@ -3129,10 +3131,19 @@
     }
   });
 
+  function isCrmLocation() {
+    return ['#crm', '#brands'].includes(window.location.hash.split(/[?&]/)[0]);
+  }
+
+  function syncNavigationSection(section = document.getElementById('crm-workspace')?.dataset.crmSection) {
+    if (section === 'brands' || section === 'cases') switchMainTab(section);
+  }
+
   // Export clean public API
   window.BrandTrackerCrm = {
     mount: safeMount,
     unmount,
+    setSection: syncNavigationSection,
     reload: () => refreshAll(),
     openCase: (id) => loadCaseDetail(id, true)
   };

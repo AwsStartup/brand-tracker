@@ -1,10 +1,10 @@
-const {chromium}=require('../../artifacts/ui-check/node_modules/playwright');
+const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict');const fs=require('node:fs');
 const out='artifacts/ui-check/conversations';fs.mkdirSync(out,{recursive:true});
 const comments=Array.from({length:123},(_,i)=>({comment:{id:'c'+i,parentId:i===1?'c0':'post-a',parentState:i===1?'Resolved':'RootPost',depth:i===1?2:1,author:'Người đọc '+i,body:'[MÔ PHỎNG] Phản hồi '+i+' về trải nghiệm sử dụng công cụ AI. Đây là nội dung kiểm thử giao diện.',score:300-i,signals:[]},displayDepth:i===1?1:0,parentAuthor:i===1?'Người đọc 0':null}));
 const items=['a','b'].map((id,i)=>({id:'post-'+id,postId:'post-'+id,kind:'Post',source:'fixture',title:'[MÔ PHỎNG] '+['Cách nhóm nghiên cứu kiểm soát chi phí công cụ AI','Trải nghiệm khi tổng hợp nhiều nguồn thông tin'][i],snippet:'Nội dung bài viết mẫu',community:'studio-demo',commentCount:123,sourceScore:i===0?0:null,createdUtc:'2026-10-07T08:00:00Z',contextAvailable:true,signals:[]}));
 (async()=>{
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});page.setDefaultTimeout(12000);const errors=[],requests=[],statisticsRequests=[];page.on('pageerror',e=>errors.push(e.message));let failMore=true,slowFirst=false,failStatistics=true;
  await page.route('**/api/**',async route=>{

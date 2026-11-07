@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 const out='artifacts/graph-workspace-ui';fs.mkdirSync(out,{recursive:true});
 const nodes=Array.from({length:24},(_,i)=>({id:'c'+i,kind:'Comment',label:'MÔ PHỎNG · '+(i%2?'Phí tăng nhưng dịch vụ chưa tốt':'Cần cải thiện hỗ trợ khách hàng')+' '+i,postId:'p',contentId:'c'+i,source:'facebook',strength:60+i,sourceScore:i,topics:[],categories:[],audiences:[],stances:[],sentiments:[],signals:[],reasons:[],contextComplete:true,assessment:{roles:[i%2?'pain-candidate':'solution-candidate'],value:'Candidate',sentiment:'Unknown',specificity:2,experience:1,reasoning:1,actionability:1,replyCount:1,duplicateCount:0,contextComplete:true,method:'fixture'}}));
 const graph={nodes,edges:nodes.slice(1).map((n,i)=>({from:n.id,to:'c'+Math.floor(i/2),type:'REPLIES_TO',evidence:[]})),status:'NotAnalyzed',shownComments:24,availableComments:24,shownProblems:0,availableProblems:0};
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:5188');await page.locator('#login-form').waitFor();
  await page.evaluate(g=>{businessSession={enabled:false};showPage('graph');$('graph-empty').hidden=true;renderEvidenceGraph(g,'p');},graph);

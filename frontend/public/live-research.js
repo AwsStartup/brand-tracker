@@ -69,6 +69,7 @@
    for(const c of item.comments||[]){const quote=el('blockquote',c.body||'[Nội dung không khả dụng]');const read=el('button','Xem ngữ cảnh →','secondary');read.type='button';read.onclick=()=>perform(()=>openThread(item.post.id,c.id));quote.append(read);card.append(quote);}output.append(card);
   }
   if(result.answer)window.renderResearchAnswer?.(result.answer);
+  window.dispatchEvent(new CustomEvent('brandtracker:live-result-rendered',{detail:{id:result.id,answer:result.answer||null}}));
  }
  async function poll(){
   if(!current)return;const ticket=viewVersion;
@@ -97,19 +98,19 @@
   const request={q,platforms:selected,sorts:Object.fromEntries(selected.map(id=>[id,sortInputs[id].value||'relevance'])),timeRanges:Object.fromEntries(selected.map(id=>[id,timeInputs[id].value||'all'])),synthesize:ai.checked,postsPerPlatform:Number(count.value),searchLimit:Number(resultLimit.value),searchQuery:keyword.value.trim()||null,seedUrls:urls.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),focus:$('research-focus')?.value.trim()||null};
   const next=JSON.stringify(request);if(signature!==next||!requestKey||terminal){signature=next;requestKey=crypto.randomUUID();}terminal=false;viewVersion++;
   try{sessionStorage.setItem(storageKey()+'.request',JSON.stringify({signature,requestKey}));}catch{}
-  busy=true;launch.disabled=true;clearTimeout(timer);showPage('problems');$('discovery-title').textContent=q;$('discovery-results').replaceChildren();$('discovery-overview').hidden=true;$('research-brief').hidden=true;window.setDiscoveryNetworkItems?.(null);
+  busy=true;launch.disabled=true;clearTimeout(timer);showPage('collected');$('discovery-title').textContent=q;$('discovery-results').replaceChildren();$('discovery-overview').hidden=true;$('research-brief').hidden=true;window.setDiscoveryNetworkItems?.(null);
   motion?.dispose();motion=window.ProcessingStudio?.create(motionHost,{kind:'live',question:q,title:'Đang gửi yêu cầu tìm trực tiếp',focus:true});
   output.hidden=false;output.replaceChildren(el('p','Đang tạo lượt tìm kiếm trực tiếp…','hint'));
   try{const result=await api('/api/research/live','POST',{...request,requestKey});current=result.id;try{sessionStorage.setItem(storageKey()+'.id',current);}catch{}await poll();}
   catch(e){busy=false;launch.disabled=false;motion?.finish({failed:true,title:'Chưa tạo được lượt tìm'});output.replaceChildren(el('p',e.message,'comment-error'));}
  };
- window.openNativeResearch=()=>{showPage('explore');panel.open=true;launch.focus();};
- window.openLiveResearchHistory=id=>{current=id;viewVersion++;clearTimeout(timer);showPage('problems');poll();};
+ window.openNativeResearch=()=>{showPage('collect');panel.open=true;launch.focus();};
+ window.openLiveResearchHistory=id=>{current=id;viewVersion++;clearTimeout(timer);showPage('collected');poll();};
  const resume=el('button','Xem lượt tìm gần nhất','secondary');resume.type='button';resume.onclick=()=>{
   let saved;try{current=sessionStorage.getItem(storageKey()+'.id');saved=JSON.parse(sessionStorage.getItem(storageKey()+'.request')||'null');}catch{}
   if(saved){signature=saved.signature;requestKey=saved.requestKey;}
   if(!current){help.textContent='Chưa có lượt tìm đã lưu trong tab này.';return;}
-  viewVersion++;showPage('problems');clearTimeout(timer);poll();
+  viewVersion++;showPage('collected');clearTimeout(timer);poll();
  };panel.append(resume);
  form.addEventListener('submit',()=>{viewVersion++;clearTimeout(timer);motion?.dispose();motion=null;output.hidden=true;busy=false;launch.disabled=false;});
  const more=el('button','Tìm thêm trực tiếp trên mạng xã hội','secondary live-search-more');more.type='button';more.onclick=window.openNativeResearch;$('discovery-results').after(more);

@@ -161,10 +161,10 @@ async function startBusiness(){
   bindForm('plan-form',async(data,form)=>{const input={name:data.name,description:data.description,priceVnd:Number(data.priceVnd),durationDays:Number(data.durationDays),searchLimit:Number(data.searchLimit),published:form.elements.published.checked};await api('/api/admin/plans'+(data.id?'/'+data.id:''),data.id?'PUT':'POST',input);form.reset();form.elements.id.value='';$('plan-form-title').textContent='Tạo gói mới';await loadAdminPlans();await loadPlans();});
   $('plan-new').onclick=()=>{$('plan-form').reset();$('plan-form').elements.id.value='';$('plan-form-title').textContent='Tạo gói mới';};
   setupCommercial();
-  const me=await fetch('/api/account/me');if(me.status===503){accountState={enabled:false,user:null};await status();await search();await refreshRuns();await loadResearch();await loadSchedules();showPage(location.hash.slice(1)||'explore',false);return;}
+  const me=await fetch('/api/account/me');if(me.status===503){accountState={enabled:false,user:null};window.businessSession=accountState;await status();await search();await refreshRuns();await loadResearch();await loadSchedules();showPage(location.hash.slice(1)||'explore',false);return;}
   await refreshAccount();await loadPlans();
   if(accountState.user){await status();await search();await loadResearch();await loadMyOrders();if(accountState.user.role==='Admin'){await refreshRuns();await loadSchedules();await loadAdmin();}}
   else $('status').textContent='Đăng nhập để khám phá thư viện nghiên cứu';
-  businessReady=true;const requested=location.hash.slice(1)||'explore';showPage(!accountState.user&&!['pricing','account'].includes(requested)?'account':requested==='admin'&&accountState.user?.role!=='Admin'?'account':requested,false);
+  businessReady=true;const requested=location.hash.slice(1)||(accountState.enabled?'brands':'explore');showPage(accountState.enabled&&!accountState.user&&!['pricing','account'].includes(requested)?'account':requested==='admin'&&accountState.user?.role!=='Admin'?'account':requested,false);
 }
 perform(startBusiness);

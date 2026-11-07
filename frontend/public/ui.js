@@ -1,33 +1,43 @@
 /* Navigation and presentation; data operations live in app.js / intelligence.js. */
 let activePage = 'explore', returnPage = 'conversations';
-const validPages = new Set(['explore', 'problems', 'conversations', 'sources', 'thread', 'graph', 'audiences','account','pricing','admin','research','crm']);
+const validPages = new Set(BrandTrackerRoutes.routes);
 function showPage(name, updateHash = true) {
-  if (!validPages.has(name)) name = 'explore';
+  let route = BrandTrackerRoutes.resolve(validPages.has(name) ? name : 'brands');
+  name = route.page;
   const session=window.businessSession;
-  if(session?.enabled && ((!session.user && !['account','pricing'].includes(name)) || (session.user?.role!=='Admin' && ['admin','sources'].includes(name))))name='account';
-  if (name === 'thread' && !currentThreadId) name = 'conversations';
-  if (activePage !== 'thread' && name === 'thread') returnPage = activePage;
+  if(session?.enabled && ((!session.user && !['account','pricing'].includes(name)) || (session.user?.role!=='Admin' && ['admin','sources','audiences'].includes(name))))route=BrandTrackerRoutes.resolve('account');
+  if (route.page === 'thread' && !currentThreadId) route=BrandTrackerRoutes.resolve('conversations');
+  name = route.page;
+  if (activePage !== 'thread' && name === 'thread') returnPage = document.body.dataset.workspaceRoute || activePage;
   activePage = name;
+  document.body.dataset.workspaceRoute = route.route;
+  document.body.dataset.workspaceSection = route.section;
+  document.body.dataset.workspaceMode = route.mode;
+  const crmRoot = document.getElementById('crm-workspace');
+  if (crmRoot && route.crmTab) crmRoot.dataset.crmSection = route.crmTab;
   window.updateStudioRoute?.(name);
+  document.getElementById('studio-route-title').textContent = route.title;
   document.querySelectorAll('.page-view').forEach(node => node.hidden = node.dataset.page !== name);
   $('discovery').hidden = !['explore', 'problems'].includes(name);
   $('discovery').classList.toggle('compact', name === 'problems');
   document.querySelector('.results-heading').hidden = name !== 'problems';
   document.querySelectorAll('[data-route]').forEach(link => {
-    if (link.dataset.route === name) link.setAttribute('aria-current', 'page');
+    const target = BrandTrackerRoutes.resolve(link.dataset.route);
+    if (link.closest('#workspace-primary-nav') ? target.section === route.section : link.dataset.route === route.route) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  if (updateHash && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
-  document.title = `BrandTracker · ${{crm:'CRM thương hiệu',research:'Nghiên cứu chủ đề',explore:'Khám phá vấn đề',problems:'Vấn đề & bằng chứng',conversations:'Hội thoại',sources:'Nguồn dữ liệu',audiences:'Nhóm nghiên cứu',graph:'Đồ thị bằng chứng',thread:'Chi tiết hội thoại',account:'Tài khoản',pricing:'Gói dịch vụ',admin:'Quản trị kinh doanh'}[name]}`;
+  if (updateHash && location.hash !== '#' + route.route) history.pushState(null, '', '#' + route.route);
+  document.title = `BrandTracker · ${route.title}`;
   window.scrollTo({top: 0, behavior: 'instant'});
   if(typeof businessPageChanged==='function')businessPageChanged(name);
-  window.dispatchEvent(new CustomEvent('brandtracker:page', {detail: {name}}));
+  window.dispatchEvent(new CustomEvent('brandtracker:page', {detail: {name,...route}}));
+  if (route.crmTab) window.BrandTrackerCrm?.setSection(route.crmTab);
 }
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-nav]');
   if (button) showPage(button.dataset.nav);
 });
-function syncRoute() { if (!location.hash.startsWith('#comment-')) showPage(location.hash.slice(1), false); }
+function syncRoute() { if (!location.hash.startsWith('#comment-') && location.hash !== '#main') showPage(location.hash.slice(1) || 'brands', false); }
 window.addEventListener('hashchange', syncRoute);
 window.addEventListener('popstate', syncRoute);
 $('close-thread').onclick = () => { clearTimeout(analysisTimer); showPage(returnPage === 'thread' ? 'conversations' : returnPage); };
@@ -81,4 +91,4 @@ function renderDiscoveryOverview(overview) {
   }
   if (!overview.stances.some(s => s.value === 'Contradicts')) section.append(el('p', 'Chưa thấy ý kiến phản biện trong các kết quả này; điều đó không có nghĩa mọi người đều đồng ý.', 'hint'));
 }
-showPage(location.hash.slice(1) || 'explore', false);
+showPage(location.hash.slice(1) || 'brands', false);

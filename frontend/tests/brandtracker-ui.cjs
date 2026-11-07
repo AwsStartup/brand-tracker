@@ -41,9 +41,9 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.sv
     });
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     const focus = page.locator('#research-focus'), query = page.locator('#discovery-query');
-    await focus.waitFor();
     await page.waitForFunction(() => window.businessSession?.enabled === false);
     await page.locator('[data-route=explore]').click();
+    await focus.waitFor();
     assert.match(await page.title(), /^BrandTracker/);
     assert.match(await page.locator('.brand').innerText(), /BrandTracker/);
     assert.equal(await page.locator('.brand img').getAttribute('src'), '/brandtracker.svg');

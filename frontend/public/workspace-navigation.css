@@ -1,0 +1,455 @@
+/* BrandTracker Workspace Navigation — Batch 03 Consolidation (Repair 03)
+   Styles scoped strictly to #workspace-context-nav, body[data-workspace-section],
+   and body[data-workspace-mode]. Follows Twenty and Apple semantic foundations.
+   No body overflow suppression; no oversized empty flex spaces.
+*/
+
+/* --- 1. Context Navigation Bar --- */
+#workspace-context-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0 0 20px 0;
+  padding: 0;
+  background: transparent;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#workspace-context-nav[hidden] {
+  display: none !important;
+}
+
+/* The graph already fills the viewport. Context navigation replaces its
+   duplicate heading row, preserving space for the interactive canvas. */
+body[data-workspace-mode="graph"] #workspace-context-nav {
+  margin: 0;
+  padding: 0 14px;
+  min-height: 48px;
+}
+
+body[data-workspace-mode="graph"] [data-page="graph"] > .page-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+}
+
+.workspace-context-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--bt-surface-subtle);
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-lg);
+  padding: 3px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.workspace-context-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.workspace-context-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 14px;
+  font-family: var(--bt-font-family);
+  font-size: var(--bt-font-size-base, 14px);
+  font-weight: 500;
+  color: var(--bt-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--bt-radius-md);
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color var(--bt-duration-fast) ease, color var(--bt-duration-fast) ease, border-color var(--bt-duration-fast) ease, box-shadow var(--bt-duration-fast) ease;
+}
+
+.workspace-context-tab:hover {
+  color: var(--bt-text-primary);
+  background-color: var(--bt-surface-hover);
+}
+
+.workspace-context-tab.is-active,
+.workspace-context-tab[aria-current="page"] {
+  color: var(--bt-accent-text);
+  background-color: var(--bt-surface-panel);
+  border-color: var(--bt-surface-border-strong);
+  font-weight: 600;
+  box-shadow: var(--bt-shadow-sm);
+}
+
+.workspace-context-tab:focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 2px;
+}
+
+.workspace-context-tab svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.workspace-context-tab.is-active svg {
+  opacity: 1;
+}
+
+/* --- 2. Shared Form Mode Presentation --- */
+.workspace-mode-hint {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--bt-font-size-xs, 11px);
+  color: var(--bt-text-muted);
+  padding: 4px 10px;
+  margin-bottom: 10px;
+  background: var(--bt-surface-subtle);
+  border: 1px solid var(--bt-surface-border-subtle);
+  border-radius: var(--bt-radius-md);
+  user-select: none;
+}
+
+.workspace-mode-hint::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--bt-accent);
+  flex-shrink: 0;
+}
+
+/* Collect Mode (Thu thập mới / trực tiếp) */
+body[data-workspace-mode="collect"] #discovery-submit,
+body[data-workspace-mode="collect"] .research-examples,
+body[data-workspace-mode="collect"] .research-help,
+body[data-workspace-mode="collect"] .research-modes,
+body[data-workspace-mode="collect"] .search-bottom,
+body[data-workspace-mode="collect"] .research-dates,
+body[data-workspace-mode="collect"] .research-scope > label:has(#discovery-source),
+body[data-workspace-mode="collect"] #discovery > .connection,
+body[data-workspace-mode="collect"] .home-content,
+body[data-workspace-mode="collect"] .search-bottom > span {
+  display: none !important;
+}
+
+body[data-workspace-mode="collect"] #discovery-form.research-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body[data-workspace-mode="collect"] #discovery-form > * {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  min-width: 0;
+}
+
+/* Collection output is a progress/reading surface. Its edit action is the
+   context link to Thu thập mới, backed by the same retained form. */
+body[data-workspace-mode="collected"] #discovery-form,
+body[data-workspace-mode="collected"] #discovery > .connection,
+body[data-workspace-mode="collected"] [data-page="problems"] .result-tabs {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  body[data-workspace-mode="graph"] .workspace-context-inner {
+    padding: 1px;
+  }
+}
+
+body[data-workspace-mode="collect"] .search-bottom {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+body[data-workspace-mode="collect"] .live-research-options {
+  display: block !important;
+  margin-top: 14px;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-lg);
+  padding: 16px;
+  background-color: var(--bt-surface-panel);
+}
+
+body[data-workspace-mode="collect"] #live-search-start {
+  min-height: 40px;
+  padding: 8px 20px;
+  font-weight: 600;
+}
+
+/* Analysis Mode (Phân tích kho hội thoại) — Item 5: hide native options even if previously opened */
+body[data-workspace-mode="analysis"] #discovery-submit {
+  display: inline-flex !important;
+}
+
+body[data-workspace-mode="analysis"] .research-examples,
+body[data-workspace-mode="analysis"] .research-help {
+  display: block !important;
+}
+
+body[data-workspace-mode="analysis"] .live-research-options,
+body[data-workspace-mode="analysis-results"] .live-research-options {
+  display: none !important;
+}
+
+/* --- 3. Output Separation --- */
+/* Respect hidden attribute on live elements — Item 5: do not force display on hidden/empty live output */
+.live-research-output[hidden],
+.live-processing-host[hidden],
+.live-search-more[hidden] {
+  display: none !important;
+}
+
+/* Collected Mode (Tiến độ và kết quả thu thập) */
+body[data-workspace-mode="collected"] #discovery-results,
+body[data-workspace-mode="collected"] #discovery-overview,
+body[data-workspace-mode="collected"] #research-brief,
+body[data-workspace-mode="collected"] #open-discovery-network,
+body[data-workspace-mode="collected"] .search-scope-details,
+body[data-workspace-mode="collected"] #evidence-selection {
+  display: none !important;
+}
+
+body[data-workspace-mode="collected"] .live-research-output:not([hidden]) {
+  display: block;
+}
+
+/* Analysis Results Mode (Vấn đề và phát hiện) */
+body[data-workspace-mode="analysis-results"] .live-research-output,
+body[data-workspace-mode="analysis-results"] .live-processing-host,
+body[data-workspace-mode="analysis-results"] .live-search-more {
+  display: none !important;
+}
+
+body[data-workspace-mode="analysis-results"] #discovery-results:not([hidden]) {
+  display: block !important;
+}
+
+/* Empty placeholder for collected output */
+.workspace-empty-collected {
+  padding: 44px 24px;
+  text-align: center;
+  background-color: var(--bt-surface-panel);
+  border: 1px dashed var(--bt-surface-border-strong);
+  border-radius: var(--bt-radius-lg);
+  color: var(--bt-text-secondary);
+  margin: 16px 0;
+}
+
+.workspace-empty-collected h3 {
+  font-size: var(--bt-font-size-lg, 16px);
+  font-weight: 600;
+  color: var(--bt-text-primary);
+  margin: 0 0 8px;
+}
+
+.workspace-empty-collected p {
+  font-size: var(--bt-font-size-base, 14px);
+  color: var(--bt-text-muted);
+  max-width: 480px;
+  margin: 0 auto 18px;
+  line-height: var(--bt-line-height-normal);
+}
+
+body[data-workspace-mode] .workspace-empty-collected .workspace-empty-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--bt-font-size-sm, 12px);
+  font-weight: 600;
+  padding: 8px 18px;
+  color: var(--bt-accent-contrast);
+  background-color: var(--bt-accent);
+  border: 1px solid transparent;
+  border-radius: var(--bt-radius-md);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.workspace-empty-collected .workspace-empty-action:hover {
+  background-color: var(--bt-accent-hover);
+}
+
+/* Item 6: Live synthesized AI answer banner in collected mode */
+.workspace-live-answer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background-color: var(--bt-surface-panel);
+  border: 1px solid var(--bt-accent-border);
+  border-left: 4px solid var(--bt-accent);
+  border-radius: var(--bt-radius-lg);
+  padding: 14px 18px;
+  margin: 16px 0;
+  box-shadow: var(--bt-shadow-sm);
+}
+
+.workspace-live-answer-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--bt-accent-text);
+  background-color: var(--bt-accent-subtle);
+  border: 1px solid var(--bt-accent-border);
+  padding: 2px 6px;
+  border-radius: var(--bt-radius-xs);
+  margin-bottom: 4px;
+}
+
+.workspace-live-answer-info strong {
+  display: block;
+  font-size: 14px;
+  color: var(--bt-text-primary);
+  margin-bottom: 2px;
+}
+
+.workspace-live-answer-info p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--bt-text-muted);
+}
+
+body[data-workspace-mode] .workspace-live-answer-btn {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 16px;
+  background-color: var(--bt-accent);
+  color: var(--bt-accent-contrast);
+  border-radius: var(--bt-radius-md);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.workspace-live-answer-btn:hover {
+  background-color: var(--bt-accent-hover);
+}
+
+/* --- 4. CRM Presentation Specialization --- */
+/* Hide duplicate internal tab bar */
+body[data-workspace-section] #crm-workspace .crm-nav-tabs {
+  display: none !important;
+}
+
+body[data-workspace-section="brands"] #crm-view-brands > .crm-toolbar > button {
+  display: none;
+}
+
+/* Brands section: hide case metrics, hide "Vấn đề mới" button, show brands view */
+body[data-workspace-section="brands"] #crm-summary-strip,
+body[data-workspace-section="brands"] .crm-summary-strip,
+body[data-workspace-section="brands"] #crm-new-case-btn,
+body[data-workspace-section="brands"] #crm-view-cases {
+  display: none !important;
+}
+
+body[data-workspace-section="brands"] #crm-view-brands {
+  display: block !important;
+}
+
+body[data-workspace-section="brands"] #crm-new-brand-btn {
+  display: inline-flex !important;
+}
+
+/* Cases section: show case metrics, hide "Thương hiệu mới" button, show cases view */
+body[data-workspace-section="cases"] #crm-new-brand-btn,
+body[data-workspace-section="cases"] #crm-view-brands {
+  display: none !important;
+}
+
+body[data-workspace-section="cases"] #crm-view-cases {
+  display: block !important;
+}
+
+body[data-workspace-section="cases"] #crm-new-case-btn {
+  display: inline-flex !important;
+}
+
+/* --- 5. Compact Layout & Responsive Foundations --- */
+body[data-workspace-section] main {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Mobile & Tablet breakpoints */
+@media (max-width: 768px) {
+  #workspace-context-nav {
+    margin-bottom: 14px;
+  }
+
+  .workspace-context-inner {
+    width: 100%;
+    padding: 3px;
+  }
+
+  .workspace-context-tab {
+    min-height: 44px; /* Apple Human Interface Guideline 44px target */
+    padding: 8px 16px;
+    font-size: var(--bt-font-size-sm, 12px);
+  }
+
+  body[data-workspace-mode="collect"] .live-research-options {
+    padding: 12px;
+  }
+
+  .workspace-live-answer-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .workspace-live-answer-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 390px) {
+  .workspace-context-tab {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+
+/* Desktop wide */
+@media (min-width: 1440px) {
+  .workspace-context-tab {
+    padding: 6px 18px;
+    font-size: 14px;
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  #workspace-context-nav *,
+  .workspace-context-tab,
+  .workspace-mode-hint,
+  .workspace-live-answer-banner * {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}

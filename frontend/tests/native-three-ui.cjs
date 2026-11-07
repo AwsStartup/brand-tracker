@@ -20,8 +20,8 @@ const {chromium}=require('../../tools/native-search/node_modules/playwright');co
     {source:'threads',state:'Unavailable',found:0,collected:0,detail:'NativeSessionInvalid'}]};
    return route.fulfill({json});
   });
-  await page.goto('http://localhost:5188');await page.evaluate(()=>showPage('explore'));
-  await page.locator('.live-research-options>summary').click();await page.locator('#research-focus').fill('FPT Internet');await page.locator('#discovery-query').fill('FPT mất mạng');await page.locator('#live-search-start').click();
+  await page.goto('http://localhost:5188');await page.evaluate(()=>showPage('collect'));
+  await page.locator('#research-focus').fill('FPT Internet');await page.locator('#discovery-query').fill('FPT mất mạng');await page.locator('#live-search-start').click();
   await page.locator('.live-native-results').waitFor();const text=await page.locator('.live-research-output').innerText();
   for(const expected of ['Mất mạng — phản hồi tiếng Việt','0 lượt thích','123 bình luận','Kết quả một phần','Phiên đã hết hiệu lực','Phiên trên server không hợp lệ'])assert.ok(text.includes(expected),expected);
   assert.equal(await page.locator('.live-native-results img').count(),0);assert.ok(text.includes('<img'));
