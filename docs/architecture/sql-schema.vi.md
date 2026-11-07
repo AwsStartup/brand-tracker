@@ -10,6 +10,8 @@
 
 Blueprint bên dưới là lịch sử và không mô tả đầy đủ database hiện nay. CRM native có5 bảng [CrmBrands/Cases/Actions/Evidence/Activities](brandtracker-crm-api.v1.md). Migration `20261107080527_BrandIdentityProfiles` bổ sung `BrandIdentityProfiles` và `BrandIdentityVersions`: một profile theo owned BrandId, JSON definition/hash/revision và snapshot mỗi lần thay đổi. Composite FK giữ đúng owner giữa brand/profile/version; rollback migration identity chỉ bỏ hai bảng identity, giữ brand CRM. Xem [API identity](brandtracker-brand-identity-api.v1.md) và [QC SQL/migration](brandtracker-brand-identity-qc-2026-11-07.vi.md). Migration source là nguồn chính xác về bảng/index/constraint đã triển khai.
 
+Migration `20261107090003_BrandCollectionSnapshots` bổ sung bảng snapshot theo RunId, composite owner/version FKs và trigger chặn UPDATE/DELETE. Chỉ thêm alternate keys trên live run và identity version; không đổi cột UserId nullable của run cũ. Xem [hợp đồng KW-06](brandtracker-brand-collection-api.v1.md).
+
 ## Quy ước
 
 `NN` = NOT NULL, `N` = NULL. `PK`, `FK`, `UQ`, `IX`, `FT` lần lượt là primary key, foreign key, unique, index, full-text index. Mỗi bảng có surrogate key `Id bigint IDENTITY NN PK` trừ bảng nối nêu composite PK. UTC dùng `datetime2(3)`, số trạng thái `varchar` có CHECK/enums; text Unicode dùng `nvarchar`. Index liệt kê theo bảng, không tạo riêng cho mọi cột. Không lưu API secrets ở các bảng này.

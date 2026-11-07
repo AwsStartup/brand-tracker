@@ -114,7 +114,7 @@ Người dùng đã chọn **AWS, FPT Software, FPT University**. [Hồ sơ keyw
 
 ## 9. Backlog keyword theo thứ tự triển khai
 
-Cập nhật lô KW-PROFILE: **KW-01–04 đã triển khai**, KW-05 có query preview/capability/budget nhưng chưa tích hợp thực thi. **KW-06–12 chưa triển khai**. [API](../architecture/brandtracker-brand-identity-api.v1.md) và [QC](../architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md) là bằng chứng chi tiết. Không ghép dữ liệu keyword vào `Brand.description` hoặc localStorage rồi gọi đó là cấu hình thu thập đã lưu.
+Cập nhật lô KW-PROFILE: **KW-01–04 đã triển khai**, KW-05 có query preview/capability/budget và execution một query/nguồn qua API. **KW-06 đã có snapshot bất biến cho live worker**; **KW-07–12 chưa triển khai**. [Hợp đồng collection snapshot](../architecture/brandtracker-brand-collection-api.v1.md) nêu rõ UI/lịch theo dõi hiện còn legacy. [API](../architecture/brandtracker-brand-identity-api.v1.md) và [QC](../architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md) là bằng chứng chi tiết. Không ghép dữ liệu keyword vào `Brand.description` hoặc localStorage rồi gọi đó là cấu hình thu thập đã lưu.
 
 | ID | Chủ trì | Việc cần làm | Nghiệm thu cụ thể |
 |---|---|---|---|
@@ -123,7 +123,7 @@ Cập nhật lô KW-PROFILE: **KW-01–04 đã triển khai**, KW-05 có query p
 | KW-03 | Codex | Normalization Unicode, token/phrase boundary, domain suffix và explainable matcher | AWS đa nghĩa, FPT cha/con, tên không dấu, URL lookalike, nhiều brand và parent context có test độc lập |
 | KW-04 | Gemini/Codex QC | Dialog Nhận diện mở từ thẻ thương hiệu: aliases/context/domains, preview Related/Ambiguous/Unrelated | Một entry point trong Thương hiệu, không tạo menu riêng; preview không gọi AI/nguồn; keyboard, lỗi lưu và actor switch |
 | KW-05 | Codex | Query compiler theo capability nguồn, dedupe seed, per-source budgets và preview | Alias query không bị thêm canonical name vô điều kiện; unsupported sort/time hiện rõ; không nhân Cartesian queries |
-| KW-06 | Codex | Snapshot profile revision/query plan khi tạo run; worker nhận snapshot do server xác nhận | Sửa profile giữa run không đổi scope đã duyệt; client không thể bỏ qua brand scope; job cũ tương thích |
+| KW-06 ✓ | Codex | Snapshot profile revision/query plan khi tạo run; worker nhận snapshot do server xác nhận | Sửa profile giữa run không đổi scope đã duyệt; client không thể bỏ qua brand scope; job cũ tương thích |
 | KW-07 | Codex | Hợp nhất post theo source ID/canonical URL, lưu nhiều discovery observations | Một post ở ba query chỉ tải một lần; giữ ba provenance; retry/resume không trừ lượt lặp |
 | KW-08 | Codex | Thu comment/reply theo post đã xác nhận; checkpoint và partial coverage | Reply không tên vẫn được đọc đúng context; parent thiếu/nhiều target vào review; không đánh complete khi bị cap/chặn |
 | KW-09 | Gemini/Codex QC | Bộ lọc related/ambiguous và màn hình review trong Phản hồi | Nhãn/lý do và đoạn liên quan rõ; không tự gán mọi comment cho brand của toàn bài so sánh |
@@ -135,7 +135,7 @@ Cập nhật lô KW-PROFILE: **KW-01–04 đã triển khai**, KW-05 có query p
 
 ## 10. Trạng thái bàn giao
 
-UI-IA/SHELL đã triển khai và được kiểm chứng trong [báo cáo QC](../architecture/brandtracker-ui-consolidation-qc-2026-11-07.vi.md). KW-01–04 đã có SQL/API, matcher giải thích và dialog Nhận diện trong Thương hiệu. KW-05 có bản xem trước trung tính theo capability nguồn, chưa thực thi. Tiếp theo là KW-06 snapshot profile/query plan bất biến rồi KW-07 discovery/dedupe/provenance; các lượt thu thập hiện chưa sử dụng hồ sơ mới.
+UI-IA/SHELL đã triển khai và được kiểm chứng trong [báo cáo QC](../architecture/brandtracker-ui-consolidation-qc-2026-11-07.vi.md). KW-01–04 đã có SQL/API, matcher giải thích và dialog Nhận diện trong Thương hiệu. KW-05 có preview và API execution một query/nguồn; KW-06 chụp profile/query plan bất biến trong SQL cùng usage/run và worker dùng snapshot. Form UI/lịch TopicFollow vẫn legacy. Tiếp theo là KW-07 discovery đa query/dedupe/provenance, rồi nối UI chọn hồ sơ bằng hợp đồng đã QC. Xem [API snapshot](../architecture/brandtracker-brand-collection-api.v1.md) và [plan KW-06](2026-11-07-brand-collection-snapshot.vi.md).
 
 ```mermaid
 flowchart LR
@@ -146,5 +146,7 @@ flowchart LR
     I --> R[Kết quả xử lý]
     R --> C
     B --> K[Hồ sơ SQL: alias, context, domain]
-    K -. Chưa tích hợp worker: KW-06 trở đi .-> C
+    K --> S[Snapshot SQL: API live opt-in]
+    S --> C
+    S -. Đa query/dedupe: KW-07 .-> F
 ```

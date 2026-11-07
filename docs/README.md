@@ -22,7 +22,10 @@
 13. [QC hệ thống UI](architecture/brandtracker-ui-consolidation-qc-2026-11-07.vi.md): điều hướng, shared form, quyền và browser/SQL regression.
 
 14. [API hồ sơ nhận diện](architecture/brandtracker-brand-identity-api.v1.md): SQL ownership/revision, matcher và query preview.
-15. [QC hồ sơ nhận diện](architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md): kiểm chứng backend, UI và migration; collection integration còn ở lô sau.
+15. [QC hồ sơ nhận diện](architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md): kiểm chứng backend, UI và migration; form UI và đa query còn ở lô sau.
+
+16. [API collection snapshot](architecture/brandtracker-brand-collection-api.v1.md): KW-06, revision/query bất biến, ownership/retry và tương thích job cũ.
+17. [QC collection snapshot](architecture/brandtracker-brand-collection-qc-2026-11-07.vi.md): SQL, worker và migration.
 
 ## Hướng dẫn kỹ thuật giữ lại
 

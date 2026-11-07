@@ -21,7 +21,7 @@ Mở **http://127.0.0.1:5188/#brands** để tạo hồ sơ thương hiệu; **/
 
 UI có 5 khu vực chính: **Thương hiệu → Theo dõi & thu thập → Phản hồi → Phân tích → Vấn đề & hành động**. Trong Thu thập, chọn **Thu thập mới** để tìm trực tiếp; trong Phân tích, đặt câu hỏi trên kho đã có. Đồ thị, kết quả và công cụ nguồn nằm trong phân hệ tương ứng. [Bản đồ màn hình và kế hoạch keyword](docs/plans/2026-11-07-ui-consolidation-brand-keywords.vi.md) phân biệt phần triển khai với các lô tiếp theo.
 
-Trong thẻ thương hiệu, chọn **Nhận diện** để cấu hình tên chuẩn, alias, ngữ cảnh và tên miền; lưu hồ sơ SQL theo tài khoản và revision. Có mẫu AWS/FPT Software/FPT University, kiểm tra nhận diện có giải thích và xem trước truy vấn theo nguồn. **Các lượt thu thập hiện chưa sử dụng hồ sơ này**; phần nối worker/query snapshot là lô tiếp theo. Xem [API nhận diện](docs/architecture/brandtracker-brand-identity-api.v1.md) và [QC](docs/architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md).
+Trong thẻ thương hiệu, chọn **Nhận diện** để cấu hình tên chuẩn, alias, ngữ cảnh và tên miền; lưu hồ sơ SQL theo tài khoản và revision. Có mẫu AWS/FPT Software/FPT University, kiểm tra nhận diện có giải thích và xem trước truy vấn theo nguồn. **API live đã hỗ trợ tùy chọn dùng hồ sơ đã duyệt qua snapshot bất biến**; form UI và lịch theo dõi hiện vẫn dùng Focus/query cũ. Chế độ snapshot chạy một query/nguồn; đa query/dedupe là lô tiếp theo. [Hợp đồng collection snapshot](docs/architecture/brandtracker-brand-collection-api.v1.md). Xem [API nhận diện](docs/architecture/brandtracker-brand-identity-api.v1.md) và [QC](docs/architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md).
 
 ## Thư mục dự án
 
@@ -67,7 +67,7 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 | Khối | Khả năng hiện có |
 |---|---|
 | Thu gom | Adapter Reddit live/archive, YouTube, Hacker News, Facebook, Threads, TikTok; URL batch/file import, checkpoint, budget, retry và resume |
-| Nhận diện | Hồ sơ keyword theo brand/owner/revision, lịch sử, matcher giải thích và query preview; chưa nối vào crawler |
+| Nhận diện | Hồ sơ keyword theo brand/owner/revision, lịch sử, matcher giải thích, query preview và snapshot opt-in cho live worker; form UI/lịch theo dõi chưa nối |
 | Bằng chứng | Bài gốc, comment/reply, parent, permalink, thời gian, tương tác, bản sửa nội dung, cây hội thoại và graph dẫn xuất |
 | Phân tích | Trích xuất có cấu trúc, tìm lexical/vector, tổng hợp đa hội thoại, kiểm tra trích dẫn, phản chứng và retrieval trace |
 | Tracker | Lưu câu hỏi theo đối tượng, lịch sử, tổng hợp kết quả, bản nháp lịch theo dõi và chu kỳ giới hạn ngân sách |
@@ -139,7 +139,7 @@ node frontend/tests/brandtracker-ui.cjs
 npm --prefix frontend run test:crm
 ```
 
-Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **705 .NET tests đạt, không skip**, thêm 18 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
+Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **725 .NET tests đạt, không skip**, thêm 18 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
 
 Kết quả kiểm tra và cảnh báo dependency của đợt thay đổi được ghi trong [audit](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md). Fixture/evaluation offline không chứng nhận độ chính xác AI, độ phủ social hoặc hiệu quả giải pháp thực tế.
 
