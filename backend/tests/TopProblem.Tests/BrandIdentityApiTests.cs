@@ -87,7 +87,8 @@ public sealed class BrandIdentityApiTests
         var row = await Service(f.Db).Save(brand, a.Id, new(BrandIdentityRulesTests.Aws()), default);
         f.Db.Add(new BrandIdentityVersion { UserId = b.Id, BrandId = brand, Revision = row.Revision + 1, DefinitionJson = "{}" });
         await Assert.ThrowsAsync<DbUpdateException>(() => f.Db.SaveChangesAsync()); f.Db.ChangeTracker.Clear();
-        Assert.Single(await f.Db.Set<BrandIdentityVersion>().ToArrayAsync());
+        // Keep the SQL uniqueness assertion below independent of EF's alternate-key identity map.
+        Assert.Single(await f.Db.Set<BrandIdentityVersion>().AsNoTracking().ToArrayAsync());
         f.Db.Add(new BrandIdentityVersion { UserId = a.Id, BrandId = brand, Revision = row.Revision, DefinitionJson = "{}" });
         await Assert.ThrowsAsync<DbUpdateException>(() => f.Db.SaveChangesAsync()); f.Db.ChangeTracker.Clear();
         Assert.Single(await f.Db.Set<BrandIdentityVersion>().ToArrayAsync());

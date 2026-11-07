@@ -30,6 +30,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     {
         CrmModel.Configure(b);
         BrandIdentityModel.Configure(b);
+        BrandCollectionModel.Configure(b);
         ResearchTrace.Configure(b);
         ResearchTopicModel.Configure(b);
         NotificationModel.Configure(b);

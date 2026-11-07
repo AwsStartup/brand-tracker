@@ -57,13 +57,14 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
     internal static string? TryId(string source,string url){try{return SourceIds.Parse(source,url);}catch(ArgumentException){return null;}}
     public async Task<LiveResearchRun> Submit(LiveResearchRequest request,Guid? user,bool admin,CancellationToken ct)
     {
-        var r=Validate(request);if(!options.Enabled)throw new BusinessException(503,"Tìm kiếm trực tiếp chưa bật.");
+        var r=BrandCollectionSnapshots.Normalize(request);if(!options.Enabled)throw new BusinessException(503,"Tìm kiếm trực tiếp chưa bật.");
         if(!admin&&!user.HasValue)throw new BusinessException(401,"Vui lòng đăng nhập.");
         if(!r.Platforms.Any(s=>s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s)))throw new BusinessException(400,"Các nền tảng đã chọn chưa được bật trên server.");
-        var owner=Owner(user);var json=JsonSerializer.Serialize(r,Intelligence.Json);var hash=Intelligence.Hash(json);LiveResearchRun run;
+        var owner=Owner(user);var json=JsonSerializer.Serialize(r,Intelligence.Json);var hash=BrandCollectionSnapshots.InputHash(r);LiveResearchRun run;
         await using(var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct)){
             var resource="business-usage:"+(user?.ToString()??owner);
             await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research busy',1;",ct);
+            if(r.Identity is {} selection)await BrandCollectionSnapshots.EnsureOwner(db,selection,user,ct);
             var existing=await db.LiveResearchRuns.SingleOrDefaultAsync(x=>x.OwnerKey==owner&&x.RequestKey==r.RequestKey,ct);
             if(existing!=null){
                 if(existing.RequestHash!=hash)throw new BusinessException(409,"Mã yêu cầu đã dùng cho phạm vi khác.");
@@ -74,13 +75,19 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
                 if(await db.LiveResearchRuns.CountAsync(x=>x.OwnerKey==owner&&x.CreatedUtc>DateTime.UtcNow.AddMinutes(-10),ct)>=3)
                     throw new BusinessException(429,"Tối đa 3 lượt tìm kiếm trực tiếp trong 10 phút.");
                 run=new(){OwnerKey=owner,UserId=user,Admin=admin,RequestKey=r.RequestKey,RequestHash=hash,RequestJson=json};
+                BrandCollectionSnapshot? snapshot=null;
+                if(r.Identity!=null){
+                    snapshot=await BrandCollectionSnapshots.Capture(db,r,user!.Value,run.Id,ct);
+                    var plan=JsonSerializer.Deserialize<BrandCollectionPlan>(snapshot.SnapshotJson,Intelligence.Json)!;
+                    run.RequestJson=JsonSerializer.Serialize(r with{Focus=plan.Definition.CanonicalName},Intelligence.Json);
+                }
                 if(!admin){
                     if(!await db.BusinessUsers.AnyAsync(x=>x.Id==user&&!x.Disabled,ct))throw new BusinessException(401,"Tài khoản không khả dụng.");
                     var e=await business.Entitlements(user!.Value,ct);
                     if(e.Used>=e.Limit)throw new BusinessException(402,"Bạn đã dùng hết lượt nghiên cứu của kỳ này.");
                     var usage=new BusinessUsage{UserId=user.Value,OrderId=e.OrderId,PeriodStartUtc=e.Start};db.BusinessUsage.Add(usage);run.UsageId=usage.Id;
                 }
-                db.LiveResearchRuns.Add(run);await db.SaveChangesAsync(ct);
+                db.LiveResearchRuns.Add(run);if(snapshot!=null)db.Add(snapshot);await db.SaveChangesAsync(ct);
             }
             await tx.CommitAsync(ct);
         }
@@ -127,7 +134,13 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
             var receipt=await db.ResearchAnswerRuns.AsNoTracking().SingleOrDefaultAsync(r=>r.Id==answerId&&r.OwnerKey==run.OwnerKey,ct);
             if(receipt?.AnswerJson!=null&&await answers.FreshAsync(receipt,ct))answer=JsonSerializer.Deserialize<ResearchAnswer>(receipt.AnswerJson,Intelligence.Json);
         }
+        BrandCollectionPlan? identity;
+        try{
+            var savedRequest=JsonSerializer.Deserialize<LiveResearchRequest>(run.RequestJson,Intelligence.Json)??throw BrandCollectionSnapshots.Invalid();
+            identity=await BrandCollectionSnapshots.Load(db,run,savedRequest,ct);
+        }catch(JsonException){throw BrandCollectionSnapshots.Invalid();}
         return new {run.Id,State=expired?"Expired":run.State,run.ErrorCode,run.CreatedUtc,run.UpdatedUtc,
+            Identity=identity==null?null:new {identity.BrandId,identity.ProfileRevision,identity.DefinitionHash,identity.Version,identity.CapturedUtc,identity.Queries,identity.SearchLimit,identity.PostsPerPlatform,identity.MaxCommentsPerPost,identity.MaxRequestsPerPost},
             Progress=expired?[]:JsonSerializer.Deserialize<LivePlatformProgress[]>(run.ProgressJson,Intelligence.Json),Evidence=evidence,Answer=answer,
             Coverage="Thứ tự kết quả do tìm kiếm của từng nền tảng trả về trong phiên này, không phải bảng xếp hạng toàn mạng xã hội. Tìm tối đa 20 kết quả/nguồn; tải bình luận từ 1–2 bài/nguồn, tối đa 50 bình luận/bài. Kết quả tìm kiếm chưa được xác minh nội dung nếu chưa thu thập."};
     }
@@ -147,7 +160,17 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
             if(run.UsageId is {} unused)await business.RefundSearch(unused);
             await db.SaveChangesAsync(shutdown);return;
         }
-        var request=JsonSerializer.Deserialize<LiveResearchRequest>(run.RequestJson,Intelligence.Json)!;
+        LiveResearchRequest request;
+        BrandCollectionPlan? identity;
+        try{
+            request=JsonSerializer.Deserialize<LiveResearchRequest>(run.RequestJson,Intelligence.Json)??throw BrandCollectionSnapshots.Invalid();
+            identity=await BrandCollectionSnapshots.Load(db,run,request,shutdown);
+        }
+        catch(Exception e) when(e is BusinessException or JsonException){
+            run.State="Cancelled";run.ErrorCode="BrandIdentitySnapshotInvalid";
+            if(run.UsageId is {} unused)await business.RefundSearch(unused);
+            await db.SaveChangesAsync(shutdown);return;
+        }
         // Older queued research must not start an unscoped collection after the scope cutover.
         if (!ResearchPlanning.IsBrandScope("feedback", request.Focus))
         {
@@ -179,18 +202,19 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
                 if(source=="reddit"?!reddit.IsConfigured:!sources.IsEnabled(source)){progress[i]=new(source,"Unavailable",Detail:"SourceDisabled");await Save();continue;}
                 progress[i]=new(source,"Searching");await Save();
                 SocialSearchResult found;
-                try{found=await search.SearchAsync(source,ResearchPlanning.BrandSearchQuery(request.Focus!,request.SearchQuery??request.Q),request.SearchLimit,ct,
-                    request.Sorts?.GetValueOrDefault(source)??"relevance",request.TimeRanges?.GetValueOrDefault(source)??"all");}
+                var query=identity?.Queries.Single(q=>q.Platform==source);
+                try{found=await search.SearchAsync(source,query?.Query??ResearchPlanning.BrandSearchQuery(request.Focus!,request.SearchQuery??request.Q),identity?.SearchLimit??request.SearchLimit,ct,
+                    query?.Sort??request.Sorts?.GetValueOrDefault(source)??"relevance",query?.TimeRange??request.TimeRanges?.GetValueOrDefault(source)??"all");}
                 catch(Exception e) when(e is SourceException or HttpRequestException or JsonException){found=new([],e is SourceException se?se.Code:"NativeSearchUnavailable");}
                 var urls=(request.SeedUrls??[]).Where(u=>LiveResearchService.TryId(source,u)!=null).Concat(found.Urls)
-                    .DistinctBy(u=>SourceIds.Parse(source,u)).Take(request.PostsPerPlatform).ToArray();
+                    .DistinctBy(u=>SourceIds.Parse(source,u)).Take(identity?.PostsPerPlatform??request.PostsPerPlatform).ToArray();
                 if(urls.Length==0){progress[i]=new(source,"Unavailable",Found:found.Urls.Length,Detail:found.Limitation??"NativeSearchNoVisibleResults",Search:found);await Save();continue;}
                 var collected=0;var collectedUrls=new List<string>();var partial=found.Limitation!=null;string? detail=found.Limitation;
                 foreach(var url in urls){
                     await Check();progress[i]=new(source,"Collecting",found.Urls.Length,collected,detail,found,collectedUrls.ToArray());await Save();
                     var postId=SourceIds.Parse(source,url);var key=SourceIds.PostKey(source,postId);
                     var crawl=new CrawlRun{IdempotencyKey="live:"+id+":"+source+":"+postId,RequestHash=run.RequestHash,
-                        Source=source,SourceUrl=url,PostExternalId=postId,MaxComments=50,MaxRequests=6,State="Running",Topic=request.Focus};
+                        Source=source,SourceUrl=url,PostExternalId=postId,MaxComments=identity?.MaxCommentsPerPost??50,MaxRequests=identity?.MaxRequestsPerPost??6,State="Running",Topic=request.Focus};
                     db.CrawlRuns.Add(crawl);await db.SaveChangesAsync(ct);
                     if(source=="reddit")await redditCollector.CollectAsync(crawl.Id,ct);else await collector.CollectAsync(crawl.Id,ct);
                     await db.Entry(crawl).ReloadAsync(ct);

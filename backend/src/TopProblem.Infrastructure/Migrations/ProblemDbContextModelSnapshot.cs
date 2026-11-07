@@ -182,6 +182,56 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("AnalysisUnits");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.BrandCollectionSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BrandId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OwnerKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ProfileRevision")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SnapshotHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Id", "OwnerKey")
+                        .IsUnique();
+
+                    b.HasIndex("BrandId", "UserId", "ProfileRevision");
+
+                    b.ToTable("BrandCollectionSnapshots", null, t =>
+                        {
+                            t.HasTrigger("TR_BrandCollectionSnapshots_Immutable");
+
+                            t.HasCheckConstraint("CK_BrandCollectionSnapshots_Json", "ISJSON([SnapshotJson])=1 AND DATALENGTH([SnapshotJson])<=262144");
+
+                            t.HasCheckConstraint("CK_BrandCollectionSnapshots_Owner", "[OwnerKey]=LOWER(REPLACE(CONVERT(nvarchar(36),[UserId]),'-','')) AND [ProfileRevision]>0");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("TopProblem.Core.BrandIdentityProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2141,6 +2191,23 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("RunId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.BrandCollectionSnapshot", b =>
+                {
+                    b.HasOne("TopProblem.Core.LiveResearchRun", null)
+                        .WithOne()
+                        .HasForeignKey("TopProblem.Core.BrandCollectionSnapshot", "Id", "OwnerKey")
+                        .HasPrincipalKey("TopProblem.Core.LiveResearchRun", "Id", "OwnerKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.BrandIdentityVersion", null)
+                        .WithMany()
+                        .HasForeignKey("BrandId", "UserId", "ProfileRevision")
+                        .HasPrincipalKey("BrandId", "UserId", "Revision")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

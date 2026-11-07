@@ -24,7 +24,9 @@ public sealed record LiveResearchRequest(string Q, string[] Platforms, string Re
     int PostsPerPlatform = 1, string[]? SeedUrls = null, string? Focus = null, string? SearchQuery = null, int SearchLimit = 10,
     Dictionary<string,string>? Sorts = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    Dictionary<string,string>? TimeRanges = null);
+    Dictionary<string,string>? TimeRanges = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    BrandIdentityRunSelection? Identity = null);
 public sealed record LivePlatformProgress(string Source, string State, int Found = 0, int Collected = 0, string? Detail = null,
     SocialSearchResult? Search = null, string[]? CollectedUrls = null);
 public sealed record NativeSearchHit(string Url, int Rank, string? Title = null, string? Snippet = null,
