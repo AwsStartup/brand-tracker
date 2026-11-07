@@ -34,7 +34,13 @@ public sealed class AccountService(ProblemDbContext db,BusinessService business)
         if(string.IsNullOrWhiteSpace(input.Name)||input.Name.Trim().Length>120)throw new ArgumentException("Tên cần từ 1 đến 120 ký tự.");
         if(await db.BusinessUsers.AnyAsync(x=>x.Email==email,ct))throw new BusinessException(409,"Không thể đăng ký với email này. Hãy đăng nhập hoặc liên hệ quản trị viên.");
         var user=new BusinessUser{Email=email,Name=input.Name.Trim(),Role=role};user.PasswordHash=Hasher.HashPassword(user,input.Password);
-        db.BusinessUsers.Add(user);business.Audit(user.Id,"AccountCreated",user.Id.ToString());await db.SaveChangesAsync(ct);return user;
+        db.BusinessUsers.Add(user);WorkspaceProvisioning.AddDefault(db,user);business.Audit(user.Id,"AccountCreated",user.Id.ToString());
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException e) when (e.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            db.ChangeTracker.Clear();throw new BusinessException(409,"Không thể đăng ký với email này. Hãy đăng nhập hoặc liên hệ quản trị viên.");
+        }
+        return user;
     }
     public async Task<BusinessUser> Login(LoginInput input,CancellationToken ct)
     {

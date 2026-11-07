@@ -44,6 +44,7 @@ if (!builder.Environment.IsDevelopment() && !businessOptions.Enabled && string.I
     throw new InvalidOperationException("Set Security__ApiKey outside local Development.");
 builder.Services.AddSingleton(businessOptions);
 builder.Services.AddScoped<BusinessService>();builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<WorkspaceService>();
 var emailOptions=builder.Configuration.GetSection("Email").Get<EmailOptions>()??new();
 builder.Services.AddSingleton(emailOptions);
 builder.Services.AddScoped<NotificationService>();builder.Services.AddScoped<NotificationPlanner>();builder.Services.AddScoped<EmailDispatcher>();
@@ -265,6 +266,7 @@ app.MapLiveResearchEndpoints();
 app.MapEngagementEndpoints();
 app.MapCollectionEndpoints();
 app.MapBusinessEndpoints();
+app.MapWorkspaceEndpoints();
 app.MapCommercialEndpoints();
 app.MapNotificationEndpoints();
 app.MapResearchMeasurementEndpoints();

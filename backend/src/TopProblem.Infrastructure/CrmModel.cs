@@ -17,6 +17,8 @@ internal static class CrmModel
         brand.Property(x => x.Description).HasMaxLength(2000);
         brand.Property(x => x.Revision).IsConcurrencyToken();
         brand.HasIndex(x => new { x.UserId, x.UpdatedUtc });
+        brand.HasOne<Workspace>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.UserId })
+            .HasPrincipalKey(x => new { x.Id, x.OwnerUserId }).OnDelete(DeleteBehavior.Restrict);
 
         var issue = b.Entity<CrmCase>();
         Own(issue, "CrmCases");

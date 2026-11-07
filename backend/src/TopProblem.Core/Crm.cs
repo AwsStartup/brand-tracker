@@ -10,6 +10,7 @@ public sealed class CrmBrand : ICrmOwned
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
+    public Guid WorkspaceId { get; set; }
     public string Name { get; set; } = "";
     public string Kind { get; set; } = "Business";
     public string Website { get; set; } = "";

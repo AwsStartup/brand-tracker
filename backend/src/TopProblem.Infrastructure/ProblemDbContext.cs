@@ -8,6 +8,8 @@ namespace TopProblem.Infrastructure;
 public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options) : DbContext(options)
 {
     public bool PublicCatalogOnly { get; set; }
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+    public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
     public DbSet<BusinessUser> BusinessUsers => Set<BusinessUser>();
     public DbSet<BusinessPlan> BusinessPlans => Set<BusinessPlan>();
     public DbSet<BusinessOrder> BusinessOrders => Set<BusinessOrder>();
@@ -28,6 +30,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
     protected override void OnModelCreating(ModelBuilder b)
     {
+        WorkspaceModel.Configure(b);
         CrmModel.Configure(b);
         BrandIdentityModel.Configure(b);
         BrandCollectionModel.Configure(b);

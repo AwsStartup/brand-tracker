@@ -91,7 +91,8 @@ public sealed class CrmService(ProblemDbContext db)
             if (row == null)
             {
                 await CanCreate<CrmBrand>(id, user, input.Revision, 200, ct);
-                db.Add(new CrmBrand { Id = id, UserId = user, Name = name, Kind = kind, Website = website, Description = description });
+                var workspace = await WorkspaceProvisioning.DefaultForCrm(db, user, ct);
+                db.Add(new CrmBrand { Id = id, UserId = user, WorkspaceId = workspace, Name = name, Kind = kind, Website = website, Description = description });
                 return;
             }
             if (row.Name == name && row.Kind == kind && row.Website == website && row.Description == description) return;
