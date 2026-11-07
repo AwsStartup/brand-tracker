@@ -1,0 +1,512 @@
+/* BrandTracker Enterprise Evidence & Proposals — UI-05, UI-06, UI-07 (Repaired R01, R03, R06)
+   Twenty-inspired CRM detail views, evidence-first citations, proposal badges,
+   high-contrast semantic inference tokens, accessible lifecycle states, and responsive guards.
+*/
+
+/* --- UI-05 Evidence & Proposals --- */
+
+/* Enterprise Quotes & Primary Citations */
+blockquote,
+.topic-citation,
+.research-citation,
+.live-evidence blockquote,
+.brief-evidence blockquote {
+  background-color: var(--bt-surface-subtle);
+  border: 1px solid var(--bt-surface-border);
+  border-left: 3px solid var(--bt-accent);
+  border-radius: 0 var(--bt-radius-md) var(--bt-radius-md) 0;
+  padding: 12px 16px;
+  margin: 12px 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--bt-text-primary);
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+blockquote p,
+.topic-citation blockquote,
+.research-citation p {
+  margin: 0 0 6px;
+  color: var(--bt-text-primary);
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+blockquote small,
+.topic-citation small,
+.research-citation-meta {
+  display: block;
+  font-size: 11px;
+  color: var(--bt-text-muted);
+  line-height: 1.4;
+  margin-top: 6px;
+}
+
+/* Counter-evidence & Diverse Perspectives */
+.topic-citation.counter {
+  border-left-color: var(--bt-status-warning);
+  background-color: var(--bt-status-warning-subtle);
+}
+
+.topic-citation.counter .topic-kind {
+  color: var(--bt-status-warning);
+}
+
+/* Structured Proposals & Claims (Separating observation from hypothesis) */
+.topic-claim {
+  border-left: 3px solid;
+  padding: 8px 12px 8px 14px;
+  margin: 12px 0;
+  border-radius: 0 var(--bt-radius-md) var(--bt-radius-md) 0;
+  box-sizing: border-box;
+}
+
+.topic-claim > span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.topic-claim p {
+  color: var(--bt-text-primary);
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Observation (Quan sát thực tế) */
+.topic-claim.blue {
+  border-left-color: var(--bt-accent);
+  background-color: var(--bt-surface-subtle);
+}
+
+.topic-claim.blue > span {
+  color: var(--bt-accent-text);
+}
+
+/* R03: Semantic Inference Token (Suy luận ngữ cảnh — WCAG >= 4.5:1 cả 2 theme) */
+.topic-claim.violet {
+  border-left-color: var(--bt-inference);
+  background-color: var(--bt-inference-subtle);
+}
+
+.topic-claim.violet > span {
+  color: var(--bt-inference);
+}
+
+/* Proposed Solution (Giải pháp đề xuất — rõ ràng là đề xuất kiểm chứng) */
+.topic-claim.amber {
+  border-left-color: var(--bt-status-warning);
+  background-color: var(--bt-status-warning-subtle);
+}
+
+.topic-claim.amber > span {
+  color: var(--bt-status-warning);
+}
+
+/* Validation Step (Bước kiểm chứng tiếp theo) */
+.topic-claim.teal {
+  border-left-color: var(--bt-status-success);
+  background-color: var(--bt-status-success-subtle);
+}
+
+.topic-claim.teal > span {
+  color: var(--bt-status-success);
+}
+
+/* Finding Cards */
+.topic-finding,
+.research-finding {
+  background-color: var(--bt-surface-panel);
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-lg);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  box-sizing: border-box;
+}
+
+.topic-finding h3,
+.research-finding h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bt-text-primary);
+  margin: 6px 0 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.topic-index,
+.research-number {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bt-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Enterprise CRM Inspector Drawer --- */
+.results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.results-layout:has(.studio-inspector:not([hidden])) {
+  grid-template-columns: minmax(320px, 1fr) minmax(340px, 420px);
+}
+
+.studio-inspector {
+  position: sticky;
+  top: calc(var(--bt-toolbar-height) + 16px);
+  max-height: calc(100dvh - var(--bt-toolbar-height) - 32px);
+  overflow-y: auto;
+  background-color: var(--bt-surface-panel);
+  border: 1px solid var(--bt-surface-border-strong);
+  border-radius: var(--bt-radius-lg);
+  box-shadow: var(--bt-shadow-md);
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
+}
+
+.inspector-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bt-surface-border);
+  position: sticky;
+  top: 0;
+  background-color: var(--bt-surface-panel);
+  z-index: 5;
+}
+
+.inspector-heading h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 2px 0 0;
+  color: var(--bt-text-primary);
+}
+
+.inspector-heading .eyebrow {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bt-text-muted);
+  margin: 0;
+}
+
+#studio-inspector-close {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+
+.studio-inspector .problem-card {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 16px;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Problem Cards in Results List */
+#discovery-results {
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-lg);
+  overflow: hidden;
+  background-color: var(--bt-surface-panel);
+}
+
+#discovery-results > .problem-card {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--bt-surface-border);
+  border-radius: 0;
+  padding: 14px 18px;
+  position: relative;
+  background-color: var(--bt-surface-panel);
+  transition: background-color var(--bt-duration-fast) ease;
+}
+
+#discovery-results > .problem-card:last-child {
+  border-bottom: 0;
+}
+
+#discovery-results > .problem-card:hover {
+  background-color: var(--bt-surface-hover);
+}
+
+#discovery-results > .problem-card.is-selected {
+  background-color: var(--bt-surface-active);
+  box-shadow: inset 3px 0 0 var(--bt-accent);
+}
+
+#discovery-results > .problem-card > h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+  margin: 6px 0;
+  line-height: 1.45;
+  color: var(--bt-text-primary);
+}
+
+#discovery-results > .problem-card > .inspect-problem {
+  display: inline-flex;
+  background: transparent;
+  border: 0;
+  color: var(--bt-accent-text);
+  padding: 4px 0;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#discovery-results > .problem-card > .inspect-problem:hover {
+  text-decoration: underline;
+  background: transparent;
+}
+
+/* Insight Summary Stats */
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.summary-stats strong {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-text-primary);
+}
+
+.summary-stats span {
+  font-size: 11px;
+  color: var(--bt-text-muted);
+}
+
+/* Signal Grid Cards */
+.signal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.signal-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bt-surface-subtle);
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  padding: 12px 14px;
+  box-sizing: border-box;
+}
+
+.signal-number {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--bt-text-primary);
+  line-height: 1.2;
+}
+
+/* --- UI-06 Lifecycle, Accessibility & Responsive --- */
+
+/* Alert Message Banner */
+#message {
+  position: sticky;
+  top: calc(var(--bt-toolbar-height) + 10px);
+  z-index: 38;
+  background-color: var(--bt-status-danger-subtle);
+  color: var(--bt-status-danger);
+  border: 1px solid var(--bt-status-danger-border);
+  border-radius: var(--bt-radius-md);
+  padding: 10px 14px;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  white-space: pre-wrap;
+  box-shadow: var(--bt-shadow-sm);
+}
+
+#message:empty {
+  display: none !important;
+}
+
+/* Enterprise Empty State */
+.empty,
+.topic-empty {
+  border: 1px dashed var(--bt-surface-border-strong);
+  border-radius: var(--bt-radius-lg);
+  background-color: var(--bt-surface-subtle);
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--bt-text-secondary);
+  box-sizing: border-box;
+}
+
+.empty-icon,
+.topic-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--bt-radius-md);
+  background-color: var(--bt-surface-hover);
+  color: var(--bt-text-muted);
+  font-size: 22px;
+  margin: 0 auto 10px;
+}
+
+.empty h2,
+.empty h3,
+.topic-empty h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bt-text-primary);
+  margin: 6px 0 4px;
+}
+
+.empty p,
+.topic-empty p {
+  font-size: 13px;
+  color: var(--bt-text-muted);
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+/* Form Invalid State */
+input:invalid:not(:placeholder-shown),
+select:invalid:not(:placeholder-shown),
+textarea:invalid:not(:placeholder-shown) {
+  border-color: var(--bt-status-danger);
+}
+
+/* Disabled State */
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+}
+
+/* Accessible Focus Visible */
+*:focus-visible {
+  outline: 2px solid var(--bt-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Overflow & Text Wrapping Guards (R01: no global overflow-x:hidden suppression) */
+pre,
+code,
+.recent-excerpt,
+.snippet,
+#thread-title,
+#thread-body,
+.comment-body,
+.hint {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Graph / Analytical Canvas Safeguard */
+.graph-canvas {
+  min-height: 420px;
+  border-radius: var(--bt-radius-lg);
+  box-sizing: border-box;
+  background-color: var(--bt-surface-panel);
+  border: 1px solid var(--bt-surface-border);
+}
+
+.graph-canvas svg {
+  display: block;
+}
+
+/* --- UI-07 Consolidate & Responsive Media Queries --- */
+
+/* Tablet (<= 960px) */
+@media (max-width: 960px) {
+  .results-layout:has(.studio-inspector:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-inspector {
+    position: fixed;
+    right: 14px;
+    left: 14px;
+    top: calc(var(--bt-toolbar-height) + 14px);
+    bottom: 14px;
+    width: auto;
+    max-height: none;
+    z-index: 45;
+    box-shadow: var(--bt-shadow-popover);
+  }
+}
+
+/* Mobile (<= 760px) */
+@media (max-width: 760px) {
+  .results-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-inspector {
+    right: 0;
+    left: 0;
+    top: var(--bt-toolbar-height);
+    bottom: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .summary-stats {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .signal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .discovery-form,
+  .compact .discovery-form {
+    padding: 10px;
+  }
+}
+
+/* Small Smartphone (<= 390px) */
+@media (max-width: 390px) {
+  .signal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topic-tabs {
+    gap: 12px;
+  }
+
+  .topic-tabs button {
+    font-size: 12px;
+    padding: 8px 0 !important;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+}

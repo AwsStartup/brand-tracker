@@ -1,0 +1,531 @@
+/* BrandTracker Enterprise Shell — UI-02 (Repaired R02, R03, R06)
+   Twenty-inspired sidebar, unified toolbar, mobile backdrop button reset,
+   touch hit area >= 44px on <=760px, and high-contrast active navigation.
+*/
+
+/* --- Top-Level Desktop Workspace Layout --- */
+#studio-sidebar.site-header {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--bt-sidebar-width);
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: 16px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  background-color: var(--bt-surface-panel);
+  border: 0;
+  border-right: 1px solid var(--bt-surface-border);
+  backdrop-filter: none;
+  z-index: 40;
+  transition: width var(--bt-duration-base) var(--bt-ease-out);
+}
+
+/* Brand Identifier */
+#studio-sidebar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--bt-radius-md);
+  text-decoration: none;
+  color: var(--bt-text-primary);
+  white-space: nowrap;
+  margin-bottom: 4px;
+  user-select: none;
+}
+
+#studio-sidebar .brand img {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+#studio-sidebar .brand strong {
+  font-family: var(--bt-font-heading);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--bt-text-primary);
+  line-height: 1.25;
+}
+
+#studio-sidebar .brand small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--bt-text-muted);
+  letter-spacing: 0;
+  margin-top: 2px;
+}
+
+/* Section Caption */
+#studio-sidebar .nav-caption {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bt-text-muted);
+  padding: 18px 8px 6px;
+  user-select: none;
+}
+
+/* Navigation Items */
+#studio-sidebar nav {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  gap: 2px;
+  border-radius: 0;
+  width: 100%;
+  overflow: visible;
+}
+
+#studio-sidebar nav a,
+#studio-sidebar .header-actions a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--bt-radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bt-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: background-color var(--bt-duration-fast) ease, color var(--bt-duration-fast) ease;
+}
+
+#studio-sidebar nav a svg,
+#studio-sidebar .header-actions a svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  opacity: 0.8;
+}
+
+#studio-sidebar nav a:hover,
+#studio-sidebar .header-actions a:hover {
+  background-color: var(--bt-surface-hover);
+  color: var(--bt-text-primary);
+}
+
+#studio-sidebar nav a:hover svg,
+#studio-sidebar .header-actions a:hover svg {
+  opacity: 1;
+}
+
+/* Active Navigation — verified WCAG >= 4.5:1 contrast */
+#studio-sidebar nav a[aria-current="page"],
+#studio-sidebar .header-actions a[aria-current="page"] {
+  background-color: var(--bt-surface-active);
+  color: var(--bt-accent-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+#studio-sidebar nav a[aria-current="page"] svg,
+#studio-sidebar .header-actions a[aria-current="page"] svg {
+  color: var(--bt-accent-text);
+  opacity: 1;
+}
+
+:root[data-theme="dark"] #studio-sidebar nav a[aria-current="page"],
+:root[data-theme="dark"] #studio-sidebar .header-actions a[aria-current="page"] {
+  background-color: var(--bt-surface-active);
+  color: var(--bt-accent-text) !important;
+}
+
+:root[data-theme="dark"] #studio-sidebar nav a[aria-current="page"] svg,
+:root[data-theme="dark"] #studio-sidebar .header-actions a[aria-current="page"] svg {
+  color: var(--bt-accent-text) !important;
+}
+
+/* Sidebar Bottom & Account Actions */
+#studio-sidebar .sidebar-bottom {
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#studio-sidebar .sidebar-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--bt-text-muted);
+  padding: 6px 8px;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+  user-select: none;
+}
+
+#studio-sidebar .studio-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--bt-status-success);
+  flex-shrink: 0;
+}
+
+#studio-sidebar .header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  border-top: 1px solid var(--bt-surface-border-subtle);
+  padding-top: 8px;
+  margin: 0;
+}
+
+#studio-sidebar .header-actions #account-nav {
+  padding-left: 10px;
+  font-weight: 500;
+}
+
+/* --- Sticky Top Toolbar --- */
+.studio-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  height: var(--bt-toolbar-height);
+  margin-left: var(--bt-sidebar-width);
+  padding: 0 24px;
+  background-color: var(--bt-surface-panel);
+  border-bottom: 1px solid var(--bt-surface-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  backdrop-filter: blur(8px);
+  transition: margin-left var(--bt-duration-base) var(--bt-ease-out);
+}
+
+.toolbar-location {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.studio-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--bt-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--bt-radius-md);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color var(--bt-duration-fast) ease, color var(--bt-duration-fast) ease, border-color var(--bt-duration-fast) ease;
+}
+
+.studio-icon-button:hover:not(:disabled) {
+  background-color: var(--bt-surface-hover);
+  color: var(--bt-text-primary);
+  border-color: var(--bt-surface-border-subtle);
+}
+
+.studio-icon-button svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+}
+
+.toolbar-divider {
+  height: 16px;
+  width: 1px;
+  background-color: var(--bt-surface-border);
+  flex-shrink: 0;
+}
+
+.toolbar-parent {
+  color: var(--bt-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.toolbar-slash {
+  color: var(--bt-surface-border-strong);
+  font-size: 11px;
+  margin: 0 2px;
+  user-select: none;
+}
+
+.toolbar-location strong,
+#studio-route-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text-primary);
+  white-space: nowrap;
+}
+
+/* Toolbar Actions & Quick Search */
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#theme-toggle {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  background: var(--bt-surface-panel);
+  color: var(--bt-text-secondary);
+  font-size: 14px;
+  line-height: 1;
+}
+
+#theme-toggle:hover:not(:disabled) {
+  background-color: var(--bt-surface-hover);
+  color: var(--bt-text-primary);
+  border-color: var(--bt-surface-border-strong);
+}
+
+.studio-quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bt-text-secondary);
+  background: var(--bt-surface-subtle);
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-md);
+  font-weight: 400;
+  font-size: 12px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 10px;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color var(--bt-duration-fast) ease, border-color var(--bt-duration-fast) ease, color var(--bt-duration-fast) ease;
+}
+
+.studio-quick:hover:not(:disabled) {
+  background-color: var(--bt-surface-hover);
+  border-color: var(--bt-surface-border-strong);
+  color: var(--bt-text-primary);
+}
+
+.studio-quick svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  opacity: 0.75;
+}
+
+.studio-quick kbd {
+  font-family: var(--bt-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 5px;
+  background: var(--bt-surface-panel);
+  border: 1px solid var(--bt-surface-border);
+  border-radius: var(--bt-radius-xs);
+  color: var(--bt-text-muted);
+  line-height: 1.2;
+}
+
+/* --- Main Canvas Container --- */
+main,
+main:has([data-page="graph"]:not([hidden])) {
+  max-width: none;
+  margin: 0 0 0 var(--bt-sidebar-width);
+  padding: 24px 32px 56px;
+  min-height: calc(100dvh - var(--bt-toolbar-height));
+  box-sizing: border-box;
+  transition: margin-left var(--bt-duration-base) var(--bt-ease-out);
+}
+
+/* --- Collapsed Desktop Sidebar Mode --- */
+body.studio-collapsed {
+  --bt-sidebar-width: var(--bt-sidebar-collapsed-width);
+}
+
+body.studio-collapsed #studio-sidebar {
+  width: var(--bt-sidebar-collapsed-width);
+  padding: 16px 8px 14px;
+}
+
+body.studio-collapsed #studio-sidebar .brand {
+  padding: 4px;
+  justify-content: center;
+}
+
+body.studio-collapsed #studio-sidebar .brand strong,
+body.studio-collapsed #studio-sidebar .nav-caption,
+body.studio-collapsed #studio-sidebar nav a span,
+body.studio-collapsed #studio-sidebar .sidebar-note,
+body.studio-collapsed #studio-sidebar .header-actions a span {
+  display: none !important;
+}
+
+body.studio-collapsed #studio-sidebar nav a,
+body.studio-collapsed #studio-sidebar .header-actions a {
+  justify-content: center;
+  padding: 8px 0;
+  min-height: 36px;
+}
+
+body.studio-collapsed .studio-toolbar {
+  margin-left: var(--bt-sidebar-collapsed-width);
+}
+
+body.studio-collapsed main,
+body.studio-collapsed main:has([data-page="graph"]:not([hidden])) {
+  margin-left: var(--bt-sidebar-collapsed-width);
+}
+
+/* --- R02: Full-Coverage Mobile Backdrop Button Reset --- */
+button#studio-backdrop.studio-backdrop,
+#studio-backdrop {
+  position: fixed !important;
+  inset: var(--bt-toolbar-height) 0 0 0 !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background-color: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(2px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  z-index: 40 !important;
+  cursor: pointer !important;
+}
+
+button#studio-backdrop.studio-backdrop:hover,
+button#studio-backdrop.studio-backdrop:active,
+button#studio-backdrop.studio-backdrop:focus {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+:root[data-theme="dark"] button#studio-backdrop.studio-backdrop,
+:root[data-theme="dark"] #studio-backdrop {
+  background-color: rgba(0, 0, 0, 0.65) !important;
+}
+
+:root[data-theme="dark"] button#studio-backdrop.studio-backdrop:hover,
+:root[data-theme="dark"] button#studio-backdrop.studio-backdrop:active {
+  background-color: rgba(0, 0, 0, 0.75) !important;
+}
+
+button#studio-backdrop[hidden],
+#studio-backdrop[hidden] {
+  display: none !important;
+}
+
+/* --- Mobile & Drawer Shell (<= 760px) --- */
+@media (max-width: 760px) {
+  :root {
+    --bt-sidebar-width: 0px;
+  }
+
+  #studio-sidebar.site-header {
+    width: 260px;
+    height: calc(100dvh - var(--bt-toolbar-height));
+    top: var(--bt-toolbar-height);
+    transform: translateX(-100%);
+    transition: transform var(--bt-duration-base) var(--bt-ease-out);
+    min-height: 0;
+    flex-wrap: nowrap;
+    padding: 16px 12px 14px;
+    border-right: 1px solid var(--bt-surface-border);
+    box-shadow: var(--bt-shadow-popover);
+    z-index: 45;
+  }
+
+  body.studio-menu-open #studio-sidebar.site-header {
+    transform: translateX(0);
+  }
+
+  /* R02: Touch hit areas >= 44px on mobile navigation */
+  #studio-sidebar nav a,
+  #studio-sidebar .header-actions a {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  .studio-toolbar {
+    margin-left: 0 !important;
+    padding: 0 12px;
+    height: var(--bt-toolbar-height);
+  }
+
+  .toolbar-location {
+    gap: 8px;
+  }
+
+  .toolbar-parent,
+  .toolbar-slash {
+    display: none;
+  }
+
+  /* R02: Touch hit areas >= 44px on toolbar icon buttons */
+  .studio-icon-button,
+  #theme-toggle {
+    min-height: 44px;
+    min-width: 44px;
+    height: 44px;
+    width: 44px;
+  }
+
+  .studio-quick span,
+  .studio-quick kbd {
+    display: none;
+  }
+
+  .studio-quick {
+    padding: 0;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  main,
+  main:has([data-page="graph"]:not([hidden])) {
+    margin-left: 0 !important;
+    padding: 16px 16px 48px;
+  }
+}
+
+/* Integration QC: navigation remains reachable in short windows. */
+#studio-sidebar.site-header {
+  overflow-y: auto;
+}
+
+@media (max-width: 760px) {
+  main,
+  .studio-toolbar {
+    transition: none;
+  }
+}

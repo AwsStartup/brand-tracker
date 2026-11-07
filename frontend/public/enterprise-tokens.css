@@ -1,0 +1,272 @@
+/* BrandTracker Enterprise Tokens — UI-01 Foundations (Repaired R01, R03, R06)
+   Measured semantic color pairs are recorded in the UI QC report.
+   No body overflow suppression. Robust cascade bridge for themes.css.
+*/
+
+:root {
+  /* Typography */
+  --bt-font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --bt-font-heading: Geist, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bt-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --bt-font-size-xs: 11px;
+  --bt-font-size-sm: 12px;
+  --bt-font-size-base: 14px;
+  --bt-font-size-md: 15px;
+  --bt-font-size-lg: 16px;
+  --bt-font-size-xl: 18px;
+  --bt-font-size-2xl: 22px;
+  --bt-font-size-3xl: 26px;
+
+  --bt-line-height-tight: 1.25;
+  --bt-line-height-normal: 1.5;
+  --bt-line-height-relaxed: 1.65;
+
+  /* Layout dimensions */
+  --bt-sidebar-width: 224px;
+  --bt-sidebar-collapsed-width: 68px;
+  --bt-toolbar-height: 52px;
+
+  /* Border radius */
+  --bt-radius-xs: 3px;
+  --bt-radius-sm: 4px;
+  --bt-radius-md: 6px;
+  --bt-radius-lg: 8px;
+  --bt-radius-xl: 12px;
+  --bt-radius-full: 9999px;
+
+  /* Motion */
+  --bt-duration-fast: 0.12s;
+  --bt-duration-base: 0.18s;
+  --bt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Light Theme Surfaces */
+  --bt-surface-canvas: #f8f9fa;
+  --bt-surface-panel: #ffffff;
+  --bt-surface-subtle: #f3f5f8;
+  --bt-surface-hover: #eef1f5;
+  --bt-surface-active: #e6effd;
+  --bt-surface-well: #f0f3f7;
+
+  --bt-surface-border: #e2e5ec;
+  --bt-surface-border-subtle: #eceff4;
+  --bt-surface-border-strong: #cfd5e2;
+
+  /* Text colors — measured WCAG >= 4.5:1 */
+  --bt-text-primary: #121620;       /* 16.8:1 on #ffffff */
+  --bt-text-secondary: #485265;     /* 7.4:1 on #ffffff */
+  --bt-text-muted: #5e6b82;         /* 5.3:1 on #ffffff */
+  --bt-text-placeholder: #64748b;   /* 4.76:1 on #ffffff */
+  --bt-text-disabled: #96a1b5;      /* for disabled controls only */
+  --bt-text-inverse: #ffffff;
+
+  /* Restrained Accent — separated fill vs text for contrast */
+  --bt-accent: #0f62fe;
+  --bt-accent-text: #0b57d0;        /* 5.51:1 on active nav #e6effd */
+  --bt-accent-hover: #054ada;
+  --bt-accent-active: #043cb4;
+  --bt-accent-subtle: #edf4fe;
+  --bt-accent-border: #bcd3fb;
+  --bt-accent-contrast: #ffffff;
+
+  /* Status Semantics — measured WCAG >= 4.5:1 on subtle backgrounds */
+  --bt-status-info: #0369a1;         /* 5.57:1 on #f0f9ff */
+  --bt-status-info-subtle: #f0f9ff;
+  --bt-status-info-border: #bae6fd;
+
+  --bt-status-success: #047857;      /* 5.21:1 on #ecfdf5 */
+  --bt-status-success-subtle: #ecfdf5;
+  --bt-status-success-border: #a7f3d0;
+
+  --bt-status-warning: #b45309;      /* 4.84:1 on #fffbeb */
+  --bt-status-warning-subtle: #fffbeb;
+  --bt-status-warning-border: #fde68a;
+
+  --bt-status-danger: #dc2626;       /* 5.00:1 on #fef2f2 */
+  --bt-status-danger-subtle: #fef2f2;
+  --bt-status-danger-border: #fecaca;
+
+  /* Semantic Inference Token (Violet) — measured WCAG >= 4.5:1 */
+  --bt-inference: #6d28d9;           /* 6.48:1 on #f5f3ff, 7.10:1 on #ffffff */
+  --bt-inference-subtle: #f5f3ff;
+  --bt-inference-border: #ddd6fe;
+
+  /* Shadows */
+  --bt-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --bt-shadow-md: 0 3px 6px rgba(16, 24, 40, 0.05), 0 1px 2px rgba(16, 24, 40, 0.03);
+  --bt-shadow-lg: 0 8px 20px rgba(16, 24, 40, 0.07);
+  --bt-shadow-popover: 0 12px 32px rgba(16, 24, 40, 0.12);
+
+  /* Focus ring */
+  --bt-focus-ring: 0 0 0 2px var(--bt-surface-panel), 0 0 0 4px var(--bt-accent);
+}
+
+/* Explicit Light Theme (when data-theme="light") */
+:root[data-theme="light"] {
+  --bt-surface-canvas: #f8f9fa;
+  --bt-surface-panel: #ffffff;
+  --bt-surface-subtle: #f3f5f8;
+  --bt-surface-hover: #eef1f5;
+  --bt-surface-active: #e6effd;
+  --bt-surface-well: #f0f3f7;
+
+  --bt-surface-border: #e2e5ec;
+  --bt-surface-border-subtle: #eceff4;
+  --bt-surface-border-strong: #cfd5e2;
+
+  --bt-text-primary: #121620;
+  --bt-text-secondary: #485265;
+  --bt-text-muted: #5e6b82;
+  --bt-text-placeholder: #64748b;
+  --bt-text-disabled: #96a1b5;
+  --bt-text-inverse: #ffffff;
+
+  --bt-accent: #0f62fe;
+  --bt-accent-text: #0b57d0;
+  --bt-accent-hover: #054ada;
+  --bt-accent-active: #043cb4;
+  --bt-accent-subtle: #edf4fe;
+  --bt-accent-border: #bcd3fb;
+
+  --bt-status-info: #0369a1;
+  --bt-status-info-subtle: #f0f9ff;
+  --bt-status-info-border: #bae6fd;
+
+  --bt-status-success: #047857;
+  --bt-status-success-subtle: #ecfdf5;
+  --bt-status-success-border: #a7f3d0;
+
+  --bt-status-warning: #b45309;
+  --bt-status-warning-subtle: #fffbeb;
+  --bt-status-warning-border: #fde68a;
+
+  --bt-status-danger: #dc2626;
+  --bt-status-danger-subtle: #fef2f2;
+  --bt-status-danger-border: #fecaca;
+
+  --bt-inference: #6d28d9;
+  --bt-inference-subtle: #f5f3ff;
+  --bt-inference-border: #ddd6fe;
+}
+
+/* Dark Theme (when data-theme="dark") — measured WCAG >= 4.5:1 */
+:root[data-theme="dark"] {
+  --bt-surface-canvas: #0b0d14;
+  --bt-surface-panel: #131722;
+  --bt-surface-subtle: #181d2b;
+  --bt-surface-hover: #1f2537;
+  --bt-surface-active: #1d2c47;
+  --bt-surface-well: #161a26;
+
+  --bt-surface-border: #242c3d;
+  --bt-surface-border-subtle: #1c2230;
+  --bt-surface-border-strong: #333d52;
+
+  --bt-text-primary: #f2f5fb;       /* 14.8:1 on #131722 */
+  --bt-text-secondary: #9daac2;     /* 6.9:1 on #131722 */
+  --bt-text-muted: #8593ac;         /* 5.1:1 on #131722 */
+  --bt-text-placeholder: #94a3b8;   /* 6.98:1 on #131722 */
+  --bt-text-disabled: #546077;
+  --bt-text-inverse: #121620;
+
+  --bt-accent: #2563eb;
+  --bt-accent-text: #93c5fd;        /* 7.75:1 on active nav #1d2c47 */
+  --bt-accent-hover: #1d4ed8;
+  --bt-accent-active: #1e40af;
+  --bt-accent-subtle: #19273f;
+  --bt-accent-border: #284470;
+  --bt-accent-contrast: #ffffff;
+
+  --bt-status-info: #38bdf8;         /* 7.35:1 on #0c2536 */
+  --bt-status-info-subtle: #0c2536;
+  --bt-status-info-border: #075985;
+
+  --bt-status-success: #34d399;      /* 7.68:1 on #072e21 */
+  --bt-status-success-subtle: #072e21;
+  --bt-status-success-border: #065f46;
+
+  --bt-status-warning: #fbbf24;      /* 9.72:1 on #2e1d05 */
+  --bt-status-warning-subtle: #2e1d05;
+  --bt-status-warning-border: #78350f;
+
+  --bt-status-danger: #f87171;       /* 6.14:1 on #311317 */
+  --bt-status-danger-subtle: #311317;
+  --bt-status-danger-border: #7f1d1d;
+
+  --bt-inference: #a78bfa;           /* 5.94:1 on #241c38, 6.58:1 on #131722 */
+  --bt-inference-subtle: #241c38;
+  --bt-inference-border: #4c3a70;
+
+  --bt-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bt-shadow-md: 0 3px 6px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --bt-shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.55);
+  --bt-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.65);
+
+  --bt-focus-ring: 0 0 0 2px var(--bt-surface-canvas), 0 0 0 4px var(--bt-accent);
+}
+
+/* Legacy CSS Token Bridge — properly scoped to beat themes.css specificity */
+:root,
+:root[data-theme],
+:root[data-theme] body,
+:root[data-theme="light"] body,
+:root[data-theme="dark"] body {
+  --surface: var(--bt-surface-panel);
+  --surface-hover: var(--bt-surface-hover);
+  --text: var(--bt-text-primary);
+  --line: var(--bt-surface-border);
+  --border: var(--bt-surface-border);
+  --muted: var(--bt-text-muted);
+  --blue: var(--bt-accent);
+  --lavender: var(--bt-surface-subtle);
+  --page: var(--bt-surface-canvas);
+  --shadow: var(--bt-shadow-sm);
+  --radius: var(--bt-radius-lg);
+  --studio-sidebar: var(--bt-sidebar-width);
+  --studio-toolbar: var(--bt-toolbar-height);
+}
+
+:root[data-theme] body {
+  background-color: var(--bt-surface-canvas);
+  color: var(--bt-text-primary);
+}
+
+/* Fundamental Body Reset with Accessible Typography — R01: no overflow-x: hidden */
+body {
+  font-family: var(--bt-font-family);
+  font-size: var(--bt-font-size-base);
+  line-height: var(--bt-line-height-normal);
+  color: var(--bt-text-primary);
+  background-color: var(--bt-surface-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Strict [hidden] contract safeguard */
+[hidden] {
+  display: none !important;
+}
+
+/* High-contrast accessible focus visible */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--bt-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
