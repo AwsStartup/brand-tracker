@@ -79,10 +79,11 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 | Tracker | Lưu câu hỏi theo đối tượng, lịch sử, tổng hợp kết quả, bản nháp lịch theo dõi và chu kỳ giới hạn ngân sách |
 | CRM | Hồ sơ thương hiệu, vấn đề, ưu tiên/hạn xử lý, hành động, nguồn tham chiếu, kết quả và lịch sử; chống ghi đè và lưu lặp |
 | Workspace | Workspace mặc định/account, Owner membership, backfill CRM và API đọc/đổi tên có revision; [hợp đồng và phạm vi C01](docs/architecture/brandtracker-workspace-api.v1.md) |
+| Quyền hội thoại | Admission từ live run, grant theo workspace/root/source, thu hồi và cách ly query; [phạm vi C02a và phần còn lại](docs/architecture/brandtracker-content-access-api.v1.md) |
 | Giải pháp | Đề xuất cải thiện gắn vấn đề có bằng chứng, tách khỏi quan sát, kèm bước kiểm chứng; cần người dùng đánh giá |
 | Vận hành | ASP.NET Core 10, EF Core/SQL Server, Hangfire, tài khoản/Admin, hạn mức, email tùy chọn, recovery và export |
 
-Tình trạng một adapter có trong code không bảo đảm nguồn đang truy cập được. Các nguồn có thể yêu cầu phiên truy cập hoặc trả lỗi/giới hạn; hệ thống giữ trạng thái thiếu dữ liệu. **AI mặc định tắt, checkout đóng.** Hồ sơ CRM và kết quả cá nhân có owner; Admin không bỏ qua quyền sở hữu CRM. Kho hội thoại vẫn dùng chung, chưa có cách ly workspace cho toàn hệ thống hoặc cộng tác nhiều thành viên.
+Tình trạng một adapter có trong code không bảo đảm nguồn đang truy cập được. Các nguồn có thể yêu cầu phiên truy cập hoặc trả lỗi/giới hạn; hệ thống giữ trạng thái thiếu dữ liệu. **AI mặc định tắt, checkout đóng.** Hồ sơ CRM và kết quả cá nhân có owner; Admin không bỏ qua quyền sở hữu CRM. Kho canonical dùng chung về lưu trữ; các request đọc nguồn đã kiểm tra grant theo workspace. Nội dung legacy chưa xác định owner được giữ lại và chưa cấp quyền. C02 còn phần background job/email/artifact và staging; chưa nghiệm thu cách ly toàn hệ thống hoặc cộng tác nhiều thành viên.
 
 ## Chạy local
 

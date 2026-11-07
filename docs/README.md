@@ -6,6 +6,8 @@
 - [Cấu trúc repo và lệnh phát triển](../README.md).
 - [Workspace mặc định — C01](architecture/brandtracker-workspace-api.v1.md): migration owner legacy, API, quyền và ranh giới trước C02.
 - [Nghiệm thu thương mại C01](architecture/brandtracker-commercial-c01-qc-2026-11-07.vi.md): chức năng đã triển khai, kiểm thử, đối soát Docker/SQL và bước C02 tiếp theo.
+- [Quyền hội thoại — C02a](architecture/brandtracker-content-access-api.v1.md): grant, admission, thu hồi, dữ liệu legacy và các job cần làm tiếp.
+- [Nghiệm thu C02a](architecture/brandtracker-commercial-c02a-qc-2026-11-07.vi.md): SQL/browser, đối soát dữ liệu và giới hạn trước C02b.
 
 1. [Phạm vi sản phẩm hiện hành](product/brandtracker-product-scope.vi.md): đối tượng, luồng chính, hợp đồng API, điều nằm ngoài phạm vi và nghiệm thu.
 2. [Bản đồ chức năng enterprise và 13 flow](product/brandtracker-enterprise-functional-blueprint.vi.md): public feedback cho B2C Việt Nam, khả năng hiện có/khoảng trống, analytics, tín hiệu và giải pháp.

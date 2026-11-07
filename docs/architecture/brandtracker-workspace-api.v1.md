@@ -42,3 +42,5 @@ Workspace metadata là lớp mới; `/api/crm` vẫn theo ownership UserId của
 C02 cần ContentGrant và scope kiểm tra xuyên search, vector, thread, graph, export, cache, lịch thu thập và background job; kiểm tra thu hồi quyền khi chạy. Sau gate này mới mở giao diện mời thành viên, chuyển workspace, dữ liệu/chế độ xem dùng chung. Chưa có endpoint tạo thêm workspace, mời thành viên, chuyển owner hoặc sửa role/status. Các gói và hạn mức hiện vẫn theo account, chuyển sang workspace ở C03/C22.
 
 Tham chiếu: [hợp đồng CRM hiện hành](brandtracker-crm-api.v1.md), [kế hoạch thương mại hóa](../plans/2026-11-07-gitnexus-plan-commercial-product-competitive-roadmap.md).
+
+Cập nhật sau C01: [C02a — quyền hội thoại](brandtracker-content-access-api.v1.md) đã bổ sung admission/grant, request filters và guard cho live collection. Ranh giới C02 còn lại được mô tả trong tài liệu này trước khi mở cộng tác nhiều thành viên.
