@@ -6,6 +6,10 @@ BrandTracker thu gom bài viết, bình luận và phản hồi về **thương 
 
 Luồng chính: **chọn đối tượng → thu gom hội thoại → xác định vấn đề → đối chiếu bằng chứng/phản chứng → đề xuất giải pháp → theo dõi tiếp**. Tìm ý tưởng startup và nghiên cứu thị trường tổng quát đã ra khỏi phạm vi sản phẩm.
 
+## Dashboard quản trị Minia
+
+Mở `/#admin` bằng tài khoản Admin để dùng dashboard Minia với số liệu và nghiệp vụ quản trị BrandTracker. Sidebar có **Toàn bộ trang & widget**, gồm 93 trang mẫu, 12 layout, 51 nhóm thư viện và bảy trang tài liệu gốc. Các trang mẫu được ghi nhãn minh họa và kiểm tra quyền Admin. [Phân tích template, cấu trúc tích hợp và danh mục đầy đủ](docs/design/brandtracker-minia-admin-integration-2026-11-07.vi.md). [Báo cáo QC và trạng thái kiểm thử](docs/architecture/brandtracker-minia-admin-qc-2026-11-07.vi.md).
+
 ## Chạy ngay trên Mac M1
 
 Docker Desktop đang chạy, từ root repo:
