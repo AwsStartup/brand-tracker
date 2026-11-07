@@ -16,6 +16,11 @@
 9. [QC CRM lưu thật](architecture/brandtracker-native-crm-qc-2026-11-07.vi.md): SQL và trình duyệt.
 10. [QC UI Gemini](architecture/brandtracker-gemini-ui-qc-2026-11-07.vi.md): phần giao diện đã tích hợp, kiểm thử và giới hạn.
 
+11. [UI và keyword](plans/2026-11-07-ui-consolidation-brand-keywords.vi.md): ma trận màn hình, 5 phân hệ, flow và các lô keyword.
+12. [Bộ kiểm chứng AWS/FPT Software/FPT University](design/brand-keywords-aws-fpt.vi.md): identity, query và challenge cases.
+
+13. [QC hệ thống UI](architecture/brandtracker-ui-consolidation-qc-2026-11-07.vi.md): điều hướng, shared form, quyền và browser/SQL regression.
+
 ## Hướng dẫn kỹ thuật giữ lại
 
 | Nhu cầu | Tài liệu |

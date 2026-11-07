@@ -17,7 +17,9 @@ Docker Desktop đang chạy, từ root repo:
 
 Mở **http://127.0.0.1:5188**. Admin bootstrap nằm trong `.secrets/local-admin.txt`; mật khẩu SQL/API key nằm trong `.env`. Cả hai đều bị gitignore. SQL Server Developer chạy qua Docker tại `127.0.0.1:14333`, database `BrandTracker`; dữ liệu và Data Protection có volume riêng. `./scripts/dev.sh down` dừng stack và giữ dữ liệu. [Hướng dẫn đầy đủ cho Mac, SQL, test và debug host](docs/operations/local-macos.vi.md).
 
-Mở **http://127.0.0.1:5188/#crm** để quản lý thương hiệu, vấn đề, hành động, nguồn bằng chứng và kết quả xử lý. Dữ liệu CRM lưu trong SQL theo tài khoản; giao diện bảng/board và lịch sử dùng dữ liệu thật. [Hợp đồng CRM](docs/architecture/brandtracker-crm-api.v1.md) và [nghiên cứu thiết kế Twenty/Apple](docs/design/brandtracker-crm-design-research-2026-11-07.vi.md).
+Mở **http://127.0.0.1:5188/#brands** để tạo hồ sơ thương hiệu; **/#crm** để xử lý vấn đề, hành động, nguồn bằng chứng và kết quả. Dữ liệu CRM lưu trong SQL theo tài khoản; giao diện bảng/board và lịch sử dùng dữ liệu thật. [Hợp đồng CRM](docs/architecture/brandtracker-crm-api.v1.md) và [nghiên cứu thiết kế Twenty/Apple](docs/design/brandtracker-crm-design-research-2026-11-07.vi.md).
+
+UI có 5 khu vực chính: **Thương hiệu → Theo dõi & thu thập → Phản hồi → Phân tích → Vấn đề & hành động**. Trong Thu thập, chọn **Thu thập mới** để tìm trực tiếp; trong Phân tích, đặt câu hỏi trên kho đã có. Đồ thị, kết quả và công cụ nguồn nằm trong phân hệ tương ứng. [Bản đồ màn hình và kế hoạch keyword](docs/plans/2026-11-07-ui-consolidation-brand-keywords.vi.md) phân biệt phần triển khai với các lô tiếp theo.
 
 ## Thư mục dự án
 
@@ -47,11 +49,13 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 - [Phạm vi BrandTracker hiện hành](docs/product/brandtracker-product-scope.vi.md) — nguồn ưu tiên khi tài liệu cũ mâu thuẫn.
 - [Bản đồ chức năng enterprise và 13 flow](docs/product/brandtracker-enterprise-functional-blueprint.vi.md) — B2C Việt Nam, public feedback Facebook/TikTok/YouTube, khen/chê theo khía cạnh, tín hiệu sớm và vòng xử lý giải pháp; phân biệt chức năng hiện có với thiết kế đích.
 - [Kế hoạch triển khai public feedback](docs/plans/2026-11-07-enterprise-public-feedback-roadmap.vi.md) — các gate nguồn dữ liệu, backlog theo phụ thuộc, phân công Gemini/Codex, nghiệm thu và AWS staging.
+- [UI và keyword](docs/plans/2026-11-07-ui-consolidation-brand-keywords.vi.md) — nơi duy nhất của mỗi màn hình và flow; [hồ sơ AWS/FPT Software/FPT University](docs/design/brand-keywords-aws-fpt.vi.md) cho đợt nhận diện tiếp theo.
 - [Phân tích chi tiết toàn project](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md) — kiến trúc, dữ liệu, AI, UI, bảo mật, chất lượng và ưu tiên.
 - [Thiết kế CRM hiện hành và roadmap](docs/design/brandtracker-crm-design-research-2026-11-07.vi.md) — giữ BrandTracker làm ứng dụng chính, chọn lọc Twenty/Apple và triển khai theo lô.
 - [Phân tích tích hợp Twenty CRM và AWS](docs/plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md) — tài liệu nền về phiên bản pin, license, workspace, đồng bộ và AWS; quyết định native CRM mới được ưu tiên.
 - [Lô UI giao Gemini, Codex QC](docs/plans/2026-11-07-gemini-ui-batch-01.vi.md) — 7 task UI và ranh giới thay đổi.
 - [Kết quả triển khai và QC UI](docs/architecture/brandtracker-gemini-ui-qc-2026-11-07.vi.md) — lô sửa, kiểm thử browser/SQL, số đo tương phản và ảnh thực tế.
+- [QC hệ thống UI](docs/architecture/brandtracker-ui-consolidation-qc-2026-11-07.vi.md) — 5 phân hệ, mode collection/analysis, keyboard, quyền và hồi quy.
 - [QC luồng CRM lưu thật](docs/architecture/brandtracker-native-crm-qc-2026-11-07.vi.md) — SQL, quyền sở hữu, xung đột, lỗi mạng và trình duyệt.
 - [Chuyển nhận diện và tương thích](docs/operations/brandtracker-rename-migration.vi.md) — cấu hình mới, database/job cũ và các tên kỹ thuật được giữ.
 - [Mục lục tài liệu kỹ thuật](docs/README.md).
@@ -87,7 +91,7 @@ Cấu hình riêng có thể đặt trong `backend/src/TopProblem.Api/appsetting
 
 ## Bắt đầu một tracker
 
-Để xử lý vấn đề đã biết, mở **CRM thương hiệu**, tạo thương hiệu rồi tạo hồ sơ vấn đề. Thêm hành động và nguồn bằng chứng; hoàn thành mọi hành động, ghi kết quả rồi chuyển sang **Đã giải quyết**. Tab Hoạt động giữ lịch sử và ghi chú sau khi tải lại. Hồ sơ riêng theo tài khoản; CRUD CRM không cần AI hoặc lượt nghiên cứu.
+Để xử lý vấn đề đã biết, mở **Thương hiệu** tạo hồ sơ, rồi mở **Vấn đề & hành động** tạo vấn đề. Thêm hành động và nguồn bằng chứng; hoàn thành mọi hành động, ghi kết quả rồi chuyển sang **Đã giải quyết**. Tab Hoạt động giữ lịch sử và ghi chú sau khi tải lại. Hồ sơ riêng theo tài khoản; CRUD CRM không cần AI hoặc lượt nghiên cứu.
 
 1. Nhập tên cụ thể: doanh nghiệp, sản phẩm/dịch vụ hoặc tên định danh công khai của cá nhân có thương hiệu.
 2. Đặt câu hỏi, ví dụ “Khách hàng phản ánh vấn đề gì về kết nối FPT Internet và cách khắc phục?”.
