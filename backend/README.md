@@ -21,3 +21,5 @@ Chạy từ root repo:
 ```
 
 Để debug API trên host, xem [chạy local trên Mac](../docs/operations/local-macos.vi.md). Docker là cách chạy toàn bộ stack đã cấu hình sẵn.
+
+CRM native nằm trong `Crm*` ở cả ba project: domain, cấu hình EF/composite owner FK và service/endpoints. Migration `NativeBrandCrm` thêm năm bảng riêng; không đổi/xóa bảng cũ. [Hợp đồng API](../docs/architecture/brandtracker-crm-api.v1.md) mô tả quyền đọc/ghi và retry. `CrmTests` có 10 test, gồm SQL và HTTP cookie/CSRF.

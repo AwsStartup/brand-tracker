@@ -9,6 +9,8 @@ public static class BusinessAccess
 {
     private static readonly HashSet<string> Public = ["/api/account/me","/api/account/csrf","/api/account/login","/api/account/register","/api/account/reset","/api/billing/plans","/api/billing/sepay/webhook"];
     public static bool MemberRoute(string method,string path) =>
+        method=="GET"&&Regex.IsMatch(path,@"^/api/crm/(?:brands|cases(?:/[0-9a-fA-F-]{36})?)$") ||
+        method=="PUT"&&Regex.IsMatch(path,@"^/api/crm/(?:brands/[0-9a-fA-F-]{36}|cases/[0-9a-fA-F-]{36}(?:/(?:actions|evidence|notes)/[0-9a-fA-F-]{36})?)$") ||
         (method=="GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" or "/api/research/live/capabilities" or "/api/research/history" or "/api/research/progress" ||
             Regex.IsMatch(path,@"^/api/research/answers/[0-9a-fA-F-]{36}$") ||
             Regex.IsMatch(path,@"^/api/research/live/[0-9a-fA-F-]{36}$") ||

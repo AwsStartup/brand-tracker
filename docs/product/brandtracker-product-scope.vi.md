@@ -18,16 +18,23 @@ Ngày quyết định: **07/11/2026**. Tài liệu này ưu tiên hơn các PRD,
 
 Ví dụ: tên `FPT Internet`, câu hỏi “Khách hàng phản ánh vấn đề gì về kết nối và nên cải thiện thế nào?”. Với thương hiệu cá nhân, phải thay ví dụ bằng tên công khai cụ thể trước khi gửi.
 
-## Trong và ngoài phạm vi
+## Hướng mở rộng CRM theo yêu cầu mới
+
+Theo lựa chọn mới ngày 07/11/2026, tiếp tục phát triển BrandTracker native và áp dụng chọn lọc Twenty/Apple. Luồng CRM đầu tiên gồm hồ sơ thương hiệu, vấn đề, hành động, nguồn do người dùng cung cấp, kết quả xử lý và lịch sử; lưu SQL riêng theo tài khoản. Xem [nghiên cứu và quyết định thiết kế hiện hành](../design/brandtracker-crm-design-research-2026-11-07.vi.md) và [API CRM v1](../architecture/brandtracker-crm-api.v1.md).
+
+Kế hoạch [Twenty/AWS trước đó](../plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md) giữ giá trị tham khảo về tích hợp, license, workspace và vận hành; baseline dùng Twenty làm shell chính được thay bằng quyết định native ở trên. Workspace cộng tác, connector Twenty, SSO và AWS vẫn chưa triển khai; phải qua gate cách ly quyền, phiên bản và đồng bộ.
+
+## Trong và ngoài phạm vi hiện đang chạy
 
 | Trong phạm vi | Ngoài phạm vi hiện tại |
 |---|---|
 | Thu gom phản hồi liên quan tới đối tượng đã chọn | Tìm ý tưởng startup và chấm điểm cơ hội kinh doanh |
 | Vấn đề sản phẩm, dịch vụ, vận hành, truyền thông, danh tiếng nghề nghiệp công khai | Nghiên cứu thị trường/ngành tổng quát và dự báo quy mô thị trường |
-| Nhu cầu, giải pháp đã thử, lời khen và phản chứng để đọc đúng vấn đề | CRM, quản lý ticket, social publishing hoặc tự động trả lời người dùng |
+| Nhu cầu, giải pháp đã thử, lời khen và phản chứng để đọc đúng vấn đề | Social publishing và tự động trả lời vẫn ngoài phạm vi |
+| CRM riêng theo tài khoản: brand, vấn đề, hành động, nguồn, kết quả và lịch sử | CRM bán hàng đầy đủ, workspace cộng tác và tự gán lead/contact từ bình luận |
 | Đề xuất cải thiện và hành động thử nghiệm dựa trên vấn đề có bằng chứng | Tự động xử lý khủng hoảng, cam kết doanh thu hoặc xác nhận cáo buộc |
 | Lịch theo dõi có giới hạn, lịch sử và xuất báo cáo | Cam kết quét toàn mạng xã hội hoặc dữ liệu thời gian thực đầy đủ |
-| Tài khoản và hạn mức hiện hữu để vận hành pilot | Mở bán, phát triển thêm billing, tenant enterprise hay AWS trong đợt này |
+| Tài khoản và hạn mức hiện hữu để vận hành pilot | Mở bán hoặc billing mới; tenant enterprise và AWS phải qua các gate trong kế hoạch |
 
 ## Hợp đồng đầu vào và đầu ra
 
@@ -55,4 +62,4 @@ Các API tìm kiếm, nhập URL, crawler, phân loại từng bài và lịch t
 
 ## Ưu tiên tiếp theo, chưa triển khai
 
-Ưu tiên đầu tiên là đánh giá độ đúng đối tượng và giải pháp trên bộ mẫu thương hiệu tiếng Việt, bao gồm tên trùng và thương hiệu cá nhân. Sau đó mới cân nhắc `Brand/BrandAlias`, liên kết nội dung với đối tượng được xác nhận, issue ổn định qua nhiều lần tổng hợp và trạng thái xử lý giải pháp. Không coi các hạng mục này là tính năng đã có.
+Ưu tiên đầu tiên là đánh giá độ đúng đối tượng và giải pháp trên bộ mẫu thương hiệu tiếng Việt, bao gồm tên trùng và thương hiệu cá nhân. Brand/case/action và trạng thái giải quyết đã có trong CRM native. Phần tiếp theo là `BrandAlias`, liên kết nội dung với đối tượng được xác nhận và nhận diện cùng một issue qua nhiều lần tổng hợp; các hạng mục này chưa được triển khai.

@@ -17,6 +17,8 @@ Docker Desktop đang chạy, từ root repo:
 
 Mở **http://127.0.0.1:5188**. Admin bootstrap nằm trong `.secrets/local-admin.txt`; mật khẩu SQL/API key nằm trong `.env`. Cả hai đều bị gitignore. SQL Server Developer chạy qua Docker tại `127.0.0.1:14333`, database `BrandTracker`; dữ liệu và Data Protection có volume riêng. `./scripts/dev.sh down` dừng stack và giữ dữ liệu. [Hướng dẫn đầy đủ cho Mac, SQL, test và debug host](docs/operations/local-macos.vi.md).
 
+Mở **http://127.0.0.1:5188/#crm** để quản lý thương hiệu, vấn đề, hành động, nguồn bằng chứng và kết quả xử lý. Dữ liệu CRM lưu trong SQL theo tài khoản; giao diện bảng/board và lịch sử dùng dữ liệu thật. [Hợp đồng CRM](docs/architecture/brandtracker-crm-api.v1.md) và [nghiên cứu thiết kế Twenty/Apple](docs/design/brandtracker-crm-design-research-2026-11-07.vi.md).
+
 ## Thư mục dự án
 
 ```text
@@ -28,6 +30,8 @@ docs/product/          Phạm vi và đặc tả BrandTracker hiện hành
 docs/architecture/     Kiến trúc, schema, audit kỹ thuật
 docs/operations/       Cách chạy, nguồn dữ liệu, Docker, backup và recovery
 docs/research/         Pipeline bằng chứng, retrieval và evaluation
+docs/design/           Nghiên cứu UI, design system và các lô Gemini
+docs/plans/            Kế hoạch triển khai và quyết định tích hợp
 docs/archive/          Roadmap, báo cáo và designs lịch sử
 scripts/               Lệnh phát triển và smoke scripts
 tools/                 Native search, evaluation, ML tùy chọn và dev helpers
@@ -42,6 +46,11 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 
 - [Phạm vi BrandTracker hiện hành](docs/product/brandtracker-product-scope.vi.md) — nguồn ưu tiên khi tài liệu cũ mâu thuẫn.
 - [Phân tích chi tiết toàn project](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md) — kiến trúc, dữ liệu, AI, UI, bảo mật, chất lượng và ưu tiên.
+- [Thiết kế CRM hiện hành và roadmap](docs/design/brandtracker-crm-design-research-2026-11-07.vi.md) — giữ BrandTracker làm ứng dụng chính, chọn lọc Twenty/Apple và triển khai theo lô.
+- [Phân tích tích hợp Twenty CRM và AWS](docs/plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md) — tài liệu nền về phiên bản pin, license, workspace, đồng bộ và AWS; quyết định native CRM mới được ưu tiên.
+- [Lô UI giao Gemini, Codex QC](docs/plans/2026-11-07-gemini-ui-batch-01.vi.md) — 7 task UI và ranh giới thay đổi.
+- [Kết quả triển khai và QC UI](docs/architecture/brandtracker-gemini-ui-qc-2026-11-07.vi.md) — lô sửa, kiểm thử browser/SQL, số đo tương phản và ảnh thực tế.
+- [QC luồng CRM lưu thật](docs/architecture/brandtracker-native-crm-qc-2026-11-07.vi.md) — SQL, quyền sở hữu, xung đột, lỗi mạng và trình duyệt.
 - [Chuyển nhận diện và tương thích](docs/operations/brandtracker-rename-migration.vi.md) — cấu hình mới, database/job cũ và các tên kỹ thuật được giữ.
 - [Mục lục tài liệu kỹ thuật](docs/README.md).
 
@@ -53,10 +62,11 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 | Bằng chứng | Bài gốc, comment/reply, parent, permalink, thời gian, tương tác, bản sửa nội dung, cây hội thoại và graph dẫn xuất |
 | Phân tích | Trích xuất có cấu trúc, tìm lexical/vector, tổng hợp đa hội thoại, kiểm tra trích dẫn, phản chứng và retrieval trace |
 | Tracker | Lưu câu hỏi theo đối tượng, lịch sử, tổng hợp kết quả, bản nháp lịch theo dõi và chu kỳ giới hạn ngân sách |
+| CRM | Hồ sơ thương hiệu, vấn đề, ưu tiên/hạn xử lý, hành động, nguồn tham chiếu, kết quả và lịch sử; chống ghi đè và lưu lặp |
 | Giải pháp | Đề xuất cải thiện gắn vấn đề có bằng chứng, tách khỏi quan sát, kèm bước kiểm chứng; cần người dùng đánh giá |
 | Vận hành | ASP.NET Core 10, EF Core/SQL Server, Hangfire, tài khoản/Admin, hạn mức, email tùy chọn, recovery và export |
 
-Tình trạng một adapter có trong code không bảo đảm nguồn đang truy cập được. Các nguồn có thể yêu cầu phiên truy cập hoặc trả lỗi/giới hạn; hệ thống giữ trạng thái thiếu dữ liệu. **AI mặc định tắt, checkout đóng.** Tài khoản/kết quả cá nhân có owner; kho hội thoại vẫn dùng chung, chưa có cách ly tenant đầy đủ.
+Tình trạng một adapter có trong code không bảo đảm nguồn đang truy cập được. Các nguồn có thể yêu cầu phiên truy cập hoặc trả lỗi/giới hạn; hệ thống giữ trạng thái thiếu dữ liệu. **AI mặc định tắt, checkout đóng.** Hồ sơ CRM và kết quả cá nhân có owner; Admin không bỏ qua quyền sở hữu CRM. Kho hội thoại vẫn dùng chung, chưa có cách ly workspace cho toàn hệ thống hoặc cộng tác nhiều thành viên.
 
 ## Chạy local
 
@@ -74,6 +84,8 @@ PowerShell dùng `$env:ConnectionStrings__BrandTracker='...'` và `$env:Database
 Cấu hình riêng có thể đặt trong `backend/src/TopProblem.Api/appsettings.Local.json`; file bị gitignore và không được publish. Biến môi trường ghi đè cấu hình file. API/EF vẫn đọc connection string cũ khi khóa mới chưa đặt; xem hướng dẫn chuyển đổi trước khi dùng DB hiện có.
 
 ## Bắt đầu một tracker
+
+Để xử lý vấn đề đã biết, mở **CRM thương hiệu**, tạo thương hiệu rồi tạo hồ sơ vấn đề. Thêm hành động và nguồn bằng chứng; hoàn thành mọi hành động, ghi kết quả rồi chuyển sang **Đã giải quyết**. Tab Hoạt động giữ lịch sử và ghi chú sau khi tải lại. Hồ sơ riêng theo tài khoản; CRUD CRM không cần AI hoặc lượt nghiên cứu.
 
 1. Nhập tên cụ thể: doanh nghiệp, sản phẩm/dịch vụ hoặc tên định danh công khai của cá nhân có thương hiệu.
 2. Đặt câu hỏi, ví dụ “Khách hàng phản ánh vấn đề gì về kết nối FPT Internet và cách khắc phục?”.
@@ -114,9 +126,11 @@ python3 -m unittest discover -s tools/research-evaluation -v
 # Browser smoke với API mô phỏng, không cần SQL:
 cd tools/native-search && npm ci && npx playwright install chromium && cd ../..
 node frontend/tests/brandtracker-ui.cjs
+# CRM end-to-end với SQL Docker; tự tạo/xóa database test riêng:
+npm --prefix frontend run test:crm
 ```
 
-Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **631 .NET tests đạt, không skip**, thêm 13 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
+Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **641 .NET tests đạt, không skip**, thêm 13 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
 
 Kết quả kiểm tra và cảnh báo dependency của đợt thay đổi được ghi trong [audit](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md). Fixture/evaluation offline không chứng nhận độ chính xác AI, độ phủ social hoặc hiệu quả giải pháp thực tế.
 
@@ -131,6 +145,7 @@ Kết quả kiểm tra và cảnh báo dependency của đợt thay đổi đư�
 | Tracker và theo dõi | `/api/account/research-topics`, `/api/account/research-topics/{id}/follow` |
 | Hội thoại và bằng chứng | `GET /api/search`, `/api/threads/{id}`, `/api/threads/{id}/export` |
 | Thu gom quản trị | `POST /api/sources/{source}/threads/batch`, `/api/runs`, `/api/schedules` |
+| CRM riêng theo tài khoản | `/api/crm/brands`, `/api/crm/cases`, `/api/crm/cases/{id}/actions`, `/evidence`, `/notes` |
 | Trạng thái | `/health/live`, `/health/ready`, `/api/status` |
 
-Khi bật tài khoản, thao tác thay đổi cần CSRF và quyền theo route; khi tắt tài khoản, API dùng `X-Api-Key` nếu được cấu hình. Ngoài Development, chế độ không tài khoản bắt buộc key. Xem [third-party notices](THIRD_PARTY_NOTICES.md) và tài liệu vận hành trước khi triển khai.
+CRM yêu cầu bật tài khoản và phiên đăng nhập hợp lệ. Khi bật tài khoản, thao tác thay đổi cần CSRF và quyền theo route; khi tắt tài khoản, API dùng `X-Api-Key` nếu được cấu hình. Ngoài Development, chế độ không tài khoản bắt buộc key. Xem [third-party notices](THIRD_PARTY_NOTICES.md) và tài liệu vận hành trước khi triển khai.

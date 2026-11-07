@@ -102,6 +102,7 @@ builder.Services.AddScoped<ResearchAnswerService>();
 builder.Services.AddScoped<ResearchHistory>();
 builder.Services.AddScoped<ResearchTraceExport>();
 builder.Services.AddScoped<ResearchTopicService>();
+builder.Services.AddScoped<CrmService>();
 builder.Services.AddScoped<TopicSynthesisService>();
 builder.Services.AddScoped<TopicEvaluationExport>();
 builder.Services.AddScoped<TopicWatchService>();
@@ -270,6 +271,7 @@ app.MapProviderCallEndpoints();
 app.MapStudioAnalytics();
 app.MapDataRecoveryEndpoints();
 app.MapResearchTopicEndpoints();
+app.MapCrmEndpoints();
 ResearchTraceExport.Map(app);
 app.Lifetime.ApplicationStarted.Register(() =>
 {

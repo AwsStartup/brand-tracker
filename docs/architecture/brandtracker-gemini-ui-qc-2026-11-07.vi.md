@@ -83,6 +83,6 @@ Giữ lại: dẫn chứng gốc, phản chứng, empty/error states, điều h�
 - Fixtures có dữ liệu phân tích mẫu nằm trong `artifacts/ui-check/topic-studio` và `artifacts/ui-check/research`; chúng không phải kết quả AI trên thương hiệu thật.
 - Artifacts bị gitignore, tồn tại tại máy local; không xem chúng là tài liệu sẽ có sau clone mới.
 
-**Twenty app/connector, workspace isolation, shared SSO và AWS chưa được triển khai trong lô UI này.** Kế hoạch kiến trúc ở [Twenty CRM/AWS integration](../plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md). Không dùng đổi giao diện để tuyên bố đã trở thành CRM đa doanh nghiệp. Phạm vi báo cáo là batch 01.
+**Twenty app/connector, workspace isolation, shared SSO và AWS chưa được triển khai trong lô UI này.** Kế hoạch kiến trúc ở [Twenty CRM/AWS integration](../plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md). Không dùng đổi giao diện để tuyên bố đã trở thành CRM đa doanh nghiệp. Đây là kết quả của batch 01; luồng CRM lưu thật được nghiệm thu ở [QC batch 02](brandtracker-native-crm-qc-2026-11-07.vi.md).
 
 Kế hoạch GitNexus được pin trước lô UI; working tree đã thay đổi trong giai đoạn thực thi này. Executor của các phase CRM/AWS phải re-anchor provenance trước khi dựa vào context pack.

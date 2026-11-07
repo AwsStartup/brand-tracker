@@ -1,0 +1,26 @@
+using TopProblem.Core;
+
+namespace TopProblem.Api;
+
+public static class CrmEndpoints
+{
+    private static Guid Actor(HttpContext c, BusinessOptions options)
+    {
+        if (!options.Enabled) throw new BusinessException(503, "Bật tài khoản để sử dụng CRM riêng tư.");
+        return c.Items["business-user"] is BusinessUser { Disabled: false } user ? user.Id : throw new BusinessException(401, "Vui lòng đăng nhập để tiếp tục.");
+    }
+
+    public static void MapCrmEndpoints(this WebApplication app)
+    {
+        const string root = "/api/crm";
+        app.MapGet(root + "/brands", (HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.Brands(Actor(c, options), ct));
+        app.MapPut(root + "/brands/{id:guid}", (Guid id, CrmBrandInput input, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.SaveBrand(id, Actor(c, options), input, ct));
+        app.MapGet(root + "/cases", (HttpContext c, BusinessOptions options, CrmService s, string? q, Guid? brandId, string? stage, string? priority, string? sort, int? offset, int? limit, CancellationToken ct) =>
+            s.Cases(Actor(c, options), q, brandId, stage, priority, sort, offset ?? 0, limit ?? 50, ct));
+        app.MapGet(root + "/cases/{id:guid}", (Guid id, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.Read(id, Actor(c, options), ct));
+        app.MapPut(root + "/cases/{id:guid}", (Guid id, CrmCaseInput input, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.SaveCase(id, Actor(c, options), input, ct));
+        app.MapPut(root + "/cases/{id:guid}/actions/{actionId:guid}", (Guid id, Guid actionId, CrmActionInput input, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.SaveAction(id, actionId, Actor(c, options), input, ct));
+        app.MapPut(root + "/cases/{id:guid}/evidence/{evidenceId:guid}", (Guid id, Guid evidenceId, CrmEvidenceInput input, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.SaveEvidence(id, evidenceId, Actor(c, options), input, ct));
+        app.MapPut(root + "/cases/{id:guid}/notes/{noteId:guid}", (Guid id, Guid noteId, CrmNoteInput input, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.AddNote(id, noteId, Actor(c, options), input, ct));
+    }
+}

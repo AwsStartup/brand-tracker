@@ -2,6 +2,8 @@
 
 Read `docs/product/brandtracker-product-scope.vi.md` and `docs/architecture/brandtracker-project-audit-2026-11-07.vi.md` first. New work serves brand issue tracking and actionable, evidence-linked improvement proposals for brands, businesses and public personal brands. Startup discovery and broad market research are out of scope. Internal `TopProblem.*` assemblies, SQL migration identifiers, protection purposes and browser receipt keys are compatibility contracts; do not rename them without a data/job migration plan.
 
+Native CRM extends this scope: brand → case → actions/evidence → resolution/activity. Read `docs/architecture/brandtracker-crm-api.v1.md` and `docs/design/brandtracker-crm-design-research-2026-11-07.vi.md`. CRM records are private to the signed-in BusinessUser, with composite ownership foreign keys; Admin has no CRM ownership bypass. Keep BrandTracker as the primary app and selectively apply Twenty patterns. Do not advertise team/workspace collaboration, shared views or verified evidence before their backend exists. Scope CRM styles to its workspace/dialogs; do not add global CSS patches.
+
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 

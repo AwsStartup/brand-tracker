@@ -1,6 +1,6 @@
 # Chạy BrandTracker trên Mac Apple Silicon
 
-Đã kiểm chứng trên máy này ngày 07/11/2026: Docker API/SQL healthy, migration thành công, 631 .NET tests đạt không skip, đăng nhập và tracker qua UI/API thật hoạt động. AI và crawler live chưa được nghiệm thu bằng key/session thật.
+Đã kiểm chứng trên máy này ngày 07/11/2026: Docker API/SQL healthy, migration thành công, 641 .NET tests đạt không skip, đăng nhập và tracker qua UI/API thật hoạt động. AI và crawler live chưa được nghiệm thu bằng key/session thật.
 
 Đã khởi động lại SQL container và chạy lại smoke đăng nhập/đọc dữ liệu thành công, xác nhận volume giữ dữ liệu. NuGet audit sau cập nhật dependency không báo package có lỗ hổng trong các project hiện tại.
 
@@ -65,3 +65,9 @@ docker compose -p brandtracker --env-file .env -f compose.yaml -f infra/docker/c
 ## AI và nguồn mạng xã hội
 
 Stack local mặc định tắt AI, checkout và live browser search. Đọc dữ liệu, đăng nhập, tracker và các luồng không AI vẫn chạy. Để tổng hợp thật, cấu hình provider/model/key trong `.env` rồi chạy lại `up`; để tìm trực tiếp cần Node/Playwright/session hoặc worker image riêng. Không có API key/session thì không thể nghiệm thu chất lượng AI hoặc cam kết lấy dữ liệu thật từ mọi nền tảng.
+
+## CRM lưu thật
+
+Mở `http://127.0.0.1:5188/#crm` sau khi đăng nhập. Luồng thương hiệu → vấn đề → hành động/bằng chứng → kết quả lưu SQL và lịch sử. AI/checkout không cần bật. Chỉ chuyển sang Đã giải quyết khi mọi hành động đã xong và có kết quả tối thiểu 10 ký tự.
+
+Chạy `npm --prefix frontend run test:crm` khi SQL Docker đang healthy và Playwright đã cài ở `tools/native-search`. Harness dùng API test riêng tại cổng 5189 và database sinh ngẫu nhiên `BrandTrackerUiTest_<uuid>`, đóng API và xóa đúng database đó khi kết thúc; không ghi vào database sản phẩm. Kết quả, ảnh và log nằm trong `artifacts/ui-check/crm-workspace/`. [QC và giới hạn](../architecture/brandtracker-native-crm-qc-2026-11-07.vi.md).

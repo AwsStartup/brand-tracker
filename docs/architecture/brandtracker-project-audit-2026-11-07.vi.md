@@ -6,11 +6,13 @@
 
 Docker Desktop trên máy này đã chạy **SQL Server 2022 CU27-GDR Developer x64** qua giả lập và **API .NET ARM64**. SQL/API có healthcheck; migration đã áp dụng; volume SQL và Data Protection riêng. SQL chỉ mở loopback 14333, giao diện/API tại loopback 5188. Secret và admin bootstrap được sinh riêng trong file gitignored. Xem [hướng dẫn Mac](../operations/local-macos.vi.md).
 
-Kết quả nghiệm thu mới nhất: **631/631 .NET tests đạt, 0 skipped**, gồm migration/SQL/API/quota và các guard chuyển scope; **13 JavaScript tests**, **62 evaluation-tool tests** và **7 comment-quality tool tests** đạt. Đã kiểm tra thực tế SQL/API/UI với đăng nhập, CSRF, seed tổng hợp, lưu/đọc tracker, từ chối mode cũ và giao diện mobile; không gọi AI hoặc crawler bên ngoài. Bảy browser smoke liên quan đến rebrand/scoping cũng đã được chạy với API fixture.
+Kết quả nghiệm thu mới nhất: **641/641 .NET tests đạt, 0 skipped**, gồm migration/SQL/API/quota và các guard chuyển scope; **13 JavaScript tests**, **62 evaluation-tool tests** và **7 comment-quality tool tests** đạt. Đã kiểm tra thực tế SQL/API/UI với đăng nhập, CSRF, seed tổng hợp, lưu/đọc tracker, từ chối mode cũ và giao diện mobile; không gọi AI hoặc crawler bên ngoài. Bảy browser smoke liên quan đến rebrand/scoping cũng đã được chạy với API fixture.
 
 Test SQL đã giúp tìm và sửa lỗi static-web-assets manifest còn trỏ thư mục cũ, cùng cấu hình integration host được nạp quá muộn. `ApiTestFactory` đưa cấu hình DB test qua host configuration trước entry point và tắt local settings/job nền, giữ test cách ly DB phát triển. Đây là sửa hạ tầng test có kiểm chứng, không bỏ bớt assertions hoặc chuyển test SQL thành mock.
 
 Dependency `System.Security.Cryptography.Pkcs` đã được pin lên **10.0.13**, bản vá được nêu trong [advisory của Microsoft](https://github.com/dotnet/runtime/security/advisories/GHSA-846f-f764-76mx). Restore/build/publish sau cập nhật không còn các cảnh báo NU1902/NU1903 đã thấy ở baseline. Docker build và publish API/frontend đã chạy thành công trên máy này. Những đoạn dưới ghi nhận tình trạng theo các bước khảo sát trước đó; số test skipped và cảnh báo cũ không còn là kết quả mới nhất.
+
+Cập nhật cùng ngày: [CRM native và QC](brandtracker-native-crm-qc-2026-11-07.vi.md) mô tả phần đã triển khai sau đợt rebrand. [Quyết định thiết kế](../design/brandtracker-crm-design-research-2026-11-07.vi.md) giữ BrandTracker làm ứng dụng chính; Twenty là nguồn tham khảo/tích hợp tùy chọn.
 
 ## Kết luận kỹ thuật và sản phẩm
 
@@ -18,7 +20,7 @@ Project là một **modular monolith cho thu thập và nghiên cứu hội tho�
 
 Trước thay đổi, nhận diện lẫn nhiều tên và luồng chính chia giữa tìm startup, feedback doanh nghiệp và nghiên cứu bất kỳ. Phạm vi mới tập trung duy nhất vào **vấn đề của đối tượng thương hiệu và giải pháp đề xuất**. Đã chỉnh cả UI, kiểm tra đầu vào, prompt, lịch theo dõi và tài liệu; vẫn còn các khối hạ tầng tổng quát để đọc dữ liệu cũ và phục vụ vận hành.
 
-Chưa thể gọi hệ thống là nền tảng quản trị thương hiệu hoàn chỉnh: chưa có thực thể Brand/Alias, issue ổn định qua nhiều lần nghiên cứu, quy trình giao/xác nhận hoàn thành giải pháp, cách ly tenant đầy đủ hoặc bộ benchmark đo độ đúng giải pháp cho thương hiệu. Những phần này là khoảng trống có thể ưu tiên sau, không phải tính năng được tạo ngầm trong đợt đổi scope.
+CRM native đã bổ sung Brand, Case, Action, Evidence và Activity lưu SQL theo owner, revision/idempotency và điều kiện xác nhận kết quả. Chưa có aliases/entity resolution, tự liên kết phát hiện qua nhiều lần nghiên cứu, assignment nhiều thành viên, cách ly tenant toàn hệ thống hoặc benchmark đo độ đúng giải pháp. Những phần này là khoảng trống có thể ưu tiên sau, không phải tính năng được tạo ngầm trong đợt đổi scope.
 
 ## Phạm vi khảo sát và độ tin cậy
 
@@ -83,7 +85,7 @@ Research hiện là phân tích mẫu giới hạn: catalog giới hạn 24 ứn
 
 Điểm mạnh là model chọn quote ID từ các đoạn gốc, validator kiểm tra trích dẫn và có bước model review riêng. Parent context và phản chứng được giữ để tránh biến reply ngắn thành xác nhận. Đầu vào nguồn được coi là dữ liệu không đáng tin để hạn chế prompt injection. Tuy vậy, trích dẫn đúng văn bản vẫn có thể bị diễn giải sai; bước verify của model không thay thế người đánh giá.
 
-Với BrandTracker, prompt mới giới hạn đúng đối tượng thương hiệu, giữ lời khen/phản biện, phân biệt tên trùng và chỉ đề xuất cải thiện dựa trên vấn đề được nêu. Hợp đồng kết quả hiện có đủ chỗ cho giải pháp đề xuất (`hypothesis`) và bước kiểm chứng (`validationStep`). Chưa có bảng lưu action plan, người nhận việc, SLA hoặc outcome thực tế. Không nên gắn nhãn “đã giải quyết” chỉ vì AI viết ra giải pháp.
+Với BrandTracker, prompt mới giới hạn đúng đối tượng thương hiệu, giữ lời khen/phản biện, phân biệt tên trùng và chỉ đề xuất cải thiện dựa trên vấn đề được nêu. Hợp đồng kết quả hiện có đủ chỗ cho giải pháp đề xuất (`hypothesis`) và bước kiểm chứng (`validationStep`). Luồng CRM mới lưu hành động và kết quả người dùng xác nhận; chưa có người nhận việc nhiều thành viên, SLA hoặc đo outcome tự động. Không nên gắn nhãn “đã giải quyết” chỉ vì AI viết ra giải pháp.
 
 Đợt đổi prompt có đổi `ResearchAnswers.Version`; reuse key hiện có chứa version này nên lượt mới không lấy kết quả tổng hợp theo prompt cũ. Lịch sử cũ vẫn đọc được như kết quả ở thời điểm tạo.
 

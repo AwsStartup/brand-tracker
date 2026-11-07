@@ -8,6 +8,11 @@
 1. [Phạm vi sản phẩm hiện hành](product/brandtracker-product-scope.vi.md): đối tượng, luồng chính, hợp đồng API, điều nằm ngoài phạm vi và nghiệm thu.
 2. [Phân tích toàn project ngày 07/11/2026](architecture/brandtracker-project-audit-2026-11-07.vi.md): kiến trúc, mức hoàn thiện, rủi ro và ưu tiên.
 3. [Chuyển nhận diện và tương thích](operations/brandtracker-rename-migration.vi.md): cấu hình mới, dữ liệu/job cũ và hướng dẫn nâng cấp.
+4. [Kế hoạch Twenty CRM và AWS](plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md): phiên bản pin, license, workspace, connector và các gate triển khai.
+5. [Thiết kế CRM hiện hành](design/brandtracker-crm-design-research-2026-11-07.vi.md): quyết định giữ BrandTracker native, chọn lọc Twenty/Apple và roadmap theo lô.
+6. [API CRM](architecture/brandtracker-crm-api.v1.md): schema, ownership, revision, retry và quy tắc giải quyết.
+7. [QC CRM lưu thật](architecture/brandtracker-native-crm-qc-2026-11-07.vi.md): SQL và trình duyệt.
+8. [QC UI Gemini](architecture/brandtracker-gemini-ui-qc-2026-11-07.vi.md): phần giao diện đã tích hợp, kiểm thử và giới hạn.
 
 ## Hướng dẫn kỹ thuật giữ lại
 
@@ -20,4 +25,4 @@
 | Vận hành | [SQL](architecture/sql-schema.vi.md), [recovery](operations/data-recovery.vi.md), [jobs](operations/hangfire-logging-lifecycle.vi.md), [build](operations/ci-quality-build.vi.md) |
 | Kiểm chứng | [Quality evaluation](research/research-quality-evaluation.vi.md), [paired review](research/paired-synthesis-evaluation.vi.md), [xuất bộ đánh giá](research/topic-evaluation-export.vi.md) |
 
-Những tài liệu cũ có nhắc startup, opportunity scoring, tổng nghiên cứu thị trường, AWS hoặc thương mại hóa chỉ lưu ngữ cảnh kỹ thuật/lịch sử. Khi mâu thuẫn, phạm vi BrandTracker hiện hành được ưu tiên. Số test và kết quả live trong báo cáo cũ chỉ đúng ở thời điểm ghi; kết quả kiểm tra đợt này nằm trong báo cáo audit mới.
+Những tài liệu cũ có nhắc startup, opportunity scoring, tổng nghiên cứu thị trường hoặc thương mại hóa chỉ lưu ngữ cảnh kỹ thuật/lịch sử. Quyết định native CRM và roadmap UI mới ưu tiên hơn baseline tích hợp Twenty trước; AWS chưa được triển khai vào tài khoản cloud; các thiết kế AWS cũ không tự trở thành quyết định triển khai. Khi mâu thuẫn, phạm vi BrandTracker hiện hành được ưu tiên. Số test và kết quả live chỉ đúng ở thời điểm từng báo cáo; kết quả UI mới nhất nằm trong báo cáo QC.
