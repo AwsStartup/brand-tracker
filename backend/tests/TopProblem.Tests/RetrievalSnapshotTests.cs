@@ -115,6 +115,8 @@ public sealed class RetrievalSnapshotTests
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
         var user = await fixture.Db.BusinessUsers.SingleAsync(u => u.Email == "snapshot-reader@example.test");
         await fixture.Db.ResearchAnswerRuns.Where(r => r.Id == seeded.Run).ExecuteUpdateAsync(p => p.SetProperty(r => r.OwnerKey, user.Id.ToString("N")));
+        Assert.Equal(HttpStatusCode.Conflict,(await client.GetAsync(path)).StatusCode);
+        await WorkspaceContentFixture.Grant(fixture.Db,user.Id,"hackernews:p");
         var response = await client.GetAsync(path); response.EnsureSuccessStatusCode(); Assert.True(response.Headers.CacheControl!.NoStore);
         Assert.Equal("retrieval-evaluation-export", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("kind").GetString());
         Assert.Empty(await fixture.Db.BusinessUsage.ToArrayAsync()); Assert.Equal(0, (await fixture.Db.ResearchAnswerRuns.SingleAsync()).ProviderCalls);

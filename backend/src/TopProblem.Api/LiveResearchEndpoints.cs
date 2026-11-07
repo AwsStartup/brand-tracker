@@ -64,6 +64,13 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
         await using(var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct)){
             var resource="business-usage:"+(user?.ToString()??owner);
             await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research busy',1;",ct);
+            // As with CRM, support trusted integrations that created an account directly.
+            // An existing workspace with revoked membership is never repaired automatically.
+            if(user is {} legacy&&!await db.Workspaces.AnyAsync(w=>w.OwnerUserId==legacy,ct)&&await db.BusinessUsers.AnyAsync(u=>u.Id==legacy&&!u.Disabled,ct)){
+                await WorkspaceProvisioning.DefaultForCrm(db,legacy,ct);await db.SaveChangesAsync(ct);
+            }
+            if(user is {} member&&await WorkspaceContentAccess.DefaultAsync(db,member,ct)==null)
+                throw new BusinessException(403,"Không gian làm việc không còn khả dụng.");
             if(r.Identity is {} selection)await BrandCollectionSnapshots.EnsureOwner(db,selection,user,ct);
             var existing=await db.LiveResearchRuns.SingleOrDefaultAsync(x=>x.OwnerKey==owner&&x.RequestKey==r.RequestKey,ct);
             if(existing!=null){
@@ -139,9 +146,12 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
             var savedRequest=JsonSerializer.Deserialize<LiveResearchRequest>(run.RequestJson,Intelligence.Json)??throw BrandCollectionSnapshots.Invalid();
             identity=await BrandCollectionSnapshots.Load(db,run,savedRequest,ct);
         }catch(JsonException){throw BrandCollectionSnapshots.Invalid();}
+        var savedProgress=expired?[]:JsonSerializer.Deserialize<LivePlatformProgress[]>(run.ProgressJson,Intelligence.Json)??[];
+        if(db.RequireWorkspaceContent&&ids.Except(posts.Select(p=>p.Id),StringComparer.Ordinal).Any())
+            savedProgress=savedProgress.Select(p=>p with{Search=null,CollectedUrls=null}).ToArray();
         return new {run.Id,State=expired?"Expired":run.State,run.ErrorCode,run.CreatedUtc,run.UpdatedUtc,
             Identity=identity==null?null:new {identity.BrandId,identity.ProfileRevision,identity.DefinitionHash,identity.Version,identity.CapturedUtc,identity.Queries,identity.SearchLimit,identity.PostsPerPlatform,identity.MaxCommentsPerPost,identity.MaxRequestsPerPost},
-            Progress=expired?[]:JsonSerializer.Deserialize<LivePlatformProgress[]>(run.ProgressJson,Intelligence.Json),Evidence=evidence,Answer=answer,
+            Progress=savedProgress,Evidence=evidence,Answer=answer,
             Coverage="Thứ tự kết quả do tìm kiếm của từng nền tảng trả về trong phiên này, không phải bảng xếp hạng toàn mạng xã hội. Tìm tối đa 20 kết quả/nguồn; tải bình luận từ 1–2 bài/nguồn, tối đa 50 bình luận/bài. Kết quả tìm kiếm chưa được xác minh nội dung nếu chưa thu thập."};
     }
 }
@@ -153,10 +163,12 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
     [DisableConcurrentExecution(600)]
     public async Task RunAsync(Guid id,CancellationToken shutdown)
     {
+        var previousScope=(db.RequireWorkspaceContent,db.ContentWorkspaceId,db.ContentActorId);
         if(await db.LiveResearchRuns.Where(r=>r.Id==id&&r.State=="Queued").ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Running").SetProperty(r=>r.UpdatedUtc,DateTime.UtcNow),shutdown)==0)return;
         var run=await db.LiveResearchRuns.SingleAsync(r=>r.Id==id,shutdown);
-        if(run.UserId is {} account&&!await db.BusinessUsers.AnyAsync(u=>u.Id==account&&!u.Disabled,shutdown)){
-            run.State="Cancelled";run.ErrorCode="AccountUnavailable";
+        var workspace=run.UserId is {} account?await WorkspaceContentAccess.DefaultAsync(db,account,shutdown):null;
+        if(run.UserId.HasValue&&workspace==null){
+            run.State="Cancelled";run.ErrorCode=await db.BusinessUsers.AnyAsync(u=>u.Id==run.UserId&&!u.Disabled,shutdown)?"WorkspaceAccessRevoked":"AccountUnavailable";
             if(run.UsageId is {} unused)await business.RefundSearch(unused);
             await db.SaveChangesAsync(shutdown);return;
         }
@@ -180,13 +192,16 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
         }
         var progress=request.Platforms.Select(s=>new LivePlatformProgress(s,"Waiting")).ToList();var posts=new List<string>();
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(shutdown);deadline.CancelAfter(TimeSpan.FromMinutes(6));var ct=deadline.Token;
-        var userCancelled=false;using var monitorStop=new CancellationTokenSource();
+        var userCancelled=false;var workspaceRevoked=false;using var monitorStop=new CancellationTokenSource();
         var connection=db.Database.GetConnectionString();
         async Task Monitor(){
             try{
                 while(!monitorStop.IsCancellationRequested){
                     await Task.Delay(1000,monitorStop.Token);
                     await using var watch=new ProblemDbContext(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(connection).Options);
+                    if(run.UserId is {} member&&await WorkspaceContentAccess.DefaultAsync(watch,member,monitorStop.Token)!=workspace){
+                        workspaceRevoked=true;deadline.Cancel();return;
+                    }
                     if(await watch.LiveResearchRuns.Where(r=>r.Id==id).Select(r=>r.CancelRequested).SingleAsync(monitorStop.Token)){
                         userCancelled=true;deadline.Cancel();return;
                     }
@@ -195,7 +210,9 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
         }
         var monitoring=Monitor();
         async Task Save(){run.ProgressJson=JsonSerializer.Serialize(progress,Intelligence.Json);run.PostIdsJson=JsonSerializer.Serialize(posts,Intelligence.Json);run.UpdatedUtc=DateTime.UtcNow;await db.SaveChangesAsync(CancellationToken.None);}
-        async Task Check(){ct.ThrowIfCancellationRequested();if(await db.LiveResearchRuns.Where(r=>r.Id==id).Select(r=>r.CancelRequested).SingleAsync(ct))throw new OperationCanceledException();}
+        async Task Check(){ct.ThrowIfCancellationRequested();
+            if(run.UserId is {} member&&await WorkspaceContentAccess.DefaultAsync(db,member,ct)!=workspace){workspaceRevoked=true;throw new OperationCanceledException();}
+            if(await db.LiveResearchRuns.Where(r=>r.Id==id).Select(r=>r.CancelRequested).SingleAsync(ct))throw new OperationCanceledException();}
         try{
             for(var i=0;i<progress.Count;i++){
                 await Check();var source=progress[i].Source;
@@ -218,7 +235,9 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
                     db.CrawlRuns.Add(crawl);await db.SaveChangesAsync(ct);
                     if(source=="reddit")await redditCollector.CollectAsync(crawl.Id,ct);else await collector.CollectAsync(crawl.Id,ct);
                     await db.Entry(crawl).ReloadAsync(ct);
-                    if(crawl.InitialFetched&&await db.Contents.AnyAsync(p=>p.Id==key&&p.Kind=="Post"&&p.Availability=="Available"&&p.ExpiresUtc>DateTime.UtcNow,ct)){
+                    await Check();
+                    if(crawl.InitialFetched&&await db.Contents.IgnoreQueryFilters().AnyAsync(p=>p.Id==key&&p.Kind=="Post"&&p.Availability=="Available"&&p.ExpiresUtc>DateTime.UtcNow,ct)&&
+                        await WorkspaceContentAdmissions.FromLiveCrawlAsync(db,id,crawl.Id,ct)){
                         posts.Add(key);collected++;collectedUrls.Add(url);
                     }
                     progress[i]=progress[i] with{Collected=collected,CollectedUrls=collectedUrls.ToArray()};
@@ -229,6 +248,7 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
             }
             await Check();
             if(request.Synthesize&&posts.Count>0){
+                if(run.UserId.HasValue)WorkspaceContentAccess.Bind(db,workspace,run.UserId);
                 run.ErrorCode="AiSynthesisRunning";await Save();
                 // Separate explicit paid option, using the existing idempotent AI receipt and allowance.
                 try{
@@ -238,7 +258,7 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
                 }catch(Exception e) when(e is BusinessException or AnalysisException or HttpRequestException){run.ErrorCode=e is BusinessException be?"AiUnavailable:"+be.Status:"AiSynthesisUnavailable";}
             }
             run.State=posts.Count==0?"NoResults":progress.Any(p=>p.State!="Collected")||run.ErrorCode!=null?"Partial":"Complete";
-        }catch(OperationCanceledException){run.State="Cancelled";run.ErrorCode=userCancelled||!ct.IsCancellationRequested?"CancelledByUser":"LiveResearchTimeLimit";}
+        }catch(OperationCanceledException){run.State="Cancelled";run.ErrorCode=workspaceRevoked?"WorkspaceAccessRevoked":userCancelled||!ct.IsCancellationRequested?"CancelledByUser":"LiveResearchTimeLimit";}
         catch{run.State="Failed";run.ErrorCode="LiveResearchFailed";}
         finally{
             monitorStop.Cancel();await monitoring;
@@ -249,7 +269,7 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
             var prefix="live:"+id+":";
             await db.CrawlRuns.Where(r=>r.IdempotencyKey.StartsWith(prefix)&&(r.State=="Queued"||r.State=="Running"))
                 .ExecuteUpdateAsync(p=>p.SetProperty(r=>r.State,"Cancelled").SetProperty(r=>r.ErrorCode,"LiveResearchStopped"),CancellationToken.None);
-            await Save();
+            try{await Save();}finally{(db.RequireWorkspaceContent,db.ContentWorkspaceId,db.ContentActorId)=previousScope;}
         }
     }
 }

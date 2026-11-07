@@ -165,6 +165,8 @@ public sealed class ResearchTraceTests
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
         var reader = await fixture.Db.BusinessUsers.SingleAsync(u => u.Email == "reader@example.test");
         await fixture.Db.ResearchAnswerRuns.Where(r => r.Id == answer.Id).ExecuteUpdateAsync(p => p.SetProperty(r => r.OwnerKey, reader.Id.ToString("N")));
+        Assert.Equal(HttpStatusCode.Conflict,(await client.GetAsync(path)).StatusCode);
+        await WorkspaceContentFixture.Grant(fixture.Db,reader.Id,await fixture.Db.Contents.Where(c=>c.Kind=="Post").Select(c=>c.Id).SingleAsync());
         var response = await client.GetAsync(path); response.EnsureSuccessStatusCode();
         Assert.True(response.Headers.CacheControl!.NoStore);
         Assert.Equal("research-retrieval-trace", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("kind").GetString());

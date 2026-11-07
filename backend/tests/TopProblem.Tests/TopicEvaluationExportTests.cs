@@ -94,6 +94,8 @@ public class TopicEvaluationExportTests
         var owner = await f.Db.BusinessUsers.SingleAsync(u => u.Email == "export-http@example.test");
         await f.Db.Set<ResearchTopic>().Where(t => t.Id == s.Topic).ExecuteUpdateAsync(p => p.SetProperty(t => t.UserId, owner.Id));
         await f.Db.ResearchAnswerRuns.ExecuteUpdateAsync(p => p.SetProperty(r => r.OwnerKey, owner.Id.ToString("N")));
+        Assert.Equal(HttpStatusCode.Conflict,(await client.GetAsync(path)).StatusCode);
+        await WorkspaceContentFixture.Grant(f.Db,owner.Id,"fixture:p1");
         client.DefaultRequestHeaders.Remove("X-CSRF-Token"); // GET is read-only.
         var response = await client.GetAsync(path); response.EnsureSuccessStatusCode();
         Assert.True(response.Headers.CacheControl!.NoStore); Assert.Equal("attachment", response.Content.Headers.ContentDisposition!.DispositionType);

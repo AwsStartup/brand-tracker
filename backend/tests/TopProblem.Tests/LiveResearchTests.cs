@@ -21,7 +21,7 @@ public class LiveResearchTests
         var reddit=new ThreadCollector(db,new(db),new PageClient(),NullLogger<ThreadCollector>.Instance);
         return(new(db,business,jobs,new(),new(),new(),answers),new(db,search,collector,reddit,new(),new(),synthesis,business),jobs,model);
     }
-    private static async Task<Guid> User(ProblemDbContext db){var u=new BusinessUser{Email=Guid.NewGuid()+"@example.test",Name="Test"};db.BusinessUsers.Add(u);await db.SaveChangesAsync();return u.Id;}
+    private static async Task<Guid> User(ProblemDbContext db){var u=new BusinessUser{Email=Guid.NewGuid()+"@example.test",Name="Test"};db.BusinessUsers.Add(u);WorkspaceProvisioning.AddDefault(db,u);await db.SaveChangesAsync();return u.Id;}
     [Fact] public void NativeScopeRejectsWebSourcesAndCrossPlatformSeeds(){
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{Platforms=["brave"]}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{PostsPerPlatform=3}));

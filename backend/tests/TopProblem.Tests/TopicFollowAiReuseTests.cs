@@ -38,7 +38,7 @@ public class TopicFollowAiReuseTests
     }
     private static async Task<ResearchTopic> Topic(ProblemDbContext db, Guid? userId = null)
     {
-        if (userId == null) { var user = new BusinessUser { Email = Guid.NewGuid() + "@example.test" }; db.Add(user); userId = user.Id; }
+        if (userId == null) { var user = new BusinessUser { Email = Guid.NewGuid() + "@example.test" }; db.Add(user); WorkspaceProvisioning.AddDefault(db,user); userId = user.Id; }
         var t = new ResearchTopic { Id = Guid.NewGuid(), UserId = userId.Value, Name = "FPT", Question = "Khách hàng FPT gặp khó khăn gì?", Mode = "feedback", Focus = "FPT" };
         db.AddRange(t, new TopicFollow { TopicId = t.Id, Enabled = true }); await db.SaveChangesAsync(); return t;
     }

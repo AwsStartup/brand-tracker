@@ -42,6 +42,8 @@ public class ResearchHistoryApiTests
         Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync("/api/research/history")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync("/api/research/progress?requestKey=first")).StatusCode);
         await Register(client,"first-cache@example.test");
+        var owner=await f.Db.BusinessUsers.SingleAsync(u=>u.Email=="first-cache@example.test");
+        await WorkspaceContentFixture.Grant(f.Db,owner.Id,"reddit-archive:t3_shop1","reddit-archive:t3_shop2");
         var q=new ResearchQuestion("Khó khăn khi xử lý đơn hàng của cửa hàng nhỏ?",Focus:"Cửa hàng nhỏ");
         var response=await client.PostAsJsonAsync("/api/research/answers",new ResearchAnswerRequest(q,"first"));response.EnsureSuccessStatusCode();
         var original=(await response.Content.ReadFromJsonAsync<ResearchAnswer>())!;
@@ -51,7 +53,9 @@ public class ResearchHistoryApiTests
         var progress=await progressResponse.Content.ReadFromJsonAsync<ProcessingSnapshot>();Assert.Equal("cache",progress!.Stage);Assert.Equal(0,progress.Calls);
         Assert.Equal(HttpStatusCode.Forbidden,(await client.GetAsync("/api/analyses/"+Guid.NewGuid()+"/progress")).StatusCode);
         client.DefaultRequestHeaders.Remove("X-CSRF-Token");
-        var history=await client.GetFromJsonAsync<JsonElement>("/api/research/history");Assert.Equal(2,history.GetProperty("total").GetInt32());
+        var history=await client.GetFromJsonAsync<JsonElement>("/api/research/history?kind=answers");Assert.Equal(2,history.GetProperty("total").GetInt32());
+        var allHistory=await client.GetFromJsonAsync<JsonElement>("/api/research/history");Assert.Equal(3,allHistory.GetProperty("total").GetInt32());
+        Assert.Equal(2,allHistory.GetProperty("items").EnumerateArray().Count(x=>x.GetProperty("kind").GetString()=="answers"));
         var saved=await client.GetFromJsonAsync<ResearchAnswer>("/api/research/answers/"+original.Id);Assert.True(saved!.Cache!.Historical);Assert.Equal(0,saved.Usage.InputTokens);
         Assert.Equal(HttpStatusCode.BadRequest,(await client.GetAsync("/api/research/history?offset=-1")).StatusCode);
         using var other=factory.CreateClient(new(){HandleCookies=true,AllowAutoRedirect=false,BaseAddress=new("http://localhost")});

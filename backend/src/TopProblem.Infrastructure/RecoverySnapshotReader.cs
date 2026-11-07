@@ -19,7 +19,12 @@ public sealed class RecoverySnapshotReader(ProblemDbContext db):IRecoverySnapsho
     private async Task<DbCommand> Command(string sql,CancellationToken ct)
     {
         var connection=db.Database.GetDbConnection();if(connection.State!=ConnectionState.Open)await connection.OpenAsync(ct);
-        var cmd=connection.CreateCommand();cmd.CommandText=sql;cmd.CommandTimeout=15;cmd.Transaction=db.Database.CurrentTransaction?.GetDbTransaction();return cmd;
+        var cmd=connection.CreateCommand();cmd.CommandText=sql;cmd.CommandTimeout=15;cmd.Transaction=db.Database.CurrentTransaction?.GetDbTransaction();
+        if(db.RequireWorkspaceContent){
+            var workspace=cmd.CreateParameter();workspace.ParameterName="@contentWorkspace";workspace.Value=(object?)db.ContentWorkspaceId??DBNull.Value;cmd.Parameters.Add(workspace);
+            var actor=cmd.CreateParameter();actor.ParameterName="@contentActor";actor.Value=(object?)db.ContentActorId??DBNull.Value;cmd.Parameters.Add(actor);
+        }
+        return cmd;
     }
     public async Task<string[]> ListAsync(CancellationToken ct)
     {
@@ -54,6 +59,14 @@ public sealed class RecoverySnapshotReader(ProblemDbContext db):IRecoverySnapsho
             AND NOT EXISTS(SELECT 1 FROM dbo.Contents t WHERE b.Source IN ('reddit','reddit-archive') AND t.Source IN ('reddit','reddit-archive') AND t.ExternalId=b.ExternalId AND t.Availability IN ('Deleted','Removed','Suppressed'))
             """;
         if(columns.Contains("RawJson"))predicate+=" AND (b.RawJson IS NULL OR DATALENGTH(b.RawJson)<=200000)";
+        if(db.RequireWorkspaceContent)predicate+="""
+             AND EXISTS(SELECT 1 FROM dbo.WorkspaceContentGrants g
+                JOIN dbo.WorkspaceMemberships m ON m.WorkspaceId=g.WorkspaceId
+                JOIN dbo.BusinessUsers u ON u.Id=m.UserId
+                WHERE g.WorkspaceId=@contentWorkspace AND g.ContentId=(CASE WHEN c.Kind='Post' THEN c.Id ELSE c.PostId END)
+                AND g.Source=c.Source
+                AND g.Status='Active' AND m.UserId=@contentActor AND m.Status='Active' AND u.Disabled=0)
+            """;
         int eligible;await using(var count=await Command("SELECT COUNT(*) "+predicate,ct))eligible=Convert.ToInt32(await count.ExecuteScalarAsync(ct));
         if(limit==0)return new(database,eligible,[]);
         string[] fields=["Id","Source","ExternalId","Kind","PostId","ParentId","Author","Title","Body","Community","Permalink","Score","ReportedComments","CreatedUtc","RetrievedUtc","SourceObservedUtc","RawJson","Topic"];

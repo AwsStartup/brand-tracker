@@ -41,6 +41,7 @@ public class ThreadRefreshApiTests
         await Csrf(client);
         Assert.Equal(HttpStatusCode.Forbidden,(await client.PostAsJsonAsync(path,request)).StatusCode);
         await f.Db.BusinessUsers.ExecuteUpdateAsync(p=>p.SetProperty(u=>u.Role,"Admin"));
+        await WorkspaceContentFixture.Grant(f.Db,(await f.Db.BusinessUsers.SingleAsync()).Id,"hackernews:t3_101");
         client.DefaultRequestHeaders.Remove("X-CSRF-Token");
         Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(path,request)).StatusCode);
         await Csrf(client);

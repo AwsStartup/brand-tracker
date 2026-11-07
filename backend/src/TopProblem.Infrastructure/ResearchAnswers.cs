@@ -218,6 +218,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
 
     public async Task<bool> FreshAsync(ResearchAnswerRun run, CancellationToken ct, bool historical=false)
     {
+        if (!await WorkspaceContentAccess.CurrentAsync(db, ct)) return false;
         if (run.State == "Stale" || !historical&&run.ExpiresUtc <= DateTime.UtcNow) return false;
         if(!historical&&run.CorpusHash.Length>0){
             var scope=JsonSerializer.Deserialize<ResearchQuestion>(run.QuestionJson,Intelligence.Json);

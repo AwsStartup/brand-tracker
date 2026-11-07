@@ -123,6 +123,7 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
         async Task<Guid?> Block(string status, DateTime next, bool disable = false)
         { row.Status = status; row.NextRunUtc = next; if (disable) { row.Enabled = false; row.EmailEnabled = false; row.Revision++; } await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return null; }
         if (!await db.BusinessUsers.AnyAsync(u => u.Id == owner && !u.Disabled, ct)) return await Block("AccountDisabled", now, true);
+        if (await WorkspaceContentAccess.DefaultAsync(db, owner.Value, ct) == null) return await Block("WorkspaceUnavailable", now, true);
         if (!ResearchPlanning.IsBrandScope(topic.Mode, topic.Focus)) return await Block("ScopeChanged", now, true);
         if (row.TopicRevision != topic.Revision) return await Block("ScopeChanged", now, true);
         var plan = JsonSerializer.Deserialize<TopicWatchPlan>(row.PlanJson, Intelligence.Json)!;

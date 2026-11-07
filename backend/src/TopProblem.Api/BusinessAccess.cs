@@ -45,6 +45,11 @@ public static class BusinessAccess
             try{await antiforgery.ValidateRequestAsync(c);}catch(AntiforgeryValidationException){throw new BusinessException(400,"Phiên xác nhận đã hết hạn. Hãy tải lại trang.");}
         }
         db.PublicCatalogOnly=user?.Role!="Admin";
+        var workspace=user==null?null:await WorkspaceContentAccess.DefaultAsync(db,user.Id,c.RequestAborted);
+        WorkspaceContentAccess.Bind(db,workspace,user?.Id);
+        if(user!=null&&workspace==null&&(path.StartsWith("/api/crm/",StringComparison.Ordinal)||path.StartsWith("/api/research/",StringComparison.Ordinal)||
+            path.StartsWith("/api/threads/",StringComparison.Ordinal)||path.StartsWith("/api/discovery/",StringComparison.Ordinal)||path=="/api/search"||path.StartsWith("/api/account/research-traces/",StringComparison.Ordinal)||path.StartsWith("/api/account/research-topics",StringComparison.Ordinal)))
+            throw new BusinessException(403,"Quyền truy cập không gian làm việc đã bị thu hồi hoặc tạm dừng.");
         await next(c);
     }
 }

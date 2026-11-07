@@ -8,6 +8,11 @@ namespace TopProblem.Infrastructure;
 public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options) : DbContext(options)
 {
     public bool PublicCatalogOnly { get; set; }
+    public bool RequireWorkspaceContent { get; set; }
+    public Guid? ContentWorkspaceId { get; set; }
+    public Guid? ContentActorId { get; set; }
+    public DbSet<WorkspaceCollectionItem> WorkspaceCollectionItems => Set<WorkspaceCollectionItem>();
+    public DbSet<WorkspaceContentGrant> WorkspaceContentGrants => Set<WorkspaceContentGrant>();
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
     public DbSet<BusinessUser> BusinessUsers => Set<BusinessUser>();
@@ -34,6 +39,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         CrmModel.Configure(b);
         BrandIdentityModel.Configure(b);
         BrandCollectionModel.Configure(b);
+        WorkspaceContentModel.Configure(b);
         ResearchTrace.Configure(b);
         ResearchTopicModel.Configure(b);
         NotificationModel.Configure(b);
@@ -105,7 +111,9 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         audience.Property(x => x.Name).HasMaxLength(120);
         audience.Property(x => x.MembersJson).HasMaxLength(40000);
         var c = b.Entity<Content>();
-        c.HasQueryFilter(x => !PublicCatalogOnly || x.Source == "reddit" || x.Source == "reddit-archive" || x.Source == "hackernews" || x.Source == "youtube" || x.Source == "tiktok" || x.Source == "threads" || x.Source == "facebook");
+        c.HasQueryFilter(x => (!PublicCatalogOnly || x.Source == "reddit" || x.Source == "reddit-archive" || x.Source == "hackernews" || x.Source == "youtube" || x.Source == "tiktok" || x.Source == "threads" || x.Source == "facebook") &&
+            (!RequireWorkspaceContent || WorkspaceContentGrants.Any(g => g.WorkspaceId == ContentWorkspaceId && g.ContentId == (x.Kind == "Post" ? x.Id : x.PostId) && g.Source == x.Source && g.Status == "Active") &&
+                WorkspaceMemberships.Any(m => m.WorkspaceId == ContentWorkspaceId && m.UserId == ContentActorId && m.Status == "Active" && BusinessUsers.Any(u => u.Id == m.UserId && !u.Disabled))));
         c.HasKey(x => x.Id);
         c.Property(x => x.Id).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
         c.Property(x => x.Id).Metadata.SetValueComparer(new ValueComparer<string>((a, b) => a == b, v => v.GetHashCode(), v => v));
@@ -184,6 +192,13 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         v.Property(x => x.Space).HasMaxLength(250);
         v.HasIndex(x => x.Space);
         v.HasOne<ProblemMention>().WithOne().HasForeignKey<MentionEmbedding>(x => x.MentionId).OnDelete(DeleteBehavior.Cascade);
+        // Derived records inherit the same source access boundary, including direct-ID reads.
+        b.Entity<AnalysisRun>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.PostId));
+        b.Entity<AnalysisUnit>().HasQueryFilter(x => !RequireWorkspaceContent || AnalysisRuns.Any(r => r.Id == x.RunId));
+        b.Entity<ProblemMention>().HasQueryFilter(x => !RequireWorkspaceContent || AnalysisUnits.Any(u => u.Id == x.UnitId));
+        b.Entity<MentionEmbedding>().HasQueryFilter(x => !RequireWorkspaceContent || ProblemMentions.Any(m => m.Id == x.MentionId));
+        b.Entity<CorpusEmbedding>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.ContentId));
+        b.Entity<MetricSnapshot>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.ContentId));
     }
 }
 

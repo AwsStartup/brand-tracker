@@ -8,6 +8,15 @@ public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? stor
     // Caller controls the transaction for a page + its crawl checkpoint.
     public async Task UpsertAsync(Content incoming, CancellationToken token)
     {
+        // Trusted ingestion maintains one canonical source record. Restore the request's
+        // visibility even when a page write fails; this method never returns stored text.
+        var required = db.RequireWorkspaceContent;
+        try { db.RequireWorkspaceContent = false; await UpsertCanonicalAsync(incoming, token); }
+        finally { db.RequireWorkspaceContent = required; }
+    }
+
+    private async Task UpsertCanonicalAsync(Content incoming, CancellationToken token)
+    {
         var existing = db.Contents.Local.FirstOrDefault(x => x.Id == incoming.Id) ??
             await db.Contents.SingleOrDefaultAsync(x => x.Id == incoming.Id, token);
         if (existing?.Availability == "Suppressed") return;

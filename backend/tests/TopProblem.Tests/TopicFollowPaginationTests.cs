@@ -16,6 +16,7 @@ public class TopicFollowPaginationTests
     private static async Task<ResearchTopic> Seed(ProblemDbContext db, int count)
     {
         var user = new BusinessUser { Email = Guid.NewGuid() + "@example.test" };
+        WorkspaceProvisioning.AddDefault(db,user);
         var topic = new ResearchTopic { Id = Guid.NewGuid(), UserId = user.Id, Name = "Theo dõi", Question = "Khó khăn của khách hàng?" };
         db.AddRange(user, topic, new TopicFollow { TopicId = topic.Id });
         var now = DateTime.UtcNow.AddDays(-1);

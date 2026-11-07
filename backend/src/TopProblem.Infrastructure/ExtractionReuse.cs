@@ -10,12 +10,13 @@ public static class ExtractionReuse
     private static string Profile(AnalysisRun run) => Intelligence.Hash(JsonSerializer.Serialize(new {
         cache = "validated-extraction-v1", run.Provider, run.Model, run.PipelineVersion, run.EmbeddingSpace
     }, Intelligence.Json));
-    private static string Key(AnalysisRun run, ConversationContext context) => Intelligence.Hash(Profile(run) + "/" + context.Hash);
+    private static string Key(ProblemDbContext db, AnalysisRun run, ConversationContext context) => Intelligence.Hash(
+        (db.RequireWorkspaceContent ? "workspace-content-v1:" + db.ContentWorkspaceId + ":" : "") + Profile(run) + "/" + context.Hash);
 
     public static async Task<Payload?> ReadAsync(ProblemDbContext db, AnalysisRun run, ConversationContext context, CancellationToken ct)
     {
         if (context.Incomplete) return null;
-        var key = Key(run, context);
+        var key = Key(db, run, context);
         var entry = await db.Set<ExtractionCache>().AsNoTracking().SingleOrDefaultAsync(c => c.Id == key, ct);
         if (entry == null || entry.AnchorId != context.AnchorId || entry.PostId != run.PostId ||
             entry.ContextHash != context.Hash || entry.ProfileHash != Profile(run)) return null;
@@ -51,7 +52,7 @@ public static class ExtractionReuse
         var rows = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
         if (!ValidScope(rows, run.PostId) || context.Dependencies.Any(d => !rows.TryGetValue(d.Id, out var c) ||
             !Intelligence.Available(c, DateTime.UtcNow) || ContentRevisions.Evidence(c) != d.Hash)) return;
-        var key = Key(run, context);
+        var key = Key(db, run, context);
         // Replace an unreadable entry after a successful fresh extraction, rather than missing forever.
         await db.Set<ExtractionCache>().Where(c => c.Id == key).ExecuteDeleteAsync(ct);
         db.Set<ExtractionCache>().Add(new() { Id = key, AnchorId = context.AnchorId, PostId = run.PostId,

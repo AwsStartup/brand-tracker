@@ -18,6 +18,7 @@ public class TopicFollowTests
     private static async Task<(ResearchTopic Topic, BusinessUser User)> Seed(ProblemDbContext db, int budget = 30, bool ai = false)
     {
         var user = new BusinessUser { Email = Guid.NewGuid() + "@example.test" };
+        WorkspaceProvisioning.AddDefault(db,user);
         var topic = new ResearchTopic { Id = Guid.NewGuid(), UserId = user.Id, Name = "FPT Internet", Question = "Người dùng FPT gặp vấn đề gì?", Mode = "feedback", Focus = "FPT" };
         db.AddRange(user, topic); db.Add(new TopicWatchDraft { TopicId = topic.Id, TopicRevision = 1, PlanJson = JsonSerializer.Serialize(new TopicWatchPlan("FPT lỗi mạng", ["youtube"], 1, budget, IncludeAi: ai), Intelligence.Json) });
         await db.SaveChangesAsync(); return (topic, user);

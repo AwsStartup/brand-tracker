@@ -2180,6 +2180,109 @@ namespace TopProblem.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TopProblem.Core.WorkspaceCollectionItem", b =>
+                {
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentId")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime>("AdmittedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Basis")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("CrawlRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ObservationHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("OwnerKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("WorkspaceId", "RunId", "ContentId");
+
+                    b.HasIndex("ContentId");
+
+                    b.HasIndex("CrawlRunId");
+
+                    b.HasIndex("RunId", "OwnerKey");
+
+                    b.HasIndex("WorkspaceId", "UserId");
+
+                    b.ToTable("WorkspaceCollectionItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Owner", "[OwnerKey]=LOWER(REPLACE(CONVERT(nvarchar(36),[UserId]),'-',''))");
+                        });
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceContentGrant", b =>
+                {
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentId")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("AdmissionRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("RevocationReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("RevokedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("WorkspaceId", "ContentId");
+
+                    b.HasIndex("WorkspaceId", "AdmissionRunId", "ContentId");
+
+                    b.HasIndex("WorkspaceId", "Status", "CreatedUtc");
+
+                    b.ToTable("WorkspaceContentGrants", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceContentGrants_State", "[Revision]>0 AND (([Status]='Active' AND [RevokedUtc] IS NULL) OR ([Status]='Revoked' AND [RevokedUtc] IS NOT NULL))");
+                        });
+                });
+
             modelBuilder.Entity("TopProblem.Core.WorkspaceMembership", b =>
                 {
                     b.Property<Guid>("WorkspaceId")
@@ -2630,6 +2733,43 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceCollectionItem", b =>
+                {
+                    b.HasOne("TopProblem.Core.Content", null)
+                        .WithMany()
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.CrawlRun", null)
+                        .WithMany()
+                        .HasForeignKey("CrawlRunId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TopProblem.Core.LiveResearchRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId", "OwnerKey")
+                        .HasPrincipalKey("Id", "OwnerKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "UserId")
+                        .HasPrincipalKey("Id", "OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceContentGrant", b =>
+                {
+                    b.HasOne("TopProblem.Core.WorkspaceCollectionItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "AdmissionRunId", "ContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

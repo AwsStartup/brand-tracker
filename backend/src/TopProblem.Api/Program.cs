@@ -267,6 +267,7 @@ app.MapEngagementEndpoints();
 app.MapCollectionEndpoints();
 app.MapBusinessEndpoints();
 app.MapWorkspaceEndpoints();
+app.MapWorkspaceContentEndpoints();
 app.MapCommercialEndpoints();
 app.MapNotificationEndpoints();
 app.MapResearchMeasurementEndpoints();
