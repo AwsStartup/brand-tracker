@@ -45,6 +45,7 @@ if (!builder.Environment.IsDevelopment() && !businessOptions.Enabled && string.I
 builder.Services.AddSingleton(businessOptions);
 builder.Services.AddScoped<BusinessService>();builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<WorkspaceService>();
+builder.Services.AddScoped<LegacyContentReviewService>();
 var emailOptions=builder.Configuration.GetSection("Email").Get<EmailOptions>()??new();
 builder.Services.AddSingleton(emailOptions);
 builder.Services.AddScoped<NotificationService>();builder.Services.AddScoped<NotificationPlanner>();builder.Services.AddScoped<EmailDispatcher>();

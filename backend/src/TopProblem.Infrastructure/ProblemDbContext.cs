@@ -13,6 +13,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public Guid? ContentActorId { get; set; }
     public DbSet<WorkspaceCollectionItem> WorkspaceCollectionItems => Set<WorkspaceCollectionItem>();
     public DbSet<WorkspaceContentGrant> WorkspaceContentGrants => Set<WorkspaceContentGrant>();
+    public DbSet<WorkspaceLegacyReview> WorkspaceLegacyReviews => Set<WorkspaceLegacyReview>();
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
     public DbSet<BusinessUser> BusinessUsers => Set<BusinessUser>();

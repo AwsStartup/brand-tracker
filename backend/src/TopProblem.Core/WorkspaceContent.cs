@@ -6,6 +6,8 @@ public sealed class WorkspaceCollectionItem
 {
     public Guid WorkspaceId { get; set; }
     public Guid RunId { get; set; }
+    public Guid? LiveRunId { get; set; }
+    public Guid? LegacyReviewId { get; set; }
     public string ContentId { get; set; } = "";
     public Guid UserId { get; set; }
     public string OwnerKey { get; set; } = "";
@@ -13,6 +15,17 @@ public sealed class WorkspaceCollectionItem
     public string Basis { get; set; } = "LiveCollection";
     public string ObservationHash { get; set; } = "";
     public DateTime AdmittedUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class WorkspaceLegacyReview
+{
+    public Guid Id { get; set; }
+    public Guid WorkspaceId { get; set; }
+    public Guid UserId { get; set; }
+    public string RequestHash { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public int ImportedRoots { get; set; }
+    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
 
 public sealed class WorkspaceContentGrant

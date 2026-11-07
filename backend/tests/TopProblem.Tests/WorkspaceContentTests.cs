@@ -74,7 +74,7 @@ public sealed class WorkspaceContentTests
         Assert.All(await Task.WhenAll(Admit(),Admit()),Assert.True);
         Assert.Single(await f.Db.WorkspaceContentGrants.ToArrayAsync());Assert.Single(await f.Db.WorkspaceCollectionItems.ToArrayAsync());
         var other=await Stored(f.Db,b);f.Db.ChangeTracker.Clear();
-        f.Db.Add(new WorkspaceCollectionItem {WorkspaceId=w,RunId=other.run.Id,ContentId=Root,UserId=a.Id,OwnerKey=a.Id.ToString("N")});
+        f.Db.Add(new WorkspaceCollectionItem {WorkspaceId=w,RunId=other.run.Id,LiveRunId=other.run.Id,ContentId=Root,UserId=a.Id,OwnerKey=a.Id.ToString("N")});
         await Assert.ThrowsAsync<DbUpdateException>(()=>f.Db.SaveChangesAsync());f.Db.ChangeTracker.Clear();
         f.Db.Add(new WorkspaceContentGrant {WorkspaceId=other.workspace,ContentId=Root,AdmissionRunId=run.Id});
         await Assert.ThrowsAsync<DbUpdateException>(()=>f.Db.SaveChangesAsync());f.Db.ChangeTracker.Clear();

@@ -10,6 +10,10 @@ public static class WorkspaceContentEndpoints
 {
     public static void MapWorkspaceContentEndpoints(this WebApplication app)
     {
+        app.MapGet("/api/admin/content-access/legacy-preview", (Guid workspaceId, HttpContext c, LegacyContentReviewService service, CancellationToken ct) =>
+            service.Preview(BusinessEndpoints.UserId(c), workspaceId, ct));
+        app.MapPost("/api/admin/content-access/legacy-import", (LegacyContentReviewInput input, HttpContext c, LegacyContentReviewService service, CancellationToken ct) =>
+            service.Import(BusinessEndpoints.UserId(c), input, ct));
         app.MapGet("/api/admin/content-access", async (ProblemDbContext db, CancellationToken ct) => {
             var posts=db.Contents.IgnoreQueryFilters().AsNoTracking().Where(c=>c.Kind=="Post");
             return new { Sources=await posts.GroupBy(c=>c.Source).Select(g=>new {

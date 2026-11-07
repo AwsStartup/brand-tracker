@@ -9,7 +9,10 @@ internal static class WorkspaceContentModel
     public static void Configure(ModelBuilder b)
     {
         var item = b.Entity<WorkspaceCollectionItem>();
-        item.ToTable("WorkspaceCollectionItems", t => t.HasCheckConstraint("CK_WorkspaceCollectionItems_Owner", "[OwnerKey]=LOWER(REPLACE(CONVERT(nvarchar(36),[UserId]),'-',''))"));
+        item.ToTable("WorkspaceCollectionItems", t => {
+            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Owner", "[OwnerKey]=LOWER(REPLACE(CONVERT(nvarchar(36),[UserId]),'-',''))");
+            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Origin", "([LiveRunId] IS NOT NULL AND [LiveRunId]=[RunId] AND [LegacyReviewId] IS NULL) OR ([LegacyReviewId] IS NOT NULL AND [LegacyReviewId]=[RunId] AND [LiveRunId] IS NULL)");
+        });
         item.HasKey(x => new { x.WorkspaceId, x.RunId, x.ContentId });
         item.Property(x => x.ContentId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
         item.Property(x => x.OwnerKey).HasMaxLength(64);
@@ -17,8 +20,10 @@ internal static class WorkspaceContentModel
         item.Property(x => x.ObservationHash).HasMaxLength(64);
         item.HasOne<Workspace>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.UserId })
             .HasPrincipalKey(x => new { x.Id, x.OwnerUserId }).OnDelete(DeleteBehavior.Restrict);
-        item.HasOne<LiveResearchRun>().WithMany().HasForeignKey(x => new { x.RunId, x.OwnerKey })
+        item.HasOne<LiveResearchRun>().WithMany().HasForeignKey(x => new { x.LiveRunId, x.OwnerKey })
             .HasPrincipalKey(x => new { x.Id, x.OwnerKey }).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne<WorkspaceLegacyReview>().WithMany().HasForeignKey(x => new { x.LegacyReviewId, x.WorkspaceId, x.UserId })
+            .HasPrincipalKey(x => new { x.Id, x.WorkspaceId, x.UserId }).OnDelete(DeleteBehavior.Restrict);
         item.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).OnDelete(DeleteBehavior.Cascade);
         item.HasOne<CrawlRun>().WithMany().HasForeignKey(x => x.CrawlRunId).OnDelete(DeleteBehavior.Restrict);
 
@@ -33,7 +38,15 @@ internal static class WorkspaceContentModel
         grant.HasIndex(x => new { x.WorkspaceId, x.Status, x.CreatedUtc });
         grant.HasOne<WorkspaceCollectionItem>().WithMany().HasForeignKey(x => new { x.WorkspaceId, RunId = x.AdmissionRunId, x.ContentId })
             .OnDelete(DeleteBehavior.Cascade);
+        var review = b.Entity<WorkspaceLegacyReview>();
+        review.HasKey(x => x.Id);
+        review.HasAlternateKey(x => new { x.Id, x.WorkspaceId, x.UserId });
+        review.Property(x => x.RequestHash).HasMaxLength(64);
+        review.Property(x => x.Reason).HasMaxLength(500);
+        review.HasOne<Workspace>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.UserId })
+            .HasPrincipalKey(x => new { x.Id, x.OwnerUserId }).OnDelete(DeleteBehavior.Restrict);
         var utc = new ValueConverter<DateTime, DateTime>(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        review.Property(x => x.CreatedUtc).HasConversion(utc);
         foreach (var entity in new[] { item.Metadata, grant.Metadata })
             foreach (var p in entity.GetProperties().Where(p => p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?))) p.SetValueConverter(utc);
     }

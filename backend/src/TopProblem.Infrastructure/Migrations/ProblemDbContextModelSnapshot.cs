@@ -2204,6 +2204,12 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<Guid?>("CrawlRunId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("LegacyReviewId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("LiveRunId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ObservationHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -2223,12 +2229,16 @@ namespace TopProblem.Infrastructure.Migrations
 
                     b.HasIndex("CrawlRunId");
 
-                    b.HasIndex("RunId", "OwnerKey");
+                    b.HasIndex("LiveRunId", "OwnerKey");
 
                     b.HasIndex("WorkspaceId", "UserId");
 
+                    b.HasIndex("LegacyReviewId", "WorkspaceId", "UserId");
+
                     b.ToTable("WorkspaceCollectionItems", null, t =>
                         {
+                            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Origin", "([LiveRunId] IS NOT NULL AND [LiveRunId]=[RunId] AND [LegacyReviewId] IS NULL) OR ([LegacyReviewId] IS NOT NULL AND [LegacyReviewId]=[RunId] AND [LiveRunId] IS NULL)");
+
                             t.HasCheckConstraint("CK_WorkspaceCollectionItems_Owner", "[OwnerKey]=LOWER(REPLACE(CONVERT(nvarchar(36),[UserId]),'-',''))");
                         });
                 });
@@ -2281,6 +2291,41 @@ namespace TopProblem.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_WorkspaceContentGrants_State", "[Revision]>0 AND (([Status]='Active' AND [RevokedUtc] IS NULL) OR ([Status]='Revoked' AND [RevokedUtc] IS NOT NULL))");
                         });
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceLegacyReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ImportedRoots")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkspaceId", "UserId");
+
+                    b.ToTable("WorkspaceLegacyReviews");
                 });
 
             modelBuilder.Entity("TopProblem.Core.WorkspaceMembership", b =>
@@ -2751,10 +2796,9 @@ namespace TopProblem.Infrastructure.Migrations
 
                     b.HasOne("TopProblem.Core.LiveResearchRun", null)
                         .WithMany()
-                        .HasForeignKey("RunId", "OwnerKey")
+                        .HasForeignKey("LiveRunId", "OwnerKey")
                         .HasPrincipalKey("Id", "OwnerKey")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TopProblem.Core.Workspace", null)
                         .WithMany()
@@ -2762,6 +2806,12 @@ namespace TopProblem.Infrastructure.Migrations
                         .HasPrincipalKey("Id", "OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("TopProblem.Core.WorkspaceLegacyReview", null)
+                        .WithMany()
+                        .HasForeignKey("LegacyReviewId", "WorkspaceId", "UserId")
+                        .HasPrincipalKey("Id", "WorkspaceId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("TopProblem.Core.WorkspaceContentGrant", b =>
@@ -2770,6 +2820,16 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("WorkspaceId", "AdmissionRunId", "ContentId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceLegacyReview", b =>
+                {
+                    b.HasOne("TopProblem.Core.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "UserId")
+                        .HasPrincipalKey("Id", "OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

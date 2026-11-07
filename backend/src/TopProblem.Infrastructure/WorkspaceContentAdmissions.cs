@@ -27,7 +27,7 @@ public static class WorkspaceContentAdmissions
         var grant = await db.WorkspaceContentGrants.AsNoTracking().SingleOrDefaultAsync(g => g.WorkspaceId == workspace && g.ContentId == key, ct);
         if (grant?.Status == "Revoked") return false;
         if (!await db.WorkspaceCollectionItems.AnyAsync(i => i.WorkspaceId == workspace && i.RunId == liveId && i.ContentId == key, ct))
-            db.WorkspaceCollectionItems.Add(new() { WorkspaceId = workspace.Value, RunId = liveId, ContentId = key, UserId = user,
+            db.WorkspaceCollectionItems.Add(new() { WorkspaceId = workspace.Value, RunId = liveId, LiveRunId = liveId, ContentId = key, UserId = user,
                 OwnerKey = run.OwnerKey, CrawlRunId = crawlId, ObservationHash = ContentRevisions.Observation(post) });
         if (grant == null)
         {

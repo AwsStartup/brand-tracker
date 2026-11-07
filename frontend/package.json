@@ -8,6 +8,7 @@
     "test:local": "node tests/local-stack.cjs",
     "test:crm": "python3 ../tools/dev/crm-browser.py",
     "test:identity": "python3 ../tools/dev/crm-browser.py --suite identity",
+    "test:legacy-review": "node tests/legacy-content-review-ui.cjs",
     "test:surfaces": "node tests/enterprise-pages-ui.cjs",
     "test:motion": "node tests/workspace-motion-ui.cjs",
     "test:monitor": "node tests/monitor-workspace-ui.cjs",

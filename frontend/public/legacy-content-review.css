@@ -1,0 +1,7 @@
+.legacy-review-panel {margin:16px 0;border-left:3px solid var(--accent,#2563eb);}
+.legacy-review-panel h2 {font-size:16px;margin:0 0 8px;}
+.legacy-review-panel form {display:grid;gap:12px;max-width:760px;}
+.legacy-review-panel textarea {width:100%;min-height:74px;resize:vertical;}
+.legacy-review-panel .legacy-review-confirm {display:flex;gap:10px;align-items:flex-start;line-height:1.5;}
+.legacy-review-panel .legacy-review-confirm input {width:18px;height:18px;margin-top:3px;flex-shrink:0;}
+.legacy-review-panel button {min-height:44px;justify-self:start;}

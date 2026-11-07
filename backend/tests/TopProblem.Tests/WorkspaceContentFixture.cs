@@ -16,7 +16,7 @@ internal static class WorkspaceContentFixture
         db.Add(run);await db.SaveChangesAsync();
         foreach(var root in roots){
             var post=await db.Contents.IgnoreQueryFilters().SingleAsync(c=>c.Id==root&&c.Kind=="Post");
-            db.WorkspaceCollectionItems.Add(new(){WorkspaceId=workspace,RunId=run.Id,ContentId=root,UserId=user,OwnerKey=run.OwnerKey,Basis="ExplicitTestFixture"});
+            db.WorkspaceCollectionItems.Add(new(){WorkspaceId=workspace,RunId=run.Id,LiveRunId=run.Id,ContentId=root,UserId=user,OwnerKey=run.OwnerKey,Basis="ExplicitTestFixture"});
             db.WorkspaceContentGrants.Add(new(){WorkspaceId=workspace,ContentId=root,Source=post.Source,AdmissionRunId=run.Id});
         }
         await db.SaveChangesAsync();
