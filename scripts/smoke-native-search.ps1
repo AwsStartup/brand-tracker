@@ -2,7 +2,8 @@ param(
     [string]$BaseUrl = 'http://127.0.0.1:5188',
     [string]$Query = 'FPT Internet',
     [string[]]$Platforms = @('youtube'),
-    [switch]$Synthesize
+    [switch]$Synthesize,
+    [ValidateNotNullOrEmpty()][string]$Brand = 'FPT Internet'
 )
 $ErrorActionPreference = 'Stop'
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
@@ -19,7 +20,7 @@ if ($env:TOPPROBLEM_SMOKE_EMAIL -and $env:TOPPROBLEM_SMOKE_PASSWORD) {
     $headers['X-CSRF-Token'] = (Call-NativeApi '/api/account/csrf').token
 }
 $run = Call-NativeApi '/api/research/live' POST @{
-    q = $Query; platforms = $Platforms; requestKey = 'native-smoke-' + [guid]::NewGuid()
+    q = $Query; focus = $Brand; platforms = $Platforms; requestKey = 'native-smoke-' + [guid]::NewGuid()
     synthesize = [bool]$Synthesize; postsPerPlatform = 1
 }
 $deadline = [DateTime]::UtcNow.AddMinutes(7)

@@ -1,0 +1,10 @@
+{
+  "name": "brandtracker-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tests/brandtracker-ui.cjs",
+    "test:local": "node tests/local-stack.cjs"
+  }
+}

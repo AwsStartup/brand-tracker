@@ -1,0 +1,32 @@
+const {chromium}=require('../../tools/native-search/node_modules/playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {pathToFileURL}=require('node:url'),{spawnSync}=require('node:child_process');
+(async()=>{const temp=fs.mkdtempSync(path.join(os.tmpdir(),'problemradar-annotation-')),browser=await chromium.launch({channel:'msedge',headless:true});try{
+ const original=JSON.parse(fs.readFileSync('evaluation/research-quality/vi-paired-cases.json','utf8')).slice(0,2),cases=structuredClone(original);
+ const attack='</script><img src=x onerror="window.annotationInjected=true">';cases[0].context[0].text+=attack;cases[0].answer_json='SECRET_AI_ANSWER';
+ for(let i=0;i<22;i++)cases[0].context.push({id:'fixture:extra'+i,text:'Ngữ cảnh bổ sung '+i,parent_id:null});cases[0].context[1].parent_id='fixture:extra21';
+ for(const c of cases)Object.assign(c,{answerable:null,required_aspects:[],slice:'pending',label_source:'pending',judgments:Object.fromEntries(c.context.map(v=>[v.id,null]))});
+ const input=path.join(temp,'cases.json'),output=path.join(temp,'form');fs.writeFileSync(input,JSON.stringify(cases));
+ const result=spawnSync('python',['tools/research-evaluation/annotate.py','prepare','--cases',input,'--output-dir',output],{encoding:'utf8'});assert.equal(result.status,0,result.stderr);
+ assert.equal(fs.readFileSync(path.join(output,'annotate.html'),'utf8').includes('SECRET_AI_ANSWER'),false);
+ const page=await browser.newPage({viewport:{width:1440,height:1000},colorScheme:'dark'}),errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
+ const url=pathToFileURL(path.join(output,'annotate.html')).href;await page.goto(url);
+ assert.equal(await page.locator('img').count(),0);assert.equal(await page.evaluate(()=>window.annotationInjected),undefined);assert.equal(await page.locator('#sources article').count(),20);
+ await page.getByRole('button',{name:'Tải nhãn đang làm',exact:true}).click();await page.getByRole('status').getByText('Điền mã người gán nhãn trước khi tải.',{exact:true}).waitFor();
+ await page.getByLabel('Mã người gán nhãn',{exact:true}).fill('annotation-ui');
+ const relevance=page.getByLabel('Mức liên quan · fixture:cash1',{exact:true});await relevance.selectOption('3');
+ await page.getByRole('combobox',{name:'Nguồn đủ trả lời câu hỏi?',exact:true}).selectOption('yes');await page.getByLabel('Các ý bắt buộc, mỗi dòng một ý',{exact:true}).fill('Chậm đối soát\nThiếu vốn quay vòng');await page.getByLabel('Nhóm ca',{exact:true}).fill('startup-teencode');
+ await page.getByRole('button',{name:'Xem bình luận cha',exact:true}).click();assert.equal(await page.locator(':focus').getAttribute('data-id'),'fixture:extra21');await page.getByLabel('Mức liên quan · fixture:extra21',{exact:true}).selectOption('1');
+ await page.getByRole('button',{name:'Trang trước',exact:true}).click();assert.equal(await relevance.inputValue(),'3');
+ await page.getByRole('combobox',{name:'Lọc nội dung',exact:true}).selectOption('pending');assert.equal(await relevance.count(),0);await page.getByRole('combobox',{name:'Lọc nội dung',exact:true}).selectOption('all');
+ const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Tải nhãn đang làm',exact:true}).click();const file=await pending,saved=path.join(temp,'labels.json');await file.saveAs(saved);
+ const labels=JSON.parse(fs.readFileSync(saved,'utf8'));assert.equal(labels.cases[cases[0].id].judgments['fixture:cash1'],3);assert.equal(labels.cases[cases[0].id].judgments['fixture:cash3'],null);assert.equal(labels.cases[cases[1].id].answerable,null);
+ await page.reload();await page.getByLabel('Nạp nhãn đã lưu',{exact:true}).setInputFiles(saved);await page.getByRole('status').getByText('Đã nạp nhãn; có thể tiếp tục.',{exact:true}).waitFor();assert.equal(await relevance.inputValue(),'3');
+ for(const variant of ['hash','bool']){const invalid=structuredClone(labels);if(variant==='hash')invalid.draft_sha256='different';else invalid.cases[cases[0].id].judgments['fixture:cash1']=true;const bad=path.join(temp,variant+'.json');fs.writeFileSync(bad,JSON.stringify(invalid));await page.getByLabel('Nạp nhãn đã lưu',{exact:true}).setInputFiles(bad);await page.getByRole('status').getByText(/Không nạp được/).waitFor();assert.equal(await relevance.inputValue(),'3');}
+ const premature=spawnSync('python',['tools/research-evaluation/annotate.py','finalize','--cases',input,'--labels',saved,'--output-dir',path.join(temp,'rejected')],{encoding:'utf8'});assert.notEqual(premature.status,0);assert.equal(fs.existsSync(path.join(temp,'rejected')),false);
+ await page.getByRole('combobox',{name:'Ca đánh giá',exact:true}).selectOption('1');await page.getByRole('heading',{name:cases[1].question,exact:true}).waitFor();assert.equal(await page.getByRole('combobox',{name:'Nguồn đủ trả lời câu hỏi?',exact:true}).inputValue(),'');
+ fs.mkdirSync('artifacts/ui-check/source-annotation',{recursive:true});await page.screenshot({path:'artifacts/ui-check/source-annotation/dark.png',fullPage:true});await page.emulateMedia({colorScheme:'light'});await page.screenshot({path:'artifacts/ui-check/source-annotation/light.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:'artifacts/ui-check/source-annotation/mobile.png',fullPage:true});
+ await page.getByRole('combobox',{name:'Nguồn đủ trả lời câu hỏi?',exact:true}).focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').getAttribute('id'),'aspects');
+ assert.deepEqual(network,[]);assert.deepEqual(errors,[]);console.log('PASS source annotation: source-only, XSS safety, paging, parent navigation, labels, export/import, wrong hash/type rejected, unfinished finalize rejected, keyboard, light/dark/mobile, no network');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

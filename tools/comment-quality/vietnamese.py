@@ -4,7 +4,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-LEXICON_PATH = Path(__file__).resolve().parents[2] / "src/TopProblem.Core/Language/vi-social-v1.json"
+LEXICON_PATH = Path(__file__).resolve().parents[2] / "backend/src/TopProblem.Core/Language/vi-social-v1.json"
 RULES = json.loads(LEXICON_PATH.read_text(encoding="utf-8-sig"))
 VERSION = RULES["version"]
 TOKENS = re.compile(r"(?P<protected>https?://[^\s]+|www\.[^\s]+|[\w.+-]+@[\w.-]+\.[\w]+|[@#][\w\u0300-\u036f]+|`[^`]*`)|[\w\u0300-\u036f]+", re.IGNORECASE)

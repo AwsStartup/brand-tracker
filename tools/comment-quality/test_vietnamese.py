@@ -8,7 +8,7 @@ from test_train import fixtures
 
 class VietnameseTests(unittest.TestCase):
     def test_shared_normalization_contract(self):
-        path = Path(__file__).resolve().parents[2] / "tests/fixtures/vi-social-normalization.json"
+        path = Path(__file__).resolve().parents[2] / "backend/tests/fixtures/vi-social-normalization.json"
         for row in json.loads(path.read_text(encoding="utf-8-sig")):
             with self.subTest(raw=row["raw"]):
                 self.assertEqual(row["expected"], normalize_social(row["raw"]))

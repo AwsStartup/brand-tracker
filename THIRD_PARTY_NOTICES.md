@@ -2,7 +2,7 @@
 
 ## Geist and Inter fonts
 
-The website serves Geist and Inter fonts locally, distributed under the SIL Open Font License 1.1. Font files were retrieved from Google Fonts. The corresponding copyright statements and complete licenses are in `src/TopProblem.Api/wwwroot/fonts/geist-OFL.txt` and `src/TopProblem.Api/wwwroot/fonts/inter-OFL.txt`.
+The website serves Geist and Inter fonts locally, distributed under the SIL Open Font License 1.1. Font files were retrieved from Google Fonts. The corresponding copyright statements and complete licenses are in `frontend/public/fonts/geist-OFL.txt` and `frontend/public/fonts/inter-OFL.txt`.
 
 Upstream: https://github.com/vercel/geist-font and https://github.com/rsms/inter.
 

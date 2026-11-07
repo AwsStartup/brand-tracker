@@ -56,13 +56,18 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Restore and build all projects including test assemblies
-        run: dotnet build TopProblem.slnx -c Release -p:UseAppHost=false --nologo
+        run: dotnet build BrandTracker.slnx -c Release -p:UseAppHost=false --nologo
+      - name: Test offline .NET and JavaScript contracts
+        run: |
+          dotnet test BrandTracker.slnx -c Release --no-build --no-restore --nologo
+          node --test frontend/tests/*.test.cjs
       - name: Publish API and studio assets
-        run: dotnet publish src/TopProblem.Api -c Release --no-restore -p:UseAppHost=false -o artifacts/ci-release --nologo
+        run: dotnet publish backend/src/TopProblem.Api -c Release --no-restore -p:UseAppHost=false -o artifacts/ci-release --nologo
       - name: Verify package assets and exclude local settings
         shell: pwsh
         run: |
           $releaseRoot = Join-Path (Get-Location) 'artifacts/ci-release'
+          if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot 'wwwroot/brandtracker.svg') -PathType Leaf)) { throw 'Missing BrandTracker identity asset' }
           foreach ($asset in @('TopProblem.Api.dll','TopProblem.Infrastructure.dll','THIRD_PARTY_NOTICES.md','wwwroot/studio-analytics.js','wwwroot/studio-analytics.css','wwwroot/topic-studio.js','wwwroot/topic-studio.css','wwwroot/topic-comparison.js','wwwroot/topic-comparison-data.js','wwwroot/topic-synthesis.js','wwwroot/data-recovery.js','wwwroot/data-recovery.css','wwwroot/vendor/echarts.v6.1.0.min.js','wwwroot/vendor/echarts.LICENSE','wwwroot/vendor/echarts.NOTICE')) {
             if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot $asset) -PathType Leaf)) { throw "Missing release asset: $asset" }
           }

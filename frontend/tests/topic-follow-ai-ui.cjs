@@ -1,0 +1,31 @@
+const {chromium}=require('../../tools/native-search/node_modules/playwright');
+const assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+ const page=await browser.newPage({viewport:{width:1200,height:900}}),errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
+ const id='11111111-1111-1111-1111-111111111111',topic={id,name:'FPT',question:'Khách hàng gặp vấn đề gì?',mode:'feedback',focus:'FPT',revision:1,savedAnswers:1};
+ const cycles=[true,false].map((reused,i)=>({runId:'cycle-'+i,state:'Complete',createdUtc:'2026-10-11T09:00:00Z',completedUtc:'2026-10-11T09:01:00Z',readUtc:null,newPosts:0,changedPosts:0,posts:[],
+  ai:{reused,providerCalls:reused?0:3,embeddingRequests:reused?0:1,inputTokens:reused?0:200,outputTokens:reused?0:20,originalRunUtc:'2026-10-09T09:00:00Z'}}));
+ await page.route('**/api/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname;let json;
+  if(req.method()!=='GET')writes.push(p);
+  if(p==='/api/account/me')return route.fulfill({status:503,json:{}});
+  if(p==='/api/status')json={sources:[],intelligence:{configured:false}};
+  else if(p==='/api/billing/plans')json={plans:[],paymentReady:false};
+  else if(p==='/api/search')json={items:[],total:0};
+  else if(p==='/api/research/communities')json={items:[]};
+  else if(p==='/api/account/research-topics')json=[topic];
+  else if(p.endsWith('/watch-draft'))json={draft:null,platforms:[]};
+  else if(p.endsWith('/follow'))json={follow:null,cycles,unread:0,jobsEnabled:true,rollingCredits:4,nextBefore:null};
+  else if(p.startsWith('/api/account/research-topics/'))json={topic,entries:[]};
+  else json=[];
+  await route.fulfill({json});
+ });
+ await page.goto('http://127.0.0.1:5188/#research');await page.locator('.topic-toolbar h2').getByText('FPT',{exact:true}).waitFor();
+ await page.getByRole('tab',{name:'Theo dõi',exact:true}).click();const panel=page.locator('.topic-follow');
+ await panel.getByText(/AI · dùng lại kết quả đã lưu · 0 lượt gọi AI\/embedding · lượt gốc/).waitFor();
+ assert.match(await panel.locator('.topic-follow-ai').first().textContent(),/9\/10\/2026/);
+ await panel.getByText('AI · 3 lượt gọi · 1 embedding · 220 token',{exact:true}).waitFor();
+ await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.equal(writes.length,0);assert.deepEqual(errors,[]);
+ console.log('PASS follow AI UI: cached and new usage distinguished, original date preserved, dark mobile, no paid writes');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

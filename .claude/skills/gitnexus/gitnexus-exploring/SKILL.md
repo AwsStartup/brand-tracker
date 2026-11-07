@@ -74,5 +74,5 @@ context({name: "validateUser"})
 3. context({name: "processPayment"})
    → Incoming: checkoutHandler, webhookHandler
    → Outgoing: validateCard, chargeStripe, saveTransaction
-4. Read src/payments/processor.ts for implementation details
+4. Read backend/src/payments/processor.ts for implementation details
 ```

@@ -1,0 +1,14 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {compare}=require('../public/topic-comparison-data.js');
+const cite=(id,source='reddit',quote=id)=>({contentId:id,source,postId:'post',quote,field:'body'});
+const answer=(id,day,evidence=[],counterEvidence=[],scope={q:'Cửa hàng khó gì?',mode:'startup',focus:'Shop'})=>({id,asOfUtc:`2026-10-${String(day).padStart(2,'0')}T00:00:00Z`,plan:{scope},findings:[{evidence,counterEvidence}]});
+test('deduplicates content across findings, quotes, roles and runs',()=>{
+ const a=answer('a',10,[cite('x'),cite('x','reddit','other quote')],[cite('x')]);a.findings.push(a.findings[0]);
+ const r=compare([answer('b',11,[cite('x'),cite('y')]),a]);
+ assert.equal(r.uniqueContents,2);assert.equal(r.uniquePosts,1);assert.equal(r.repeatedContents,1);assert.equal(r.shared,1);assert.equal(r.added,1);assert.equal(r.evidence[0].quotes.length,2);assert.equal(r.rows[0].contents,1);assert.equal(r.differentScopes,false);
+});
+test('namespaces platform IDs and reports middle-only evidence',()=>{const r=compare([answer('a',9,[cite('1')]),answer('b',10,[cite('1','youtube')]),answer('c',11,[cite('3')])]);assert.equal(r.uniqueContents,3);assert.equal(r.uniquePosts,2);assert.equal(r.intermediate,1);assert.equal(r.absent,1);assert.equal(r.added,1);});
+test('scope comparison includes source, dates, explicit posts and missing metadata',()=>{for(const field of ['q','focus','source','community','from','mode']){const a=answer('a',10),b=answer('b',11);b.plan.scope[field]='different';assert.equal(compare([a,b]).differentScopes,true);}const a=answer('a',10),b=answer('b',11);a.plan.scope.postIds=['b','a'];b.plan.scope.postIds=['a','b','a'];assert.equal(compare([a,b]).differentScopes,false);delete b.plan.scope;assert.equal(compare([a,b]).differentScopes,true);});
+test('no citations is zero observed evidence, not an error or growth claim',()=>{const r=compare([answer('a',10),answer('b',10)]);assert.equal(r.uniqueContents,0);assert.equal(r.sameTime,true);});
+test('rejects duplicate canonical cache results, invalid dates, count and conflicting parents',()=>{const a=answer('a',10,[cite('1')]),b=answer('b',11,[cite('1')]);b.cache={sourceId:'a'};assert.throws(()=>compare([a,b]));delete b.cache;b.findings[0].evidence[0].postId='other';assert.throws(()=>compare([a,b]));assert.throws(()=>compare([a]));assert.throws(()=>compare([a,{...answer('b',11),asOfUtc:'bad'}]));assert.throws(()=>compare(Array.from({length:6},(_,i)=>answer(String(i),10))));});
+test('does not mutate snapshots or silently accept incomplete citations',()=>{const a=answer('a',10,[cite('x')]),b=answer('b',11);const saved=JSON.stringify([a,b]);compare([a,b]);assert.equal(JSON.stringify([a,b]),saved);delete a.findings[0].evidence[0].contentId;assert.throws(()=>compare([a,b]));});

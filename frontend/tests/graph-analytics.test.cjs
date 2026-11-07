@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const a=require('../public/graph-analytics.js');
+const lens=require('../public/graph-lens.js');
+const n={id:'a',kind:'Comment',label:'abc',topics:[],categories:[],audiences:[],stances:[],sentiments:[],signals:[],assessment:{roles:['pain-candidate','experience-candidate'],value:'Candidate',sentiment:'Unknown'},source:'facebook',engagement:{metrics:{likes:{count:3},shares:{display:'1K'}},reactions:[{type:'908563459236466',value:{count:12}}]}};
+assert.equal(a.category(n,'role'),'Multi');assert.equal(a.category(n,'sentiment'),'Unknown');assert.equal(a.category(n,'cue'),'Unknown');
+assert.equal(lens.matches(n,{classificationLayer:'role',classification:'experience-candidate'}),true);
+assert.equal(lens.matches(n,{classificationLayer:'stance',classification:'ReportsProblem'}),false);
+assert.deepEqual(a.distribution([n,{...n,id:'b',assessment:null}],'role'),[['experience-candidate',1],['pain-candidate',1],['Unknown',1]]);
+const stats=a.observations([n,{...n,id:'post',kind:'Post'},{...n,id:'tiktok',source:'tiktok'}]);
+assert.equal(stats.find(r=>r.source==='facebook'&&r.kind==='Comment'&&r.metric==='likes').total,3);
+assert.equal(stats.find(r=>r.source==='facebook'&&r.kind==='Comment'&&r.metric==='shares').known,0);
+assert.equal(stats.find(r=>r.source==='facebook'&&r.kind==='Comment'&&r.metric==='reaction:SAD').total,12);
+assert.equal(a.category(n,'cue'),'Unknown','Sad reactions do not assign negative sentiment to author');
+console.log('Graph analytics: multi-label, provenance, filters and metric separation passed.');

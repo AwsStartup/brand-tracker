@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$settings = Get-Content -LiteralPath (Join-Path $projectRoot 'src/TopProblem.Api/appsettings.Local.json') -Raw | ConvertFrom-Json
+$settings = Get-Content -LiteralPath (Join-Path $projectRoot 'backend/src/TopProblem.Api/appsettings.Local.json') -Raw | ConvertFrom-Json
 if (!$settings.LocalSemantic.Enabled -or $settings.LocalSemantic.Token.Length -lt 32) { throw 'Configure LocalSemantic before starting the worker.' }
 $env:PROBLEMRADAR_SEMANTIC_TOKEN = $settings.LocalSemantic.Token
 $env:PROBLEMRADAR_SEMANTIC_MODEL = Join-Path $projectRoot 'artifacts/models/multilingual-e5-small'

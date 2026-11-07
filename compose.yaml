@@ -1,15 +1,18 @@
 # Local development only. SQL is not exposed on the host.
+name: brandtracker
 x-app: &app
-  image: topproblem:local
-  build: .
+  image: brandtracker:local
+  build:
+    context: .
+    dockerfile: infra/docker/Dockerfile
   environment: &app-environment
     ASPNETCORE_ENVIRONMENT: Production
     Db__Host: sql
-    Db__Database: TopProblem
+    Db__Database: ${BRANDTRACKER_DATABASE:-BrandTracker}
     Db__Username: sa
     Db__Password: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env}
     Db__TrustServerCertificate: "true"
-    Security__ApiKey: ${TOPPROBLEM_API_KEY:?Set TOPPROBLEM_API_KEY in .env}
+    Security__ApiKey: ${BRANDTRACKER_API_KEY:?Set BRANDTRACKER_API_KEY in .env}
     # This compose profile serves local HTTP. Enable accounts only behind HTTPS with persistent protection keys.
     Business__Enabled: ${BUSINESS_ENABLED:-false}
     Business__CheckoutEnabled: "false"
@@ -34,13 +37,14 @@ x-app: &app
     Reddit__ClientId: ${REDDIT_CLIENT_ID:-}
     Reddit__ClientSecret: ${REDDIT_CLIENT_SECRET:-}
     Reddit__RefreshToken: ${REDDIT_REFRESH_TOKEN:-}
-    Reddit__UserAgent: ${REDDIT_USER_AGENT:-TopProblem/0.1 (conversation search prototype)}
+    Reddit__UserAgent: ${REDDIT_USER_AGENT:-BrandTracker/0.1 (brand issue tracker)}
     Reddit__RequestsPerMinute: "10"
     Reddit__RetentionHours: "24"
 
 services:
   sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
     environment:
       ACCEPT_EULA: ${ACCEPT_SQL_EULA:?Read SQL Server license and set ACCEPT_SQL_EULA=Y}
       MSSQL_PID: Developer

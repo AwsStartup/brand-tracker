@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"error":"#ba1a1a","on-background":"#1a1b1f","surface-variant":"#e3e2e7","secondary-fixed":"#e4e2e4","on-secondary":"#ffffff","tertiary-fixed-dim":"#53e16f","on-secondary-fixed-variant":"#474649","on-primary-container":"#dfe8ff","outline":"#727784","surface-container-highest":"#e3e2e7","on-tertiary-container":"#98ffa1","on-secondary-fixed":"#1b1b1d","tertiary-container":"#00792d","on-secondary-container":"#636264","on-error":"#ffffff","on-tertiary-fixed":"#002107","on-primary-fixed":"#001b3e","primary-fixed-dim":"#aac7ff","tertiary-fixed":"#72fe88","primary-fixed":"#d7e3ff","on-tertiary-fixed-variant":"#00531c","surface-container":"#eeedf3","background":"#faf8fe","tertiary":"#005e21","on-primary-fixed-variant":"#00458e","on-error-container":"#93000a","primary-container":"#0066cc","surface-bright":"#faf8fe","surface":"#faf8fe","surface-container-lowest":"#ffffff","primary":"#004e9f","surface-container-high":"#e9e7ed","on-surface":"#1a1b1f","on-surface-variant":"#414753","error-container":"#ffdad6","inverse-primary":"#aac7ff","inverse-on-surface":"#f1f0f5","secondary-container":"#e2dfe1","secondary":"#5f5e60","inverse-surface":"#2f3034","on-primary":"#ffffff","secondary-fixed-dim":"#c8c6c8","outline-variant":"#c1c6d5","surface-dim":"#dad9df","surface-tint":"#005cba","on-tertiary":"#ffffff","surface-container-low":"#f4f3f8"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xl":"2rem","space-xs":"0.25rem","gutter":"1.25rem","margin-mobile":"1rem","gutter-mobile":"0.75rem","margin":"2rem","space-lg":"1.25rem","space-md":"0.875rem","space-sm":"0.5rem"},"fontFamily":{"display":["Inter"],"headline-md":["Inter"],"body-md":["Inter"],"label-tag":["Inter"],"body-sm":["Inter"],"label-caps":["JetBrains Mono"],"headline-sm":["Inter"],"headline-lg-mobile":["Inter"],"headline-lg":["Inter"],"code-inline":["JetBrains Mono"],"body-lg":["Inter"]},"fontSize":{"display":["44px",{"lineHeight":"52px","letterSpacing":"-0.025em","fontWeight":"700"}],"headline-md":["22px",{"lineHeight":"30px","letterSpacing":"-0.015em","fontWeight":"600"}],"body-md":["13px",{"lineHeight":"20px","letterSpacing":"0em","fontWeight":"400"}],"label-tag":["11px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"500"}],"body-sm":["12px",{"lineHeight":"17px","letterSpacing":"0em","fontWeight":"400"}],"label-caps":["10px",{"lineHeight":"14px","letterSpacing":"0.08em","fontWeight":"600"}],"headline-sm":["17px",{"lineHeight":"24px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.015em","fontWeight":"700"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"code-inline":["12px",{"lineHeight":"16px","letterSpacing":"-0.01em","fontWeight":"400"}],"body-lg":["15px",{"lineHeight":"24px","letterSpacing":"-0.005em","fontWeight":"400"}]}}}};</script></head><body class="bg-background font-body-md text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 left-0 w-full z-50 bg-surface/90 backdrop-blur-xl border-b border-surface-variant"><div class="h-14 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="BrandTracker Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UKrfutwmaMLGQGpvTgtkiogg-H9cXfLtGwaIXwwo6RYdLx1HIsgxTa_5tMo1WvoHAIx7fpGknFgsNZFhg3gVdn-hWtpzDLMIR3fXpjUfmbmCH8CYENFgQZmlh7Psilx95pLt4oYh21dg1gdxu33oZUqX-KOuqOkbcIZOUx4dV3g5pAPfImN0g29X1f8wrKLaI8BDUATSN30zkZYOOreLSsfBXb5V4zsGdg5UekOBDK"/><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">BrandTracker</span><span class="font-label-caps text-label-caps uppercase px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant">Studio</span></div><div class="h-4 w-[1px] bg-outline-variant hidden md:block"></div><nav class="hidden lg:flex items-center gap-space-xs p-1 rounded-lg bg-surface-container-low" data-active-classes="bg-surface-container-highest text-on-surface font-semibold"><a class="px-space-md py-1.5 rounded text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container transition-colors" data-path="discover" href="#">Discover</a><a class="px-space-md py-1.5 rounded text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container transition-colors" data-path="problems" href="#">Problems</a><a class="px-space-md py-1.5 rounded text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container transition-colors" data-path="evidence-and-graph" href="#">Evidence & Graph</a><a aria-current="page" class="px-space-md py-1.5 rounded transition-colors bg-surface-container-highest text-on-surface font-semibold" data-path="research-projects" href="#">Research Projects</a><a class="px-space-md py-1.5 rounded text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container transition-colors" data-path="data-sources" href="#">Data Sources</a></nav></div><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-sm px-space-md py-1.5 bg-surface-container-lowest border border-surface-variant rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors shadow-[0_1px_3px_rgba(0,0,0,0.03)]" type="button"><span class="material-symbols-outlined text-[16px]">search</span><span class="font-body-sm text-body-sm hidden sm:inline">Quick Find</span><kbd class="font-code-inline text-code-inline px-1 py-0.5 rounded bg-surface-container text-on-surface-variant">⌘K</kbd></button><div class="hidden xl:flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-surface-container-lowest border border-surface-variant"><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span><span class="font-label-tag text-label-tag text-on-surface-variant">Syncing</span><span class="font-label-caps text-label-caps px-1.5 py-0.2 rounded-full bg-surface-container text-on-surface font-semibold">4.2M</span></div><button class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">notifications</span></button><div class="flex items-center pl-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-surface-variant" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAX6eLATHMnz_QtLk5bW0qr8qOjCtC9CYYAfrJZw3TfZtpf_ZDLOHy3HAsjBILAOL6VmVfalT3RDo4TFxtUYEXflQs-7mIr6FjQYl8AGvOlMVIgcNLI_5D6ss6gnIoIo5ArC60LoasCXCPR5SSFCC4hgYSoTr70xIgES5Yg4d2_WevDDaD35VmJMWX3gQ7eUD8gi7NSgYPgPOHh7k3XHrNu0FFFphhjQ-_HgVepANc"/></div></div></div></header><main class="w-full pt-14 bg-background min-h-[calc(100vh-3.5rem)]"><div class="flex flex-col w-full">
+<div class="max-w-[1440px] w-full mx-auto px-margin py-space-lg flex flex-col gap-space-lg">
+<!-- Active Research Workspace Dossier Header -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-1 min-w-0">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-label-caps text-label-caps uppercase px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant">Không gian nghiên cứu · Workspace</span>
+<span class="font-label-caps text-label-caps text-outline">•</span>
+<span class="font-label-tag text-label-tag text-tertiary flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary inline-block animate-pulse"></span>
+              Đang phân tích trực tiếp
+            </span>
+<span class="font-label-caps text-label-caps text-outline">•</span>
+<span class="font-code-inline text-code-inline text-on-surface-variant">PR-WS-2025-DEV9</span>
+</div>
+<div class="flex items-baseline gap-space-sm flex-wrap">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Cohort: Independent Software Engineers & DevTools</h1>
+<span class="font-body-md text-body-md text-on-surface-variant italic">(Khó khăn khi tích hợp AI & Chi phí vận hành)</span>
+</div>
+</div>
+<!-- Action Row -->
+<div class="flex items-center gap-space-xs flex-wrap">
+<button class="flex items-center gap-1.5 px-space-md py-2 bg-surface-container-low hover:bg-surface-container text-on-surface rounded-lg font-body-sm text-body-sm transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">share</span>
+            Chia sẻ
+          </button>
+<button class="flex items-center gap-1.5 px-space-md py-2 bg-surface-container-low hover:bg-surface-container text-on-surface rounded-lg font-body-sm text-body-sm transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">download</span>
+            Xuất Dossier
+          </button>
+<button class="flex items-center gap-1.5 px-space-md py-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-lg font-body-sm text-body-sm font-semibold transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">magic_button</span>
+            Chạy Deep Synthesis
+          </button>
+<button class="flex items-center gap-1.5 px-space-md py-2 bg-primary text-on-primary hover:bg-primary/90 rounded-lg font-body-sm text-body-sm font-semibold transition-all shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+            Thêm Nguồn Dữ Liệu
+          </button>
+</div>
+</div>
+<!-- Quick Metrics Strip -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm pt-space-xs">
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col">
+<span class="font-label-tag text-label-tag text-on-surface-variant uppercase tracking-wider">Nguồn kết nối</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">14</span>
+<span class="font-label-tag text-label-tag text-tertiary">100% khả dụng</span>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col">
+<span class="font-label-tag text-label-tag text-on-surface-variant uppercase tracking-wider">Dữ liệu thô thu nạp</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">12,480</span>
+<span class="font-label-tag text-label-tag text-on-surface-variant">+840/hôm nay</span>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col">
+<span class="font-label-tag text-label-tag text-on-surface-variant uppercase tracking-wider">Giả thuyết xác thực</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-md text-headline-md text-primary font-bold">42</span>
+<span class="font-label-tag text-label-tag text-tertiary">8 High-impact</span>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col">
+<span class="font-label-tag text-label-tag text-on-surface-variant uppercase tracking-wider">Độ khớp mục tiêu</span>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">96.4%</span>
+<span class="font-label-tag text-label-tag text-on-surface-variant">Vector Semantic</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Main Workspace Layout: 3 Columns Grid -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+<!-- Panel A: Research Scope & Focus Builder (3 Cols) -->
+<aside class="xl:col-span-3 flex flex-col gap-space-lg">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary">target</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Phạm vi Cohort</h2>
+</div>
+<button class="font-label-tag text-label-tag text-primary hover:underline" type="button">Thiết lập lại</button>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div>
+<label class="font-label-tag text-label-tag text-on-surface-variant block mb-1">Target Persona (Chân dung mục tiêu)</label>
+<input class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm px-3 py-2 rounded-lg outline-none focus:bg-surface-container-lowest focus:shadow-inner" type="text" value="Solo founders, Fullstack engineers & AI builders"/>
+</div>
+<div>
+<label class="font-label-tag text-label-tag text-on-surface-variant block mb-1">Trọng tâm nghiên cứu (Focus themes)</label>
+<div class="flex flex-wrap gap-1 mb-1.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-tag text-label-tag">
+                  Token cost loops
+                  <span class="material-symbols-outlined text-[12px] cursor-pointer">close</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-tag text-label-tag">
+                  Local context loss
+                  <span class="material-symbols-outlined text-[12px] cursor-pointer">close</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-tag text-label-tag">
+                  Agent reliability
+                  <span class="material-symbols-outlined text-[12px] cursor-pointer">close</span>
+</span>
+</div>
+<input class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm px-3 py-1.5 rounded-lg outline-none" placeholder="Thêm chủ đề..." type="text"/>
+</div>
+<div>
+<label class="font-label-tag text-label-tag text-on-surface-variant block mb-1">Từ khóa loại trừ (Negative filters)</label>
+<div class="flex flex-wrap gap-1 mb-1.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-tag text-label-tag">
+                  crypto/web3
+                  <span class="material-symbols-outlined text-[12px] cursor-pointer">close</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-tag text-label-tag">
+                  career beginner
+                  <span class="material-symbols-outlined text-[12px] cursor-pointer">close</span>
+</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div>
+<label class="font-label-tag text-label-tag text-on-surface-variant block mb-1">Ngôn ngữ</label>
+<select class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm px-2 py-1.5 rounded-lg outline-none">
+<option>Toàn cầu (EN + VN)</option>
+<option>English only</option>
+<option>Tiếng Việt</option>
+</select>
+</div>
+<div>
+<label class="font-label-tag text-label-tag text-on-surface-variant block mb-1">Khung thời gian</label>
+<select class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm px-2 py-1.5 rounded-lg outline-none">
+<option>90 ngày gần nhất</option>
+<option>30 ngày gần nhất</option>
+<option>Tất cả lưu trữ</option>
+</select>
+</div>
+</div>
+<button class="mt-2 w-full py-2 bg-primary text-on-primary font-body-sm text-body-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors shadow-sm" type="button">
+              Cập nhật tham số Cohort
+            </button>
+</div>
+</div>
+<!-- Saved Cohorts Quick Switcher -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant">Cohort trong Workspace</span>
+<span class="font-label-caps text-label-caps text-on-surface font-bold">4 Hoạt động</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<!-- Active item -->
+<div class="p-2.5 rounded-lg bg-surface-container flex flex-col gap-1 cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface text-[14px] leading-tight">DevTools & Indie Builders</span>
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+</div>
+<div class="flex items-center gap-2 font-label-tag text-label-tag text-on-surface-variant">
+<span>14 nguồn</span>
+<span>•</span>
+<span>42 giả thuyết</span>
+</div>
+</div>
+<!-- Inactive 1 -->
+<div class="p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface flex flex-col gap-1 cursor-pointer transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md font-medium text-on-surface">EV Charging Experience</span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+</div>
+<div class="flex items-center gap-2 font-label-tag text-label-tag text-on-surface-variant">
+<span>demo_ev fixture</span>
+<span>•</span>
+<span>19 vấn đề</span>
+</div>
+</div>
+<!-- Inactive 2 -->
+<div class="p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface flex flex-col gap-1 cursor-pointer transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md font-medium text-on-surface">AI Legal Tech Bottlenecks</span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+</div>
+<div class="flex items-center gap-2 font-label-tag text-label-tag text-on-surface-variant">
+<span>8 nguồn crawl</span>
+<span>•</span>
+<span>31 vấn đề</span>
+</div>
+</div>
+<!-- Inactive 3 -->
+<div class="p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface flex flex-col gap-1 cursor-pointer transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md font-medium text-on-surface">Student Career Platforms</span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+</div>
+<div class="flex items-center gap-2 font-label-tag text-label-tag text-on-surface-variant">
+<span>Reddit + FB Groups</span>
+<span>•</span>
+<span>15 vấn đề</span>
+</div>
+</div>
+</div>
+<button class="w-full py-1.5 mt-1 bg-surface-container text-on-surface font-body-sm text-body-sm rounded-lg hover:bg-surface-container-high transition-colors flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+            Tạo Cohort mới
+          </button>
+</div>
+</aside>
+<!-- Panel B: Connected Data Feeds & Real-time Crawler Health (5 Cols) -->
+<section class="xl:col-span-5 flex flex-col gap-space-lg">
+<!-- Live Crawler Status Board -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">rss_feed</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Nguồn dữ liệu & Luồng thu nạp</h2>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="font-label-tag text-label-tag text-on-surface-variant">Tần suất auto</span>
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">sync</span>
+</button>
+</div>
+</div>
+<!-- Feeds List -->
+<div class="flex flex-col gap-2">
+<!-- Feed Card 1 -->
+<div class="p-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-orange-100 flex items-center justify-center font-bold text-orange-600 text-[11px]">Y</span>
+<div>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface">Hacker News · Best & AskHN</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Query: "LLM agents", "production cost", "sqlite"</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-tag text-label-tag text-tertiary font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Khỏe 100%
+                  </span>
+<span class="font-code-inline text-code-inline text-on-surface-variant">2,400 bài/ngày</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-surface-variant/40 font-code-inline text-[11px] text-on-surface-variant">
+<span>Chu kỳ: 6 giờ / lần</span>
+<span>Lần nạp cuối: 14 phút trước</span>
+<span class="text-primary cursor-pointer hover:underline">Cấu hình</span>
+</div>
+</div>
+<!-- Feed Card 2 -->
+<div class="p-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-red-100 flex items-center justify-center font-bold text-red-600 text-[11px]">r/</span>
+<div>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface">Reddit · r/programming, r/LocalLLaMA</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Subreddits kỹ thuật cao & cộng đồng mã nguồn mở</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-tag text-label-tag text-tertiary font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Khỏe 98%
+                  </span>
+<span class="font-code-inline text-code-inline text-on-surface-variant">Realtime Stream</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-surface-variant/40 font-code-inline text-[11px] text-on-surface-variant">
+<span>Bộ lọc: Min 15 upvotes</span>
+<span>Lưu trữ: Arctic Shift Sync</span>
+<span class="text-primary cursor-pointer hover:underline">Cấu hình</span>
+</div>
+</div>
+<!-- Feed Card 3 -->
+<div class="p-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-stone-200 flex items-center justify-center font-bold text-stone-800 text-[11px]">GH</span>
+<div>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface">GitHub Issues · Top 50 AI Repos</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">vLLM, LangChain, Ollama, DSPy issues & discussions</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-tag text-label-tag text-tertiary font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    In Sync 100%
+                  </span>
+<span class="font-code-inline text-code-inline text-on-surface-variant">GraphQL API</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-surface-variant/40 font-code-inline text-[11px] text-on-surface-variant">
+<span>Rate Limit: 4,820 / 5,000</span>
+<span>Tiến trình: 32 issue/giờ</span>
+<span class="text-primary cursor-pointer hover:underline">Cấu hình</span>
+</div>
+</div>
+<!-- Feed Card 4 -->
+<div class="p-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-red-50 flex items-center justify-center font-bold text-red-500 text-[11px]">YT</span>
+<div>
+<h3 class="font-body-md text-body-md font-semibold text-on-surface">YouTube Tech Reviews & Comments</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Kênh DevTool benchmark & tutorial breakdown</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-tag text-label-tag text-secondary font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Scheduled 95%
+                  </span>
+<span class="font-code-inline text-code-inline text-on-surface-variant">12 kênh mục tiêu</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-surface-variant/40 font-code-inline text-[11px] text-on-surface-variant">
+<span>Chế độ: Quét bình luận</span>
+<span>Lần chạy tới: 18:00</span>
+<span class="text-primary cursor-pointer hover:underline">Cấu hình</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Live Ingestion Stream & Pipeline Log -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-on-surface">terminal</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-[15px]">Hàng đợi xử lý thời gian thực (Job Stream)</h3>
+</div>
+<span class="font-code-inline text-code-inline text-on-surface-variant">Workers: 8/8 Active</span>
+</div>
+<div class="overflow-hidden rounded-lg bg-surface-container-low flex flex-col">
+<!-- Row 1 -->
+<div class="flex items-center justify-between px-3 py-2 border-b border-surface-variant/30 text-[12px] font-code-inline">
+<div class="flex items-center gap-2 truncate">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span class="text-on-surface font-medium truncate">HN #40192841 · "Why we reverted our vector DB stack"</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-1.5 py-0.5 rounded bg-tertiary/10 text-tertiary text-[10px] uppercase font-bold">Vectorized</span>
+<span class="text-on-surface-variant">1.2s</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="flex items-center justify-between px-3 py-2 border-b border-surface-variant/30 text-[12px] font-code-inline">
+<div class="flex items-center gap-2 truncate">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span class="text-on-surface font-medium truncate">GH #8491 · "Context drift after 4 function recalls in loop"</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed text-[10px] uppercase font-bold">Parsing</span>
+<span class="text-on-surface-variant">340ms</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="flex items-center justify-between px-3 py-2 border-b border-surface-variant/30 text-[12px] font-code-inline">
+<div class="flex items-center gap-2 truncate">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span class="text-on-surface font-medium truncate">Reddit /r/LocalLLaMA · "Quantization degradation in coding"</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-1.5 py-0.5 rounded bg-tertiary/10 text-tertiary text-[10px] uppercase font-bold">Completed</span>
+<span class="text-on-surface-variant">890ms</span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="flex items-center justify-between px-3 py-2 text-[12px] font-code-inline">
+<div class="flex items-center gap-2 truncate">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span class="text-on-surface font-medium truncate">Reddit /r/startups · "SaaS bills doubled due to OpenAI agent retries"</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant text-[10px] uppercase font-bold">Queued</span>
+<span class="text-on-surface-variant">Đợi</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tốc độ trích xuất ngữ nghĩa: 42 đoạn/giây</span>
+<button class="font-label-tag text-label-tag text-primary hover:underline" type="button">Mở toàn bộ nhật ký (Logs) →</button>
+</div>
+</div>
+</section>
+<!-- Panel C: Synthesized Problem Hypotheses & Solution Opportunities (4 Cols) -->
+<section class="xl:col-span-4 flex flex-col gap-space-lg">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">lightbulb</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Giả thuyết vấn đề đã xác thực</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-caps text-label-caps font-bold">AI Synthesized</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Tổng hợp tự động từ 12,480 cuộc trò chuyện và bài đăng thực tế của lập trình viên.
+          </p>
+<!-- Problem Hypothesis Card 1 -->
+<article class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-caps text-label-caps uppercase font-bold">Pain Point Cao #01</span>
+<span class="font-label-caps text-label-caps text-tertiary font-bold bg-surface-container-lowest px-2 py-0.5 rounded shadow-xs">Score 94/100</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-[15px] leading-snug font-semibold">
+              Mất ngữ cảnh cục bộ trong các chuỗi tác vụ phức tạp nhiều bước (Context Loss in Multi-step Workflows)
+            </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Các kỹ sư phản ánh khi AI Agent thực hiện trên 3 lượt gọi hàm phụ thuộc lẫn nhau, tham số đầu vào thường bị biến dạng hoặc quên trạng thái bộ nhớ ban đầu.
+            </p>
+<!-- Evidence mini bar -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-label-tag text-label-tag text-on-surface-variant">
+<span>Bằng chứng xác thực:</span>
+<span class="font-code-inline text-on-surface font-semibold">340 issues & bài đăng</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 82%;"></div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>Tập trung: GitHub & HN</span>
+<span class="text-tertiary">Độ tin cậy 92%</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<a class="font-body-sm text-body-sm text-primary font-medium hover:underline flex items-center gap-1" href="#">
+                Xem chuỗi bằng chứng gốc
+                <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+<button class="p-1 rounded bg-surface-container-high hover:bg-surface-variant text-on-surface" type="button">
+<span class="material-symbols-outlined text-[16px]">bookmark</span>
+</button>
+</div>
+</article>
+<!-- Problem Hypothesis Card 2 -->
+<article class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-caps text-label-caps uppercase font-bold">Pain Point #02</span>
+<span class="font-label-caps text-label-caps text-tertiary font-bold bg-surface-container-lowest px-2 py-0.5 rounded shadow-xs">Score 88/100</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-[15px] leading-snug font-semibold">
+              Chi phí token tăng đột biến không kiểm soát trong vòng lặp Function-Calling
+            </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Các startup nhỏ và lập trình viên độc lập gặp tình trạng agent rơi vào vòng lặp logic (retry storm) làm hóa đơn OpenAI tăng gấp 4-8 lần so với dự tính ban đầu.
+            </p>
+<!-- Evidence mini bar -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-label-tag text-label-tag text-on-surface-variant">
+<span>Bằng chứng xác thực:</span>
+<span class="font-code-inline text-on-surface font-semibold">190 thảo luận sâu</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5 overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 68%;"></div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>Tập trung: r/startups & HN</span>
+<span class="text-tertiary">Độ tin cậy 87%</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<a class="font-body-sm text-body-sm text-primary font-medium hover:underline flex items-center gap-1" href="#">
+                Xem chuỗi bằng chứng gốc
+                <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+<button class="p-1 rounded bg-surface-container-high hover:bg-surface-variant text-on-surface" type="button">
+<span class="material-symbols-outlined text-[16px]">bookmark</span>
+</button>
+</div>
+</article>
+<!-- Problem Hypothesis Card 3 (Opportunity teaser) -->
+<article class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between gap-2">
+<span class="px-2 py-0.5 rounded bg-tertiary/10 text-tertiary font-label-caps text-label-caps uppercase font-bold">Cơ hội giải pháp mới</span>
+<span class="font-label-caps text-label-caps text-on-surface font-bold bg-surface-container-lowest px-2 py-0.5 rounded shadow-xs">Score 81/100</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-[15px] leading-snug font-semibold">
+              Bộ giám sát Token-Circuit-Breaker cục bộ cho Indie AI Builders
+            </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              86 người trong cộng đồng mong muốn giải pháp proxy gateway nhẹ, ngắt kết nối tự động khi agent vượt quá 20 chu kỳ lặp mà không cần cấu hình phức tạp.
+            </p>
+<div class="flex items-center justify-between pt-1">
+<a class="font-body-sm text-body-sm text-primary font-medium hover:underline flex items-center gap-1" href="#">
+                Khai thác định hướng sản phẩm
+                <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+<button class="p-1 rounded bg-surface-container-high hover:bg-surface-variant text-on-surface" type="button">
+<span class="material-symbols-outlined text-[16px]">bookmark</span>
+</button>
+</div>
+</article>
+</div>
+<!-- Semantic Graph Teaser / Link to Graph View -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface text-[15px]">Bản đồ quan hệ & Vector Graph</span>
+<span class="font-label-tag text-label-tag text-primary cursor-pointer hover:underline">Mở toàn màn hình</span>
+</div>
+<div class="w-full h-36 rounded-lg bg-surface-container-low relative flex items-center justify-center overflow-hidden">
+<!-- Architectural Dot Grid Effect -->
+<svg class="absolute inset-0 w-full h-full text-surface-variant" height="100%" width="100%">
+<defs>
+<pattern height="16" id="dot-grid" patternunits="userSpaceOnUse" width="16" x="0" y="0">
+<circle cx="2" cy="2" fill="currentColor" r="1"></circle>
+</pattern>
+</defs>
+<rect fill="url(#dot-grid)" height="100%" width="100%"></rect>
+<!-- Connection Lines -->
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.5" x1="20%" x2="50%" y1="30%" y2="50%"></line>
+<line stroke="currentColor" stroke-width="1.5" x1="80%" x2="50%" y1="35%" y2="50%"></line>
+<line stroke="currentColor" stroke-width="1.5" x1="50%" x2="65%" y1="50%" y2="80%"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.5" x1="50%" x2="30%" y1="50%" y2="75%"></line>
+</svg>
+<!-- Interactive visual nodes -->
+<div class="relative z-10 flex flex-wrap items-center justify-center gap-4 p-2 pointer-events-none">
+<div class="px-2 py-1 rounded bg-surface-container-lowest shadow-sm border border-surface-variant text-[11px] font-semibold text-on-surface">
+                Context Drift
+              </div>
+<div class="px-2.5 py-1.5 rounded-full bg-primary text-on-primary shadow text-[12px] font-bold">
+                DevTools Cohort (Node #1)
+              </div>
+<div class="px-2 py-1 rounded bg-surface-container-lowest shadow-sm border border-surface-variant text-[11px] font-semibold text-on-surface">
+                Token Storm
+              </div>
+</div>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant text-center">
+            Đã dựng 142 nút ngữ nghĩa kết nối giữa các than phiền lập trình và thư viện hiện hữu.
+          </span>
+</div>
+</section>
+</div>
+<!-- Quick Ingestion Input Drawer & Batch Collector (Consolidated Footer Action) -->
+<section class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col md:flex-row items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md w-full md:w-auto">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-primary">input</span>
+</div>
+<div class="flex flex-col">
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-[15px]">Thu thập thủ công từng URL hoặc JSON từ crawler ngoài</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Dán liên kết Reddit, HN thread hoặc GitHub discussion để phân tích tức thì.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-xs w-full md:w-auto">
+<input class="bg-surface-container-low text-on-surface font-body-sm text-body-sm px-3 py-2 rounded-lg outline-none w-full md:w-80" placeholder="https://news.ycombinator.com/item?id=..." type="text"/>
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-body-sm text-body-sm font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap shadow-sm" type="button">
+          Nạp hội thoại
+        </button>
+</div>
+</section>
+</div>
+</div>
+<script>
+  // Micro-interaction: Active Cohort Switcher highlighting
+  document.querySelectorAll('aside .cursor-pointer').forEach(item => {
+    item.addEventListener('click', function() {
+      // Gentle feedback
+      this.classList.add('scale-[0.99]');
+      setTimeout(() => this.classList.remove('scale-[0.99]'), 150);
+    });
+  });
+</script></main><footer class="w-full bg-surface-container-lowest border-t border-surface-variant py-space-xl mt-auto"><div class="max-w-[1440px] mx-auto px-margin flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><span class="font-headline-sm text-headline-sm text-on-surface">BrandTracker</span><span class="font-body-sm text-body-sm text-on-surface-variant">Intelligence Workspace</span></div><div class="flex items-center gap-space-lg"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" href="#">Documentation</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" href="#">API Graph</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" href="#">Status</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" href="#">Privacy</a></div><span class="font-body-sm text-body-sm text-outline">© 2025 BrandTracker AI Systems. All rights reserved.</span></div></footer></body></html>

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$BackupPath,[string]$SettingsPath='src/TopProblem.Api/appsettings.Local.json',[string]$ReportPath='artifacts/recovery-snapshot-result.json')
+param([Parameter(Mandatory=$true)][string]$BackupPath,[string]$SettingsPath='backend/src/TopProblem.Api/appsettings.Local.json',[string]$ReportPath='artifacts/recovery-snapshot-result.json')
 $ErrorActionPreference='Stop'
 $settings=Get-Content -LiteralPath $SettingsPath -Raw|ConvertFrom-Json
 $builder=New-Object System.Data.SqlClient.SqlConnectionStringBuilder($settings.ConnectionStrings.TopProblem)

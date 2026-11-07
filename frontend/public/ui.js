@@ -1,0 +1,83 @@
+/* Navigation and presentation; data operations live in app.js / intelligence.js. */
+let activePage = 'explore', returnPage = 'conversations';
+const validPages = new Set(['explore', 'problems', 'conversations', 'sources', 'thread', 'graph', 'audiences','account','pricing','admin','research']);
+function showPage(name, updateHash = true) {
+  if (!validPages.has(name)) name = 'explore';
+  const session=window.businessSession;
+  if(session?.enabled && ((!session.user && !['account','pricing'].includes(name)) || (session.user?.role!=='Admin' && ['admin','sources'].includes(name))))name='account';
+  if (name === 'thread' && !currentThreadId) name = 'conversations';
+  if (activePage !== 'thread' && name === 'thread') returnPage = activePage;
+  activePage = name;
+  window.updateStudioRoute?.(name);
+  document.querySelectorAll('.page-view').forEach(node => node.hidden = node.dataset.page !== name);
+  $('discovery').hidden = !['explore', 'problems'].includes(name);
+  $('discovery').classList.toggle('compact', name === 'problems');
+  document.querySelector('.results-heading').hidden = name !== 'problems';
+  document.querySelectorAll('[data-route]').forEach(link => {
+    if (link.dataset.route === name) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  if (updateHash && location.hash !== '#' + name) history.pushState(null, '', '#' + name);
+  document.title = `BrandTracker · ${{research:'Nghiên cứu chủ đề',explore:'Khám phá vấn đề',problems:'Vấn đề & bằng chứng',conversations:'Hội thoại',sources:'Nguồn dữ liệu',audiences:'Nhóm nghiên cứu',graph:'Đồ thị bằng chứng',thread:'Chi tiết hội thoại',account:'Tài khoản',pricing:'Gói dịch vụ',admin:'Quản trị kinh doanh'}[name]}`;
+  window.scrollTo({top: 0, behavior: 'instant'});
+  if(typeof businessPageChanged==='function')businessPageChanged(name);
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-nav]');
+  if (button) showPage(button.dataset.nav);
+});
+function syncRoute() { if (!location.hash.startsWith('#comment-')) showPage(location.hash.slice(1), false); }
+window.addEventListener('hashchange', syncRoute);
+window.addEventListener('popstate', syncRoute);
+$('close-thread').onclick = () => { clearTimeout(analysisTimer); showPage(returnPage === 'thread' ? 'conversations' : returnPage); };
+function focusDiscovery() { showPage('explore'); $('discovery-query').focus(); }
+$('quick-search').onclick = focusDiscovery;
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); focusDiscovery(); } });
+function toggleFilters(force) {
+  const open = typeof force === 'boolean' ? force : $('discovery-filters').hidden;
+  $('discovery-filters').hidden = !open; $('toggle-filters').setAttribute('aria-expanded', String(open));
+}
+$('toggle-filters').onclick = () => toggleFilters();
+$('reset-discovery-filters').onclick = () => {
+  document.querySelectorAll('#discovery-filters input, #discovery-filters select').forEach(input => input.value = '');
+  $('discovery-source').value = ''; $('discovery-audience').value = ''; $('discovery-intent').value = '';
+};
+$('aside-filter').onclick = () => { toggleFilters(true); $('discovery-category').focus(); };
+document.querySelectorAll('[data-prompt]').forEach(button => button.onclick = () => {
+  $('discovery-query').value = button.dataset.prompt; $('discovery-form').requestSubmit();
+});
+function renderHomeRecent(items) {
+  const area = $('home-recent'); if (!area) return; area.replaceChildren();
+  const posts = [...new Map(items.filter(x => x.postId && x.contextAvailable).map(x => [x.postId, x])).values()].slice(0, 4);
+  for (const item of posts) {
+    const card = el('article', null, 'recent-card'), top = el('div', null, 'card-top');
+    top.append(el('span', item.source === 'fixture' ? 'DỮ LIỆU MÔ PHỎNG' : item.source.toUpperCase(), 'source-badge'), el('span', item.community || 'Hội thoại', 'hint'));
+    const button = el('button', 'Mở hội thoại →', 'text-button'); button.onclick = () => perform(() => openThread(item.postId));
+    const bottom = el('div', null, 'card-bottom'); bottom.append(el('span', 'Nội dung đã thu thập', 'hint'), button);
+    card.append(top, el('h3', item.title || 'Hội thoại chưa có tiêu đề'), el('p', item.snippet || 'Mở hội thoại để đọc nội dung và các phản hồi.', 'recent-excerpt'), bottom); area.append(card);
+  }
+  if (!posts.length) {
+    const empty = el('div', null, 'empty'); empty.append(el('h3', 'Không gian nghiên cứu đang chờ dữ liệu'), el('p', 'Thêm một bài viết Reddit hoặc video YouTube để bắt đầu.'));
+    const button = el('button', 'Thêm nguồn dữ liệu →'); button.dataset.nav = 'sources'; empty.append(button); area.append(empty);
+  }
+}
+function updateDiscoverySummary(result) {
+  $('found-count').textContent = result.items.length; $('indexed-count').textContent = result.indexedMentions;
+  $('vector-count').textContent = result.vectorMentions; $('discovery-title').textContent = result.interpretedQuery?.query || $('discovery-query').value;
+}
+function renderDiscoveryOverview(overview) {
+  const section = $('discovery-overview'); section.replaceChildren(); section.hidden = !overview?.mentions;
+  if (!overview?.mentions) return;
+  section.append(el('div', 'GÓC NHÌN TRONG KẾT QUẢ', 'eyebrow'),
+    el('h2', `${overview.mentions} ý kiến từ ${overview.conversations} hội thoại`),
+    el('p', 'Chỉ thống kê các kết quả đang trả về, không đại diện cho toàn bộ thị trường. Nhãn AI chưa được người đánh giá xác nhận.', 'hint'));
+  const labels = {ReportsProblem:'Nêu vấn đề / nhu cầu',Agrees:'Đồng tình',Contradicts:'Phản biện',SuggestsSolution:'Đề xuất giải pháp',Asks:'Đặt câu hỏi',Unknown:'Chưa rõ',Need:'Nhu cầu',Solution:'Giải pháp',Impact:'Ảnh hưởng',Entity:'Đối tượng',Cost:'Chi phí',Performance:'Hiệu năng',Reliability:'Độ ổn định',Availability:'Khả năng tiếp cận',Privacy:'Quyền riêng tư',UX:'Trải nghiệm',Safety:'An toàn',Workflow:'Quy trình',Other:'Khác'};
+  for (const [title, facets] of [['Góc nhìn', overview.stances], ['Nhóm vấn đề', overview.categories], ['Chủ đề', overview.topics], ['Thông tin được nhắc đến', overview.claimKinds]]) {
+    if (!facets?.length) continue;
+    const row = el('div', null, 'overview-row'); row.append(el('strong', title));
+    const badges = el('div', null, 'tags'); facets.forEach(f => badges.append(el('span', `${labels[f.value] || f.value} · ${f.count}`, 'tag')));
+    row.append(badges); section.append(row);
+  }
+  if (!overview.stances.some(s => s.value === 'Contradicts')) section.append(el('p', 'Chưa thấy ý kiến phản biện trong các kết quả này; điều đó không có nghĩa mọi người đều đồng ý.', 'hint'));
+}
+showPage(location.hash.slice(1) || 'explore', false);

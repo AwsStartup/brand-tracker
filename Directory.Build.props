@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <Product>BrandTracker</Product>
+    <Company>BrandTracker</Company>
+    <Description>Track brand issues with original evidence and proposed remedies.</Description>
+  </PropertyGroup>
+</Project>

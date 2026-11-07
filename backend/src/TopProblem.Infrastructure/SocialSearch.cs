@@ -1,0 +1,67 @@
+using System.Diagnostics;
+using System.Text.Json;
+using TopProblem.Core;
+
+namespace TopProblem.Infrastructure;
+
+public sealed class LiveResearchOptions
+{
+    public bool Enabled { get; set; } = true;
+    public string NodeExecutable { get; set; } = "node";
+    public string BrowserScript { get; set; } = "../../../tools/native-search/search.cjs";
+    public string? BrowserChannel { get; set; } = OperatingSystem.IsWindows() ? "msedge" : null;
+    public string? SessionDirectory { get; set; }
+    // Same default location as the administrator's session wizard; an override stays supported.
+    public string SessionPath(string source) => Path.Combine(SessionDirectory ??
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(BrowserScript))!, "../../.secrets/native-search")), source+".json");
+}
+// Every result comes from the platform's own search page (or Reddit's own API).
+public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddit, RedditOptions redditOptions) : ISocialSearch
+{
+    public static readonly string[] Platforms = ["facebook","threads","tiktok","youtube","reddit"];
+    private readonly SemaphoreSlim gate=new(1,1);
+    public bool CanSearch(string source) => Platforms.Contains(source) && options.Enabled;
+    public async Task<SocialSearchResult> SearchAsync(string source,string question,int limit,CancellationToken ct,string sort="relevance",string timeRange="all")
+    {
+        if(!CanSearch(source)||limit is <1 or >20||string.IsNullOrWhiteSpace(question)||question.Length>650||!NativeSearchSpec.Supports(source,sort)||!NativeSearchSpec.SupportsTime(source,timeRange))throw new ArgumentException("Invalid search scope.");
+        question=question.Trim();
+        if(source=="reddit"&&redditOptions.IsConfigured)return await reddit.SearchNativePostsAsync(question,limit,ct,sort,timeRange);
+        if(!File.Exists(options.BrowserScript))return new([],"NativeBrowserNotInstalled");
+        await gate.WaitAsync(ct);
+        try{
+            using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);deadline.CancelAfter(TimeSpan.FromSeconds(50));
+            var start=new ProcessStartInfo(options.NodeExecutable){UseShellExecute=false,CreateNoWindow=true,
+                RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
+                StandardInputEncoding=new System.Text.UTF8Encoding(false),StandardOutputEncoding=System.Text.Encoding.UTF8,
+                StandardErrorEncoding=System.Text.Encoding.UTF8};
+            start.ArgumentList.Add(Path.GetFullPath(options.BrowserScript));
+            using var process=new Process{StartInfo=start};
+            try{process.Start();}catch(System.ComponentModel.Win32Exception){return new([],"NativeBrowserNotInstalled");}
+            var stdout=process.StandardOutput.ReadToEndAsync(deadline.Token);var stderr=process.StandardError.ReadToEndAsync(deadline.Token);
+            var session=options.SessionPath(source);
+            try{
+                await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new {source,question,limit,sort,timeRange,channel=options.BrowserChannel,
+                    storageState=File.Exists(session)?session:null}));process.StandardInput.Close();
+                await process.WaitForExitAsync(deadline.Token);await stderr;var output=await stdout;
+                if(process.ExitCode!=0||output.Length>100000)return new([],"NativeSearchUnavailable");
+                var result=JsonSerializer.Deserialize<SocialSearchResult>(output,Intelligence.Json);
+                if(result==null||result.Urls==null)return new([],"NativeSearchUnavailable");
+                var urls=new Dictionary<string,string>();
+                foreach(var url in result.Urls.Take(20))try{urls.TryAdd(SourceIds.Parse(source,url),url);}catch(ArgumentException){}
+                var valid=urls.Values.Take(limit).ToArray();
+                var hits=valid.Select((u,i)=>{
+                    var hit=result.Hits?.FirstOrDefault(h=>h.Url==u);
+                    static string? Clip(string? s,int n)=>s==null?null:s[..Math.Min(s.Length,n)];
+                    return new NativeSearchHit(u,i+1,Clip(hit?.Title,500),Clip(hit?.Snippet,1000),
+                        Clip(hit?.Community,128),hit?.Score is >=0?hit.Score:null,
+                        hit?.ReportedComments is >=0?hit.ReportedComments:null,
+                        hit?.PublishedUtc is {} date&&date>=DateTime.UnixEpoch&&date<=DateTime.UtcNow.AddDays(1)?date:null);
+                }).ToArray();
+                return new(valid,result.Limitation??(urls.Count==0&&result.Urls.Length>0?"NoSupportedPostUrls":null),hits,
+                    question,NativeSearchSpec.Url(source,question,sort,timeRange),Ranking:NativeSearchSpec.Ranking(source,sort),ObservedUtc:DateTime.UtcNow,TimeRange:timeRange);
+            }catch(OperationCanceledException){if(!process.HasExited)process.Kill(true);if(ct.IsCancellationRequested)throw;return new([],"NativeSearchTimeout");}
+            catch(JsonException){return new([],"NativeSearchUnavailable");}
+            finally{if(!process.HasExited)process.Kill(true);}
+        }finally{gate.Release();}
+    }
+}

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@100..900&display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "tertiary-container": "#00792d", "secondary-fixed-dim": "#c8c6c8", "on-primary": "#ffffff", "on-tertiary-fixed": "#002107", "surface-container-high": "#e9e7ed", "surface-container-low": "#f4f3f8", "on-tertiary": "#ffffff", "on-tertiary-container": "#98ffa1", "primary": "#004e9f", "on-surface-variant": "#414753", "outline-variant": "#c1c6d5", "error-container": "#ffdad6", "on-secondary": "#ffffff", "primary-container": "#0066cc", "secondary-container": "#e2dfe1", "outline": "#727784", "on-secondary-container": "#636264", "on-primary-container": "#dfe8ff", "on-error-container": "#93000a", "surface-dim": "#dad9df", "on-background": "#1a1b1f", "on-tertiary-fixed-variant": "#00531c", "background": "#faf8fe", "on-surface": "#1a1b1f", "on-secondary-fixed": "#1b1b1d", "inverse-on-surface": "#f1f0f5", "surface-container": "#eeedf3", "secondary": "#5f5e60", "surface-variant": "#e3e2e7", "secondary-fixed": "#e4e2e4", "error": "#ba1a1a", "on-primary-fixed": "#001b3e", "primary-fixed": "#d7e3ff", "surface-container-highest": "#e3e2e7", "tertiary-fixed-dim": "#53e16f", "primary-fixed-dim": "#aac7ff", "inverse-primary": "#aac7ff", "on-error": "#ffffff", "inverse-surface": "#2f3034", "surface-container-lowest": "#ffffff", "tertiary": "#005e21", "on-secondary-fixed-variant": "#474649", "surface-bright": "#faf8fe", "on-primary-fixed-variant": "#00458e", "surface-tint": "#005cba", "surface": "#faf8fe", "tertiary-fixed": "#72fe88" }, borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" }, spacing: { "space-xs": "0.25rem", "gutter-mobile": "0.75rem", margin: "2rem", "space-lg": "1.25rem", "space-sm": "0.5rem", gutter: "1.25rem", "margin-mobile": "1rem", "space-xl": "2rem", "space-md": "0.875rem" }, fontFamily: { "label-tag": ["Inter"], "code-inline": ["JetBrains Mono"], display: ["Inter"], "headline-md": ["Inter"], "body-sm": ["Inter"], "headline-sm": ["Inter"], "body-lg": ["Inter"], "label-caps": ["JetBrains Mono"], "body-md": ["Inter"], "headline-lg-mobile": ["Inter"], "headline-lg": ["Inter"] }, fontSize: { "label-tag": ["11px", { lineHeight: "16px", letterSpacing: "0.01em", fontWeight: "500" }], "code-inline": ["12px", { lineHeight: "16px", letterSpacing: "-0.01em", fontWeight: "400" }], display: ["44px", { lineHeight: "52px", letterSpacing: "-0.025em", fontWeight: "700" }], "headline-md": ["22px", { lineHeight: "30px", letterSpacing: "-0.015em", fontWeight: "600" }], "body-sm": ["12px", { lineHeight: "17px", letterSpacing: "0em", fontWeight: "400" }], "headline-sm": ["17px", { lineHeight: "24px", letterSpacing: "-0.01em", fontWeight: "600" }], "body-lg": ["15px", { lineHeight: "24px", letterSpacing: "-0.005em", fontWeight: "400" }], "label-caps": ["10px", { lineHeight: "14px", letterSpacing: "0.08em", fontWeight: "600" }], "body-md": ["13px", { lineHeight: "20px", letterSpacing: "0em", fontWeight: "400" }], "headline-lg-mobile": ["26px", { lineHeight: "34px", letterSpacing: "-0.015em", fontWeight: "700" }], "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }] } } } };</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-14 px-margin-mobile flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary"><span class="material-symbols-outlined text-[18px]">radar</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none">BrandTracker</span><span class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider leading-none mt-0.5">Explorer</span></div></div><div class="flex items-center gap-space-xs"><button aria-label="Quick Search & Filters" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[20px]">tune</span></button><button aria-label="Notifications" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs shadow-[0_1px_4px_rgba(0,0,0,0.08)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-14 pb-20 bg-surface"><div class="flex flex-col w-full pb-10">
+<!-- Query & Scope Bar (Top Workbench Panel) -->
+<section class="flex flex-col w-full px-margin-mobile pt-3 pb-4 bg-surface-container-low shadow-sm">
+<!-- Search Bar with Pill Action -->
+<div class="flex items-center gap-2 bg-surface-container-lowest rounded-xl px-3 py-2 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">search</span>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">it hiện nay</span>
+<span class="font-label-tag text-label-tag px-1.5 py-0.5 rounded-full bg-primary-container/10 text-primary font-medium truncate">Dev Tooling</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant truncate">5 cụm vector trong phạm vi · 2,410 tín hiệu</span>
+</div>
+<button aria-label="Xoá truy vấn" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+<button class="flex items-center justify-center h-8 px-2.5 rounded-lg bg-primary text-on-primary font-label-tag text-label-tag gap-1 shadow-sm active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[15px]">auto_awesome</span>
+<span>Quét</span>
+</button>
+</div>
+<!-- Active Cluster Vector Info Tag -->
+<div class="flex items-center justify-between mt-2.5 px-0.5">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary">hub</span>
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-on-surface-variant font-semibold">Bộ lọc đã ghim: 4 nguồn</span>
+</div>
+<button class="flex items-center gap-1 text-primary font-label-tag text-label-tag hover:underline">
+<span class="material-symbols-outlined text-[13px]">refresh</span>
+<span>Cập nhật cụm</span>
+</button>
+</div>
+<!-- Horizontally Scrollable Facet Chips -->
+<div class="flex items-center gap-2 mt-2 overflow-x-auto no-scrollbar py-0.5 -mx-margin-mobile px-margin-mobile">
+<span class="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary text-on-primary font-label-tag text-label-tag shadow-sm">
+<span class="material-symbols-outlined text-[13px]">public</span>
+        HN, Reddit, GitHub
+      </span>
+<span class="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-tag text-label-tag">
+<span class="material-symbols-outlined text-[13px]">forum</span>
+        r/programming, HN
+      </span>
+<span class="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-tag text-label-tag">
+<span class="material-symbols-outlined text-[13px]">bolt</span>
+        Nỗi đau lớn (64%)
+      </span>
+<span class="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-container/15 text-tertiary font-label-tag text-label-tag">
+<span class="material-symbols-outlined text-[13px]">payments</span>
+        Sẵn sàng chi trả
+      </span>
+<span class="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-tag text-label-tag">
+<span class="material-symbols-outlined text-[13px]">calendar_today</span>
+        90 ngày qua
+      </span>
+</div>
+</section>
+<!-- Key Metrics & Signals Intelligence Grid -->
+<section class="flex flex-col w-full px-margin-mobile pt-4 pb-2">
+<div class="flex items-center justify-between mb-2.5">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[17px]">insights</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Chỉ số tổng hợp vấn đề</h2>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant font-medium bg-surface-container px-2 py-0.5 rounded-full">AI Confidence 96%</span>
+</div>
+<!-- 2x2 Bento Metric Tiles -->
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Tile 1: Problem Intensity -->
+<div class="flex flex-col justify-between p-3 rounded-xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-start justify-between">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant font-semibold">Cường độ vấn đề</span>
+<span class="px-1.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-tag text-label-tag">Khẩn cấp</span>
+</div>
+<div class="my-2">
+<div class="flex items-baseline gap-1">
+<span class="font-display text-headline-lg-mobile font-bold text-on-surface tracking-tight">78</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant font-medium">/100</span>
+</div>
+<!-- Mini Progress Track -->
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden mt-1.5">
+<div class="bg-error h-full rounded-full w-[78%]"></div>
+</div>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">89 doanh nghiệp phản hồi</span>
+</div>
+<!-- Tile 2: Verified Mentions -->
+<div class="flex flex-col justify-between p-3 rounded-xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-start justify-between">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant font-semibold">Tín hiệu thực tế</span>
+<span class="px-1.5 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-tag text-label-tag font-medium">+34% MoM</span>
+</div>
+<div class="my-2">
+<span class="font-display text-headline-lg-mobile font-bold text-on-surface tracking-tight">2,410</span>
+<!-- Inline Sparkline Visual -->
+<div class="flex items-end gap-1 h-3 mt-1.5">
+<div class="w-1.5 h-1.5 bg-primary/30 rounded-xs"></div>
+<div class="w-1.5 h-2 bg-primary/40 rounded-xs"></div>
+<div class="w-1.5 h-2.5 bg-primary/60 rounded-xs"></div>
+<div class="w-1.5 h-2 bg-primary/50 rounded-xs"></div>
+<div class="w-1.5 h-3 bg-primary rounded-xs"></div>
+<div class="w-1.5 h-3 bg-primary rounded-xs"></div>
+</div>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Từ 14.8k luồng thảo luận</span>
+</div>
+<!-- Tile 3: Dominant Friction -->
+<div class="flex flex-col justify-between p-3 rounded-xl bg-surface-container-lowest shadow-sm col-span-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">warning_amber</span>
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant font-semibold">Nút thắt phổ biến nhất</span>
+</div>
+<span class="font-label-tag text-label-tag text-primary font-medium">Chiếm 51% sự cố</span>
+</div>
+<div class="my-1.5">
+<p class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Tool Calling JSON Schema Drift & Timeout</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Mô hình AI tự ý thay đổi cấu trúc key hoặc trả kèm trailing comma làm gãy luồng backend.</p>
+</div>
+<div class="flex items-center gap-1.5 flex-wrap mt-1">
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface font-medium">State Desync</span>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface font-medium">Validation Rejections</span>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface font-medium">Pydantic Failures</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Segmented Switcher -->
+<section class="flex flex-col w-full px-margin-mobile pt-2">
+<div class="flex p-1 bg-surface-container rounded-xl w-full">
+<button class="flex-1 py-1.5 text-center rounded-lg bg-surface-container-lowest text-on-surface font-headline-sm text-headline-sm text-[13px] shadow-sm font-semibold transition-all" id="tab-evidence" onclick="switchView('evidence')">
+        Bằng chứng & Trích dẫn
+      </button>
+<button class="flex-1 py-1.5 text-center rounded-lg text-on-surface-variant font-body-md text-body-md text-[13px] hover:text-on-surface transition-all" id="tab-signals" onclick="switchView('signals')">
+        Phân tích nhu cầu & WTP
+      </button>
+</div>
+</section>
+<!-- TAB CONTENT 1: SIGNALS & WTP (Collapsible / Toggleable) -->
+<div class="hidden flex-col w-full px-margin-mobile pt-3 gap-3" id="view-signals">
+<!-- What are they facing card -->
+<div class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Họ đang gặp điều gì?</h3>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Phân tích sắc thái</span>
+</div>
+<!-- Segmented Breakdown Bar -->
+<div class="w-full flex h-2 rounded-full overflow-hidden bg-surface-container mt-1">
+<div class="bg-error h-full" style="width: 64%" title="Tiêu cực 64%"></div>
+<div class="bg-primary-container h-full" style="width: 16%" title="Cần giải pháp 16%"></div>
+<div class="bg-secondary-container h-full" style="width: 14%" title="Trung lập 14%"></div>
+<div class="bg-amber-400 h-full" style="width: 6%" title="Hỗn hợp 6%"></div>
+</div>
+<!-- Legend stats -->
+<div class="grid grid-cols-2 gap-2 pt-1.5">
+<div class="p-2 rounded-lg bg-error-container/30 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps uppercase text-on-error-container font-semibold">Ý kiến tiêu cực</span>
+<span class="font-headline-sm text-headline-sm text-error font-bold">64%</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">1,542 phản hồi gay gắt</span>
+</div>
+<div class="p-2 rounded-lg bg-primary-fixed/30 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps uppercase text-primary font-semibold">Có nhu cầu rõ</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">28%</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">675 đội ngũ tìm công cụ</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-low flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps uppercase text-on-surface font-semibold">Tự vá tạm thời</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">41%</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">988 đoạn code workaround</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-low flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant font-semibold">Ý kiến phản biện</span>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant font-bold">12%</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">289 góc nhìn ngược</span>
+</div>
+</div>
+</div>
+<!-- Willingness to Pay (WTP) Highlight Card -->
+<div class="p-3.5 rounded-xl bg-gradient-to-br from-surface-container-lowest to-surface-container-low shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<div class="w-6 h-6 rounded-md bg-tertiary-container/15 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[15px]">attach_money</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Mức sẵn sàng chi trả (WTP)</span>
+</div>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-bold">8.4 / 10 Điểm</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Dựa trên các đề cập mua license, thuê proxy gateway hoặc chi tiêu cho devops tự khắc phục lỗi.</p>
+<div class="grid grid-cols-2 gap-2 mt-1">
+<div class="p-2.5 rounded-lg bg-surface-container-lowest shadow-sm flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface-variant font-semibold uppercase">Ngân sách dự kiến</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold mt-0.5">$50 - $200</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/tháng/ghế lập trình</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-lowest shadow-sm flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface-variant font-semibold uppercase">Lãng phí thời gian</span>
+<span class="font-headline-sm text-headline-sm text-error font-bold mt-0.5">3.5 giờ</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/kỹ sư mỗi tuần</span>
+</div>
+</div>
+</div>
+</div>
+<!-- TAB CONTENT 2: VERBATIM EVIDENCE STREAM (Default Active) -->
+<div class="flex flex-col w-full px-margin-mobile pt-3 gap-3" id="view-evidence">
+<!-- Stream Toolbar -->
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Bằng chứng trích xuất</span>
+<span class="font-label-caps text-label-caps px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">804 kết quả</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container text-on-surface font-label-tag text-label-tag hover:bg-surface-container-high transition-colors">
+<span>Độ tin cậy cao</span>
+<span class="material-symbols-outlined text-[14px]">expand_more</span>
+</button>
+<button aria-label="Xuất dữ liệu" class="w-7 h-7 flex items-center justify-center rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[15px]">file_download</span>
+</button>
+</div>
+</div>
+<!-- Evidence Card 1: Mistral / Tool Calling Failure (Tech Friction) -->
+<article class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-2.5">
+<!-- Metadata Row -->
+<div class="flex items-center justify-between flex-wrap gap-1">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="font-label-tag text-label-tag font-semibold text-primary truncate">Hacker News</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="font-code-inline text-code-inline text-on-surface-variant text-[11px] truncate">#40892182</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">12 giờ trước</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="font-label-tag text-label-tag px-1.5 py-0.5 rounded-md bg-error-container text-on-error-container font-medium">Lỗi sản xuất</span>
+<span class="font-label-tag text-label-tag px-1.5 py-0.5 rounded-md bg-tertiary-container/15 text-tertiary font-medium">Đã xác minh</span>
+</div>
+</div>
+<!-- Problem Title -->
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight leading-snug">
+        Mistral Large 4 seems to have issues with tool calling in JSON db queries... so annoying in legal doc retrieval systems.
+      </h3>
+<!-- Verbatim Quote Box (Soft surface inset without borders) -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1.5">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-primary">format_quote</span>
+<span class="font-label-caps text-label-caps uppercase font-semibold">Trích lục nguyên văn</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface italic leading-relaxed">
+          “We spent three days debugging why our Postgres function calls were dropping the 'jurisdiction' parameter silently. The model generated invalid JSON with trailing commas 8% of the time, causing Python pydantic to reject the entire batch without a helpful fallback. We're considering paying for a dedicated validation gateway.”
+        </p>
+</div>
+<!-- Tags & Keywords -->
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-medium">Mistral-Large</span>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-medium">Pydantic Validation</span>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-medium">LegalTech</span>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-medium">JSON Schema Drift</span>
+</div>
+<!-- Card Action & Confidence Bar -->
+<div class="flex items-center justify-between pt-1">
+<a class="inline-flex items-center gap-1 text-primary font-headline-sm text-headline-sm text-[13px] hover:underline font-medium" href="#">
+<span>Xem ngữ cảnh hội thoại</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+<div class="flex items-center gap-2">
+<button aria-label="Lưu vào dự án" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container">
+<span class="material-symbols-outlined text-[16px]">bookmark_border</span>
+</button>
+<span class="font-label-caps text-label-caps px-2 py-0.5 rounded-full bg-tertiary-container/10 text-tertiary font-bold">98.2% Trust</span>
+</div>
+</div>
+</article>
+<!-- Evidence Card 2: Reddit EV Charging Queue Pain (Image 11 Context) -->
+<article class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-2.5">
+<!-- Metadata Row -->
+<div class="flex items-center justify-between flex-wrap gap-1">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="font-label-tag text-label-tag font-semibold text-primary truncate">Reddit</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="font-code-inline text-code-inline text-on-surface-variant text-[11px] truncate">r/electricvehicles</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">2 ngày trước</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="font-label-tag text-label-tag px-1.5 py-0.5 rounded-md bg-error-container text-on-error-container font-medium">Nỗi đau trực tiếp</span>
+</div>
+</div>
+<!-- Problem Title -->
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight leading-snug">
+        In my area EV charging queues are terrible. Every Monday I wait 30 minutes. There is no clear queue and no way to book a slot.
+      </h3>
+<!-- Verbatim Quote Box -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1.5">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-primary">format_quote</span>
+<span class="font-label-caps text-label-caps uppercase font-semibold">Trích lục nguyên văn</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface italic leading-relaxed">
+          “Every Monday I wait 30 minutes. There is no clear queue and no way to book a slot. Drivers cut in line because physical stalls face in opposite directions. The station app says 'Available' even when 4 cars are parked idling waiting for a plug.”
+        </p>
+</div>
+<!-- Tags -->
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-medium">Queue Management</span>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-medium">Slot Booking App</span>
+<span class="font-label-tag text-label-tag px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-medium">Phantom Availability</span>
+</div>
+<!-- Actions -->
+<div class="flex items-center justify-between pt-1">
+<a class="inline-flex items-center gap-1 text-primary font-headline-sm text-headline-sm text-[13px] hover:underline font-medium" href="#">
+<span>Xem ngữ cảnh hội thoại</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+<div class="flex items-center gap-2">
+<button aria-label="Lưu vào dự án" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container">
+<span class="material-symbols-outlined text-[16px]">bookmark_border</span>
+</button>
+<span class="font-label-caps text-label-caps px-2 py-0.5 rounded-full bg-tertiary-container/10 text-tertiary font-bold">94.6% Trust</span>
+</div>
+</div>
+</article>
+<!-- Evidence Card 3: Workaround with Proven Payment Behavior -->
+<article class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-2.5">
+<!-- Metadata Row -->
+<div class="flex items-center justify-between flex-wrap gap-1">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="font-label-tag text-label-tag font-semibold text-primary truncate">Reddit</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="font-code-inline text-code-inline text-on-surface-variant text-[11px] truncate">r/electricvehicles</span>
+<span class="text-on-surface-variant text-[10px]">·</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Hôm qua</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="font-label-tag text-label-tag px-1.5 py-0.5 rounded-md bg-tertiary-container/15 text-tertiary font-medium">Đã phát sinh chi trả</span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight leading-snug">
+        I tried a nearby station instead. I paid $5 more but avoided the queue.
+      </h3>
+<!-- Quote Box -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1.5">
+<p class="font-body-md text-body-md text-on-surface italic leading-relaxed">
+          “I paid $5 more at the private garage station just to avoid the hassle. Would gladly subscribe to a $20/month priority reservation tier if an operator offered it.”
+        </p>
+</div>
+<!-- Structured Behavior Proof Chips -->
+<div class="grid grid-cols-2 gap-2">
+<div class="p-2 rounded-lg bg-surface-container flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase font-semibold">Hành vi thực tế</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium mt-0.5">Đã trả thêm $5/phiên sạc</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase font-semibold">Ước tính WTP</span>
+<span class="font-body-sm text-body-sm text-tertiary font-semibold mt-0.5">$20 / tháng (Gói Priority)</span>
+</div>
+</div>
+<!-- Actions -->
+<div class="flex items-center justify-between pt-1">
+<a class="inline-flex items-center gap-1 text-primary font-headline-sm text-headline-sm text-[13px] hover:underline font-medium" href="#">
+<span>Xem ngữ cảnh hội thoại</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+<div class="flex items-center gap-2">
+<button aria-label="Lưu vào dự án" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container">
+<span class="material-symbols-outlined text-[16px]">bookmark_border</span>
+</button>
+<span class="font-label-caps text-label-caps px-2 py-0.5 rounded-full bg-tertiary-container/10 text-tertiary font-bold">96.8% Trust</span>
+</div>
+</div>
+</article>
+</div>
+<!-- Pagination & Quick Floating Next Pill -->
+<section class="flex items-center justify-between px-margin-mobile pt-4 pb-2">
+<div class="flex items-center gap-1.5">
+<button class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-40" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<span class="font-body-sm text-body-sm text-on-surface-variant font-medium px-1">Trang 1 / 804</span>
+<button class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+<button class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm text-[13px] shadow-sm active:scale-95 transition-transform">
+<span>Trang kế tiếp</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</button>
+</section>
+</div>
+<script>
+  function switchView(viewName) {
+    const evidenceTab = document.getElementById('tab-evidence');
+    const signalsTab = document.getElementById('tab-signals');
+    const evidenceView = document.getElementById('view-evidence');
+    const signalsView = document.getElementById('view-signals');
+
+    if (viewName === 'evidence') {
+      evidenceView.classList.remove('hidden');
+      evidenceView.classList.add('flex');
+      signalsView.classList.remove('flex');
+      signalsView.classList.add('hidden');
+
+      evidenceTab.className = "flex-1 py-1.5 text-center rounded-lg bg-surface-container-lowest text-on-surface font-headline-sm text-headline-sm text-[13px] shadow-sm font-semibold transition-all";
+      signalsTab.className = "flex-1 py-1.5 text-center rounded-lg text-on-surface-variant font-body-md text-body-md text-[13px] hover:text-on-surface transition-all";
+    } else {
+      signalsView.classList.remove('hidden');
+      signalsView.classList.add('flex');
+      evidenceView.classList.remove('flex');
+      evidenceView.classList.add('hidden');
+
+      signalsTab.className = "flex-1 py-1.5 text-center rounded-lg bg-surface-container-lowest text-on-surface font-headline-sm text-headline-sm text-[13px] shadow-sm font-semibold transition-all";
+      evidenceTab.className = "flex-1 py-1.5 text-center rounded-lg text-on-surface-variant font-body-md text-body-md text-[13px] hover:text-on-surface transition-all";
+    }
+  }
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-headline-sm"><div class="h-16 px-gutter-mobile grid grid-cols-4 items-center"><a class="flex flex-col items-center justify-center gap-0.5 h-12 rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="discover" href="#"><span class="material-symbols-outlined text-[22px]">explore</span><span class="font-label-tag text-label-tag">Discover</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-0.5 h-12 rounded-lg transition-colors text-primary font-headline-sm" data-path="explorer" href="#"><span class="material-symbols-outlined text-[22px]">travel_explore</span><span class="font-label-tag text-label-tag">Explorer</span></a><a class="flex flex-col items-center justify-center gap-0.5 h-12 rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="graph" href="#"><span class="material-symbols-outlined text-[22px]">hub</span><span class="font-label-tag text-label-tag">Graph</span></a><a class="flex flex-col items-center justify-center gap-0.5 h-12 rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="studio-sources" href="#"><span class="material-symbols-outlined text-[22px]">dataset</span><span class="font-label-tag text-label-tag">Studio</span></a></div></nav></body></html>

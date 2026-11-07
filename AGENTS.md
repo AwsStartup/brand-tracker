@@ -1,7 +1,11 @@
+# BrandTracker — project scope
+
+Read `docs/product/brandtracker-product-scope.vi.md` and `docs/architecture/brandtracker-project-audit-2026-11-07.vi.md` first. New work serves brand issue tracking and actionable, evidence-linked improvement proposals for brands, businesses and public personal brands. Startup discovery and broad market research are out of scope. Internal `TopProblem.*` assemblies, SQL migration identifiers, protection purposes and browser receipt keys are compatibility contracts; do not rename them without a data/job migration plan.
+
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **TopProblem** (6085 symbols, 18699 relationships, 300 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+This project is indexed by GitNexus as **brand-tracker**. Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
 
 > Index stale? Run `node .gitnexus/run.cjs analyze` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? `npx gitnexus analyze` (npm 11 crash → `npm i -g gitnexus`; #1939).
 
@@ -25,10 +29,10 @@ This project is indexed by GitNexus as **TopProblem** (6085 symbols, 18699 relat
 
 | Resource | Use for |
 |----------|---------|
-| `gitnexus://repo/TopProblem/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/TopProblem/clusters` | All functional areas |
-| `gitnexus://repo/TopProblem/processes` | All execution flows |
-| `gitnexus://repo/TopProblem/process/{name}` | Step-by-step execution trace |
+| `gitnexus://repo/brand-tracker/context` | Codebase overview, check index freshness |
+| `gitnexus://repo/brand-tracker/clusters` | All functional areas |
+| `gitnexus://repo/brand-tracker/processes` | All execution flows |
+| `gitnexus://repo/brand-tracker/process/{name}` | Step-by-step execution trace |
 
 ## CLI
 

@@ -9,7 +9,8 @@ TestResults/
 artifacts/
 *.user
 *.log
-src/TopProblem.Api/appsettings.Local.json
+backend/src/TopProblem.Api/appsettings.Local.json
+.local/
 
 **/node_modules/
 .secrets/
