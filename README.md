@@ -78,6 +78,7 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 | Phân tích | Trích xuất có cấu trúc, tìm lexical/vector, tổng hợp đa hội thoại, kiểm tra trích dẫn, phản chứng và retrieval trace |
 | Tracker | Lưu câu hỏi theo đối tượng, lịch sử, tổng hợp kết quả, bản nháp lịch theo dõi và chu kỳ giới hạn ngân sách |
 | CRM | Hồ sơ thương hiệu, vấn đề, ưu tiên/hạn xử lý, hành động, nguồn tham chiếu, kết quả và lịch sử; chống ghi đè và lưu lặp |
+| Workspace | Workspace mặc định/account, Owner membership, backfill CRM và API đọc/đổi tên có revision; [hợp đồng và phạm vi C01](docs/architecture/brandtracker-workspace-api.v1.md) |
 | Giải pháp | Đề xuất cải thiện gắn vấn đề có bằng chứng, tách khỏi quan sát, kèm bước kiểm chứng; cần người dùng đánh giá |
 | Vận hành | ASP.NET Core 10, EF Core/SQL Server, Hangfire, tài khoản/Admin, hạn mức, email tùy chọn, recovery và export |
 
