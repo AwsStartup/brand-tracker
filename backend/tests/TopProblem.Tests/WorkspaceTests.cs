@@ -228,6 +228,30 @@ public sealed class WorkspaceTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/account/workspaces")).StatusCode);
     }
 
+    [SqlFact]
+    public async Task DifferentOwnersEditingSameWorkspaceHaveOneWinnerWithoutDatabaseDeadlock()
+    {
+        await using var f = await SqlTestDb.CreateAsync(); var a = await Register(f.Db); var b = await Register(f.Db);
+        var id = (await f.Db.Workspaces.SingleAsync(x => x.OwnerUserId == a.Id)).Id;
+        f.Db.Add(new WorkspaceMembership { WorkspaceId = id, UserId = b.Id, Role = "Owner" }); await f.Db.SaveChangesAsync();
+        var options = new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(f.Db.Database.GetConnectionString()).Options;
+        for (var round = 0; round < 8; round++)
+        {
+            var revision = (await Service(f.Db).Read(id, a.Id, default)).Revision;
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); var entered = 0;
+            async Task<int> Edit(Guid actor, string name)
+            {
+                await using var db = new ProblemDbContext(options);
+                if (Interlocked.Increment(ref entered) == 2) ready.SetResult(); await ready.Task;
+                try { await Service(db).Rename(id, actor, new(name, revision), default); return 200; }
+                catch (BusinessException e) { return e.Status; }
+            }
+            Assert.Equal(new[] { 200, 409 }, (await Task.WhenAll(Edit(a.Id, "Owner A " + round), Edit(b.Id, "Owner B " + round))).Order().ToArray());
+        }
+        Assert.Equal(9, (await Service(f.Db).Read(id, a.Id, default)).Revision);
+        Assert.Equal(8, await f.Db.BusinessAudit.CountAsync(x => x.Action == "WorkspaceRenamed"));
+    }
+
     private static async Task Csrf(HttpClient client)
     {
         var token = await client.GetFromJsonAsync<JsonElement>("/api/account/csrf");

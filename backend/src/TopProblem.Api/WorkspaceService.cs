@@ -41,8 +41,8 @@ public sealed class WorkspaceService(ProblemDbContext db, BusinessService busine
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
-            // Share the CRM owner lock so a future scope change has one serialization point.
-            var resource = "crm-owner:" + user.ToString("N");
+            // All owners of this workspace must contend on the same resource.
+            var resource = "workspace:" + id.ToString("N");
             await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Workspace busy',1;", ct);
             var current = await Read(id, user, ct);
             if (current.Role != "Owner") throw new BusinessException(403, "Chỉ chủ sở hữu được đổi tên không gian.");
