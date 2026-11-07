@@ -15,13 +15,13 @@ Ngày kiểm tra 07/11/2026.
 | Bộ kiểm tra | Kết quả |
 | --- | --- |
 | `python3 -m unittest discover -s tools/templates -v` | 4/4 đạt |
-| `npm --prefix frontend test` | 18/18 đạt |
+| `npm --prefix frontend test` | 19/19 đạt |
 | `npm --prefix frontend run test:minia` | Đạt dashboard, 10 bố cục sáng/tối, đủ 93 trang mẫu và các tương tác bên dưới |
 | `npm --prefix frontend run test:surfaces` | 132 trường hợp đạt, gồm quản trị, khách và các route nghiệp vụ |
 | `node frontend/tests/workspace-navigation-ui.cjs` | 42 trường hợp điều hướng và màn hình đạt |
 | `npm --prefix frontend run test:monitor` | 62 trạng thái Theo dõi đạt |
 | `npm --prefix frontend run test:motion` | Đạt loading, reduced motion, cleanup, request đến muộn và sáu bố cục |
-| `.NET test` toàn solution | 435 đạt, 286 kiểm thử SQL được bỏ qua do môi trường SQL chưa sẵn sàng |
+| `./scripts/dev.sh test` toàn solution với SQL thật | 727 .NET đạt, 0 bỏ qua, 62 kiểm tra Python đạt |
 | Kiểm tra endpoint bằng TestServer cô lập | Đạt từ chối người dùng thiếu quyền, phục vụ trang Admin hợp lệ và từ chối tên trang ngoài danh sách |
 | Publish Release | Thành công |
 | So khớp source và bản publish | 1.635 tài nguyên public và 101 trang private trùng nội dung, 0 sai lệch |
@@ -61,11 +61,21 @@ Cổng thay đổi phần thư viện có mức rủi ro thấp. Cổng UI có m
 
 Các callback truyền qua `map` và các file mẫu loại khỏi index được đối chiếu trực tiếp trong mã nguồn. Chạy `detect_changes` trước từng commit để kiểm tra phạm vi được đưa vào lịch sử.
 
+## Kiểm chứng các trang quản trị riêng
+
+Có 10 đường dẫn quản trị. Kiểm thử trình duyệt xác nhận mỗi URL hiển thị đúng một vùng nội dung, tiêu đề và menu tương ứng. Bộ lọc khách hàng được giữ khi quay lại trang. Tải lại đường dẫn đơn hàng, back/forward, shortcut từ dashboard và cổng chặn tài khoản Member đều đạt. Các form, bộ lọc và handler cũ tiếp tục được sử dụng qua `adminPanel`.
+
+Trên bản Docker đang chạy đã kiểm tra đăng nhập Admin bằng cookie thật, so khớp 101 trang HTML được phân quyền với mã nguồn, 14 KPI, sáu card biểu đồ và sáu bố cục sáng/tối. Từng trang trong 10 trang quản trị đã được mở trực tiếp và tải lại thành công. Thư viện catalog, toast và bảng tùy chỉnh hoạt động. Bộ kiểm tra analytics mở rộng đạt request race, cache, lifecycle, theme, reduced motion, thiếu dữ liệu và lỗi thư viện.
+
+GitNexus báo CRITICAL cho bộ resolve dùng chung và điểm chuyển panel hiện có do phạm vi callers rộng. Thay đổi thêm whitelist URL quản trị và chuyển tab cũ sang điều hướng trang. Cổng detect_changes cuối cùng báo HIGH cho 10 file thay đổi do bộ điều hướng dùng chung. Kiểm thử toàn bộ 132 trạng thái bề mặt, 42 trạng thái điều hướng, luồng analytics và bộ motion đều đạt sau thay đổi. Bản Docker thật cũng qua 10 đường dẫn quản trị và tải lại từng trang.
+
 ## Trạng thái môi trường cục bộ
 
-Trong bước dựng image, Docker báo ổ đĩa nội bộ chỉ đọc tại metadata của BuildKit. Sau khi khởi động lại, Docker Desktop báo lỗi metadata với thông điệp `Page expected to be ... but self identifies as 0` và engine chưa khởi động được.
+Docker Engine đã được khôi phục sau lỗi metadata BuildKit. Quá trình phục hồi lưu bản sao ổ VM bằng APFS clone và cấu hình daemon gốc trong thư mục `.secrets/docker-recovery-20261107-194843` bị gitignore. Engine được khởi động với data-root tạm để kiểm tra vùng dữ liệu gốc và đổi tên cache BuildKit lỗi thành `buildkit.corrupt-20261107`. Sau đó khôi phục chính xác cấu hình daemon gốc, dựng lại cache và image.
 
-Vì vậy bản mới đã build và publish, còn việc triển khai tại localhost cùng kiểm thử tích hợp SQL đang chờ phục hồi Docker. Kiểm thử `AdminTemplateTests` xác nhận cookie, security stamp và tài khoản bị khóa cần được chạy lại bằng `./scripts/dev.sh test` sau khi SQL hoạt động.
+Engine hiện dùng lại `/var/lib/docker`. Các volume `brandtracker_sql-data` và `brandtracker_app-state` tồn tại, SQL Server và API đều healthy. Migration hoàn tất và bản Minia mới chạy tại `http://127.0.0.1:5188/#admin`. Thử nghiệm đăng nhập, dữ liệu quản trị và 101 trang template đã chạy trên SQL/API thật.
+
+`AdminTemplateTests` đã chạy cùng toàn bộ suite có SQL, xác nhận quyền, security stamp và trường hợp tài khoản bị khóa. Toàn bộ 727 kiểm thử .NET đạt, không bỏ qua. Bản sao VM, cache lỗi và vùng recovery tạm được giữ để có thể đối chiếu hoặc khôi phục khi cần.
 
 ## Tệp bàn giao
 

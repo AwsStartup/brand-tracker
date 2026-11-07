@@ -1,8 +1,14 @@
 # Chạy BrandTracker trên Mac Apple Silicon
 
-Đã kiểm chứng trên máy này ngày 07/11/2026: Docker API/SQL healthy, migration thành công, 641 .NET tests đạt không skip, đăng nhập và tracker qua UI/API thật hoạt động. AI và crawler live chưa được nghiệm thu bằng key/session thật.
+Đã kiểm chứng trên máy này ngày 07/11/2026: Docker API/SQL healthy, migration thành công, 727 .NET tests đạt không skip, đăng nhập và tracker qua UI/API thật hoạt động. AI và crawler live chưa được nghiệm thu bằng key/session thật.
 
 Đã khởi động lại SQL container và chạy lại smoke đăng nhập/đọc dữ liệu thành công, xác nhận volume giữ dữ liệu. NuGet audit sau cập nhật dependency không báo package có lỗ hổng trong các project hiện tại.
+
+## Phục hồi Docker và nghiệm thu Minia ngày 07/11/2026
+
+Sau khi giải phóng dung lượng, Docker vẫn dừng ở khởi tạo BuildKit do metadata lỗi. Đã lưu bản sao VM và daemon config tại `.secrets/docker-recovery-20261107-194843`, dùng data-root tạm để đổi tên cache BuildKit cũ rồi khôi phục cấu hình gốc. Engine, SQL và API đã chạy lại với các volume hiện có.
+
+Bản admin Minia hiện có 10 trang riêng, bắt đầu tại `/#admin`. Chạy `./scripts/dev.sh test` đã đạt 727 .NET test với SQL thật và 0 skip, cùng 62 Python test. Bộ JavaScript sau khi tách trang đạt 19/19 test. Đăng nhập, 101 trang thư viện được phân quyền, 10 URL quản trị tải lại trực tiếp và các widget chính đã được kiểm chứng trên bản Docker.
 
 ## Cách chạy đã cấu hình
 

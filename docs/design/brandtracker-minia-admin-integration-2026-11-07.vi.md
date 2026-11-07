@@ -102,6 +102,25 @@ Các bộ lọc, form, nút, checkbox và danh sách động nhận class Bootst
 
 Dữ liệu dashboard tiếp tục lấy từ các API quản trị của BrandTracker. Sáu biểu đồ dùng ECharts 6.1.0 của dự án. Toàn bộ năm họ biểu đồ Minia vẫn có trang mẫu và tài nguyên riêng trong thư viện.
 
+### Các trang quản trị độc lập
+
+Sidebar chuyển trang theo URL. Tại mỗi thời điểm chỉ hiển thị nội dung của trang được chọn. Tiêu đề, breadcrumb và trạng thái menu bám theo URL. Tải lại, mở đường dẫn trực tiếp, quay lại và tiến tới trong trình duyệt đều đi qua bộ điều hướng có kiểm tra quyền Admin. Các node form được giữ để bảo toàn dữ liệu đang nhập và bộ lọc khi chuyển trang.
+
+| Trang | Đường dẫn |
+| --- | --- |
+| Tổng quan quản trị | `/#admin` |
+| Khách hàng | `/#admin/customers` |
+| Gói dịch vụ & ưu đãi | `/#admin/plans` |
+| Đơn hàng | `/#admin/orders` |
+| Đối soát thanh toán | `/#admin/payments` |
+| Nhật ký quản trị | `/#admin/audit` |
+| Mô phỏng giá gói | `/#admin/operations` |
+| Đánh giá & chi phí | `/#admin/measurement` |
+| Nhật ký AI | `/#admin/ai-calls` |
+| Email thông báo | `/#admin/email` |
+
+Tổng quan chứa các KPI và biểu đồ. Các màn hình nghiệp vụ và vận hành có vùng nội dung riêng. Những module ghép bất đồng bộ được đưa vào đúng trang khi khởi tạo. Biểu đồ chỉ hoạt động khi mở Tổng quan. Các nút đi tới nhật ký AI, đo lường, email hoặc mô phỏng giá trong dashboard chuyển sang trang tương ứng.
+
 ### Kho template đầy đủ
 
 Mở `/api/admin/template/catalog` từ sidebar quản trị. Danh mục có tìm kiếm 93 trang. Link giữa các trang đã chuyển sang namespace được kiểm tra quyền Admin. Tài liệu gốc nằm tại `/api/admin/template/documentation/index`.
