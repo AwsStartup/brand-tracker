@@ -10,6 +10,8 @@ Ngày quyết định: **07/11/2026**. Tài liệu này ưu tiên hơn các PRD,
 
 ## Luồng chính
 
+Định hướng enterprise được xác nhận thêm trong ngày: pilot doanh nghiệp B2C Việt Nam (bán lẻ, F&B, dịch vụ), ưu tiên Facebook/TikTok/YouTube, chỉ dữ liệu công khai và chưa kết nối tài khoản doanh nghiệp. Luồng đích mở rộng từ thu thập sang phân tích khen/chê theo khía cạnh, insight/tín hiệu sớm, đề xuất có người duyệt, hành động và đo kết quả. [Bản đồ chức năng và 13 flow](brandtracker-enterprise-functional-blueprint.vi.md) phân biệt phần hiện có/chưa có; [roadmap](../plans/2026-11-07-enterprise-public-feedback-roadmap.vi.md) ưu tiên xác minh data access/coverage trước cảnh báo tự động. Đây là kế hoạch phát triển, không thay đổi ngầm khả năng của code hiện tại.
+
 1. Nhập tên đối tượng và câu hỏi về vấn đề cần theo dõi. Nếu trùng tên, bổ sung sản phẩm, công ty con, lĩnh vực hoặc tên định danh để phân biệt.
 2. Chọn nguồn, thời gian và ngân sách. Thu thập bài/bình luận/reply qua adapter hiện có, URL người vận hành chọn hoặc tìm kiếm trực tiếp.
 3. Đọc ngữ cảnh, liên kết vấn đề với trích dẫn gốc, giữ ý kiến phản biện và giải pháp người dùng đã thử.

@@ -6,13 +6,15 @@
 - [Cấu trúc repo và lệnh phát triển](../README.md).
 
 1. [Phạm vi sản phẩm hiện hành](product/brandtracker-product-scope.vi.md): đối tượng, luồng chính, hợp đồng API, điều nằm ngoài phạm vi và nghiệm thu.
-2. [Phân tích toàn project ngày 07/11/2026](architecture/brandtracker-project-audit-2026-11-07.vi.md): kiến trúc, mức hoàn thiện, rủi ro và ưu tiên.
-3. [Chuyển nhận diện và tương thích](operations/brandtracker-rename-migration.vi.md): cấu hình mới, dữ liệu/job cũ và hướng dẫn nâng cấp.
-4. [Kế hoạch Twenty CRM và AWS](plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md): phiên bản pin, license, workspace, connector và các gate triển khai.
-5. [Thiết kế CRM hiện hành](design/brandtracker-crm-design-research-2026-11-07.vi.md): quyết định giữ BrandTracker native, chọn lọc Twenty/Apple và roadmap theo lô.
-6. [API CRM](architecture/brandtracker-crm-api.v1.md): schema, ownership, revision, retry và quy tắc giải quyết.
-7. [QC CRM lưu thật](architecture/brandtracker-native-crm-qc-2026-11-07.vi.md): SQL và trình duyệt.
-8. [QC UI Gemini](architecture/brandtracker-gemini-ui-qc-2026-11-07.vi.md): phần giao diện đã tích hợp, kiểm thử và giới hạn.
+2. [Bản đồ chức năng enterprise và 13 flow](product/brandtracker-enterprise-functional-blueprint.vi.md): public feedback cho B2C Việt Nam, khả năng hiện có/khoảng trống, analytics, tín hiệu và giải pháp.
+3. [Kế hoạch triển khai public feedback](plans/2026-11-07-enterprise-public-feedback-roadmap.vi.md): data-access gates, backlog, phụ thuộc, nghiệm thu và phân công Gemini/Codex.
+4. [Phân tích toàn project ngày 07/11/2026](architecture/brandtracker-project-audit-2026-11-07.vi.md): kiến trúc, mức hoàn thiện, rủi ro và ưu tiên.
+5. [Chuyển nhận diện và tương thích](operations/brandtracker-rename-migration.vi.md): cấu hình mới, dữ liệu/job cũ và hướng dẫn nâng cấp.
+6. [Kế hoạch Twenty CRM và AWS](plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md): phiên bản pin, license, workspace, connector và các gate triển khai.
+7. [Thiết kế CRM hiện hành](design/brandtracker-crm-design-research-2026-11-07.vi.md): quyết định giữ BrandTracker native, chọn lọc Twenty/Apple và roadmap theo lô.
+8. [API CRM](architecture/brandtracker-crm-api.v1.md): schema, ownership, revision, retry và quy tắc giải quyết.
+9. [QC CRM lưu thật](architecture/brandtracker-native-crm-qc-2026-11-07.vi.md): SQL và trình duyệt.
+10. [QC UI Gemini](architecture/brandtracker-gemini-ui-qc-2026-11-07.vi.md): phần giao diện đã tích hợp, kiểm thử và giới hạn.
 
 ## Hướng dẫn kỹ thuật giữ lại
 

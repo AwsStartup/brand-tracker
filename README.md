@@ -45,6 +45,8 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 ## Tài liệu cần đọc
 
 - [Phạm vi BrandTracker hiện hành](docs/product/brandtracker-product-scope.vi.md) — nguồn ưu tiên khi tài liệu cũ mâu thuẫn.
+- [Bản đồ chức năng enterprise và 13 flow](docs/product/brandtracker-enterprise-functional-blueprint.vi.md) — B2C Việt Nam, public feedback Facebook/TikTok/YouTube, khen/chê theo khía cạnh, tín hiệu sớm và vòng xử lý giải pháp; phân biệt chức năng hiện có với thiết kế đích.
+- [Kế hoạch triển khai public feedback](docs/plans/2026-11-07-enterprise-public-feedback-roadmap.vi.md) — các gate nguồn dữ liệu, backlog theo phụ thuộc, phân công Gemini/Codex, nghiệm thu và AWS staging.
 - [Phân tích chi tiết toàn project](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md) — kiến trúc, dữ liệu, AI, UI, bảo mật, chất lượng và ưu tiên.
 - [Thiết kế CRM hiện hành và roadmap](docs/design/brandtracker-crm-design-research-2026-11-07.vi.md) — giữ BrandTracker làm ứng dụng chính, chọn lọc Twenty/Apple và triển khai theo lô.
 - [Phân tích tích hợp Twenty CRM và AWS](docs/plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md) — tài liệu nền về phiên bản pin, license, workspace, đồng bộ và AWS; quyết định native CRM mới được ưu tiên.
