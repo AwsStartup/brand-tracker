@@ -21,6 +21,8 @@ Mở **http://127.0.0.1:5188/#brands** để tạo hồ sơ thương hiệu; **/
 
 UI có 5 khu vực chính: **Thương hiệu → Theo dõi & thu thập → Phản hồi → Phân tích → Vấn đề & hành động**. Trong Thu thập, chọn **Thu thập mới** để tìm trực tiếp; trong Phân tích, đặt câu hỏi trên kho đã có. Đồ thị, kết quả và công cụ nguồn nằm trong phân hệ tương ứng. [Bản đồ màn hình và kế hoạch keyword](docs/plans/2026-11-07-ui-consolidation-brand-keywords.vi.md) phân biệt phần triển khai với các lô tiếp theo.
 
+UI/motion đã đồng bộ trong [UI05](docs/plans/2026-11-07-enterprise-ui-motion.vi.md): các trang thu thập, phản hồi, hội thoại, nhóm nguồn và tiện ích dùng cùng giao diện CRM; animation theo trạng thái tìm/tải thực tế. [Báo cáo QC](docs/architecture/brandtracker-enterprise-ui5-qc-2026-11-07.vi.md) ghi phạm vi nghiệm thu.
+
 Trong thẻ thương hiệu, chọn **Nhận diện** để cấu hình tên chuẩn, alias, ngữ cảnh và tên miền; lưu hồ sơ SQL theo tài khoản và revision. Có mẫu AWS/FPT Software/FPT University, kiểm tra nhận diện có giải thích và xem trước truy vấn theo nguồn. **API live đã hỗ trợ tùy chọn dùng hồ sơ đã duyệt qua snapshot bất biến**; form UI và lịch theo dõi hiện vẫn dùng Focus/query cũ. Chế độ snapshot chạy một query/nguồn; đa query/dedupe là lô tiếp theo. [Hợp đồng collection snapshot](docs/architecture/brandtracker-brand-collection-api.v1.md). Xem [API nhận diện](docs/architecture/brandtracker-brand-identity-api.v1.md) và [QC](docs/architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md).
 
 ## Thư mục dự án

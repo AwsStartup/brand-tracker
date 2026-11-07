@@ -27,6 +27,8 @@
 16. [API collection snapshot](architecture/brandtracker-brand-collection-api.v1.md): KW-06, revision/query bất biến, ownership/retry và tương thích job cũ.
 17. [QC collection snapshot](architecture/brandtracker-brand-collection-qc-2026-11-07.vi.md): SQL, worker và migration.
 
+18. [UI05 toàn bộ màn hình và motion](plans/2026-11-07-enterprise-ui-motion.vi.md): đồng bộ legacy/utility/processing theo Twenty, animation theo request và [QC](architecture/brandtracker-enterprise-ui5-qc-2026-11-07.vi.md).
+
 ## Hướng dẫn kỹ thuật giữ lại
 
 | Nhu cầu | Tài liệu |

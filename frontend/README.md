@@ -36,10 +36,21 @@ Xem [ma trận UI và plan keyword](../docs/plans/2026-11-07-ui-consolidation-br
 
 ## Hồ sơ nhận diện thương hiệu
 
-`brand-identity.js/css` cung cấp dialog duy nhất mở bằng **Nhận diện** trên thẻ thương hiệu; không thêm route/menu hoặc brand store. Bốn tab Hồ sơ/Kiểm tra/Truy vấn/Lịch sử dùng [API identity v1](../docs/architecture/brandtracker-brand-identity-api.v1.md). Nháp chỉ giữ trong bộ nhớ; đổi tài khoản xóa trạng thái riêng. Mẫu tham khảo chỉ ở `brand-identity-seeds.json`, áp dụng vào nháp với aliases Candidate/profile Draft, không tự ghi SQL. Preview không gọi AI/nguồn; lượt thu thập chưa dùng profile.
+`brand-identity.js/css` cung cấp dialog duy nhất mở bằng **Nhận diện** trên thẻ thương hiệu; không thêm route/menu hoặc brand store. Bốn tab Hồ sơ/Kiểm tra/Truy vấn/Lịch sử dùng [API identity v1](../docs/architecture/brandtracker-brand-identity-api.v1.md). Nháp chỉ giữ trong bộ nhớ; đổi tài khoản xóa trạng thái riêng. Mẫu tham khảo chỉ ở `brand-identity-seeds.json`, áp dụng vào nháp với aliases Candidate/profile Draft, không tự ghi SQL. Preview không gọi AI/nguồn; API live hỗ trợ snapshot opt-in của profile Approved, còn form/lịch theo dõi vẫn dùng Focus/query.
 
 ```bash
 npm --prefix frontend run test:identity
 ```
 
 Dùng cùng harness SQL/API tạm ở cổng5189 như CRM, kiểm tra ba mẫu, retry mất ACK,409, validation, stale actor/brand/draft/sample/query responses và24 tổ hợp tab/theme/viewport. [QC identity](../docs/architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md) ghi bằng chứng và giới hạn.
+
+## Đồng bộ legacy surfaces và motion
+
+Sau brand-identity.css, nạp enterprise-pages.css, enterprise-utilities.css và workspace-motion.css. Chúng scope vào page/component, không đổi root tokens hoặc CRM/identity. workspace-motion.js nạp defer cuối, cung cấp BrandTrackerMotion.begin/reveal/disposeAll; app.search/openThread sở hữu loading theo request thật. ProcessingStudio giữ stage/counters/cancel từ backend, stylesheet mới chỉ đổi trình bày. Không thêm polling hoặc tiến độ ước lượng.
+
+```bash
+npm --prefix frontend run test:surfaces
+npm --prefix frontend run test:motion
+```
+
+Hai bộ dùng static assets và API fixture mô phỏng, không cần nguồn/AI/SQL. Surface kiểm tra15 routes, admin tabs, guest forms, contrast, mobile targets và overflow; motion kiểm tra delayed responses, terminal replacement, route/actor, reduced-motion/resume và cleanup. Các browser regression cũ dùng Chromium đi kèm; có thể đặt BRANDTRACKER_TEST_BROWSER_CHANNEL khi muốn dùng browser channel khác. [QC UI05](../docs/architecture/brandtracker-enterprise-ui5-qc-2026-11-07.vi.md) chứa kết quả và giới hạn.
