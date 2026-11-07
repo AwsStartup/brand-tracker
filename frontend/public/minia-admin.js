@@ -1,6 +1,6 @@
 /* Native Minia shell around the existing authorized BrandTracker admin modules. */
 (() => {
-  const version = "20261107-minia1";
+  const version = "20261107-minia2";
   const styles = [
     "/minia/assets/css/bootstrap.min.css",
     "/minia/assets/css/icons.min.css",
@@ -24,7 +24,15 @@
     "data-topbar",
     "data-sidebar",
   ];
-  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const modulePages = {
+    "business-operations": "operations",
+    "research-measurement": "measurement",
+    "provider-calls": "ai-calls",
+    "admin-email-outbox": "email",
+  };
+  let content,
+    currentPage = null;
+  const pageContainers = new Map();
   function isAdmin() {
     return (
       root && !root.hidden && window.businessSession?.user?.role === "Admin"
@@ -84,30 +92,70 @@
         control.classList.add("form-check-input");
     }
   }
-  function navigate(button) {
-    if (button.dataset.miniaPanel) {
-      const tab = root.querySelector(
-        `[data-admin-tab="${button.dataset.miniaPanel}"]`,
-      );
-      tab?.click();
+  function navigate(page) {
+    if (!pageContainers.has(page)) return false;
+    showPage(page === "overview" ? "admin" : "admin/" + page);
+    return true;
+  }
+  function collectPages() {
+    // Modules may finish mounting after the shell. Move each node once and keep its handlers.
+    for (const node of [...root.children, ...content.children]) {
+      if (
+        node.matches(
+          "#layout-wrapper,.offcanvas,.toast-container,[data-minia-page]",
+        )
+      )
+        continue;
+      let page = modulePages[node.id];
+      if (node.matches("[data-admin-panel]")) page = node.dataset.adminPanel;
+      if (
+        node.matches(
+          "#studio-analytics,#admin-readiness,#business-kpis,.analytics-management-heading",
+        )
+      )
+        page = "overview";
+      const destination = pageContainers.get(page);
+      if (destination && node.parentElement !== destination)
+        destination.append(node);
     }
-    const target = button.dataset.miniaTarget
-      ? document.getElementById(button.dataset.miniaTarget)
-      : root.querySelector(`[data-admin-panel="${button.dataset.miniaPanel}"]`);
-    if (!target) return;
-    if (target.matches("details")) target.open = true;
-    root.querySelectorAll(".minia-nav-link").forEach((link) => {
-      link.classList.toggle("active", link === button);
-      if (link === button) link.setAttribute("aria-current", "location");
+  }
+  function showAdminPage() {
+    if (!content || !isAdmin()) return;
+    const route = BrandTrackerRoutes.resolve(
+      document.body.dataset.workspaceRoute,
+    );
+    const page = route.adminPage || "overview";
+    const changed = currentPage !== page;
+    currentPage = page;
+    for (const [name, container] of pageContainers)
+      container.hidden = name !== page;
+    // Keep the original tab API usable by existing callers and controls.
+    for (const panel of root.querySelectorAll("[data-admin-panel]"))
+      panel.hidden = panel.dataset.adminPanel !== page;
+    for (const tab of root.querySelectorAll("[data-admin-tab]"))
+      tab.setAttribute("aria-pressed", String(tab.dataset.adminTab === page));
+    for (const link of root.querySelectorAll(
+      ".minia-nav-link[data-admin-page]",
+    )) {
+      const selected = link.dataset.adminPage === page;
+      link.classList.toggle("active", selected);
+      if (selected) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
-    });
-    closeSidebar();
-    target.scrollIntoView({
-      block: "start",
-      behavior: reduced() ? "instant" : "smooth",
-    });
-    if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-    target.focus({ preventScroll: true });
+    }
+    const heading = root.querySelector("#minia-page-title");
+    if (heading.textContent !== route.title) heading.textContent = route.title;
+    const breadcrumb = root.querySelector("#minia-page-breadcrumb");
+    const label = page === "overview" ? "Tổng quan" : route.title;
+    if (breadcrumb.textContent !== label) breadcrumb.textContent = label;
+    for (const detail of pageContainers
+      .get(page)
+      .querySelectorAll(":scope > details"))
+      detail.open = true;
+    if (changed) {
+      closeSidebar();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      heading.focus({ preventScroll: true });
+    }
   }
   async function mount() {
     links = styles.map((href) => {
@@ -133,10 +181,26 @@
     const template = document.createElement("template");
     template.innerHTML = await response.text();
     await Promise.all([stylesReady, ...vendors.map(loadScript)]);
-    const content = template.content.querySelector(".minia-admin-content");
+    content = template.content.querySelector(".minia-admin-content");
     content.append(...root.childNodes);
     root.append(template.content);
     root.id = "minia-admin-workspace";
+    for (const link of root.querySelectorAll(
+      ".minia-nav-link[data-admin-page]",
+    )) {
+      const section = document.createElement("section");
+      section.className = "minia-admin-page";
+      section.dataset.miniaPage = link.dataset.adminPage;
+      section.setAttribute(
+        "aria-label",
+        link.querySelector("span").textContent,
+      );
+      section.hidden = true;
+      pageContainers.set(link.dataset.adminPage, section);
+      content.append(section);
+    }
+    collectPages();
+    window.BrandTrackerAdmin = Object.freeze({ navigate });
     root.querySelector("#minia-footer-year").textContent =
       new Date().getFullYear();
     root.querySelector("#minia-menu-toggle").onclick = () => {
@@ -165,9 +229,15 @@
       document.body.setAttribute("data-sidebar-size", event.target.value);
       localStorage.setItem("brandtracker-minia-sidebar", event.target.value);
     };
-    root
-      .querySelectorAll("button.minia-nav-link")
-      .forEach((button) => (button.onclick = () => navigate(button)));
+    root.querySelectorAll(".minia-nav-link[data-admin-page]").forEach(
+      (link) =>
+        (link.onclick = (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
+          event.preventDefault();
+          navigate(link.dataset.adminPage);
+        }),
+    );
     root.querySelector("#minia-nav-search").onsubmit = (event) =>
       event.preventDefault();
     root.querySelector("#minia-search-input").oninput = (event) => {
@@ -183,9 +253,17 @@
     new SimpleBar(root.querySelector("#minia-sidebar-scroll"));
     enhance(content);
     new MutationObserver((records) => {
+      let added = false;
       for (const record of records)
-        for (const node of record.addedNodes) enhance(node);
-    }).observe(content, { childList: true, subtree: true });
+        for (const node of record.addedNodes) {
+          enhance(node);
+          added = true;
+        }
+      if (added) {
+        collectPages();
+        showAdminPage();
+      }
+    }).observe(root, { childList: true, subtree: true });
     root.dataset.miniaReady = "true";
   }
   async function sync() {
@@ -245,6 +323,8 @@
     for (const link of links) link.disabled = false;
     root.querySelector("#minia-admin-name").textContent =
       window.businessSession.user.name || "Quản trị viên";
+    collectPages();
+    showAdminPage();
     closeSidebar();
     window.dispatchEvent(new Event("resize"));
   }

@@ -30,7 +30,7 @@ function fixture(days=30,empty=false){return {asOfUtc:'2026-10-11T00:00:00Z',day
  });
  await page.goto('http://127.0.0.1:5188/#account');await page.waitForFunction(()=>typeof businessReady!=='undefined'&&businessReady);assert.equal(reads.length,0);assert.equal(await page.locator('script[src*="echarts.v"]').count(),0);
  await page.evaluate(()=>showPage('admin'));const root=page.locator('#studio-analytics');await root.locator('.analytics-chart svg').first().waitFor();assert.equal(await root.locator('.analytics-chart svg').count(),6);
- assert.match(await root.innerText(),/65%/);assert.match(await root.innerText(),/Chi phí AI đã biết\nChưa xác định/);
+ assert.match(await root.innerText(),/65%/);assert.match(await root.innerText(),/Chi phí AI đã biết\s+Chưa xác định/i);
  const tables=root.locator('.analytics-data');await tables.first().locator('summary').click();assert.equal(await tables.first().locator('tbody tr').count(),30);await tables.first().locator('summary').click();
  const getOption=()=>page.evaluate(()=>echarts.getInstanceByDom(document.getElementById('analytics-volume')).getOption());assert.equal((await getOption()).tooltip[0].renderMode,'richText');
  fs.mkdirSync('artifacts/ui-check/studio-analytics',{recursive:true});await page.waitForTimeout(600);await page.screenshot({path:'artifacts/ui-check/studio-analytics/desktop-light.png'});

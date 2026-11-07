@@ -5,7 +5,7 @@
  const compact=v=>new Intl.NumberFormat('vi-VN',{notation:'compact',maximumFractionDigits:1}).format(v);
  let root,admin,output,status,days,refresh,view=null,loadedAt=0,ticket=0,chartLibrary=null,raf=0;const charts=[];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- function active(){return admin&&!admin.hidden&&window.businessSession?.user?.role==='Admin';}
+ function active(){return admin&&!admin.hidden&&!root?.closest('[hidden]')&&(!document.body.dataset.workspaceRoute||document.body.dataset.workspaceRoute==='admin')&&window.businessSession?.user?.role==='Admin';}
  function dispose(){for(const c of charts)c.dispose();charts.length=0;}
  function library(){
   if(window.echarts)return Promise.resolve();
@@ -72,7 +72,7 @@
   for(const [label,rows]of [['Thu thập trong kỳ',d.crawlStates],['Nội dung không dùng được · trạng thái đã lưu',d.availabilityStates||[]],['Filter comment toàn kho',d.filters],['Loại call AI',ai.kinds],['Trạng thái call AI',ai.states]]){detail.append(el('h4',label),el('p',rows.length?rows.map(r=>`${labels[r.name]||r.name}: ${fmt(r.count)}`).join(' · '):'Chưa có dữ liệu.','hint'));}telemetry.append(detail);
   telemetry.append(el('p','Chi phí và token chỉ thuộc nhật ký luồng tổng hợp mới, tối đa 10.000 call. Chi phí dùng giá cấu hình, chưa gồm browser/nguồn, giá ưu đãi cache provider hoặc hóa đơn. p50/p95 chỉ đo HTTP có JSON trong mẫu. Cấu hình bật không chứng minh dịch vụ bên ngoài đã hoạt động.','hint'));
   const links=el('div',null,'analytics-links');
-  for(const [name,id]of [['Nhật ký AI','provider-calls'],['Đánh giá & chi phí','research-measurement'],['Mô phỏng giá gói','business-operations'],['Email','admin-email-outbox']]){const button=el('button',name,'secondary');button.type='button';button.onclick=()=>{const panel=document.getElementById(id);if(panel){panel.open=true;panel.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});}};links.append(button);}
+  for(const [name,page]of [['Nhật ký AI','ai-calls'],['Đánh giá & chi phí','measurement'],['Mô phỏng giá gói','operations'],['Email','email']]){const button=el('button',name,'secondary');button.type='button';button.onclick=()=>showPage('admin/'+page);links.append(button);}
   const recovery=el('button','Khôi phục dữ liệu','secondary');recovery.type='button';recovery.onclick=()=>{showPage('sources');const panel=document.getElementById('data-recovery');if(panel){panel.open=true;panel.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});}};links.append(recovery);
   telemetry.append(links);output.append(telemetry);
  }

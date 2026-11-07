@@ -2070,3 +2070,21 @@ body.minia-admin-active #main #minia-admin-workspace .badge {
     scroll-behavior: auto !important;
   }
 }
+
+/* Each admin route owns one content page. Legacy controls remain available to their handlers. */
+body.minia-admin-active #main #minia-admin-workspace [data-minia-page][hidden],
+body.minia-admin-active #main #minia-admin-workspace .minia-admin-content > .eyebrow,
+body.minia-admin-active #main #minia-admin-workspace .minia-admin-content > .business-heading,
+body.minia-admin-active #main #minia-admin-workspace .minia-admin-content > .admin-tabs {
+  display: none !important;
+}
+body.minia-admin-active #main #minia-admin-workspace .minia-admin-page {
+  min-width: 0;
+  width: 100%;
+}
+body.minia-admin-active #main #minia-admin-workspace .minia-admin-page > details.panel > summary {
+  display: none;
+}
+body.minia-admin-active #main #minia-admin-workspace #minia-page-title:focus {
+  outline: none;
+}

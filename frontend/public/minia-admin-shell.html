@@ -105,78 +105,106 @@
         <ul class="metismenu list-unstyled" id="minia-side-menu">
           <li class="menu-title">BRANDTRACKER ADMIN</li>
           <li>
-            <button
+            <a
               class="minia-nav-link active"
-              data-minia-target="studio-analytics"
+              data-admin-page="overview"
+              href="/#admin"
             >
               <i class="bx bx-home-circle" aria-hidden="true"></i
               ><span>Tổng quan</span>
-            </button>
+            </a>
           </li>
           <li class="menu-title">KINH DOANH</li>
           <li>
-            <button class="minia-nav-link" data-minia-panel="customers">
+            <a
+              class="minia-nav-link"
+              data-admin-page="customers"
+              href="/#admin/customers"
+            >
               <i class="bx bx-user-circle" aria-hidden="true"></i
               ><span>Khách hàng</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button class="minia-nav-link" data-minia-panel="plans">
+            <a
+              class="minia-nav-link"
+              data-admin-page="plans"
+              href="/#admin/plans"
+            >
               <i class="bx bx-package" aria-hidden="true"></i
               ><span>Gói dịch vụ & ưu đãi</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button class="minia-nav-link" data-minia-panel="orders">
+            <a
+              class="minia-nav-link"
+              data-admin-page="orders"
+              href="/#admin/orders"
+            >
               <i class="bx bx-receipt" aria-hidden="true"></i
               ><span>Đơn hàng</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button class="minia-nav-link" data-minia-panel="payments">
+            <a
+              class="minia-nav-link"
+              data-admin-page="payments"
+              href="/#admin/payments"
+            >
               <i class="bx bx-wallet" aria-hidden="true"></i
               ><span>Đối soát thanh toán</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button class="minia-nav-link" data-minia-panel="audit">
+            <a
+              class="minia-nav-link"
+              data-admin-page="audit"
+              href="/#admin/audit"
+            >
               <i class="bx bx-history" aria-hidden="true"></i
               ><span>Nhật ký quản trị</span>
-            </button>
+            </a>
           </li>
           <li class="menu-title">VẬN HÀNH</li>
           <li>
-            <button
+            <a
               class="minia-nav-link"
-              data-minia-target="business-operations"
+              data-admin-page="operations"
+              href="/#admin/operations"
             >
               <i class="bx bx-calculator" aria-hidden="true"></i
               ><span>Mô phỏng giá gói</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button
+            <a
               class="minia-nav-link"
-              data-minia-target="research-measurement"
+              data-admin-page="measurement"
+              href="/#admin/measurement"
             >
               <i class="bx bx-bar-chart-alt-2" aria-hidden="true"></i
               ><span>Đánh giá & chi phí</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button class="minia-nav-link" data-minia-target="provider-calls">
+            <a
+              class="minia-nav-link"
+              data-admin-page="ai-calls"
+              href="/#admin/ai-calls"
+            >
               <i class="bx bx-chip" aria-hidden="true"></i
               ><span>Nhật ký AI</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button
+            <a
               class="minia-nav-link"
-              data-minia-target="admin-email-outbox"
+              data-admin-page="email"
+              href="/#admin/email"
             >
               <i class="bx bx-envelope" aria-hidden="true"></i
               ><span>Email thông báo</span>
-            </button>
+            </a>
           </li>
           <li>
             <a class="minia-nav-link" href="/#sources"
@@ -222,11 +250,17 @@
         >
           <div>
             <p class="text-muted mb-1">VẬN HÀNH BRANDTRACKER</p>
-            <h1 class="mb-0 font-size-20">Quản trị hệ thống</h1>
+            <h1 class="mb-0 font-size-20" id="minia-page-title" tabindex="-1">
+              Tổng quan quản trị
+            </h1>
           </div>
           <ol class="breadcrumb m-0">
             <li class="breadcrumb-item"><a href="/#brands">BrandTracker</a></li>
-            <li class="breadcrumb-item active" aria-current="page">
+            <li
+              class="breadcrumb-item active"
+              aria-current="page"
+              id="minia-page-breadcrumb"
+            >
               Dashboard
             </li>
           </ol>

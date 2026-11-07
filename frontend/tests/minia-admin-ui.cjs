@@ -133,6 +133,7 @@ async function main() {
         }),
         errors = [],
         writes = [];
+      let role = "Admin";
       page.on("pageerror", (error) => errors.push(error.message));
       await page.route("**/api/**", async (route) => {
         const request = route.request(),
@@ -144,12 +145,30 @@ async function main() {
         if (p === "/api/account/me")
           json = {
             enabled: true,
+            entitlement: {
+              plan: "Free",
+              used: 0,
+              limit: 5,
+              end: "2026-12-01T00:00:00Z",
+            },
             user: {
               id: "admin",
               name: "Admin QC",
               email: "admin@example.test",
-              role: "Admin",
+              role,
             },
+          };
+        if (p === "/api/billing/subscription")
+          json = {
+            current: {
+              plan: "Free",
+              used: 0,
+              limit: 5,
+              end: "2026-12-01T00:00:00Z",
+            },
+            remaining: 5,
+            upcomingCount: 0,
+            upcoming: [],
           };
         if (p === "/api/account/csrf") json = { token: "csrf-test" };
         if (p === "/api/status")
@@ -251,10 +270,102 @@ async function main() {
         .getByRole("button", { name: "Mở điều hướng quản trị", exact: true })
         .click();
       assert.equal(await page.locator("#minia-sidebar").isVisible(), true);
-      await page.locator("button[data-minia-panel=plans]").click();
+      await page.locator('.minia-nav-link[data-admin-page="plans"]').click();
       assert.equal(
         await page.locator("[data-admin-panel=plans]").first().isVisible(),
         true,
+      );
+      assert.equal(new URL(page.url()).hash, "#admin/plans");
+      assert.equal(await page.locator("[data-minia-page]:visible").count(), 1);
+      assert.equal(await page.locator("#studio-analytics").isVisible(), false);
+      const pages = [
+        "overview",
+        "customers",
+        "plans",
+        "orders",
+        "payments",
+        "audit",
+        "operations",
+        "measurement",
+        "ai-calls",
+        "email",
+      ];
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      for (const adminPage of pages) {
+        await page
+          .locator(`.minia-nav-link[data-admin-page="${adminPage}"]`)
+          .click();
+        await page.waitForFunction(
+          (name) =>
+            document.querySelector(`[data-minia-page="${name}"]`)?.hidden ===
+            false,
+          adminPage,
+        );
+        assert.equal(
+          await page.locator("[data-minia-page]:visible").count(),
+          1,
+        );
+        assert.equal(
+          new URL(page.url()).hash,
+          adminPage === "overview" ? "#admin" : "#admin/" + adminPage,
+        );
+        assert.equal(
+          await page
+            .locator(".minia-nav-link[aria-current=page]")
+            .getAttribute("data-admin-page"),
+          adminPage,
+        );
+        assert.equal(await page.evaluate(() => scrollY), 0);
+        if (adminPage !== "overview")
+          assert.equal(
+            await page.locator("#studio-analytics").isVisible(),
+            false,
+          );
+        await page.screenshot({
+          path: path.join(output, `page-${adminPage}.png`),
+        });
+      }
+      await page.evaluate(() => showPage("admin/customers"));
+      await page
+        .locator("#admin-user-search input")
+        .fill("Giữ bộ lọc khách hàng");
+      await page.locator('.minia-nav-link[data-admin-page="orders"]').click();
+      await page.goBack();
+      await page.waitForFunction(
+        () => document.body.dataset.workspaceRoute === "admin/customers",
+      );
+      assert.equal(
+        await page.locator("#admin-user-search input").inputValue(),
+        "Giữ bộ lọc khách hàng",
+      );
+      await page.goForward();
+      await page.waitForFunction(
+        () => document.body.dataset.workspaceRoute === "admin/orders",
+      );
+      await page.reload();
+      await page.waitForFunction(
+        () =>
+          document.querySelector("#minia-admin-workspace")?.dataset
+            .miniaReady === "true",
+      );
+      assert.equal(
+        await page.locator('[data-minia-page="orders"]').isVisible(),
+        true,
+      );
+      assert.equal(await page.locator("[data-minia-page]:visible").count(), 1);
+      assert.match(await page.title(), /Đơn hàng/);
+      await page.evaluate(() => showPage("admin"));
+      await page
+        .locator("#studio-analytics .analytics-links")
+        .getByRole("button", { name: "Nhật ký AI", exact: true })
+        .click();
+      await page.waitForFunction(
+        () => document.body.dataset.workspaceRoute === "admin/ai-calls",
+      );
+      assert.equal(await page.locator("#provider-calls").isVisible(), true);
+      await page.evaluate(() => adminPanel("payments"));
+      await page.waitForFunction(
+        () => document.body.dataset.workspaceRoute === "admin/payments",
       );
       await page
         .getByRole("button", { name: "Tùy chỉnh dashboard", exact: true })
@@ -321,6 +432,20 @@ async function main() {
         await page.locator('script[src*="bootstrap.bundle"]').count(),
         1,
       );
+      role = "Member";
+      await page.goto(base + "/#admin/orders");
+      await page.reload();
+      await page.waitForFunction(
+        () => typeof businessReady !== "undefined" && businessReady,
+      );
+      assert.equal(
+        await page.locator('[data-page="admin"]').isVisible(),
+        false,
+      );
+      assert.equal(
+        await page.evaluate(() => document.body.dataset.workspaceRoute),
+        "account",
+      );
       assert.deepEqual(errors, []);
       assert.deepEqual(writes, []);
       fs.writeFileSync(
@@ -328,7 +453,7 @@ async function main() {
         JSON.stringify(snapshots, null, 2),
       );
       console.log(
-        "PASS Minia admin shell, 14 KPI, 6 charts, 10 responsive/theme layouts, sidebar, forms, settings, route isolation, no writes",
+        "PASS Minia admin shell, 10 independent pages, deep link reload, back/forward, filter preservation, role guard, 14 KPI, 6 charts, 10 responsive/theme layouts, sidebar, settings, route isolation, no writes",
       );
     }
     const samples = JSON.parse(
@@ -417,13 +542,11 @@ async function main() {
       ),
       true,
     );
-    await samplePage
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "brandtracker.txt",
-        mimeType: "text/plain",
-        buffer: Buffer.from("BrandTracker sample"),
-      });
+    await samplePage.locator("input[type=file]").setInputFiles({
+      name: "brandtracker.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("BrandTracker sample"),
+    });
     await samplePage.locator(".dz-preview").waitFor();
     await samplePage.goto(base + "/api/admin/template/form-validation");
     await samplePage

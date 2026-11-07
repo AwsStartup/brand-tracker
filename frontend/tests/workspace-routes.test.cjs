@@ -34,3 +34,18 @@ test('billing and account remain utilities instead of duplicate business section
   assert.equal(routes.resolve('account').section,routes.resolve('pricing').section);
   assert.ok(!routes.primary.some(p=>['account','admin','pricing'].includes(p.route)));
 });
+
+test('admin subpages retain the protected admin entry and resolve to one explicit screen', () => {
+  const pages = ['customers','plans','orders','payments','audit','operations','measurement','ai-calls','email'];
+  assert.equal(routes.resolve('admin').adminPage,'overview');
+  for(const name of pages) {
+    const route=routes.resolve('admin/'+name);
+    assert.equal(route.page,'admin');
+    assert.equal(route.section,'admin');
+    assert.equal(route.adminPage,name);
+    assert.ok(routes.routes.includes('admin/'+name));
+  }
+  for(const name of ['admin/unknown','admin/__proto__','admin/orders?unsafe=1']) {
+    assert.equal(routes.resolve(name).route,'brands');
+  }
+});

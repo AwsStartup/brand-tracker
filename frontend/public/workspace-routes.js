@@ -20,7 +20,16 @@
     graph: ['graph', 'analysis', 'Đồ thị bằng chứng', 'graph'],
     account: ['account', 'account', 'Tài khoản & thông báo', 'account'],
     pricing: ['pricing', 'account', 'Gói & hạn mức', 'pricing'],
-    admin: ['admin', 'admin', 'Quản trị hệ thống', 'admin']
+    admin: ['admin', 'admin', 'Tổng quan quản trị', 'admin'],
+    'admin/customers': ['admin', 'admin', 'Khách hàng', 'admin-customers'],
+    'admin/plans': ['admin', 'admin', 'Gói dịch vụ & ưu đãi', 'admin-plans'],
+    'admin/orders': ['admin', 'admin', 'Đơn hàng', 'admin-orders'],
+    'admin/payments': ['admin', 'admin', 'Đối soát thanh toán', 'admin-payments'],
+    'admin/audit': ['admin', 'admin', 'Nhật ký quản trị', 'admin-audit'],
+    'admin/operations': ['admin', 'admin', 'Mô phỏng giá gói', 'admin-operations'],
+    'admin/measurement': ['admin', 'admin', 'Đánh giá & chi phí', 'admin-measurement'],
+    'admin/ai-calls': ['admin', 'admin', 'Nhật ký AI', 'admin-ai-calls'],
+    'admin/email': ['admin', 'admin', 'Email thông báo', 'admin-email']
   };
   const primary = Object.freeze([
     {route:'brands', section:'brands', title:'Thương hiệu'},
@@ -33,7 +42,7 @@
     const requested = String(value || '').replace(/^#/, '');
     const route = Object.hasOwn(definitions, requested) ? requested : 'brands';
     const [page,section,title,mode,crmTab] = definitions[route];
-    return {route,page,section,title,mode,...(crmTab ? {crmTab} : {})};
+    return {route,page,section,title,mode,...(crmTab ? {crmTab} : {}),...(page === 'admin' ? {adminPage:route.split('/')[1] || 'overview'} : {})};
   }
   return Object.freeze({resolve, primary, routes:Object.freeze(Object.keys(definitions))});
 });
