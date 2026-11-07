@@ -42,7 +42,7 @@ Kế hoạch [Twenty/AWS trước đó](../plans/2026-11-07-gitnexus-plan-twenty
 
 - API nghiên cứu chỉ nhận `mode: "feedback"`. Giá trị này giữ hợp đồng JSON đã có; tên hiển thị là theo dõi thương hiệu. `startup` và `general` bị từ chối với yêu cầu mới.
 - `focus` chứa tên đối tượng, 1–120 ký tự sau khi trim; câu hỏi tối đa 500 ký tự. Thiếu `focus` ở bước plan trả `needs_scope`, chưa gọi AI hoặc trừ lượt. Tìm trực tiếp và lưu tracker yêu cầu `focus` hợp lệ ngay từ đầu.
-- Từ khóa tìm trực tiếp được bổ sung tên đối tượng nếu chưa có, giới hạn tổng 650 ký tự. Đây là thu hẹp truy vấn; kết quả nguồn vẫn có thể nhầm đối tượng. Tên và alias chưa có entity registry riêng.
+- Từ khóa tìm trực tiếp được bổ sung tên đối tượng nếu chưa có, giới hạn tổng 650 ký tự. Đây là thu hẹp truy vấn; kết quả nguồn vẫn có thể nhầm đối tượng. SQL đã có hồ sơ identity/alias riêng theo brand/owner, nhưng đường thu thập hiện vẫn dùng hợp đồng Focus cũ; profile chưa tham gia query/run.
 - Mỗi phát hiện giữ `observation`, `evidence`, `counterEvidence`, `inference`, `hypothesis`, `validationStep`. `hypothesis` là **giải pháp đề xuất**, không phải lời nguồn xác nhận; `validationStep` nêu hành động, vai trò đề xuất và cách quan sát hiệu quả khi có cơ sở.
 - Không tạo phát hiện khi không có bằng chứng phù hợp; không ép ra giải pháp nếu không đủ cơ sở. Giữ trạng thái thiếu dữ liệu và phạm vi mẫu.
 - Tương tác không đại diện tỷ lệ khách hàng gặp vấn đề. Không biến sentiment hoặc một bình luận thành kết luận về toàn bộ thương hiệu.
@@ -64,4 +64,4 @@ Các API tìm kiếm, nhập URL, crawler, phân loại từng bài và lịch t
 
 ## Ưu tiên tiếp theo, chưa triển khai
 
-Ưu tiên đầu tiên là đánh giá độ đúng đối tượng và giải pháp trên bộ mẫu thương hiệu tiếng Việt, bao gồm tên trùng và thương hiệu cá nhân. Brand/case/action và trạng thái giải quyết đã có trong CRM native. Phần tiếp theo là `BrandAlias`, liên kết nội dung với đối tượng được xác nhận và nhận diện cùng một issue qua nhiều lần tổng hợp; các hạng mục này chưa được triển khai.
+Ưu tiên đầu tiên là đánh giá độ đúng đối tượng và giải pháp trên bộ mẫu thương hiệu tiếng Việt, bao gồm tên trùng và thương hiệu cá nhân. Brand/case/action và trạng thái giải quyết đã có trong CRM native. Hồ sơ identity/alias, lịch sử revision, matcher giải thích và query preview đã có trong [lô KW-PROFILE](../architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md). Phần tiếp theo là snapshot hồ sơ vào run, discovery đa query/dedupe/provenance, review nhãn thực và nhận diện cùng issue qua nhiều lần tổng hợp; các hạng mục này chưa triển khai.

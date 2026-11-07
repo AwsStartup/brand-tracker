@@ -1,6 +1,6 @@
 # Hồ sơ kiểm chứng keyword — AWS, FPT Software, FPT University
 
-Ngày 07/11/2026. Ba đối tượng do người dùng chọn. Tài liệu này chốt identity/query/review rules để triển khai KW-PROFILE/KW-DISCOVERY trong [plan UI và keyword](../plans/2026-11-07-ui-consolidation-brand-keywords.vi.md). Chưa phải profile đã được lưu vào database hoặc kết quả thu thập thật.
+Ngày 07/11/2026. Ba đối tượng do người dùng chọn. Tài liệu này chốt identity/query/review rules để triển khai KW-PROFILE/KW-DISCOVERY trong [plan UI và keyword](../plans/2026-11-07-ui-consolidation-brand-keywords.vi.md). Ba mẫu tùy chọn đã có trong `frontend/public/brand-identity-seeds.json`: chỉ áp vào nháp theo thao tác người dùng, sau đó phải rà soát và lưu qua [API identity](../architecture/brandtracker-brand-identity-api.v1.md). Không tự tạo profile trong database đang dùng; đây không phải kết quả thu thập thật.
 
 Ba đối tượng bao phủ cloud, dịch vụ CNTT và giáo dục. Đây là bộ kiểm chứng nhận diện theo lựa chọn mới; taxonomy không được ép cả ba thành một ngành B2C hoặc coi mọi đối tượng mang tên FPT là cùng brand.
 

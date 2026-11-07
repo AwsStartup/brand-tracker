@@ -20,7 +20,7 @@ Project là một **modular monolith cho thu thập và nghiên cứu hội tho�
 
 Trước thay đổi, nhận diện lẫn nhiều tên và luồng chính chia giữa tìm startup, feedback doanh nghiệp và nghiên cứu bất kỳ. Phạm vi mới tập trung duy nhất vào **vấn đề của đối tượng thương hiệu và giải pháp đề xuất**. Đã chỉnh cả UI, kiểm tra đầu vào, prompt, lịch theo dõi và tài liệu; vẫn còn các khối hạ tầng tổng quát để đọc dữ liệu cũ và phục vụ vận hành.
 
-CRM native đã bổ sung Brand, Case, Action, Evidence và Activity lưu SQL theo owner, revision/idempotency và điều kiện xác nhận kết quả. Chưa có aliases/entity resolution, tự liên kết phát hiện qua nhiều lần nghiên cứu, assignment nhiều thành viên, cách ly tenant toàn hệ thống hoặc benchmark đo độ đúng giải pháp. Những phần này là khoảng trống có thể ưu tiên sau, không phải tính năng được tạo ngầm trong đợt đổi scope.
+CRM native đã bổ sung Brand, Case, Action, Evidence và Activity lưu SQL theo owner, revision/idempotency và điều kiện xác nhận kết quả. Đã có hồ sơ identity/alias và matcher rule-based để kiểm tra mẫu, xem [QC identity](brandtracker-brand-identity-qc-2026-11-07.vi.md); chưa nối hồ sơ vào thu thập. Chưa có entity resolution trên dữ liệu nguồn thực, tự liên kết phát hiện qua nhiều lần nghiên cứu, assignment nhiều thành viên, cách ly tenant toàn hệ thống hoặc benchmark đo độ đúng giải pháp. Những phần này là khoảng trống có thể ưu tiên sau, không phải tính năng được tạo ngầm trong đợt đổi scope.
 
 ## Phạm vi khảo sát và độ tin cậy
 

@@ -21,6 +21,8 @@ Mở **http://127.0.0.1:5188/#brands** để tạo hồ sơ thương hiệu; **/
 
 UI có 5 khu vực chính: **Thương hiệu → Theo dõi & thu thập → Phản hồi → Phân tích → Vấn đề & hành động**. Trong Thu thập, chọn **Thu thập mới** để tìm trực tiếp; trong Phân tích, đặt câu hỏi trên kho đã có. Đồ thị, kết quả và công cụ nguồn nằm trong phân hệ tương ứng. [Bản đồ màn hình và kế hoạch keyword](docs/plans/2026-11-07-ui-consolidation-brand-keywords.vi.md) phân biệt phần triển khai với các lô tiếp theo.
 
+Trong thẻ thương hiệu, chọn **Nhận diện** để cấu hình tên chuẩn, alias, ngữ cảnh và tên miền; lưu hồ sơ SQL theo tài khoản và revision. Có mẫu AWS/FPT Software/FPT University, kiểm tra nhận diện có giải thích và xem trước truy vấn theo nguồn. **Các lượt thu thập hiện chưa sử dụng hồ sơ này**; phần nối worker/query snapshot là lô tiếp theo. Xem [API nhận diện](docs/architecture/brandtracker-brand-identity-api.v1.md) và [QC](docs/architecture/brandtracker-brand-identity-qc-2026-11-07.vi.md).
+
 ## Thư mục dự án
 
 ```text
@@ -49,7 +51,7 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 - [Phạm vi BrandTracker hiện hành](docs/product/brandtracker-product-scope.vi.md) — nguồn ưu tiên khi tài liệu cũ mâu thuẫn.
 - [Bản đồ chức năng enterprise và 13 flow](docs/product/brandtracker-enterprise-functional-blueprint.vi.md) — B2C Việt Nam, public feedback Facebook/TikTok/YouTube, khen/chê theo khía cạnh, tín hiệu sớm và vòng xử lý giải pháp; phân biệt chức năng hiện có với thiết kế đích.
 - [Kế hoạch triển khai public feedback](docs/plans/2026-11-07-enterprise-public-feedback-roadmap.vi.md) — các gate nguồn dữ liệu, backlog theo phụ thuộc, phân công Gemini/Codex, nghiệm thu và AWS staging.
-- [UI và keyword](docs/plans/2026-11-07-ui-consolidation-brand-keywords.vi.md) — nơi duy nhất của mỗi màn hình và flow; [hồ sơ AWS/FPT Software/FPT University](docs/design/brand-keywords-aws-fpt.vi.md) cho đợt nhận diện tiếp theo.
+- [UI và keyword](docs/plans/2026-11-07-ui-consolidation-brand-keywords.vi.md) — nơi duy nhất của mỗi màn hình và flow; [hồ sơ AWS/FPT Software/FPT University](docs/design/brand-keywords-aws-fpt.vi.md) và các mẫu nhận diện tùy chọn.
 - [Phân tích chi tiết toàn project](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md) — kiến trúc, dữ liệu, AI, UI, bảo mật, chất lượng và ưu tiên.
 - [Thiết kế CRM hiện hành và roadmap](docs/design/brandtracker-crm-design-research-2026-11-07.vi.md) — giữ BrandTracker làm ứng dụng chính, chọn lọc Twenty/Apple và triển khai theo lô.
 - [Phân tích tích hợp Twenty CRM và AWS](docs/plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md) — tài liệu nền về phiên bản pin, license, workspace, đồng bộ và AWS; quyết định native CRM mới được ưu tiên.
@@ -65,6 +67,7 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 | Khối | Khả năng hiện có |
 |---|---|
 | Thu gom | Adapter Reddit live/archive, YouTube, Hacker News, Facebook, Threads, TikTok; URL batch/file import, checkpoint, budget, retry và resume |
+| Nhận diện | Hồ sơ keyword theo brand/owner/revision, lịch sử, matcher giải thích và query preview; chưa nối vào crawler |
 | Bằng chứng | Bài gốc, comment/reply, parent, permalink, thời gian, tương tác, bản sửa nội dung, cây hội thoại và graph dẫn xuất |
 | Phân tích | Trích xuất có cấu trúc, tìm lexical/vector, tổng hợp đa hội thoại, kiểm tra trích dẫn, phản chứng và retrieval trace |
 | Tracker | Lưu câu hỏi theo đối tượng, lịch sử, tổng hợp kết quả, bản nháp lịch theo dõi và chu kỳ giới hạn ngân sách |
@@ -136,7 +139,7 @@ node frontend/tests/brandtracker-ui.cjs
 npm --prefix frontend run test:crm
 ```
 
-Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **641 .NET tests đạt, không skip**, thêm 13 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
+Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **705 .NET tests đạt, không skip**, thêm 18 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
 
 Kết quả kiểm tra và cảnh báo dependency của đợt thay đổi được ghi trong [audit](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md). Fixture/evaluation offline không chứng nhận độ chính xác AI, độ phủ social hoặc hiệu quả giải pháp thực tế.
 
