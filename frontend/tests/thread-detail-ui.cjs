@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 const post={id:'facebook:t3_123',source:'facebook',title:'[MÔ PHỎNG] Người dùng phản hồi về chi phí công cụ làm việc',body:'Nội dung nguyên văn của bài viết.\nCông cụ có thể tốt hơn ở điểm nào?',author:'45',community:'Nhóm nghiên cứu',topic:'Công nghệ',permalink:'https://www.facebook.com/123',createdUtc:'2026-10-07T09:00:00Z',retrievedUtc:'2026-10-08T09:00:00Z',availability:'Available',reportedComments:90,engagement:{authorName:'Tác giả bài viết',metrics:{reactions:{count:1205},shares:{count:8},comments:{count:90}},reactions:[{type:'LOVE',value:{count:20}}]}};
 const metrics={comments:51,knownParticipants:30,replies:20,unresolvedParents:0};
 const comments=Array.from({length:51},(_,i)=>({displayDepth:i%3===1?1:0,parentAuthor:'Người đọc',comment:{id:'c'+i,parentId:i%3===1?'c'+(i-1):post.id,parentState:i%3===1?'Resolved':'RootPost',author:'Người đọc '+i,createdUtc:'2026-10-08T01:00:00Z',body:i===0?'Dòng dài để kiểm tra thu gọn. '.repeat(45)+'TỪ KHÓA <img src=x onerror=alert(1)>':'Bình luận '+i+' về từ khóa và trải nghiệm thực tế.',permalink:'https://www.facebook.com/123?comment_id='+i,engagement:{metrics:{reactions:{count:51-i}},reactions:[]}}}));
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],sorts=[],submissions=[];let stats=0;
  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
  await page.route('**/api/**',async r=>{

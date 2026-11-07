@@ -1,7 +1,7 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const out='artifacts/processing-studio-ui';fs.mkdirSync(out,{recursive:true});
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
  const id='22222222-2222-2222-2222-222222222222';let phase=0,cancel=false;
  const run=()=>({id,state:phase===2?'Cancelled':'Running',postId:'hackernews:p',observed:60,eligible:40,selected:20,processed:7,reused:2,rejected:0,providerCalls:5,embeddingCalls:3,inputTokens:1000,outputTokens:100,cancelRequested:cancel});

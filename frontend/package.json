@@ -7,6 +7,8 @@
     "test:browser": "node tests/brandtracker-ui.cjs",
     "test:local": "node tests/local-stack.cjs",
     "test:crm": "python3 ../tools/dev/crm-browser.py",
-    "test:identity": "python3 ../tools/dev/crm-browser.py --suite identity"
+    "test:identity": "python3 ../tools/dev/crm-browser.py --suite identity",
+    "test:surfaces": "node tests/enterprise-pages-ui.cjs",
+    "test:motion": "node tests/workspace-motion-ui.cjs"
   }
 }

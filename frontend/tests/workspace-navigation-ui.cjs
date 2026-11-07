@@ -82,6 +82,10 @@ async function auditNavigation(page){
   assert.equal(await page.locator('#workspace-context-nav').isVisible(),false);
   assert.equal(await page.locator('body').getAttribute('data-workspace-route'),'account');
 
+  await page.evaluate(()=>showPage('collected'));
+  assert.equal(await page.locator('.insight-summary').isVisible(),false,'Collection uses its own result/progress surface');
+  await page.evaluate(()=>showPage('problems'));
+  assert.equal(await page.locator('#discovery-title').innerText(),'Phân tích phản hồi đã thu thập','Empty analysis heading resets after visiting collection');
   await page.evaluate(()=>showPage('collect'));
   await page.waitForFunction(()=>document.querySelector('#live-search-start')&&!document.querySelector('#live-search-start').disabled);
   await page.locator('#research-focus').fill('Demo Brand · mô phỏng');
@@ -112,6 +116,7 @@ async function auditNavigation(page){
   await page.locator('#discovery-submit').click();
   await page.getByText('[MÔ PHỎNG] Không gọi AI.',{exact:true}).waitFor();
   assert.equal(writes.filter(w=>w.path==='/api/research/plan').length,1);
+  assert.equal(await page.locator('#discovery-title').innerText(),'Ghi nhận phản hồi mô phỏng về dịch vụ','Real question title remains intact');
   checks.push('Collection Enter uses native launch, keeps AI off and isolates result modes');
 
   // requestSubmit follows the same collection action; optional output stays reachable.

@@ -1,6 +1,6 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],writes=[],keys=[];let reads=0,failed=false,restored=false;
  page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});const snapshot='TopProblemRecoveryAudit_11111111111111111111111111111111';
  const report=()=>({asOfUtc:'2026-10-11T00:00:00Z',missingText:restored?90:100,bySource:[{source:'hackernews',count:restored?90:100}],snapshots:[{database:snapshot,eligible:restored?0:10}],roots:[{postId:'hackernews:t3_101',source:'hackernews',title:'<img src=x onerror=alert(1)>',missing:90,canRecrawl:true},{postId:null,source:'threads',missing:10,canRecrawl:false,reason:'Không còn bài gốc trong kho'}],history:restored?[{id:1,createdUtc:'2026-10-11T00:00:00Z',restored:10,skipped:0,remaining:0}]:[]});

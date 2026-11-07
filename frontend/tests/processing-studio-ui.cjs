@@ -1,7 +1,7 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const out='artifacts/processing-studio-ui';fs.mkdirSync(out,{recursive:true});
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));
  let release,phase=0,polls=0;const gate=new Promise(r=>release=r);
  const source='<img src=x onerror=alert(1)> Tôi mất hai giờ mỗi ngày để đối soát đơn hàng. Khách đổi số lượng nhưng các ca làm không biết. 👩🏽‍💻';

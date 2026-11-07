@@ -1,6 +1,6 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict');
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],posts=[],keys=new Map();
  let responseMode='lost',hold=false,release,queueFail=false,csrfRequests=0;
  page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));

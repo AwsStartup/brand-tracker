@@ -1,6 +1,6 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],reads=[],writes=[];
  page.on('pageerror',e=>errors.push(e.message));const run='11111111-1111-1111-1111-111111111111';
  const row={runId:run,provider:'OpenAI',model:'<img src=x onerror=alert(1)>',kind:'Generation',state:'TransportUnknown',startedUtc:'2026-10-11T00:00:00Z',operation:'research_selection',inputTokens:null,outputTokens:null,estimatedVnd:null,requestId:'req_safe'};

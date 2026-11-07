@@ -1,7 +1,7 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({channel:'msedge',headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],orders=[];page.on('pageerror',e=>errors.push(e.message));
   const plan={id:'939ce9bd-c782-4a55-855e-7e3ff399e002',name:'Founder',description:'Kiểm tra giả thuyết bằng bằng chứng.',priceVnd:399000,durationDays:30,searchLimit:100,recommended:true};

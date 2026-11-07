@@ -41,6 +41,26 @@ jobs:
         run: |
           echo 'Synthetic scorer checks passed. This is not a model accuracy benchmark.' >> "$GITHUB_STEP_SUMMARY"
 
+  browser-ui:
+    name: UI surfaces and motion (synthetic, no SQL or model calls)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned browser tooling
+        run: |
+          npm ci --prefix tools/native-search
+          node tools/native-search/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify navigation, all surfaces and observed motion
+        run: |
+          node frontend/tests/workspace-navigation-ui.cjs
+          npm --prefix frontend run test:surfaces
+          npm --prefix frontend run test:motion
+      - name: State browser scope
+        run: echo 'Browser UI checks use synthetic API fixtures. SQL workflows, source coverage and provider quality are separate gates.' >> "$GITHUB_STEP_SUMMARY"
+
   release-build:
     name: Release build and package contents (no SQL tests)
     runs-on: ubuntu-24.04
@@ -68,7 +88,7 @@ jobs:
         run: |
           $releaseRoot = Join-Path (Get-Location) 'artifacts/ci-release'
           if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot 'wwwroot/brandtracker.svg') -PathType Leaf)) { throw 'Missing BrandTracker identity asset' }
-          foreach ($asset in @('wwwroot/brand-identity.js','wwwroot/brand-identity.css','wwwroot/brand-identity-seeds.json','wwwroot/workspace-routes.js','wwwroot/workspace-navigation.js','wwwroot/workspace-navigation.css','wwwroot/crm-workspace.js','wwwroot/crm-workspace.css','TopProblem.Api.dll','TopProblem.Infrastructure.dll','THIRD_PARTY_NOTICES.md','wwwroot/studio-analytics.js','wwwroot/studio-analytics.css','wwwroot/topic-studio.js','wwwroot/topic-studio.css','wwwroot/topic-comparison.js','wwwroot/topic-comparison-data.js','wwwroot/topic-synthesis.js','wwwroot/data-recovery.js','wwwroot/data-recovery.css','wwwroot/vendor/echarts.v6.1.0.min.js','wwwroot/vendor/echarts.LICENSE','wwwroot/vendor/echarts.NOTICE')) {
+          foreach ($asset in @('wwwroot/enterprise-pages.css','wwwroot/enterprise-utilities.css','wwwroot/workspace-motion.css','wwwroot/workspace-motion.js','wwwroot/brand-identity.js','wwwroot/brand-identity.css','wwwroot/brand-identity-seeds.json','wwwroot/workspace-routes.js','wwwroot/workspace-navigation.js','wwwroot/workspace-navigation.css','wwwroot/crm-workspace.js','wwwroot/crm-workspace.css','TopProblem.Api.dll','TopProblem.Infrastructure.dll','THIRD_PARTY_NOTICES.md','wwwroot/studio-analytics.js','wwwroot/studio-analytics.css','wwwroot/topic-studio.js','wwwroot/topic-studio.css','wwwroot/topic-comparison.js','wwwroot/topic-comparison-data.js','wwwroot/topic-synthesis.js','wwwroot/data-recovery.js','wwwroot/data-recovery.css','wwwroot/vendor/echarts.v6.1.0.min.js','wwwroot/vendor/echarts.LICENSE','wwwroot/vendor/echarts.NOTICE')) {
             if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot $asset) -PathType Leaf)) { throw "Missing release asset: $asset" }
           }
           if (Get-ChildItem -LiteralPath $releaseRoot -Recurse -File -Filter 'appsettings.Local.json') { throw 'Private local settings in release package' }
