@@ -103,6 +103,7 @@ builder.Services.AddScoped<ResearchHistory>();
 builder.Services.AddScoped<ResearchTraceExport>();
 builder.Services.AddScoped<ResearchTopicService>();
 builder.Services.AddScoped<CrmService>();
+builder.Services.AddScoped<BrandIdentityService>();
 builder.Services.AddScoped<TopicSynthesisService>();
 builder.Services.AddScoped<TopicEvaluationExport>();
 builder.Services.AddScoped<TopicWatchService>();

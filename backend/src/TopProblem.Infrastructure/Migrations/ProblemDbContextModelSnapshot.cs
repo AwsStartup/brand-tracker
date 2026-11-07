@@ -182,6 +182,88 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("AnalysisUnits");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.BrandIdentityProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DefinitionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ReviewedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BrandIdentityProfiles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BrandIdentityProfiles_Json", "ISJSON([DefinitionJson])=1 AND DATALENGTH([DefinitionJson])<=131072");
+                        });
+                });
+
+            modelBuilder.Entity("TopProblem.Core.BrandIdentityVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BrandId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DefinitionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BrandId", "UserId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("BrandIdentityVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BrandIdentityVersions_Json", "ISJSON([DefinitionJson])=1 AND DATALENGTH([DefinitionJson])<=131072");
+                        });
+                });
+
             modelBuilder.Entity("TopProblem.Core.BusinessAudit", b =>
                 {
                     b.Property<long>("Id")
@@ -2059,6 +2141,38 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("RunId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.BrandIdentityProfile", b =>
+                {
+                    b.HasOne("TopProblem.Core.BusinessUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.CrmBrand", null)
+                        .WithMany()
+                        .HasForeignKey("Id", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.BrandIdentityVersion", b =>
+                {
+                    b.HasOne("TopProblem.Core.BusinessUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.BrandIdentityProfile", null)
+                        .WithMany()
+                        .HasForeignKey("BrandId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

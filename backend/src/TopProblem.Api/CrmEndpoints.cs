@@ -15,6 +15,11 @@ public static class CrmEndpoints
         const string root = "/api/crm";
         app.MapGet(root + "/brands", (HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.Brands(Actor(c, options), ct));
         app.MapPut(root + "/brands/{id:guid}", (Guid id, CrmBrandInput input, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.SaveBrand(id, Actor(c, options), input, ct));
+        app.MapGet(root + "/brands/{id:guid}/identity", (Guid id, HttpContext c, BusinessOptions options, BrandIdentityService s, CancellationToken ct) => s.Read(id, Actor(c, options), ct));
+        app.MapPut(root + "/brands/{id:guid}/identity", (Guid id, BrandIdentityInput input, HttpContext c, BusinessOptions options, BrandIdentityService s, CancellationToken ct) => s.Save(id, Actor(c, options), input, ct));
+        app.MapGet(root + "/brands/{id:guid}/identity/history", (Guid id, HttpContext c, BusinessOptions options, BrandIdentityService s, CancellationToken ct) => s.History(id, Actor(c, options), ct));
+        app.MapPost(root + "/brands/{id:guid}/identity/preview", (Guid id, BrandIdentityPreviewInput input, HttpContext c, BusinessOptions options, BrandIdentityService s, CancellationToken ct) => s.Preview(id, Actor(c, options), input, ct));
+        app.MapPost(root + "/brands/{id:guid}/identity/queries", (Guid id, BrandIdentityQueryInput input, HttpContext c, BusinessOptions options, BrandIdentityService s, CancellationToken ct) => s.Queries(id, Actor(c, options), input, ct));
         app.MapGet(root + "/cases", (HttpContext c, BusinessOptions options, CrmService s, string? q, Guid? brandId, string? stage, string? priority, string? sort, int? offset, int? limit, CancellationToken ct) =>
             s.Cases(Actor(c, options), q, brandId, stage, priority, sort, offset ?? 0, limit ?? 50, ct));
         app.MapGet(root + "/cases/{id:guid}", (Guid id, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.Read(id, Actor(c, options), ct));

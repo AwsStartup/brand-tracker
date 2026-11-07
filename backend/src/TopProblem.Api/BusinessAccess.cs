@@ -9,6 +9,9 @@ public static class BusinessAccess
 {
     private static readonly HashSet<string> Public = ["/api/account/me","/api/account/csrf","/api/account/login","/api/account/register","/api/account/reset","/api/billing/plans","/api/billing/sepay/webhook"];
     public static bool MemberRoute(string method,string path) =>
+        method is "GET" or "PUT" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity$") ||
+        method=="GET" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity/history$") ||
+        method=="POST" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity/(?:preview|queries)$") ||
         method=="GET"&&Regex.IsMatch(path,@"^/api/crm/(?:brands|cases(?:/[0-9a-fA-F-]{36})?)$") ||
         method=="PUT"&&Regex.IsMatch(path,@"^/api/crm/(?:brands/[0-9a-fA-F-]{36}|cases/[0-9a-fA-F-]{36}(?:/(?:actions|evidence|notes)/[0-9a-fA-F-]{36})?)$") ||
         (method=="GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" or "/api/research/live/capabilities" or "/api/research/history" or "/api/research/progress" ||

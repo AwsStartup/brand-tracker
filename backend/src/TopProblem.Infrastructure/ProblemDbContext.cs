@@ -29,6 +29,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     protected override void OnModelCreating(ModelBuilder b)
     {
         CrmModel.Configure(b);
+        BrandIdentityModel.Configure(b);
         ResearchTrace.Configure(b);
         ResearchTopicModel.Configure(b);
         NotificationModel.Configure(b);
