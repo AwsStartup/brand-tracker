@@ -1,0 +1,299 @@
+<div id="layout-wrapper">
+  <header id="page-topbar">
+    <div class="navbar-header">
+      <div class="d-flex align-items-center">
+        <div class="navbar-brand-box">
+          <a href="/#admin" class="logo"
+            ><span class="logo-sm"
+              ><i class="bx bx-radar" aria-hidden="true"></i></span
+            ><span class="logo-lg"
+              ><i class="bx bx-radar" aria-hidden="true"></i> BrandTracker</span
+            ></a
+          >
+        </div>
+        <button
+          type="button"
+          class="btn header-item waves-effect"
+          id="minia-menu-toggle"
+          aria-label="Mở điều hướng quản trị"
+          aria-controls="minia-sidebar"
+          aria-expanded="true"
+        >
+          <i class="fa fa-fw fa-bars" aria-hidden="true"></i>
+        </button>
+        <form
+          class="app-search d-none d-lg-block"
+          id="minia-nav-search"
+          role="search"
+        >
+          <label class="visually-hidden" for="minia-search-input"
+            >Tìm mục quản trị</label
+          >
+          <div class="position-relative">
+            <input
+              type="search"
+              class="form-control"
+              id="minia-search-input"
+              placeholder="Tìm mục quản trị…"
+            /><span class="bx bx-search-alt" aria-hidden="true"></span>
+          </div>
+        </form>
+      </div>
+      <div class="d-flex align-items-center">
+        <a href="/#brands" class="btn btn-soft-primary d-none d-sm-inline-flex"
+          >Không gian thương hiệu
+          <i class="bx bx-link-external ms-2" aria-hidden="true"></i
+        ></a>
+        <button
+          type="button"
+          class="btn header-item"
+          id="minia-theme-toggle"
+          aria-label="Đổi giao diện sáng tối"
+        >
+          <i class="bx bx-moon font-size-22" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="btn header-item"
+          id="minia-settings-toggle"
+          aria-label="Tùy chỉnh dashboard"
+          data-bs-toggle="offcanvas"
+          data-bs-target="#minia-settings"
+          aria-controls="minia-settings"
+        >
+          <i class="bx bx-cog font-size-22" aria-hidden="true"></i>
+        </button>
+        <div class="dropdown d-inline-block">
+          <button
+            class="btn header-item"
+            type="button"
+            id="minia-profile-toggle"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+            <span
+              class="avatar-xs rounded-circle bg-soft-primary text-primary d-inline-flex align-items-center justify-content-center"
+              ><i class="bx bx-user" aria-hidden="true"></i></span
+            ><span class="d-none d-xl-inline-block ms-1" id="minia-admin-name"
+              >Quản trị viên</span
+            ><i
+              class="mdi mdi-chevron-down d-none d-xl-inline-block"
+              aria-hidden="true"
+            ></i>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end">
+            <h6 class="dropdown-header">Quản trị BrandTracker</h6>
+            <a class="dropdown-item" href="/#account"
+              ><i class="bx bx-user-circle me-2" aria-hidden="true"></i>Tài
+              khoản & phiên đăng nhập</a
+            ><a class="dropdown-item" href="/api/admin/template/catalog"
+              ><i class="bx bx-grid-alt me-2" aria-hidden="true"></i>Thư viện
+              Minia</a
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <aside
+    class="vertical-menu"
+    id="minia-sidebar"
+    aria-label="Điều hướng quản trị"
+  >
+    <div class="h-100" id="minia-sidebar-scroll">
+      <div id="sidebar-menu">
+        <ul class="metismenu list-unstyled" id="minia-side-menu">
+          <li class="menu-title">BRANDTRACKER ADMIN</li>
+          <li>
+            <button
+              class="minia-nav-link active"
+              data-minia-target="studio-analytics"
+            >
+              <i class="bx bx-home-circle" aria-hidden="true"></i
+              ><span>Tổng quan</span>
+            </button>
+          </li>
+          <li class="menu-title">KINH DOANH</li>
+          <li>
+            <button class="minia-nav-link" data-minia-panel="customers">
+              <i class="bx bx-user-circle" aria-hidden="true"></i
+              ><span>Khách hàng</span>
+            </button>
+          </li>
+          <li>
+            <button class="minia-nav-link" data-minia-panel="plans">
+              <i class="bx bx-package" aria-hidden="true"></i
+              ><span>Gói dịch vụ & ưu đãi</span>
+            </button>
+          </li>
+          <li>
+            <button class="minia-nav-link" data-minia-panel="orders">
+              <i class="bx bx-receipt" aria-hidden="true"></i
+              ><span>Đơn hàng</span>
+            </button>
+          </li>
+          <li>
+            <button class="minia-nav-link" data-minia-panel="payments">
+              <i class="bx bx-wallet" aria-hidden="true"></i
+              ><span>Đối soát thanh toán</span>
+            </button>
+          </li>
+          <li>
+            <button class="minia-nav-link" data-minia-panel="audit">
+              <i class="bx bx-history" aria-hidden="true"></i
+              ><span>Nhật ký quản trị</span>
+            </button>
+          </li>
+          <li class="menu-title">VẬN HÀNH</li>
+          <li>
+            <button
+              class="minia-nav-link"
+              data-minia-target="business-operations"
+            >
+              <i class="bx bx-calculator" aria-hidden="true"></i
+              ><span>Mô phỏng giá gói</span>
+            </button>
+          </li>
+          <li>
+            <button
+              class="minia-nav-link"
+              data-minia-target="research-measurement"
+            >
+              <i class="bx bx-bar-chart-alt-2" aria-hidden="true"></i
+              ><span>Đánh giá & chi phí</span>
+            </button>
+          </li>
+          <li>
+            <button class="minia-nav-link" data-minia-target="provider-calls">
+              <i class="bx bx-chip" aria-hidden="true"></i
+              ><span>Nhật ký AI</span>
+            </button>
+          </li>
+          <li>
+            <button
+              class="minia-nav-link"
+              data-minia-target="admin-email-outbox"
+            >
+              <i class="bx bx-envelope" aria-hidden="true"></i
+              ><span>Email thông báo</span>
+            </button>
+          </li>
+          <li>
+            <a class="minia-nav-link" href="/#sources"
+              ><i class="bx bx-server" aria-hidden="true"></i
+              ><span>Nguồn & lịch thu thập</span></a
+            >
+          </li>
+          <li class="menu-title">THƯ VIỆN TEMPLATE</li>
+          <li>
+            <a class="minia-nav-link" href="/api/admin/template/catalog"
+              ><i class="bx bx-grid-alt" aria-hidden="true"></i
+              ><span>Toàn bộ trang & widget</span
+              ><span class="badge rounded-pill bg-soft-primary text-primary"
+                >93</span
+              ></a
+            >
+          </li>
+          <li>
+            <a
+              class="minia-nav-link"
+              href="/api/admin/template/documentation/index"
+              ><i class="bx bx-book-open" aria-hidden="true"></i
+              ><span>Tài liệu Minia gốc</span></a
+            >
+          </li>
+        </ul>
+        <p class="minia-nav-empty text-muted px-4" role="status" hidden>
+          Không tìm thấy mục phù hợp.
+        </p>
+      </div>
+    </div>
+  </aside>
+  <button
+    id="minia-sidebar-backdrop"
+    aria-label="Đóng điều hướng quản trị"
+    hidden
+  ></button>
+  <div class="main-content">
+    <div class="page-content">
+      <div class="container-fluid">
+        <div
+          class="page-title-box d-sm-flex align-items-center justify-content-between"
+        >
+          <div>
+            <p class="text-muted mb-1">VẬN HÀNH BRANDTRACKER</p>
+            <h1 class="mb-0 font-size-20">Quản trị hệ thống</h1>
+          </div>
+          <ol class="breadcrumb m-0">
+            <li class="breadcrumb-item"><a href="/#brands">BrandTracker</a></li>
+            <li class="breadcrumb-item active" aria-current="page">
+              Dashboard
+            </li>
+          </ol>
+        </div>
+        <div class="minia-admin-content"></div>
+      </div>
+    </div>
+    <footer class="footer">
+      <div class="container-fluid d-sm-flex justify-content-between">
+        <span>BrandTracker · <span id="minia-footer-year"></span></span
+        ><span>Giao diện Minia · Themesbrand</span>
+      </div>
+    </footer>
+  </div>
+</div>
+<div
+  class="offcanvas offcanvas-end"
+  tabindex="-1"
+  id="minia-settings"
+  aria-labelledby="minia-settings-title"
+>
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title font-size-18" id="minia-settings-title">
+      Tùy chỉnh dashboard
+    </h2>
+    <button
+      type="button"
+      class="btn-close"
+      data-bs-dismiss="offcanvas"
+      aria-label="Đóng tùy chỉnh"
+    ></button>
+  </div>
+  <div class="offcanvas-body">
+    <p class="text-muted">
+      Thiết lập áp dụng cho khu quản trị trên trình duyệt này.
+    </p>
+    <label for="minia-sidebar-density" class="form-label"
+      >Thanh điều hướng</label
+    ><select id="minia-sidebar-density" class="form-select">
+      <option value="lg">Đầy đủ</option>
+      <option value="sm">Thu gọn</option>
+    </select>
+    <hr />
+    <a class="btn btn-primary w-100" href="/api/admin/template/catalog"
+      >Khám phá toàn bộ Minia</a
+    >
+    <p class="text-muted mt-3">
+      Các biến thể ngang, RTL, boxed và thư viện thành phần được giữ đầy đủ
+      trong kho trang mẫu.
+    </p>
+  </div>
+</div>
+<div
+  class="toast-container position-fixed bottom-0 end-0 p-3"
+  aria-live="polite"
+>
+  <div id="minia-admin-toast" class="toast" role="status" aria-atomic="true">
+    <div class="toast-header">
+      <i class="bx bx-radar text-primary me-2" aria-hidden="true"></i
+      ><strong class="me-auto">BrandTracker</strong
+      ><button
+        type="button"
+        class="btn-close"
+        data-bs-dismiss="toast"
+        aria-label="Đóng thông báo"
+      ></button>
+    </div>
+    <div class="toast-body"></div>
+  </div>
+</div>
