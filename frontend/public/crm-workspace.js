@@ -1519,6 +1519,12 @@
             el('button', {
               type: 'button',
               className: 'crm-btn crm-btn-secondary crm-btn-sm',
+              'aria-label': `Nhận diện thương hiệu: ${b.name}`,
+              onClick: () => window.BrandTrackerIdentity?.open({ id: b.id, name: b.name })
+            }, 'Nhận diện'),
+            el('button', {
+              type: 'button',
+              className: 'crm-btn crm-btn-secondary crm-btn-sm',
               onClick: () => filterCasesByBrand(b.id)
             }, 'Xem vấn đề'),
             el('button', {

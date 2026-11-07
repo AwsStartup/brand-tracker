@@ -6,8 +6,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/api/**',route=>{
   const request=route.request(),p=new URL(request.url()).pathname;requests.push({p,method:request.method()});let json=[];
-  if(p==='/api/account/me')return route.fulfill({status:503,json:{}});
-  if(p==='/api/status')json={sources:[],intelligence:{configured:false}};
+  if(p==='/api/account/me')json={enabled:true,user:{id:'22222222-2222-2222-2222-222222222222',name:'[MÔ PHỎNG] Snapshot reviewer',email:'snapshot@example.test',role:'Member'},entitlement:{plan:'[MÔ PHỎNG]',used:0,limit:10,end:'2026-12-01T00:00:00Z'}};
+  else if(p==='/api/billing/subscription')json={current:{plan:'[MÔ PHỎNG]',used:0,limit:10,end:'2026-12-01T00:00:00Z'},remaining:10,upcomingCount:0,upcoming:[]};
+  else if(p==='/api/status')json={sources:[],intelligence:{configured:false}};
   else if(p==='/api/search')json={items:[],total:0};
   else if(p==='/api/research/communities')json={items:[]};
   else if(p==='/api/billing/plans')json={plans:[],paymentReady:false};
@@ -19,7 +20,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   }
   return route.fulfill({json});
  });
- await page.goto('http://127.0.0.1:5188/#explore');await page.evaluate(()=>{window.businessSession={enabled:true,user:{role:'Member'}};});
+ await page.goto('http://127.0.0.1:5188/#explore');await page.waitForFunction(()=>businessReady&&window.businessSession?.user?.role==='Member');
  await page.locator('#research-history>summary').click();
  const extra=page.getByRole('button',{name:'Xuất dữ liệu nghiên cứu',exact:true}),source=page.getByRole('button',{name:'Bộ nguồn đánh giá',exact:true});
  await extra.waitFor();assert.equal(await source.isVisible(),false);

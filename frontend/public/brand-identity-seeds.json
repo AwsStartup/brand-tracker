@@ -1,0 +1,143 @@
+{
+  "version": "2026-11-07",
+  "templates": [
+    {
+      "id": "aws",
+      "name": "AWS · Amazon Web Services",
+      "sourceUrls": [
+        "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html"
+      ],
+      "definition": {
+        "canonicalRequiresContext": false,
+        "reviewStatus": "Draft",
+        "canonicalName": "Amazon Web Services",
+        "aliases": [
+          {
+            "value": "AWS",
+            "kind": "Alias",
+            "requiresContext": true,
+            "status": "Candidate"
+          },
+          {
+            "value": "S3",
+            "kind": "Product",
+            "requiresContext": true,
+            "status": "Candidate"
+          },
+          {
+            "value": "Lambda",
+            "kind": "Product",
+            "requiresContext": true,
+            "status": "Candidate"
+          }
+        ],
+        "contextTerms": [
+          "cloud",
+          "Amazon",
+          "EC2",
+          "billing"
+        ],
+        "exclusions": [
+          "American Welding Society",
+          "tổ chức hàn"
+        ],
+        "domains": [
+          "aws.amazon.com"
+        ]
+      }
+    },
+    {
+      "id": "fpt-software",
+      "name": "FPT Software",
+      "sourceUrls": [
+        "https://fptsoftware.com/about-us"
+      ],
+      "definition": {
+        "canonicalRequiresContext": false,
+        "reviewStatus": "Draft",
+        "canonicalName": "FPT Software",
+        "aliases": [
+          {
+            "value": "FSoft",
+            "kind": "Alias",
+            "requiresContext": false,
+            "status": "Candidate"
+          },
+          {
+            "value": "FPT",
+            "kind": "Alias",
+            "requiresContext": true,
+            "status": "Candidate"
+          }
+        ],
+        "contextTerms": [
+          "outsourcing",
+          "dịch vụ CNTT"
+        ],
+        "exclusions": [
+          "FPT Telecom",
+          "FPT IS",
+          "FPT University",
+          "FPT Polytechnic"
+        ],
+        "domains": [
+          "fptsoftware.com"
+        ]
+      }
+    },
+    {
+      "id": "fpt-university",
+      "name": "FPT University · Đại học FPT",
+      "sourceUrls": [
+        "https://daihoc.fpt.edu.vn/",
+        "https://fpt.edu.vn/"
+      ],
+      "definition": {
+        "canonicalRequiresContext": false,
+        "reviewStatus": "Draft",
+        "canonicalName": "FPT University",
+        "aliases": [
+          {
+            "value": "Đại học FPT",
+            "kind": "Alias",
+            "requiresContext": false,
+            "status": "Candidate"
+          },
+          {
+            "value": "FPTU",
+            "kind": "Alias",
+            "requiresContext": false,
+            "status": "Candidate"
+          },
+          {
+            "value": "DaiHocFPT",
+            "kind": "Alias",
+            "requiresContext": false,
+            "status": "Candidate"
+          },
+          {
+            "value": "FPT",
+            "kind": "Alias",
+            "requiresContext": true,
+            "status": "Candidate"
+          }
+        ],
+        "contextTerms": [
+          "học phí",
+          "tuyển sinh",
+          "sinh viên"
+        ],
+        "exclusions": [
+          "FPT Software",
+          "FPT Polytechnic",
+          "Greenwich",
+          "Swinburne",
+          "FPT Telecom"
+        ],
+        "domains": [
+          "daihoc.fpt.edu.vn"
+        ]
+      }
+    }
+  ]
+}

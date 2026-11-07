@@ -1,5 +1,6 @@
 """Run CRM browser QA against a disposable SQL database, never the local product DB."""
 from pathlib import Path
+import argparse
 import os
 import re
 import socket
@@ -13,6 +14,10 @@ OUTPUT = ROOT / 'artifacts/ui-check/crm-workspace'
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--suite', choices=['crm', 'identity'], default='crm')
+    suite = parser.parse_args().suite
+    output = OUTPUT if suite == 'crm' else ROOT / 'artifacts/ui-check/brand-identity'
     values = dict(line.split('=', 1) for line in (ROOT / '.env').read_text().splitlines()
                   if '=' in line and not line.lstrip().startswith('#'))
     database = 'BrandTrackerUiTest_' + uuid.uuid4().hex
@@ -20,7 +25,7 @@ def main():
         raise RuntimeError('Invalid disposable database name')
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 5189))
-    OUTPUT.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(ROOT / 'scripts/dotnet.sh'), 'build', 'backend/src/TopProblem.Api', '-c', 'Release',
                     '-p:UseAppHost=false', '--nologo'], cwd=ROOT, check=True)
     env = {**os.environ, 'ASPNETCORE_ENVIRONMENT': 'Development',
@@ -33,14 +38,14 @@ def main():
            'BRANDTRACKER_CRM_TEST_URL': 'http://127.0.0.1:5189', 'BRANDTRACKER_CRM_TEST_DISPOSABLE': '1'}
     process = None
     try:
-        with (OUTPUT / 'server.log').open('w') as log:
+        with (output / 'server.log').open('w') as log:
             process = subprocess.Popen([str(ROOT / 'scripts/dotnet.sh'),
                                         str(ROOT / 'backend/src/TopProblem.Api/bin/Release/net10.0/TopProblem.Api.dll'),
                                         '--urls', 'http://127.0.0.1:5189'], cwd=ROOT / 'backend/src/TopProblem.Api',
                                        env=env, stdout=log, stderr=subprocess.STDOUT)
             for attempt in range(120):
                 if process.poll() is not None:
-                    raise RuntimeError('Disposable CRM server did not boot; inspect artifacts/ui-check/crm-workspace/server.log')
+                    raise RuntimeError('Disposable browser server did not boot; inspect ' + str(output / 'server.log'))
                 try:
                     with urllib.request.urlopen('http://127.0.0.1:5189/health/ready', timeout=2) as response:
                         if response.status == 200:
@@ -49,14 +54,19 @@ def main():
                     time.sleep(.5)
             else:
                 raise RuntimeError('Disposable CRM readiness timeout')
-            result = subprocess.run(['node', 'frontend/tests/crm-workspace-ui.cjs'], cwd=ROOT, env=env)
+            script = 'crm-workspace-ui.cjs' if suite == 'crm' else 'brand-identity-ui.cjs'
+            result = subprocess.run(['node', 'frontend/tests/' + script], cwd=ROOT, env=env)
             if result.returncode:
-                raise RuntimeError('CRM browser QA failed; inspect artifacts/ui-check/crm-workspace')
+                raise RuntimeError('Browser QA failed; inspect ' + str(output))
             # Attest the effects independently of DOM/API rendering.
             query = ('SET NOCOUNT ON; USE [' + database + ']; SELECT '
                      '(SELECT COUNT(*) FROM CrmBrands) Brands, (SELECT COUNT(*) FROM CrmCases) Cases, '
                      '(SELECT COUNT(*) FROM CrmActions) Actions, (SELECT COUNT(*) FROM CrmEvidence) Evidence, '
                      '(SELECT COUNT(*) FROM CrmActivities) Activities;')
+            if suite == 'identity':
+                query = ('SET NOCOUNT ON; USE [' + database + ']; SELECT '
+                         '(SELECT COUNT(*) FROM BrandIdentityProfiles) Profiles, '
+                         '(SELECT COUNT(*) FROM BrandIdentityVersions) Versions;')
             print(sql(query), flush=True)
     finally:
         if process is not None:
