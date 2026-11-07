@@ -10,11 +10,22 @@ COPY frontend/public/ frontend/public/
 COPY THIRD_PARTY_NOTICES.md ./
 RUN dotnet publish backend/src/TopProblem.Api/TopProblem.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
+FROM node:24-bookworm-slim AS native-node
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
+COPY --from=native-node /usr/local/ /usr/local/
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/brandtracker-browsers
+ENV LiveResearch__BrowserScript=/app/tools/native-search/search.cjs \
+    LiveResearch__SessionDirectory=/app/state/native-search
+COPY tools/native-search/package.json tools/native-search/package-lock.json /app/tools/native-search/
+RUN npm ci --omit=dev --prefix /app/tools/native-search && \
+    /app/tools/native-search/node_modules/.bin/playwright install --with-deps --only-shell chromium && \
+    rm -rf /var/lib/apt/lists/* /root/.npm
+COPY tools/native-search/*.cjs /app/tools/native-search/
 COPY --from=build /app/publish .
 ENV ASPNETCORE_HTTP_PORTS=8080
-RUN mkdir -p /app/state && chown "$APP_UID" /app/state
+RUN mkdir -p /app/state/native-search && chown -R "$APP_UID" /app/state
 USER $APP_UID
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["dotnet", "TopProblem.Api.dll", "--healthcheck"]

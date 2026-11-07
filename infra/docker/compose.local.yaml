@@ -5,8 +5,10 @@ x-local-environment: &local-environment
   Business__CheckoutEnabled: "false"
   Business__DataProtectionPath: /app/state/keys
   Business__BootstrapFile: /app/state/admin-bootstrap.txt
-  Sources__FacebookEnabled: "false"
-  LiveResearch__Enabled: "false"
+  Sources__FacebookEnabled: "true"
+  LiveResearch__Enabled: "true"
+  LiveResearch__BrowserScript: /app/tools/native-search/search.cjs
+  LiveResearch__SessionDirectory: /app/state/native-search
 
 services:
   sql:
@@ -22,6 +24,8 @@ services:
     volumes:
       - app-state:/app/state
   api:
+    init: true
+    shm_size: 256mb
     environment:
       <<: *local-environment
     volumes:

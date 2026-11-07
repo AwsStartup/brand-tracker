@@ -11,15 +11,18 @@ public static class LiveResearchEndpoints
 {
     public static void MapLiveResearchEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/research/live/capabilities",(LiveResearchOptions options,ConversationSourceOptions sources,RedditOptions reddit)=>new {
-            options.Enabled,SearchMode="native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
-            Platforms=SocialSearch.Platforms.Select(s=>new {Id=s,Enabled=s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s),
+        app.MapGet("/api/research/live/capabilities",async(LiveResearchOptions options,ConversationSourceOptions sources,RedditOptions reddit,CancellationToken ct)=> {
+            var runtime=await NativeBrowserRuntime.InspectAsync(options,ct);
+            return new { Enabled=options.Enabled&&(runtime.Ready||reddit.IsConfigured),Configured=options.Enabled,BrowserReady=runtime.Ready,RuntimeStatus=runtime.Code,
+            SearchMode="native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
+            Platforms=SocialSearch.Platforms.Select(s=>new {Id=s,Enabled=options.Enabled&&(s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s)&&runtime.Ready),
                 SearchMethod=s=="reddit"?"Reddit search API":"Native browser search",MayRequireLogin=s is "facebook" or "threads" or "tiktok",
                 Sorts=NativeSearchSpec.SortsFor(s),TimeRanges=NativeSearchSpec.TimeRangesFor(s),
                 Setup=s=="reddit"?(reddit.IsConfigured?"ApiConfigured":"ApiNotConfigured"):
-                    !File.Exists(options.BrowserScript)?"ScriptMissing":
+                    !runtime.Ready?runtime.Code:
                     File.Exists(options.SessionPath(s))?"SessionPresentUnverified":
                     s is "facebook" or "threads" or "tiktok"?"SessionMissing":"AnonymousUnverified"})
+            };
         });
         app.MapPost("/api/research/live",async(LiveResearchRequest request,HttpContext context,LiveResearchService service,BusinessOptions options,CancellationToken ct)=>{
             var run=await service.Submit(request,options.Enabled?BusinessEndpoints.UserId(context):null,

@@ -81,14 +81,14 @@
  async function capabilities(){
   if(configured)return;
   try{const result=await api('/api/research/live/capabilities');configured=true;
-   const setupLabels={ApiConfigured:'API đã cấu hình',ApiNotConfigured:'API chưa cấu hình',ScriptMissing:'Thiếu script tìm kiếm',SessionPresentUnverified:'Có phiên · cần kiểm tra hiệu lực',SessionMissing:'Chưa có phiên trên server',AnonymousUnverified:'Phiên ẩn danh · chưa kiểm tra truy cập'};
+   const setupLabels={ApiConfigured:'API đã cấu hình',ApiNotConfigured:'API chưa cấu hình',Disabled:'Tìm trực tiếp đang tắt',ScriptMissing:'Server chưa sẵn sàng tìm trực tiếp',NodeMissing:'Server chưa sẵn sàng tìm trực tiếp',RuntimeProbeMissing:'Server cần cập nhật bộ tìm kiếm',BrowserMissing:'Server chưa cài trình duyệt tìm kiếm',BrowserLaunchFailed:'Chưa khởi chạy được trình duyệt tìm kiếm',RuntimeProbeTimeout:'Kiểm tra trình duyệt quá thời gian chờ',SessionPresentUnverified:'Có phiên · cần kiểm tra hiệu lực',SessionMissing:'Chưa có phiên · nền tảng có thể yêu cầu đăng nhập',AnonymousUnverified:'Trình duyệt sẵn sàng · đang dùng phiên ẩn danh'};
    for(const p of result.platforms){
     const input=platforms.querySelector(`input[value="${p.id}"]`);if(input&&!p.enabled){input.checked=false;input.disabled=true;input.closest('label').title='Nguồn chưa bật trên server';}
     const sort=sortInputs[p.id];if(sort){sort.replaceChildren();for(const value of p.sorts||['relevance']){const option=el('option',p.id==='threads'&&value==='relevance'?'Top · Threads':sortLabels[value]||value);option.value=value;sort.append(option);}sort.hidden=false;sort.disabled=!p.enabled||sort.options.length<2;}
     const time=timeInputs[p.id];if(time){time.replaceChildren();for(const value of p.timeRanges||['all']){const option=el('option',timeLabels[value]||value);option.value=value;time.append(option);}time.hidden=time.options.length<2;time.disabled=!p.enabled||time.options.length<2;}
     const setup=setupHints[p.id];if(setup&&p.setup){setup.textContent=setupLabels[p.setup]||p.setup;setup.hidden=false;}
    }
-   if(!result.enabled){launch.disabled=true;help.textContent='Tìm kiếm trực tiếp chưa bật trên server.';}
+   if(!result.enabled){launch.disabled=true;help.textContent=result.configured===true?'Bộ tìm kiếm trực tiếp chưa sẵn sàng. Quản trị viên cần kiểm tra môi trường chạy.':'Tìm kiếm trực tiếp chưa bật trên server.';}
   }catch(e){help.textContent=e.message;}
  }
  panel.addEventListener('toggle',()=>{if(panel.open)capabilities();});

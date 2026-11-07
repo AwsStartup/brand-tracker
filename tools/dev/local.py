@@ -90,9 +90,41 @@ def dotnet():
     raise SystemExit('Install .NET SDK 10 to run host tests. Docker startup does not need the host SDK.')
 
 
+def sync_sessions():
+    directory = ROOT / '.secrets/native-search'
+    files = [directory / (source + '.json') for source in ['facebook', 'threads', 'tiktok', 'youtube', 'reddit']]
+    files = [file for file in files if file.exists()]
+    if not files:
+        print('No saved sessions. First run: node tools/native-search/session.cjs <platform>')
+        return
+    for file in files:
+        if file.is_symlink() or file.stat().st_size > 1_000_000:
+            raise SystemExit('Refusing an unsafe native session file.')
+        state = json.loads(file.read_text())
+        if not isinstance(state, dict) or not isinstance(state.get('cookies'), list) or not isinstance(state.get('origins'), list):
+            raise SystemExit('Invalid native session; create it again using session.cjs.')
+    container = run(COMPOSE + ['ps', '-q', 'api'], capture=True).strip()
+    if not container:
+        raise SystemExit('Start BrandTracker with ./scripts/dev.sh up before syncing sessions.')
+    uid = run(COMPOSE + ['exec', '-T', 'api', 'id', '-u'], capture=True).strip()
+    if not uid.isdigit():
+        raise SystemExit('Cannot determine the application user.')
+    for file in files:
+        target = '/app/state/native-search/' + file.name
+        temporary = target + '.incoming-' + secrets.token_hex(8)
+        try:
+            run(['docker', 'cp', str(file), container + ':' + temporary], capture=True)
+            run(['docker', 'exec', '--user', '0', container, 'chown', uid + ':' + uid, temporary], capture=True)
+            run(['docker', 'exec', '--user', '0', container, 'chmod', '600', temporary], capture=True)
+            run(['docker', 'exec', '--user', '0', container, 'mv', temporary, target], capture=True)
+        finally:
+            run(['docker', 'exec', '--user', '0', container, 'rm', '-f', temporary], capture=True)
+        print(file.stem + ': session copied privately; verify access with doctor.cjs.')
+
+
 def main():
     parser = argparse.ArgumentParser(description='BrandTracker local development')
-    parser.add_argument('command', choices=['setup', 'up', 'down', 'status', 'logs', 'test', 'sql-version', 'host-config'])
+    parser.add_argument('command', choices=['setup', 'up', 'down', 'status', 'logs', 'test', 'sql-version', 'host-config', 'sync-sessions'])
     args = parser.parse_args()
     values = initialize()
     if args.command in ['setup', 'up']:
@@ -109,6 +141,8 @@ def main():
         run(COMPOSE + ['logs', '--tail', '100', 'api', 'sql'])
     elif args.command == 'sql-version':
         print(sql('SET NOCOUNT ON; SELECT @@VERSION;'))
+    elif args.command == 'sync-sessions':
+        sync_sessions()
     elif args.command in ['test', 'host-config']:
         port = values.get('BRANDTRACKER_SQL_PORT', '14333')
         base = f'Server=127.0.0.1,{port};User Id=sa;Password={values["SQL_SA_PASSWORD"]};TrustServerCertificate=True'
