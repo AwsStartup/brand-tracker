@@ -54,3 +54,13 @@ npm --prefix frontend run test:motion
 ```
 
 Hai bộ dùng static assets và API fixture mô phỏng, không cần nguồn/AI/SQL. Surface kiểm tra15 routes, admin tabs, guest forms, contrast, mobile targets và overflow; motion kiểm tra delayed responses, terminal replacement, route/actor, reduced-motion/resume và cleanup. Các browser regression cũ dùng Chromium đi kèm; có thể đặt BRANDTRACKER_TEST_BROWSER_CHANNEL khi muốn dùng browser channel khác. [QC UI05](../docs/architecture/brandtracker-enterprise-ui5-qc-2026-11-07.vi.md) chứa kết quả và giới hạn.
+
+## Theo dõi thương hiệu
+
+`topic-studio.js` dựng trang `#research`, tìm chủ đề trong danh sách đã tải và chọn kết quả có thể mở. `monitor-workspace.css` nạp cuối để đồng bộ cột chủ đề, nội dung, sáu tab và các hộp thoại. Styles scope vào trang research hoặc lớp monitor-dialog. Loading dùng BrandTrackerMotion theo request đọc dữ liệu.
+
+```bash
+npm --prefix frontend run test:monitor
+```
+
+Bộ kiểm tra dùng dữ liệu mô phỏng và kiểm tra tìm tiếng Việt, chọn kết quả, tab, hộp thoại, phản hồi đến muộn, thử lại và chuyển tài khoản. Kết quả nghiệm thu được ghi trong [QC UI06](../docs/architecture/brandtracker-monitor-ui6-qc-2026-11-07.vi.md).
