@@ -57,3 +57,5 @@ C02b cần hoàn thiện context được pin/revalidate cho các job system/mai
 Chưa có hết hạn grant độc lập theo hợp đồng nguồn, giao diện duyệt/cấp lại dữ liệu legacy, support grant có thời hạn, membership management, retention/export policy theo gói hoặc quyền dùng nguồn thương mại. Grant trong C02a là cơ chế cách ly kỹ thuật, không chứng minh quyền thu thập/AI/export theo điều khoản nền tảng. C00/C05 và gate quyền nguồn vẫn cần hoàn tất trước pilot thương mại.
 
 Tham chiếu: [C01](brandtracker-workspace-api.v1.md), [QC C02a](brandtracker-commercial-c02a-qc-2026-11-07.vi.md).
+
+Cập nhật sau C02a: [review kho legacy và native search](../operations/conversations-native-search-recovery.vi.md) thêm biên nhận review tách khỏi live run, UI tiếp nhận có chủ đích và runtime trình duyệt Docker. Nội dung chưa có owner vẫn không tự cấp cho account; thao tác review chỉ nhận phần chưa từng có grant/admission vào workspace do chính Admin đó sở hữu.
