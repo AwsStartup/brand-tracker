@@ -15,14 +15,14 @@
           id: platform.source, name: names[platform.source] || platform.source,
           state: platform.state, stateLabel: labels[platform.state] || platform.state,
           found: platform.found || 0, collected: platform.collected || 0,
-          detail: platform.detail ? reason(platform.detail) : '',
+          detail: [platform.detail ? reason(platform.detail) : '',date(search?.retryAfterUtc) ? 'Có thể thử lại sau ' + date(search.retryAfterUtc) : ''].filter(Boolean).join(' · '),
           search: search ? {
             query: search.query || '', searchUrl: search.searchUrl,
             rankingLabel: rankings[search.ranking] || 'Thứ tự trong phần kết quả đã nhận',
             timeLabel: timeLabels[search.timeRange || 'all'] || 'Chưa rõ',
             observedLabel: date(search.observedUtc),
             authLabel: {anonymous: 'Phiên ẩn danh', 'saved-session': 'Phiên truy cập đã lưu trên server'}[search.contextMode] || 'Chưa ghi ngữ cảnh phiên',
-            limitation: search.limitation ? reason(search.limitation) : '',
+            limitation: [search.limitation ? reason(search.limitation) : '',date(search.retryAfterUtc) ? 'Có thể thử lại sau ' + date(search.retryAfterUtc) : ''].filter(Boolean).join(' · '),
             hits: (search.urls || []).map((url, index) => {
               const hit = search.hits?.find(item => item.url === url);
               const observed = Number.isInteger(hit?.nativePosition) && hit.nativePosition > 0 &&

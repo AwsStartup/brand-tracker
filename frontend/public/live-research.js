@@ -5,13 +5,13 @@
  panel.append(el('summary','Nâng cao · Tìm trực tiếp trên mạng xã hội'));
  const help=el('p','Tìm bằng chức năng tìm kiếm của từng nền tảng, sau đó tải bài và bình luận. Có thể mất vài phút; một số nguồn cần phiên đăng nhập trên server.','hint');
  const platforms=el('div',null,'live-platforms');const names={facebook:'Facebook',threads:'Threads',tiktok:'TikTok',youtube:'YouTube',reddit:'Reddit'};
- const sortInputs={},timeInputs={},setupHints={},sortLabels={relevance:'Liên quan · nền tảng xếp hạng',recent:'Mới nhất',top:'Top · điểm Reddit',popular:'Phổ biến · YouTube'};
+ const sortInputs={},timeInputs={},setupHints={},gateHints={},sortLabels={relevance:'Liên quan · nền tảng xếp hạng',recent:'Mới nhất',top:'Top · điểm Reddit',popular:'Phổ biến · YouTube'};
  const timeLabels={all:'Không giới hạn thời gian',hour:'Giờ gần đây',day:'Ngày gần đây',week:'Tuần gần đây',month:'Tháng gần đây',year:'Năm gần đây'};
  for(const [id,name]of Object.entries(names)){
   const choice=el('div',null,'live-platform-choice'),label=el('label'),input=el('input');input.type='checkbox';input.value=id;input.checked=true;label.append(input,el('span',name));
   const sort=el('select');sort.id='live-sort-'+id;sort.setAttribute('aria-label','Thứ tự tìm trên '+name);sort.hidden=true;sortInputs[id]=sort;
   const time=el('select');time.id='live-time-'+id;time.setAttribute('aria-label','Thời gian bài đăng trên '+name);time.hidden=true;timeInputs[id]=time;
-  const setup=el('small',null,'hint');setup.hidden=true;setupHints[id]=setup;choice.append(label,sort,time,setup);platforms.append(choice);
+  const setup=el('small',null,'hint');setup.hidden=true;setupHints[id]=setup;const gateHint=SourceGateHint.create();gateHints[id]=gateHint;choice.append(label,sort,time,setup,gateHint.element);platforms.append(choice);
  }
  const controls=el('div',null,'live-options-row'),all=el('button','Chọn tất cả','secondary');all.type='button';all.onclick=()=>{platforms.querySelectorAll('input:not(:disabled)').forEach(i=>i.checked=true);updateComposer();};
  const keywordLabel=el('label','Từ khóa tìm trên nền tảng'),keyword=el('input');keyword.id='live-search-query';keyword.type='text';keyword.maxLength=650;keyword.placeholder='Để trống: dùng nguyên câu hỏi ở trên';keywordLabel.append(keyword);
@@ -62,6 +62,7 @@
  const reasons={BrandScopeRequired:'Lượt cũ thiếu đối tượng thương hiệu đã dừng và hoàn lượt thu thập.',NativeSearchPageUnavailable:'Trang tìm kiếm chưa khả dụng cho phiên này.',NativeSearchPlatformError:'Nền tảng báo lỗi khi tìm kiếm.',AiSynthesisRunning:'Đang tổng hợp AI từ các bài vừa thu thập.',NativeBrowserNotInstalled:'Server chưa cài trình duyệt tìm kiếm.',NativeSearchLoginRequired:'Nền tảng yêu cầu đăng nhập.',NativeSearchChallenge:'Nền tảng yêu cầu xác minh. Đã dừng.',NativeSearchAccessDenied:'Nền tảng từ chối truy cập.',NativeSearchTimeout:'Nền tảng phản hồi quá lâu.',NativeSearchUnavailable:'Chưa truy cập được tìm kiếm.',NativeSearchNoVisibleResults:'Chưa thấy kết quả bài viết trên trang tìm kiếm.',NoSupportedPostUrls:'Có kết quả nhưng URL chưa được bộ thu thập hỗ trợ.',SourceDisabled:'Nguồn chưa bật.',CommentBudget:'Đạt giới hạn 50 bình luận.',RequestBudget:'Đạt giới hạn lượt tải.',LiveResearchTimeLimit:'Đạt giới hạn thời gian.',LiveResearchInterrupted:'Lượt tìm bị gián đoạn; tạo lượt mới để tiếp tục.',AiSynthesisUnavailable:'AI chưa tổng hợp được; bằng chứng vẫn có bên dưới.', 'AiUnavailable:402':'Đã có bằng chứng; không đủ lượt để tổng hợp AI.'};
  Object.assign(reasons,{NativeSessionInvalid:'Phiên trên server không hợp lệ; quản trị viên cần tạo lại.',NativeSessionExpired:'Phiên đã hết hiệu lực; cần đăng nhập lại trên server.',NativeSessionHostMismatch:'URL nằm ngoài phạm vi phiên của nền tảng.',SearchRateLimited:'Nền tảng đang giới hạn lượt tìm kiếm.'});
  const reason=code=>reasons[code]||friendlyErrors[code]||code;
+ Object.assign(reasons,SourceHealthModel.labels);
  function render(result){
   const running=['Queued','Running'].includes(result.state);
   if(running&&(!motion||motion.disposed))motion=window.ProcessingStudio?.create(motionHost,{kind:'live',title:'Đang nhận tiến độ từ các nền tảng'});
@@ -86,21 +87,23 @@
    if(busy)timer=setTimeout(poll,2000);else{terminal=true;$('discovery-status').textContent=labels[result.state]||result.state;launch.textContent='Tạo lượt tìm trực tiếp mới';}
   }catch(e){if(ticket!==viewVersion||capturedActor!==actor())return;busy=false;launch.disabled=false;output.hidden=false;output.replaceChildren(el('p',e.message,'comment-error'));const retry=el('button','Kiểm tra tiến độ','secondary');retry.type='button';retry.onclick=poll;output.append(retry);}
  }
- async function capabilities(){
-  if(configured)return;
+ async function capabilities(force=false){
+  if(configured&&!force)return;
   try{const result=await api('/api/research/live/capabilities');configured=true;
    const setupLabels={ApiConfigured:'API đã cấu hình',ApiNotConfigured:'API chưa cấu hình',Disabled:'Tìm trực tiếp đang tắt',ScriptMissing:'Server chưa sẵn sàng tìm trực tiếp',NodeMissing:'Server chưa sẵn sàng tìm trực tiếp',RuntimeProbeMissing:'Server cần cập nhật bộ tìm kiếm',BrowserMissing:'Server chưa cài trình duyệt tìm kiếm',BrowserLaunchFailed:'Chưa khởi chạy được trình duyệt tìm kiếm',RuntimeProbeTimeout:'Kiểm tra trình duyệt quá thời gian chờ',SessionPresentUnverified:'Có phiên · cần kiểm tra hiệu lực',SessionMissing:'Chưa có phiên trên server · nền tảng có thể yêu cầu đăng nhập',AnonymousUnverified:'Trình duyệt sẵn sàng · đang dùng phiên ẩn danh'};
    for(const p of result.platforms){
-    const input=platforms.querySelector(`input[value="${p.id}"]`);if(input&&!p.enabled){input.checked=false;input.disabled=true;input.closest('label').title='Nguồn chưa bật trên server';}
+    const input=platforms.querySelector(`input[value="${p.id}"]`);if(input){const wasDisabled=input.disabled;input.disabled=!p.enabled;if(!p.enabled)input.checked=false;else if(wasDisabled)input.checked=true;input.closest('label').title=p.enabled?'':'Nguồn chưa bật trên server';}
     const sort=sortInputs[p.id];if(sort){sort.replaceChildren();for(const value of p.sorts||['relevance']){const option=el('option',p.id==='threads'&&value==='relevance'?'Top · Threads':sortLabels[value]||value);option.value=value;sort.append(option);}sort.hidden=false;sort.disabled=!p.enabled||sort.options.length<2;}
     const time=timeInputs[p.id];if(time){time.replaceChildren();for(const value of p.timeRanges||['all']){const option=el('option',timeLabels[value]||value);option.value=value;time.append(option);}time.hidden=time.options.length<2;time.disabled=!p.enabled||time.options.length<2;}
     const setup=setupHints[p.id];if(setup&&p.setup){setup.textContent=setupLabels[p.setup]||p.setup;setup.hidden=false;}
+    gateHints[p.id]?.update(SourceHealthModel.gate(p.gate));
    }
    updateComposer();
    if(!result.enabled){launch.disabled=true;help.textContent=result.configured===true?'Bộ tìm kiếm trực tiếp chưa sẵn sàng. Quản trị viên cần kiểm tra môi trường chạy.':'Tìm kiếm trực tiếp chưa bật trên server.';}
   }catch(e){help.textContent=e.message;}
  }
  panel.addEventListener('toggle',()=>{if(panel.open)capabilities();});
+ const refreshSources=el('button','Cập nhật trạng thái nguồn','secondary');refreshSources.type='button';refreshSources.id='live-source-status-refresh';refreshSources.onclick=async()=>{refreshSources.disabled=true;try{await capabilities(true);}finally{refreshSources.disabled=false;}};composer.slots.sources.prepend(refreshSources);
  launch.onclick=async()=>{
   if(busy)return;
   let selection;
