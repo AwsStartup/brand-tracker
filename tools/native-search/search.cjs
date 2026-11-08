@@ -17,21 +17,23 @@ async function search(input){
  input.question=input.question.trim();
  const sort=input.sort??'relevance';if(!sorts[input.source].includes(sort))throw Error('InvalidScope');
  const timeRange=input.timeRange??'all';if(!timeRanges[input.source].includes(timeRange))throw Error('InvalidScope');
- let browser;const candidates=[],nativeCandidates=[];let hits=[];
+ let browser;const candidates=[],nativeCandidates=[];let hits=[],contextMode=null,responseBatch=0;
  const result=limitation=>({urls:hits.map(h=>h.url),hits,query:input.question,searchUrl:targets[input.source](input.question,sort,timeRange),
-  ranking:input.source==='threads'&&sort==='relevance'?'platform-top':'platform-'+sort,timeRange,observedUtc:new Date().toISOString(),limitation});
+  ranking:input.source==='threads'&&sort==='relevance'?'platform-top':'platform-'+sort,timeRange,observedUtc:new Date().toISOString(),contextMode,locale:'vi-VN',limitation});
  try{
   const session=input.storageState?loadSession(input.source,input.storageState):{};
   if(session.limitation)return result(session.limitation);
+  contextMode=session.storageState?'saved-session':'anonymous';
   browser=await chromium.launch({headless:true,...(input.channel?{channel:input.channel}:{})});
   const context=await browser.newContext({locale:'vi-VN',acceptDownloads:false,...session});
   const page=await context.newPage();page.setDefaultTimeout(2000);
   const pending=new Set();
   if(input.source==='tiktok')page.on('response',response=>{
    const url=response.url();if(!url.startsWith('https://www.tiktok.com/api/search/item/full/?'))return;
+   const batch=++responseBatch;
    const task=(async()=>{try{
     const body=await response.body();if(body.length>2000000)return;
-    nativeCandidates.push(...readTikTokSearchPayload(JSON.parse(body.toString('utf8')),url,input.question));
+    nativeCandidates.push(...readTikTokSearchPayload(JSON.parse(body.toString('utf8')),url,input.question).map(hit=>({...hit,observationBatch:batch})));
    }catch{}})();pending.add(task);task.finally(()=>pending.delete(task));
   });
   const response=await page.goto(targets[input.source](input.question,sort,timeRange),{waitUntil:'domcontentloaded',timeout:25000});
@@ -42,7 +44,8 @@ async function search(input){
    if(challenge)return result('NativeSearchChallenge');
    const text=(await page.locator('body').innerText()).slice(0,20000);
    await Promise.all([...pending]);
-   candidates.push(...await page.evaluate(readCards,input.source));hits=rankedHits(input.source,[...nativeCandidates,...candidates],input.limit);
+   candidates.push(...(await page.evaluate(readCards,input.source)).map(hit=>({...hit,observationBatch:round+1})));
+   hits=rankedHits(input.source,nativeCandidates.length?nativeCandidates.sort((a,b)=>a.observationBatch-b.observationBatch||a.nativePosition-b.nativePosition):candidates,input.limit);
    const limitation=pageLimitation({url:page.url(),text,hits:hits.length,password:await page.locator('input[type="password"]').first().isVisible().catch(()=>false)});
    if(limitation)return result(limitation);
    if(hits.length>=input.limit)break;

@@ -30,9 +30,19 @@ public sealed record LiveResearchRequest(string Q, string[] Platforms, string Re
 public sealed record LivePlatformProgress(string Source, string State, int Found = 0, int Collected = 0, string? Detail = null,
     SocialSearchResult? Search = null, string[]? CollectedUrls = null);
 public sealed record NativeSearchHit(string Url, int Rank, string? Title = null, string? Snippet = null,
-    string? Community = null, int? Score = null, int? ReportedComments = null, DateTime? PublishedUtc = null);
+    string? Community = null, int? Score = null, int? ReportedComments = null, DateTime? PublishedUtc = null)
+{
+    public int? NativePosition { get; init; }
+    public int? ObservationBatch { get; init; }
+    public string? PositionScope { get; init; }
+    public string? ObservationMethod { get; init; }
+}
 public sealed record SocialSearchResult(string[] Urls, string? Limitation = null, NativeSearchHit[]? Hits = null,
-    string? Query = null, string? SearchUrl = null, string Ranking = "platform-relevance", DateTime? ObservedUtc = null, string TimeRange = "all");
+    string? Query = null, string? SearchUrl = null, string Ranking = "platform-relevance", DateTime? ObservedUtc = null, string TimeRange = "all")
+{
+    public string? ContextMode { get; init; }
+    public string? Locale { get; init; }
+}
 public interface ISocialSearch
 {
     bool CanSearch(string source);

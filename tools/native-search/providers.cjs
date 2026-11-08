@@ -42,7 +42,11 @@ function rankedHits(source,candidates,limit){
   const count=n=>Number.isInteger(n)&&n>=0&&n<=2147483647?n:null;
   const date=typeof c.publishedUtc==='string'?Date.parse(c.publishedUtc):NaN;
   hits.push({url,rank:hits.length+1,title:typeof c.title==='string'?c.title.trim().slice(0,500):null,snippet:typeof c.snippet==='string'?c.snippet.trim().slice(0,1000):null,
-   score:count(c.score),reportedComments:count(c.reportedComments),publishedUtc:Number.isFinite(date)&&date>=0&&date<=Date.now()+86400000?new Date(date).toISOString():null});
+   score:count(c.score),reportedComments:count(c.reportedComments),publishedUtc:Number.isFinite(date)&&date>=0&&date<=Date.now()+86400000?new Date(date).toISOString():null,
+   nativePosition:Number.isInteger(c.nativePosition)&&c.nativePosition>0&&c.nativePosition<=10000?c.nativePosition:null,
+   observationBatch:Number.isInteger(c.observationBatch)&&c.observationBatch>0&&c.observationBatch<=100?c.observationBatch:null,
+   positionScope:['visible-organic-links','native-response-items'].includes(c.positionScope)?c.positionScope:null,
+   observationMethod:['dom','native-response'].includes(c.observationMethod)?c.observationMethod:null});
   if(hits.length>=limit)break;
  }return hits;
 }
@@ -51,11 +55,12 @@ function readTikTokSearchPayload(payload,responseUrl,query){
  let u;try{u=new URL(responseUrl);}catch{return [];}
  if(u.hostname!=='www.tiktok.com'||u.pathname!=='/api/search/item/full/'||u.searchParams.get('keyword')!==query)return [];
  if(payload?.status_code!=null&&payload.status_code!==0||!Array.isArray(payload?.item_list))return [];
- return payload.item_list.slice(0,100).filter(v=>/^\d+$/.test(String(v?.id))&&/^[\w.-]+$/.test(v?.author?.uniqueId||'')).map(v=>({
+ return payload.item_list.slice(0,100).flatMap((v,index)=>/^\d+$/.test(String(v?.id))&&/^[\w.-]+$/.test(v?.author?.uniqueId||'')?[{
   url:'https://www.tiktok.com/@'+v.author.uniqueId+'/video/'+v.id,title:typeof v.desc==='string'?v.desc:null,
   snippet:typeof v.desc==='string'?v.desc:null,score:v.stats?.diggCount,reportedComments:v.stats?.commentCount,
-  publishedUtc:Number.isInteger(Number(v.createTime))&&Number(v.createTime)>0&&Number(v.createTime)<=253402300799?new Date(Number(v.createTime)*1000).toISOString():null
- }));
+  publishedUtc:Number.isInteger(Number(v.createTime))&&Number(v.createTime)>0&&Number(v.createTime)<=253402300799?new Date(Number(v.createTime)*1000).toISOString():null,
+  nativePosition:index+1,positionScope:'native-response-items',observationMethod:'native-response'
+ }]:[]);
 }
 // Runs inside the browser. Read visible search cards, excluding ads and recommended shelves.
 function readCards(source){
@@ -64,13 +69,14 @@ function readCards(source){
   threads:'main a[href*="/post/"],main a[href*="/t/"],[role="main"] a[href*="/post/"],[role="main"] a[href*="/t/"]',
   tiktok:'[data-e2e="search_video-item"] a[href*="/video/"], [data-e2e="search-card-video-container"] a[href*="/video/"]',
   reddit:'shreddit-post a[slot="title"],a[data-testid="post-title"]'};
- return [...document.querySelectorAll(selectors[source])].filter(a=>a.getClientRects().length&&!a.closest('ytd-ad-slot-renderer,ytd-promoted-sparkles-web-renderer,[data-sponsored="true"]')).flatMap(a=>{
+ return [...document.querySelectorAll(selectors[source])].filter(a=>a.getClientRects().length&&!a.closest('ytd-ad-slot-renderer,ytd-promoted-sparkles-web-renderer,[data-sponsored="true"]')).flatMap((a,index)=>{
   const card=a.closest('ytd-video-renderer,article,[role="article"],[data-e2e="search_video-item"],[data-e2e="search-card-video-container"],shreddit-post,[data-pressable-container="true"]');
   if(source==='facebook'&&card&&[...card.querySelectorAll('a,span[aria-label]')].some(n=>/^(Sponsored|Được tài trợ)$/i.test(n.getAttribute('aria-label')||n.innerText?.trim()||'')))return [];
   const content=source==='facebook'?card?.querySelector('[data-ad-preview="message"],[data-ad-comet-preview="message"]')?.innerText:source==='threads'?card?.innerText:null;
   const snippet=(content||card?.innerText||'').slice(0,1000);
   return [{url:a.href,title:(content||a.getAttribute('title')||a.innerText||a.getAttribute('aria-label')||snippet).slice(0,500),snippet,
-   publishedUtc:card?.querySelector('time[datetime]')?.getAttribute('datetime')||null}];
+   publishedUtc:card?.querySelector('time[datetime]')?.getAttribute('datetime')||null,
+   nativePosition:index+1,positionScope:'visible-organic-links',observationMethod:'dom'}];
  });
 }
 module.exports={targets,sorts,timeRanges,canonical,rankedHits,readCards,readTikTokSearchPayload};

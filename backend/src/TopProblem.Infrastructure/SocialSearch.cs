@@ -55,10 +55,20 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
                     return new NativeSearchHit(u,i+1,Clip(hit?.Title,500),Clip(hit?.Snippet,1000),
                         Clip(hit?.Community,128),hit?.Score is >=0?hit.Score:null,
                         hit?.ReportedComments is >=0?hit.ReportedComments:null,
-                        hit?.PublishedUtc is {} date&&date>=DateTime.UnixEpoch&&date<=DateTime.UtcNow.AddDays(1)?date:null);
+                        hit?.PublishedUtc is {} date&&date>=DateTime.UnixEpoch&&date<=DateTime.UtcNow.AddDays(1)?date:null)
+                    {
+                        NativePosition = hit?.NativePosition is > 0 and <= 10000 ? hit.NativePosition : null,
+                        ObservationBatch = hit?.ObservationBatch is > 0 and <= 100 ? hit.ObservationBatch : null,
+                        PositionScope = hit?.PositionScope is "visible-organic-links" or "native-response-items" ? hit.PositionScope : null,
+                        ObservationMethod = hit?.ObservationMethod is "dom" or "native-response" ? hit.ObservationMethod : null
+                    };
                 }).ToArray();
                 return new(valid,result.Limitation??(urls.Count==0&&result.Urls.Length>0?"NoSupportedPostUrls":null),hits,
-                    question,NativeSearchSpec.Url(source,question,sort,timeRange),Ranking:NativeSearchSpec.Ranking(source,sort),ObservedUtc:DateTime.UtcNow,TimeRange:timeRange);
+                    question,NativeSearchSpec.Url(source,question,sort,timeRange),Ranking:NativeSearchSpec.Ranking(source,sort),ObservedUtc:DateTime.UtcNow,TimeRange:timeRange)
+                {
+                    ContextMode = result.ContextMode is "anonymous" or "saved-session" ? result.ContextMode : null,
+                    Locale = result.Locale == "vi-VN" ? result.Locale : null
+                };
             }catch(OperationCanceledException){if(!process.HasExited)process.Kill(true);if(ct.IsCancellationRequested)throw;return new([],"NativeSearchTimeout");}
             catch(JsonException){return new([],"NativeSearchUnavailable");}
             finally{if(!process.HasExited)process.Kill(true);}
