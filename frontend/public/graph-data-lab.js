@@ -68,6 +68,11 @@
     function pin(n){if(pins.has(n.id)){view.setTab('pins');return;}if(pins.size>=8){view.setStatus('Tối đa 8 nội dung để đối chiếu. Bỏ ghim một nội dung trước.');return;}pins.set(n.id,n);renderPins();view.setTab('pins');}
     function renderPins(){
       view.slots.pins.replaceChildren(el('p',pins.size+'/8 nội dung được ghim trong phiên này. Tập dữ liệu đổi sẽ xóa ghim.','hint'));
+      if(window.EvidenceSelectionModel&&window.ThreadEvidenceWorkspace?.openSelection){
+        const groups=EvidenceSelectionModel.groups([...pins.values()]),actions=el('div',null,'bt-lab-actions');
+        groups.forEach((group,i)=>actions.append(button('Sàng lọc '+group.contentIds.length+' phản hồi đã ghim · bài '+(i+1),()=>perform(()=>ThreadEvidenceWorkspace.openSelection(group.postId,group.contentIds)))));
+        if(groups.length)view.slots.pins.append(el('p','Chuyển đúng phản hồi gốc theo từng bài. Ghim không tự đánh dấu liên quan hoặc đưa vào AI.','hint'),actions);
+      }
       for(const n of pins.values()){const card=el('article',null,'bt-lab-pin');card.append(el('h3',names[n.kind]||n.kind),el('p',n.label||n.id));properties(n,card);card.append(button('Bỏ ghim',()=>{pins.delete(n.id);renderPins();}),button('Định vị',()=>showNode(n)));view.slots.pins.append(card);}
     }renderPins();
     const pathInfo=el('div');view.slots.trace.append(el('p','Chọn điểm đầu và điểm cuối trong Explorer hoặc khung chi tiết. Đường đi chỉ mô tả các liên kết đang có, không chứng minh lan truyền hay nhân quả.','hint'),pathInfo);
