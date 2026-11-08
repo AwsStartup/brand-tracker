@@ -10,13 +10,13 @@ public sealed class ReviewedSynthesisTests
 {
     private sealed class Spy : IResearchSynthesizer
     {
-        public int SelectCalls, Calls; public readonly List<ResearchSource[]> Inputs = []; public Func<Task>? AfterSynthesis;
+        public int SelectCalls, Calls; public bool ContextOnly; public readonly List<ResearchSource[]> Inputs = []; public Func<Task>? AfterSynthesis;
         public Task<string[]> SelectAsync(ResearchQuestion q, ResearchCatalogItem[] catalog, ExtractionObserver o, CancellationToken ct) { SelectCalls++; throw new Exception("Reviewed mode must bypass catalog selection"); }
         public async Task<ResearchDraft> SynthesizeAsync(ResearchQuestion q, ResearchSource[] sources, ExtractionObserver o, CancellationToken ct)
         {
             await o.BeforeRequest(ct); Calls++; Inputs.Add(sources); await o.RecordUsage(10, 5, ct);
             if(AfterSynthesis!=null)await AfterSynthesis();
-            var anchor=sources.First(s=>s.Branch?.Selection=="human-approved-anchor");
+            var anchor=sources.First(s=>s.Branch?.Selection==(ContextOnly?"approved-context-only":"human-approved-anchor"));
             return new("Phản hồi cần xử lý",[new("Cải thiện hỗ trợ","Người viết phản ánh trải nghiệm hỗ trợ.","","Thử cải thiện thời gian phản hồi.","Đo thời gian phản hồi.",[new(anchor.Id,anchor.Text)],[])]);
         }
         public async Task<ResearchVerification> VerifyAsync(ResearchQuestion q, ResearchSource[] sources, ResearchDraft d, ExtractionObserver o, CancellationToken ct)
@@ -37,6 +37,15 @@ public sealed class ReviewedSynthesisTests
     }
     private static ResearchAnswerRequest Request(Guid snapshot,string key="reviewed")=>new(new("AWS cần cải thiện gì?",Focus:"AWS",PostIds:["fixture:p"],ReviewSnapshotId:snapshot),key);
     private static ResearchAnswerService Service(ProblemDbContext db,Spy spy)=>new(db,new(db,spy,new(db,IntelligenceTests.Options(false),new TestIntelligenceModel())),new(db,new(){FreeSearchLimit=3}),IntelligenceTests.Options(false));
+
+    [SqlFact]
+    public async Task ContextOnlyFindingCannotReplaceTheSelectedCommentEvidence()
+    {
+        await using var f=await SqlTestDb.CreateAsync();var(user,snapshot)=await Seed(f.Db);var spy=new Spy{ContextOnly=true};
+        Assert.Equal("ReviewAnchorCitationRequired",(await Assert.ThrowsAsync<AnalysisException>(()=>Service(f.Db,spy).Answer(Request(snapshot),user.Id,false,default))).Message);
+        Assert.Equal(1,spy.Calls);Assert.Null((await f.Db.ResearchAnswerRuns.AsNoTracking().SingleAsync()).AnswerJson);
+        Assert.All(await f.Db.BusinessUsage.AsNoTracking().ToArrayAsync(),u=>Assert.True(u.Refunded));
+    }
 
     [SqlFact]
     public async Task ReviewedBranchNeverSendsExcludedPopularTextOrCallsCatalogAndReplayIsFree()

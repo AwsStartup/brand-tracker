@@ -38,6 +38,8 @@ public sealed partial class ResearchAnswers
             .SetProperty(r => r.InputTokens, r => r.InputTokens + (input ?? 0)).SetProperty(r => r.OutputTokens, r => r.OutputTokens + (output ?? 0))
             .SetProperty(r => r.UsageIncomplete, r => r.UsageIncomplete || input == null || output == null), token));
         var draft = await model.SynthesizeAsync(plan.Scope, sources, observer, ct); ValidateDraft(draft, sources);
+        var anchors = sources.Where(s => s.Branch?.Selection == "human-approved-anchor").Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+        if (draft.Findings.Any(f => !f.Evidence.Any(q => anchors.Contains(q.SourceId)))) throw new AnalysisException("ReviewAnchorCitationRequired");
         var findings = Array.Empty<ResearchFinding>(); var overview = "Chưa có kết luận đủ bằng chứng trong tập đã duyệt.";
         if (draft.Findings.Length > 0)
         {
