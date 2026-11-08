@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  let reads=0,fail=false,paused=true;
  const until='2026-11-09T12:34:56Z';
  await page.route('**/api/**',async route=>{const p=new URL(route.request().url()).pathname;let json=[];
- if(p==='/api/account/me')return route.fulfill({status:503,json:{}});
+ if(p==='/api/account/me'){await new Promise(resolve=>setTimeout(resolve,100));return route.fulfill({status:503,json:{}});}
  if(p==='/api/status')json={sources:[],intelligence:{configured:false}};
  else if(p==='/api/billing/plans')json={plans:[],paymentReady:false};
  else if(p==='/api/research/communities')json={items:[]};
@@ -15,6 +15,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  return route.fulfill({json});
  });
  await page.goto(process.env.BRANDTRACKER_TEST_BASE||'http://127.0.0.1:5191');
+ await page.waitForFunction(()=>window.businessSession?.enabled===false&&document.body.dataset.workspaceRoute);
  await page.evaluate(()=>{window.businessSession={enabled:true,user:{id:'admin-a',role:'Admin'}};showPage('sources');});
  const root=page.locator('.bt-source-health');await root.waitFor();await page.getByText('Nguồn đang tạm nghỉ',{exact:true}).count();
  await page.waitForFunction(()=>document.querySelector('.bt-source-health__summary-value')?.textContent==='5');
