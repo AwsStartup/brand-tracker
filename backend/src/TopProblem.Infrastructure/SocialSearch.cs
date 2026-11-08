@@ -52,15 +52,17 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
                 var hits=valid.Select((u,i)=>{
                     var hit=result.Hits?.FirstOrDefault(h=>h.Url==u);
                     static string? Clip(string? s,int n)=>s==null?null:s[..Math.Min(s.Length,n)];
+                    var observed = hit?.NativePosition is > 0 and <= 10000 && hit.ObservationBatch is > 0 and <= 100 &&
+                        (hit.PositionScope, hit.ObservationMethod) is ("visible-organic-links", "dom") or ("native-response-items", "native-response");
                     return new NativeSearchHit(u,i+1,Clip(hit?.Title,500),Clip(hit?.Snippet,1000),
                         Clip(hit?.Community,128),hit?.Score is >=0?hit.Score:null,
                         hit?.ReportedComments is >=0?hit.ReportedComments:null,
                         hit?.PublishedUtc is {} date&&date>=DateTime.UnixEpoch&&date<=DateTime.UtcNow.AddDays(1)?date:null)
                     {
-                        NativePosition = hit?.NativePosition is > 0 and <= 10000 ? hit.NativePosition : null,
-                        ObservationBatch = hit?.ObservationBatch is > 0 and <= 100 ? hit.ObservationBatch : null,
-                        PositionScope = hit?.PositionScope is "visible-organic-links" or "native-response-items" ? hit.PositionScope : null,
-                        ObservationMethod = hit?.ObservationMethod is "dom" or "native-response" ? hit.ObservationMethod : null
+                        NativePosition = observed ? hit!.NativePosition : null,
+                        ObservationBatch = observed ? hit!.ObservationBatch : null,
+                        PositionScope = observed ? hit!.PositionScope : null,
+                        ObservationMethod = observed ? hit!.ObservationMethod : null
                     };
                 }).ToArray();
                 return new(valid,result.Limitation??(urls.Count==0&&result.Urls.Length>0?"NoSupportedPostUrls":null),hits,

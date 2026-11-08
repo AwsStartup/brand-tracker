@@ -9,6 +9,7 @@ public class NativeSearchProvenanceTests
 {
     [Theory]
     [InlineData(4, 2, "visible-organic-links", "dom", "saved-session", "vi-VN", true)]
+    [InlineData(4, 2, "visible-organic-links", "native-response", "other-account", "untrusted", false)]
     [InlineData(-1, 200, "global-top", "unsafe", "other-account", "untrusted", false)]
     public async Task WorkerProvenanceIsBoundedAndSurvivesBackendProjection(int position, int batch,
         string scope, string method, string contextMode, string locale, bool valid)
