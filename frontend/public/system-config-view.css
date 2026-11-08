@@ -1,0 +1,864 @@
+/**
+ * BrandTracker System Configuration View Stylesheet (UI-01 / Minia Admin Architecture)
+ * Implementation for Tasks A01 - A11
+ *
+ * Scoped strictly to .bt-system-config. Never defines global button/input/body rules.
+ * Uses tokens: --surface, --surface-2, --text, --muted, --border, --accent with fallback chains.
+ * Responsive: 390px to 1440px without horizontal overflow.
+ * Controls: >= 36px desktop, >= 44px coarse pointer.
+ * Motion: 120ms - 180ms, disabled under prefers-reduced-motion.
+ */
+
+/* ==========================================================================
+   1. Root Variables & Scoped Theming
+   ========================================================================== */
+
+.bt-system-config {
+  /* Design Tokens Bridge with Fallbacks */
+  --surface: var(--bt-surface-panel, var(--bs-card-bg, #ffffff));
+  --surface-2: var(--bt-surface-subtle, var(--bs-light, #f8f9fa));
+  --surface-hover: var(--bt-surface-hover, #eef1f5);
+  --surface-well: var(--bt-surface-well, #f0f3f7);
+  --text: var(--bt-text-primary, var(--bs-body-color, #121620));
+  --text-secondary: var(--bt-text-secondary, #485265);
+  --muted: var(--bt-text-muted, var(--bs-secondary-color, #5e6b82));
+  --border: var(--bt-surface-border, var(--bs-border-color, #e2e5ec));
+  --border-strong: var(--bt-surface-border-strong, #cfd5e2);
+  --accent: var(--bt-accent, var(--bs-primary, #0f62fe));
+  --accent-text: var(--bt-accent-text, #0b57d0);
+  --accent-subtle: var(--bt-accent-subtle, #edf4fe);
+  --accent-hover: var(--bt-accent-hover, #054ada);
+  --accent-active: var(--bt-accent-active, #043cb4);
+
+  /* Status Tokens */
+  --success: var(--bt-status-success, var(--bs-success, #047857));
+  --success-subtle: var(--bt-status-success-subtle, #ecfdf5);
+  --success-border: var(--bt-status-success-border, #a7f3d0);
+
+  --warning: var(--bt-status-warning, var(--bs-warning, #b45309));
+  --warning-subtle: var(--bt-status-warning-subtle, #fffbeb);
+  --warning-border: var(--bt-status-warning-border, #fde68a);
+
+  --danger: var(--bt-status-danger, var(--bs-danger, #dc2626));
+  --danger-subtle: var(--bt-status-danger-subtle, #fef2f2);
+  --danger-border: var(--bt-status-danger-border, #fecaca);
+
+  --info: var(--bt-status-info, var(--bs-info, #0369a1));
+  --info-subtle: var(--bt-status-info-subtle, #f0f9ff);
+  --info-border: var(--bt-status-info-border, #bae6fd);
+
+  /* Dimensions & Radius */
+  --radius-sm: var(--bt-radius-sm, 4px);
+  --radius-md: var(--bt-radius-md, var(--minia-radius, 6px));
+  --radius-lg: var(--bt-radius-lg, var(--minia-radius-lg, 8px));
+  --shadow-sm: var(--bt-shadow-sm, 0 1px 2px rgba(18, 38, 63, 0.04));
+  --shadow-md: var(--bt-shadow-md, var(--bs-card-shadow, 0 0.75rem 1.5rem rgba(18, 38, 63, 0.03)));
+
+  /* Motion: 120ms - 180ms */
+  --transition-speed: 150ms;
+  --transition-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Typography */
+  --font-base: var(--bt-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --font-mono: var(--bt-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+
+  display: block;
+  font-family: var(--font-base);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: transparent;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: 0;
+  margin: 0;
+}
+
+/* Dark theme explicitly scoped */
+:root[data-theme="dark"] .bt-system-config,
+body[data-layout-mode="dark"] .bt-system-config,
+body.minia-admin-active[data-layout-mode="dark"] .bt-system-config,
+.bt-system-config[data-theme="dark"] {
+  --surface: var(--bt-surface-panel, #131722);
+  --surface-2: var(--bt-surface-subtle, #181d2b);
+  --surface-hover: var(--bt-surface-hover, #1f2537);
+  --surface-well: var(--bt-surface-well, #161a26);
+  --text: var(--bt-text-primary, #f2f5fb);
+  --text-secondary: var(--bt-text-secondary, #9daac2);
+  --muted: var(--bt-text-muted, #8593ac);
+  --border: var(--bt-surface-border, #242c3d);
+  --border-strong: var(--bt-surface-border-strong, #333d52);
+  --accent: var(--bt-accent, #2563eb);
+  --accent-text: var(--bt-accent-text, #93c5fd);
+  --accent-subtle: var(--bt-accent-subtle, #19273f);
+  --accent-hover: var(--bt-accent-hover, #1d4ed8);
+  --accent-active: var(--bt-accent-active, #1e40af);
+
+  --success: var(--bt-status-success, #34d399);
+  --success-subtle: var(--bt-status-success-subtle, #072e21);
+  --success-border: var(--bt-status-success-border, #065f46);
+
+  --warning: var(--bt-status-warning, #fbbf24);
+  --warning-subtle: var(--bt-status-warning-subtle, #2e1d05);
+  --warning-border: var(--bt-status-warning-border, #78350f);
+
+  --danger: var(--bt-status-danger, #f87171);
+  --danger-subtle: var(--bt-status-danger-subtle, #311317);
+  --danger-border: var(--bt-status-danger-border, #7f1d1d);
+
+  --info: var(--bt-status-info, #38bdf8);
+  --info-subtle: var(--bt-status-info-subtle, #0c2536);
+  --info-border: var(--bt-status-info-border, #075985);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.25);
+}
+
+/* Strict [hidden] contract */
+.bt-system-config [hidden] {
+  display: none !important;
+}
+
+.bt-system-config *,
+.bt-system-config *::before,
+.bt-system-config *::after {
+  box-sizing: border-box;
+}
+
+/* Accessibility: High contrast focus visible */
+.bt-system-config button:focus-visible,
+.bt-system-config input:focus-visible,
+.bt-system-config select:focus-visible,
+.bt-system-config [tabindex="0"]:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Accessibility: Screen reader live status */
+.bt-system-config .visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Accessibility: Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .bt-system-config,
+  .bt-system-config * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ==========================================================================
+   2. Cards & Containers (Task A01, A10)
+   ========================================================================== */
+
+.bt-system-config .card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  word-wrap: break-word;
+  background-color: var(--surface);
+  background-clip: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  margin-bottom: 1.25rem;
+}
+
+.bt-system-config .card-header {
+  padding: 1rem 1.25rem;
+  margin-bottom: 0;
+  background-color: transparent;
+  border-bottom: 1px solid var(--border);
+}
+
+.bt-system-config .card-body {
+  flex: 1 1 auto;
+  padding: 1.25rem;
+}
+
+.bt-system-config .card-footer {
+  padding: 1rem 1.25rem;
+  background-color: transparent;
+  border-top: 1px solid var(--border);
+}
+
+.bt-system-config .card-title {
+  margin-top: 0;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.bt-system-config .bt-page-header-card {
+  border-left: 4px solid var(--accent);
+}
+
+.bt-system-config .bt-main-heading {
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.bt-system-config .bt-main-desc {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   3. Buttons & Controls (Min size >= 36px desktop / 44px coarse)
+   ========================================================================== */
+
+.bt-system-config .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  background-color: transparent;
+  border: 1px solid transparent;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  transition: background-color var(--transition-speed) var(--transition-ease),
+              border-color var(--transition-speed) var(--transition-ease),
+              color var(--transition-speed) var(--transition-ease),
+              box-shadow var(--transition-speed) var(--transition-ease);
+}
+
+.bt-system-config .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.bt-system-config .btn-sm {
+  min-height: 32px;
+  padding: 0.25rem 0.65rem;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+}
+
+/* Button Variants */
+.bt-system-config .btn-primary {
+  color: #ffffff;
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.bt-system-config .btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.bt-system-config .btn-primary:active:not(:disabled) {
+  background-color: var(--accent-active);
+  border-color: var(--accent-active);
+}
+
+.bt-system-config .btn-outline-primary {
+  color: var(--accent);
+  border-color: var(--accent);
+  background-color: transparent;
+}
+
+.bt-system-config .btn-outline-primary:hover:not(:disabled) {
+  color: #ffffff;
+  background-color: var(--accent);
+}
+
+.bt-system-config .btn-outline-secondary {
+  color: var(--text-secondary);
+  border-color: var(--border-strong);
+  background-color: transparent;
+}
+
+.bt-system-config .btn-outline-secondary:hover:not(:disabled) {
+  color: var(--text);
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.bt-system-config .btn-outline-info {
+  color: var(--info);
+  border-color: var(--info);
+  background-color: transparent;
+}
+
+.bt-system-config .btn-outline-info:hover:not(:disabled) {
+  color: #ffffff;
+  background-color: var(--info);
+}
+
+.bt-system-config .btn-outline-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background-color: transparent;
+}
+
+.bt-system-config .btn-outline-danger:hover:not(:disabled) {
+  color: #ffffff;
+  background-color: var(--danger);
+}
+
+.bt-system-config .btn-close {
+  box-sizing: content-box;
+  width: 1em;
+  height: 1em;
+  padding: 0.25em 0.25em;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  opacity: 0.6;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bt-system-config .btn-close::before {
+  content: "×";
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.bt-system-config .btn-close:hover {
+  opacity: 1;
+}
+
+/* Touch pointer enhancement */
+@media (pointer: coarse) {
+  .bt-system-config .btn,
+  .bt-system-config .btn-sm,
+  .bt-system-config .form-control,
+  .bt-system-config .form-select,
+  .bt-system-config .nav-link,
+  .bt-system-config .form-check-input {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ==========================================================================
+   4. Form Controls (Task A03, A10)
+   ========================================================================== */
+
+.bt-system-config .form-label {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 0.35rem;
+}
+
+.bt-system-config .form-control,
+.bt-system-config .form-select {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--surface);
+  background-clip: padding-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  transition: border-color var(--transition-speed) var(--transition-ease),
+              box-shadow var(--transition-speed) var(--transition-ease);
+}
+
+.bt-system-config .form-control:focus,
+.bt-system-config .form-select:focus {
+  border-color: var(--accent);
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-subtle);
+}
+
+.bt-system-config .form-control:disabled,
+.bt-system-config .form-select:disabled {
+  background-color: var(--surface-2);
+  color: var(--muted);
+  border-color: var(--border);
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+
+.bt-system-config .form-control.is-invalid,
+.bt-system-config .form-select.is-invalid {
+  border-color: var(--danger);
+  padding-right: 2.25rem;
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+
+.bt-system-config .invalid-feedback {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.bt-system-config .form-text {
+  margin-top: 0.25rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Switch & Checkbox */
+.bt-system-config .form-check {
+  display: block;
+  min-height: 1.5rem;
+  padding-left: 2.5em;
+  margin-bottom: 0.125rem;
+}
+
+.bt-system-config .form-switch {
+  padding-left: 2.5em;
+}
+
+.bt-system-config .form-check-input {
+  float: left;
+  margin-left: -2.5em;
+  width: 2em;
+  height: 1.15em;
+  margin-top: 0.175em;
+  vertical-align: top;
+  background-color: var(--surface-2);
+  background-repeat: no-repeat;
+  background-position: left center;
+  border: 1px solid var(--border-strong);
+  border-radius: 2em;
+  cursor: pointer;
+  transition: background-position var(--transition-speed) ease-in-out,
+              background-color var(--transition-speed) ease-in-out,
+              border-color var(--transition-speed) ease-in-out;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.bt-system-config .form-check-input:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  background-position: right center;
+}
+
+.bt-system-config .form-check-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bt-system-config .form-check-label {
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Field Modification Highlight (Task A04) */
+.bt-system-config .bt-field-container.is-draft-modified {
+  position: relative;
+  padding: 0.5rem;
+  background-color: var(--warning-subtle);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   5. Badges & Labels (Task A02, A10)
+   ========================================================================== */
+
+.bt-system-config .badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25em 0.55em;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.bt-system-config .badge-soft-primary {
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-color: rgba(15, 98, 254, 0.15);
+}
+
+.bt-system-config .badge-soft-success {
+  color: var(--success);
+  background-color: var(--success-subtle);
+  border-color: var(--success-border);
+}
+
+.bt-system-config .badge-soft-warning {
+  color: var(--warning);
+  background-color: var(--warning-subtle);
+  border-color: var(--warning-border);
+}
+
+.bt-system-config .badge-soft-danger {
+  color: var(--danger);
+  background-color: var(--danger-subtle);
+  border-color: var(--danger-border);
+}
+
+.bt-system-config .badge-soft-info {
+  color: var(--info);
+  background-color: var(--info-subtle);
+  border-color: var(--info-border);
+}
+
+.bt-system-config .badge-soft-secondary {
+  color: var(--muted);
+  background-color: var(--surface-2);
+  border-color: var(--border);
+}
+
+/* ==========================================================================
+   6. Alerts & Live Indicators (Task A07, A09)
+   ========================================================================== */
+
+.bt-system-config .alert {
+  position: relative;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.bt-system-config .alert-dismissible {
+  padding-right: 3rem;
+}
+
+.bt-system-config .alert-dismissible .btn-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+.bt-system-config .alert-danger {
+  color: var(--danger);
+  background-color: var(--danger-subtle);
+  border-color: var(--danger-border);
+}
+
+.bt-system-config .alert-warning {
+  color: var(--warning);
+  background-color: var(--warning-subtle);
+  border-color: var(--warning-border);
+}
+
+.bt-system-config .alert-info {
+  color: var(--info);
+  background-color: var(--info-subtle);
+  border-color: var(--info-border);
+}
+
+.bt-system-config .alert-success {
+  color: var(--success);
+  background-color: var(--success-subtle);
+  border-color: var(--success-border);
+}
+
+.bt-system-config .alert-secondary {
+  color: var(--muted);
+  background-color: var(--surface-2);
+  border-color: var(--border);
+}
+
+.bt-system-config .bt-busy-banner {
+  display: flex;
+}
+
+.bt-system-config .spinner-border {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.125em;
+  border: 0.15em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bt-spinner-spin 0.75s linear infinite;
+}
+
+@keyframes bt-spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   7. ARIA Tabs Navigation (Task A02, A10)
+   ========================================================================== */
+
+.bt-system-config .bt-nav-tabs-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1px;
+}
+
+.bt-system-config .bt-tabs-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 100%;
+}
+
+.bt-system-config .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.85rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 38px;
+  transition: color var(--transition-speed) var(--transition-ease),
+              background-color var(--transition-speed) var(--transition-ease),
+              border-color var(--transition-speed) var(--transition-ease);
+}
+
+.bt-system-config .nav-link:hover:not(.active) {
+  color: var(--text);
+  background-color: var(--surface-hover);
+  border-color: var(--border) var(--border) transparent;
+}
+
+.bt-system-config .nav-link.active {
+  color: var(--accent);
+  background-color: var(--surface);
+  border-color: var(--border) var(--border) var(--surface);
+  font-weight: 600;
+  box-shadow: inset 0 2px 0 0 var(--accent);
+}
+
+/* ==========================================================================
+   8. Tables (Task A06, A10)
+   ========================================================================== */
+
+.bt-system-config .table-responsive {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bt-system-config .table {
+  width: 100%;
+  margin-bottom: 0;
+  color: var(--text);
+  vertical-align: middle;
+  border-color: var(--border);
+  border-collapse: collapse;
+}
+
+.bt-system-config .table th,
+.bt-system-config .table td {
+  padding: 0.5rem 0.75rem;
+  background-color: transparent;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.bt-system-config .table thead th {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background-color: var(--surface-2);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.bt-system-config .table-bordered {
+  border: 1px solid var(--border);
+}
+
+.bt-system-config .table-bordered th,
+.bt-system-config .table-bordered td {
+  border: 1px solid var(--border);
+}
+
+.bt-system-config .table-hover tbody tr:hover td {
+  background-color: var(--surface-hover);
+}
+
+.bt-system-config .table-active td {
+  background-color: var(--accent-subtle) !important;
+}
+
+/* Monospace text */
+.bt-system-config .text-monospace,
+.bt-system-config code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.1em 0.3em;
+  background-color: var(--surface-well);
+  border-radius: var(--radius-sm);
+  color: var(--accent-text);
+}
+
+/* ==========================================================================
+   9. Layout Utilities & Responsive (Task A10 - 390px to 1440px)
+   ========================================================================== */
+
+.bt-system-config .d-flex { display: flex !important; }
+.bt-system-config .flex-wrap { flex-wrap: wrap !important; }
+.bt-system-config .flex-grow-1 { flex-grow: 1 !important; }
+.bt-system-config .align-items-center { align-items: center !important; }
+.bt-system-config .justify-content-between { justify-content: space-between !important; }
+
+.bt-system-config .row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -0.5rem;
+  margin-left: -0.5rem;
+}
+
+.bt-system-config .g-3 {
+  --bs-gutter-x: 1rem;
+  --bs-gutter-y: 1rem;
+}
+
+.bt-system-config .col-12 {
+  flex: 0 0 auto;
+  width: 100%;
+  padding-right: 0.5rem;
+  padding-left: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .bt-system-config .col-md-6 {
+    flex: 0 0 auto;
+    width: 50%;
+  }
+}
+
+.bt-system-config .mb-0 { margin-bottom: 0 !important; }
+.bt-system-config .mb-1 { margin-bottom: 0.25rem !important; }
+.bt-system-config .mb-2 { margin-bottom: 0.5rem !important; }
+.bt-system-config .mb-3 { margin-bottom: 1rem !important; }
+.bt-system-config .mb-4 { margin-bottom: 1.5rem !important; }
+.bt-system-config .mt-1 { margin-top: 0.25rem !important; }
+.bt-system-config .mt-2 { margin-top: 0.5rem !important; }
+.bt-system-config .mt-3 { margin-top: 1rem !important; }
+.bt-system-config .ms-1 { margin-left: 0.25rem !important; }
+.bt-system-config .ms-2 { margin-left: 0.5rem !important; }
+.bt-system-config .ms-3 { margin-left: 1rem !important; }
+.bt-system-config .me-2 { margin-right: 0.5rem !important; }
+.bt-system-config .mx-1 { margin-left: 0.25rem !important; margin-right: 0.25rem !important; }
+
+.bt-system-config .p-2 { padding: 0.5rem !important; }
+.bt-system-config .p-3 { padding: 1rem !important; }
+.bt-system-config .p-4 { padding: 1.5rem !important; }
+.bt-system-config .py-2 { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+.bt-system-config .pt-2 { padding-top: 0.5rem !important; }
+.bt-system-config .pt-3 { padding-top: 1rem !important; }
+.bt-system-config .pt-4 { padding-top: 1.5rem !important; }
+.bt-system-config .pb-3 { padding-bottom: 1rem !important; }
+
+.bt-system-config .gap-1 { gap: 0.25rem !important; }
+.bt-system-config .gap-2 { gap: 0.5rem !important; }
+.bt-system-config .gap-3 { gap: 1rem !important; }
+
+.bt-system-config .border { border: 1px solid var(--border) !important; }
+.bt-system-config .border-top { border-top: 1px solid var(--border) !important; }
+.bt-system-config .rounded { border-radius: var(--radius-sm) !important; }
+.bt-system-config .bg-light { background-color: var(--surface-2) !important; }
+.bt-system-config .text-muted { color: var(--muted) !important; }
+.bt-system-config .text-dark { color: var(--text) !important; }
+.bt-system-config .text-warning { color: var(--warning) !important; }
+.bt-system-config .text-primary { color: var(--accent) !important; }
+.bt-system-config .fw-medium { font-weight: 500 !important; }
+.bt-system-config .fw-bold { font-weight: 700 !important; }
+.bt-system-config .small { font-size: 12px !important; }
+.bt-system-config .text-center { text-align: center !important; }
+.bt-system-config .text-nowrap { white-space: nowrap !important; }
+
+/* 390px Mobile Specific Adjustments */
+@media (max-width: 576px) {
+  .bt-system-config .card-header,
+  .bt-system-config .card-body,
+  .bt-system-config .card-footer {
+    padding: 0.85rem;
+  }
+
+  .bt-system-config .bt-header-actions-col {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .bt-system-config .bt-reload-btn {
+    width: 100%;
+  }
+
+  .bt-system-config .bt-actions-bar {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .bt-system-config .bt-actions-bar .d-flex {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .bt-system-config .bt-actions-bar .btn {
+    width: 100%;
+  }
+
+  .bt-system-config .bt-rollback-box {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .bt-system-config .bt-rollback-select-wrap {
+    flex-direction: column;
+    align-items: flex-start !important;
+    width: 100%;
+  }
+
+  .bt-system-config .bt-rollback-select {
+    width: 100%;
+  }
+
+  .bt-system-config .bt-rollback-btn {
+    width: 100%;
+  }
+}

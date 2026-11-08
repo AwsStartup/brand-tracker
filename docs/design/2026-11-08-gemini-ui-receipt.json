@@ -1,0 +1,56 @@
+{
+  "model": "gemini-3.8-flash-high",
+  "effort": "high",
+  "transport": "Antigravity agy CLI, isolated public frontend references",
+  "files": [
+    {
+      "batch": "reader",
+      "file": "conversation-workspace-view.css",
+      "generatedSha256": "57c0c9ab7781fb8f8e4a9a5939733ff8df1b5213665255c29ae8410438aac040",
+      "integratedSha256": "57c0c9ab7781fb8f8e4a9a5939733ff8df1b5213665255c29ae8410438aac040"
+    },
+    {
+      "batch": "reader",
+      "file": "conversation-workspace-view.js",
+      "generatedSha256": "e72184b83432c89fa5bd0691302340d1ecc6aabe6f30ce4b6cb6e416045f8d26",
+      "integratedSha256": "824cd71d7db203fac2127a731155202b2ab8ead676608dd58afb6f54d5e91d6c"
+    },
+    {
+      "batch": "graph",
+      "file": "graph-explorer-view.js",
+      "generatedSha256": "64bad91ef4397206a8cc24684d9df48a94dbed5d1b60902752ce896b87911fe6",
+      "integratedSha256": "64bad91ef4397206a8cc24684d9df48a94dbed5d1b60902752ce896b87911fe6"
+    },
+    {
+      "batch": "graph",
+      "file": "graph-explorer-view.css",
+      "generatedSha256": "b03abc75ab58a331a5ca1382e57b592ef30fe1e6b917894ff64c6fa32a6cbc9a",
+      "integratedSha256": "b03abc75ab58a331a5ca1382e57b592ef30fe1e6b917894ff64c6fa32a6cbc9a"
+    },
+    {
+      "batch": "review",
+      "file": "feedback-review-view.css",
+      "generatedSha256": "315f5723d6097918c0e79051bf6a1f067565d1ef81753d5f222a4e4d4f13c5f5",
+      "integratedSha256": "315f5723d6097918c0e79051bf6a1f067565d1ef81753d5f222a4e4d4f13c5f5"
+    },
+    {
+      "batch": "review",
+      "file": "feedback-review-view.js",
+      "generatedSha256": "1a27674c7507a3781394656f0e0b2f8c8dfc867036aed02eb3aae400e4fbd7ad",
+      "integratedSha256": "22ebfdfbc09a98aa5e64fcf78bfafe6da4fe15c5825394ba5a11d03d4dd1b35a"
+    },
+    {
+      "batch": "admin",
+      "file": "system-config-view.css",
+      "generatedSha256": "9807e2fbf911c84e5690bf527c6d039ee17ab1988591357a0f989a3ef2de8d17",
+      "integratedSha256": "9807e2fbf911c84e5690bf527c6d039ee17ab1988591357a0f989a3ef2de8d17"
+    },
+    {
+      "batch": "admin",
+      "file": "system-config-view.js",
+      "generatedSha256": "89ec041608a73336cbc6c149572767cec5e1f1310b41882868437269f875c1f5",
+      "integratedSha256": "2721ad0d9ccfae66701226aaa607ce570617152fb3cf697514e2bcd19e2da3bf"
+    }
+  ],
+  "note": "Reader/review returned source inline after headless command permission denial; graph/admin wrote both source files before verification command was denied. All outputs require Codex integration QC; no backend or private corpus sent."
+}

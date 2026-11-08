@@ -112,6 +112,7 @@ async function openThread(id, focus) {
   const version=++threadOpenVersion;currentThreadId=id;threadReader?.dispose();
   clearTimeout(analysisTimer);analysisVersion++;
   showPage('thread');$('thread-title').textContent='Đang tải bài viết…';$('thread-body').textContent='';
+  window.ThreadEvidenceWorkspace?.begin(id);
   $('thread-coverage').textContent='';$('metrics').replaceChildren();$('thread-comments').replaceChildren();
   $('analysis-results').replaceChildren();$('analysis-status').textContent='';
   const motion=window.BrandTrackerMotion?.begin($('thread-loading-motion'),{title:'Đang mở hội thoại',description:'Tải bài viết, bình luận và ngữ cảnh đã lưu.',kind:'reader'});
@@ -119,6 +120,7 @@ async function openThread(id, focus) {
     const t=await ThreadReader.fetch(id,0,focus===id?null:focus);
     if(version!==threadOpenVersion||currentThreadId!==id)return;
     renderThreadOverview(t,id);
+    window.ThreadEvidenceWorkspace?.overview(t);
     threadReader=ThreadReader.mount($('thread-comments'),id,t);
     motion?.finish({state:'complete'});
     if(document.body.dataset.studioPage==='thread'){

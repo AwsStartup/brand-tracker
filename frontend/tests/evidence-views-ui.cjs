@@ -1,0 +1,31 @@
+const {chromium}=require('../../tools/native-search/node_modules/playwright');
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<html data-theme="light"><body><main id="fixture"></main></body></html>');
+ for(const file of ['enterprise-tokens','themes','conversation-workspace-view','feedback-review-view','system-config-view','graph-explorer-view'])await page.addStyleTag({path:path.resolve('frontend/public/'+file+'.css')});
+ for(const file of ['conversation-workspace-view','feedback-review-view','system-config-view','graph-explorer-view'])await page.addScriptTag({path:path.resolve('frontend/public/'+file+'.js')});
+ await page.evaluate(()=>{
+  window.actions=[];const root=document.querySelector('#fixture');
+  window.review=FeedbackReviewView.create({onSave:(id,p)=>actions.push({type:'save',id,p}),onBulk:(ids,p)=>actions.push({type:'bulk',ids,p}),onSnapshot:()=>actions.push({type:'snapshot'})});
+  root.append(review.element);window.reviewModel={brands:[{id:'brand-a',name:'AWS'}],brandId:'brand-a',rows:[{id:'c1',author:'<img src=x onerror=alert(1)>',text:'Phản hồi <script>alert(1)</script> cần kiểm tra chi phí',revision:2,sourceRevision:'hash-source',stale:false,decision:'Include',relevance:'Relevant',sentiment:'Mixed',intent:'Complaint',aspect:'Chi phí',tags:['giá'],note:'',origin:'human',contextOnly:false}],total:50,counts:{included:1,excluded:0,needsReview:49,stale:0},snapshot:null,canSnapshot:true};review.update(reviewModel);
+ });
+ assert.equal(await page.locator('.bt-feedback-review img,.bt-feedback-review script').count(),0);
+ const save=page.locator('.bt-feedback-review button').filter({hasText:/Lưu/}).last();await save.click();
+ const payload=await page.evaluate(()=>actions.find(a=>a.type==='save'));assert.equal(payload.id,'c1');assert.equal(payload.p.revision,2);assert.equal(payload.p.sourceRevision,'hash-source');assert.equal(payload.p.sentiment,'Mixed');
+ await page.evaluate(()=>{review.update({...reviewModel,rows:[{...reviewModel.rows[0],stale:true}],canSnapshot:false});});
+ assert.equal(await save.isDisabled(),true);reviewModel=null;
+ await page.evaluate(()=>{review.setBusy(true);});assert.equal(await page.locator('.bt-feedback-review select').first().isDisabled(),true);
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'review mobile overflow');
+ fs.mkdirSync('artifacts/ui-check/evidence-workspace',{recursive:true});await page.screenshot({path:'artifacts/ui-check/evidence-workspace/review-mobile.png'});
+ await page.evaluate(()=>{review.dispose();document.querySelector('#fixture').replaceChildren();window.config=SystemConfigView.create({onPublish:(kind,p)=>actions.push({type:'publish',kind,p})});document.querySelector('#fixture').append(config.element);config.update({groups:[{kind:'graph',title:'Đồ thị',description:'Cấu hình thử',applyMode:'NextOperation',status:'Available',revision:4,hash:'hash',fields:[{key:'maxPrimaryNodes',label:'Số điểm',type:'number',min:10,max:160,value:80}],history:[]},{kind:'sources',title:'Nguồn',description:'Cần khởi động lại',applyMode:'Restart',status:'ReadOnly',revision:0,hash:'',fields:[{key:'fake',label:'Không được chỉnh',type:'string',value:'read-only'}],history:[]}]});});
+ await page.getByLabel('Số điểm',{exact:false}).fill('120');await page.getByRole('button',{name:'Áp dụng cấu hình',exact:true}).click();
+ const published=await page.evaluate(()=>actions.find(a=>a.type==='publish'));assert.equal(published.p.expectedRevision,4);assert.equal(published.p.values.maxPrimaryNodes,120);
+ await page.getByRole('tab',{name:/Nguồn/}).click();assert.equal(await page.getByLabel('Không được chỉnh',{exact:false}).isDisabled(),true);
+ await page.evaluate(()=>document.documentElement.dataset.theme='dark');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'admin mobile overflow');
+ await page.screenshot({path:'artifacts/ui-check/evidence-workspace/admin-mobile-dark.png'});
+ await page.evaluate(()=>{config.dispose();document.querySelector('#fixture').replaceChildren();window.graphView=GraphExplorerView.create({onDimension:dimension=>actions.push({type:'dimension',dimension})});document.querySelector('#fixture').append(graphView.element);graphView.update({dimension:'2d',fallbackReason:'Thiết bị chưa hỗ trợ WebGL',nodeCount:7,edgeCount:9,layers:[{key:'human',label:'Người đánh giá',count:2,enabled:true,origin:'human'}]});});
+ await page.getByRole('button',{name:'Chế độ hiển thị 3D',exact:true}).click();assert.equal((await page.evaluate(()=>actions.find(a=>a.type==='dimension'))).dimension,'3d');
+ assert.match(await page.locator('.bt-graph-explorer').innerText(),/WebGL/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'graph chrome mobile overflow');
+ assert.deepEqual(errors,[]);console.log('PASS generated views: safe source text, exact review revisions, stale/busy guards, Admin CAS callbacks and read-only settings, 3D callbacks, mobile and themes');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

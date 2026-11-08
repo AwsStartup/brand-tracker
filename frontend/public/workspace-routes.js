@@ -27,6 +27,7 @@
     'admin/payments': ['admin', 'admin', 'Đối soát thanh toán', 'admin-payments'],
     'admin/audit': ['admin', 'admin', 'Nhật ký quản trị', 'admin-audit'],
     'admin/operations': ['admin', 'admin', 'Mô phỏng giá gói', 'admin-operations'],
+    'admin/system-config': ['admin', 'admin', 'Cấu hình dữ liệu & AI', 'admin-system-config'],
     'admin/measurement': ['admin', 'admin', 'Đánh giá & chi phí', 'admin-measurement'],
     'admin/ai-calls': ['admin', 'admin', 'Nhật ký AI', 'admin-ai-calls'],
     'admin/email': ['admin', 'admin', 'Email thông báo', 'admin-email']
