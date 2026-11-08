@@ -6,6 +6,14 @@ BrandTracker thu gom bài viết, bình luận và phản hồi về **thương 
 
 Luồng chính: **chọn đối tượng → thu gom hội thoại → xác định vấn đề → đối chiếu bằng chứng/phản chứng → đề xuất giải pháp → theo dõi tiếp**. Tìm ý tưởng startup và nghiên cứu thị trường tổng quát đã ra khỏi phạm vi sản phẩm.
 
+## Hội thoại và phòng lab dữ liệu
+
+Mở bài trong **Phản hồi → Đồ thị bằng chứng → Phòng lab** để khám phá bài viết và cây reply, đọc lời gốc, ghim đối chiếu, lọc cảm xúc/tương tác/thời gian, truy vết liên kết và chuyển 2D/3D. Chỉ số nguồn thiếu hiện “Chưa có”, không biến thành 0. Ghim và cách xem được giữ trong phiên; mọi thống kê giới hạn ở tập đã tải.
+
+Ở tab **Sàng lọc**, chọn thương hiệu và lưu đánh giá; xác nhận bài gốc/câu cha để chốt bằng chứng trước AI. Tab **Phân tích** trong hội thoại hoặc phòng lab dùng đúng bản chốt, giữ dẫn chứng và phản chứng. Admin có trang **`/#admin/system-config`** để quản lý phiên bản chính sách đồ thị/sàng lọc, kiểm tra, xuất bản và hoàn tác. Các nhóm cần restart/chưa triển khai được ghi rõ.
+
+[Ánh xạ tính năng GitNexus và kế hoạch Lab](docs/design/2026-11-08-data-lab-gitnexus-mapping.vi.md) · [Phạm vi triển khai, QC và hướng dẫn](docs/architecture/brandtracker-evidence-lab-qc-2026-11-08.vi.md).
+
 ## Dashboard quản trị Minia
 
 Mở `/#admin` bằng tài khoản Admin để dùng dashboard Minia với số liệu và nghiệp vụ quản trị BrandTracker. Mỗi mục quản trị có trang riêng, như `/#admin/customers`, `/#admin/orders` và `/#admin/ai-calls`; hỗ trợ tải lại và quay lại trong trình duyệt. Sidebar có **Toàn bộ trang & widget**, gồm 93 trang mẫu, 12 layout, 51 nhóm thư viện và bảy trang tài liệu gốc. Các trang mẫu được ghi nhãn minh họa và kiểm tra quyền Admin. [Phân tích template, cấu trúc tích hợp và danh mục đầy đủ](docs/design/brandtracker-minia-admin-integration-2026-11-07.vi.md). [Báo cáo QC và trạng thái kiểm thử](docs/architecture/brandtracker-minia-admin-qc-2026-11-07.vi.md).
@@ -150,7 +158,7 @@ node frontend/tests/brandtracker-ui.cjs
 npm --prefix frontend run test:crm
 ```
 
-Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **725 .NET tests đạt, không skip**, thêm 18 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
+Trên Mac đã setup, dùng **`./scripts/dev.sh test`** để chạy toàn bộ với SQL Docker: **806 .NET tests đạt, không skip**, thêm 25 JavaScript và 62 evaluation-tool tests. Lệnh tự đọc credential và đặt connection test qua môi trường con. Nếu chạy trực tiếp `dotnet test`, cần đặt `TOPPROBLEM_TEST_SQL` tới instance có quyền tạo/xóa DB test riêng; thiếu biến này thì test SQL bị skip. Tên biến test cũ giữ tương thích.
 
 Kết quả kiểm tra và cảnh báo dependency của đợt thay đổi được ghi trong [audit](docs/architecture/brandtracker-project-audit-2026-11-07.vi.md). Fixture/evaluation offline không chứng nhận độ chính xác AI, độ phủ social hoặc hiệu quả giải pháp thực tế.
 
