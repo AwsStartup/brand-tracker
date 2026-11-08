@@ -1,0 +1,52 @@
+{
+  "model": "gemini-3.8-flash-high",
+  "effort": "high",
+  "batches": [
+    {
+      "name": "selection",
+      "tasks": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "name": "selection-polish",
+      "tasks": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06"
+      ]
+    }
+  ],
+  "transport": "agy inline source generation; only approved public UI references and synthetic measurements; no credentials, customer corpus or cookies",
+  "files": [
+    {
+      "batch": "selection",
+      "file": "frontend/public/evidence-selection-view.js",
+      "generatedSha256": "e63d4efa9268c01100f86a0f88f1c8187efcb1c79c127b894ead3eef574f3bf8",
+      "finalReviewedSha256": "d8f10171f1961d1ce96fba6187edf238c6c25e3f3cb2b5fee856d8d1e742df6f"
+    },
+    {
+      "batch": "selection",
+      "file": "frontend/public/evidence-selection-view.css",
+      "generatedSha256": "93390b8c48e44724e0f18bacfb4b8015b8f3a2c74a99bc34f3b357f709d6da4d",
+      "finalReviewedSha256": "037fc4b53800b42dac2241a4ea63a135856c8c9ea9344c8d95b498b178266483"
+    },
+    {
+      "batch": "selection-polish",
+      "file": "frontend/public/feedback-review-compact.css",
+      "generatedSha256": "6666f90a8855e8b8902b0b93cc101cf7669e5b050d7cbf9fa9ae5ed2c189a8d6",
+      "finalReviewedSha256": "6666f90a8855e8b8902b0b93cc101cf7669e5b050d7cbf9fa9ae5ed2c189a8d6"
+    }
+  ],
+  "CodexQC": "Integrates exact ID handoff/API/controller and tests; clarifies Include-only copy and semantic danger color; checks manual decisions, duplicate anchors, multi-post groups, stale scope, errors/retry, keyboard, actual light/dark contrast, compact flex reset and 44px controls. No automatic approval."
+}

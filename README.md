@@ -10,6 +10,8 @@ Luồng chính: **chọn đối tượng → thu gom hội thoại → xác đ�
 
 Mở bài trong **Phản hồi → Đồ thị bằng chứng → Phòng lab** để khám phá bài viết và cây reply, đọc lời gốc, ghim đối chiếu, lọc cảm xúc/tương tác/thời gian, truy vết liên kết và chuyển 2D/3D. Chỉ số nguồn thiếu hiện “Chưa có”, không biến thành 0. Ghim và cách xem được giữ trong phiên; mọi thống kê giới hạn ở tập đã tải.
 
+Trong **Đối chiếu**, chọn **Sàng lọc … phản hồi đã ghim** để chuyển đúng các bình luận gốc, tách theo từng bài và gộp các nút trùng dẫn chứng. Ghim không tự duyệt nhãn. Banner cho biết tập đã chọn; chỉ phản hồi được duyệt đưa vào trong tập này mới được chốt cho AI. **Mở toàn bộ bài** là thao tác riêng và xóa bản chốt cũ. [Luồng chọn → sàng lọc → AI và hợp đồng API](docs/architecture/brandtracker-evidence-selection-qc-2026-11-08.vi.md).
+
 Ở tab **Sàng lọc**, chọn thương hiệu và lưu đánh giá; xác nhận bài gốc/câu cha để chốt bằng chứng trước AI. Tab **Phân tích** trong hội thoại hoặc phòng lab dùng đúng bản chốt, giữ dẫn chứng và phản chứng. Admin có trang **`/#admin/system-config`** để quản lý phiên bản chính sách đồ thị/sàng lọc, kiểm tra, xuất bản và hoàn tác. Các nhóm cần restart/chưa triển khai được ghi rõ.
 
 [Ánh xạ tính năng GitNexus và kế hoạch Lab](docs/design/2026-11-08-data-lab-gitnexus-mapping.vi.md) · [Phạm vi triển khai, QC và hướng dẫn](docs/architecture/brandtracker-evidence-lab-qc-2026-11-08.vi.md).
