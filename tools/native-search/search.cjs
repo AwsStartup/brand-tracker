@@ -12,14 +12,19 @@ function pageLimitation({url,text='',password=false,challenge=false,hits=0}){
  if(/log in to (search|see)|sign in to continue|đăng nhập để (tìm|xem)|đăng nhập hoặc đăng ký Threads|log in or sign up for threads/i.test(text))return 'NativeSearchLoginRequired';
  return null;
 }
+function parseRetryAfter(raw,now=Date.now()){
+ if(typeof raw!=='string'||!raw.trim())return null;
+ const parsed=/^\d{1,10}$/.test(raw.trim())?now+Number(raw.trim())*1000:Date.parse(raw);
+ return Number.isFinite(parsed)&&parsed>now&&parsed<253402214400000?new Date(parsed).toISOString():null;
+}
 async function search(input){
  if(!Object.hasOwn(targets,input.source)||typeof input.question!=='string'||!input.question.trim()||input.question.length>650||!Number.isInteger(input.limit)||input.limit<1||input.limit>20)throw Error('InvalidScope');
  input.question=input.question.trim();
  const sort=input.sort??'relevance';if(!sorts[input.source].includes(sort))throw Error('InvalidScope');
  const timeRange=input.timeRange??'all';if(!timeRanges[input.source].includes(timeRange))throw Error('InvalidScope');
- let browser;const candidates=[],nativeCandidates=[];let hits=[],contextMode=null,responseBatch=0;
+ let browser;const candidates=[],nativeCandidates=[];let hits=[],contextMode=null,responseBatch=0,retryAfterUtc=null;
  const result=limitation=>({urls:hits.map(h=>h.url),hits,query:input.question,searchUrl:targets[input.source](input.question,sort,timeRange),
-  ranking:input.source==='threads'&&sort==='relevance'?'platform-top':'platform-'+sort,timeRange,observedUtc:new Date().toISOString(),contextMode,locale:'vi-VN',limitation});
+  ranking:input.source==='threads'&&sort==='relevance'?'platform-top':'platform-'+sort,timeRange,observedUtc:new Date().toISOString(),contextMode,locale:'vi-VN',retryAfterUtc,limitation});
  try{
   const session=input.storageState?loadSession(input.source,input.storageState):{};
   if(session.limitation)return result(session.limitation);
@@ -37,6 +42,10 @@ async function search(input){
    }catch{}})();pending.add(task);task.finally(()=>pending.delete(task));
   });
   const response=await page.goto(targets[input.source](input.question,sort,timeRange),{waitUntil:'domcontentloaded',timeout:25000});
+  if(response){
+   const raw=await response.headerValue('retry-after');
+   retryAfterUtc=parseRetryAfter(raw);
+  }
   if(response&&[401,403,404,429].includes(response.status()))return result(response.status()===429?'SearchRateLimited':response.status()===404?'NativeSearchPageUnavailable':'NativeSearchAccessDenied');
   for(let round=0;round<6;round++){
    await page.waitForTimeout(1500);
@@ -63,4 +72,4 @@ if(require.main===module){
   finally{clearTimeout(timer);process.exit(0);}
  });
 }
-module.exports={search,targets,pageLimitation};
+module.exports={search,targets,pageLimitation,parseRetryAfter};

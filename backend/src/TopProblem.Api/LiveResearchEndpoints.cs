@@ -11,13 +11,15 @@ public static class LiveResearchEndpoints
 {
     public static void MapLiveResearchEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/research/live/capabilities",async(LiveResearchOptions options,ConversationSourceOptions sources,RedditOptions reddit,CancellationToken ct)=> {
+        app.MapGet("/api/research/live/capabilities",async(LiveResearchOptions options,ConversationSourceOptions sources,RedditOptions reddit,ISourceGovernor governor,CancellationToken ct)=> {
             var runtime=await NativeBrowserRuntime.InspectAsync(options,ct);
+            var gates = (await governor.ReadAsync(ct)).ToDictionary(x => x.Source, StringComparer.Ordinal);
             return new { Enabled=options.Enabled&&(runtime.Ready||reddit.IsConfigured),Configured=options.Enabled,BrowserReady=runtime.Ready,RuntimeStatus=runtime.Code,
             SearchMode="native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
             Platforms=SocialSearch.Platforms.Select(s=>new {Id=s,Enabled=options.Enabled&&(s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s)&&runtime.Ready),
                 SearchMethod=s=="reddit"?"Reddit search API":"Native browser search",MayRequireLogin=s is "facebook" or "threads" or "tiktok",
                 Sorts=NativeSearchSpec.SortsFor(s),TimeRanges=NativeSearchSpec.TimeRangesFor(s),
+                Gate = gates.TryGetValue(s, out var gate) ? new { gate.State, gate.NotBeforeUtc, gate.Reason } : null,
                 Setup=s=="reddit"?(reddit.IsConfigured?"ApiConfigured":"ApiNotConfigured"):
                     !runtime.Ready?runtime.Code:
                     File.Exists(options.SessionPath(s))?"SessionPresentUnverified":

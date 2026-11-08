@@ -16,6 +16,12 @@ public static class SystemConfigEndpoints
     public static void MapSystemConfigEndpoints(this WebApplication app)
     {
         app.MapGet("/api/config/evidence", (EvidencePolicies policies, CancellationToken ct) => policies.Read(ct));
+        app.MapGet("/api/admin/collection/health", async (HttpContext c, SystemConfigService service, ISourceGovernor governor, ProblemDbContext db, CancellationToken ct) => {
+            await service.RequireAdmin(BusinessEndpoints.UserId(c), ct);
+            var rows = await governor.ReadAsync(ct);
+            return new { ServerUtc = DateTime.UtcNow, Rows = rows,
+                PolicyRevision = await db.Set<SystemConfigPointer>().Where(p => p.Kind == "collection").Select(p => (int?)p.Revision).SingleOrDefaultAsync(ct) ?? 0 };
+        });
         app.MapGet("/api/admin/system-config", (HttpContext c, SystemConfigService service, CancellationToken ct) => service.List(BusinessEndpoints.UserId(c), ct));
         app.MapPost("/api/admin/system-config/{kind}/validate", async (string kind, SystemConfigInput input, HttpContext c, SystemConfigService service, CancellationToken ct) =>
         { await service.RequireAdmin(BusinessEndpoints.UserId(c), ct); return new { Valid = true, Values = SystemConfigService.Normalize(kind, input.Values) }; });
@@ -42,7 +48,13 @@ public sealed class SystemConfigService(ProblemDbContext db, EvidencePolicies po
         var history = await db.Set<SystemConfigRevision>().AsNoTracking().OrderByDescending(r => r.CreatedUtc).ThenByDescending(r => r.Revision).Take(100).ToArrayAsync(ct);
         var pointers = await db.Set<SystemConfigPointer>().AsNoTracking().ToDictionaryAsync(p => p.Kind, p => p.Revision, ct);
         object[] History(string kind) => history.Where(r => r.Kind == kind).Select(r => (object)new { r.Revision, r.CreatedUtc, Actor = r.ActorId, r.State, r.Hash, r.RestoredFrom }).ToArray();
+        var collection = await SourceGovernor.PolicyAsync(db, ct);
         var groups = new List<ConfigGroup> {
+            new("collection", "Điều phối thu thập", "Bộ tìm kiếm trình duyệt và tải bài dùng chung trạng thái SQL theo nguồn. Thay đổi áp dụng cho tác vụ mới; thời gian tạm nghỉ đã ghi không bị rút ngắn. API Reddit giữ bộ giới hạn riêng.", "NextOperation", "Available", pointers.GetValueOrDefault("collection"), EvidencePolicies.Hash("collection", JsonSerializer.Serialize(collection, Intelligence.Json)), [
+                new("requestsPerMinute", "Lượt qua bộ điều phối mỗi phút", "number", collection.RequestsPerMinute, "Một tìm kiếm trình duyệt là một lượt. Mỗi lần tải HTTP là một lượt. Không phải tổng request mạng xã hội.", 1, 30),
+                new("rateLimitCooldownSeconds", "Tạm nghỉ khi bị giới hạn (giây)", "number", collection.RateLimitCooldownSeconds, "Giữ thời gian dài hơn nếu nền tảng gửi Retry-After.", 30, 86400),
+                new("accessDeniedCooldownSeconds", "Tạm nghỉ khi bị từ chối / yêu cầu đăng nhập (giây)", "number", collection.AccessDeniedCooldownSeconds, "Cần kiểm tra quyền truy cập hoặc phiên trước khi thử lại.", 30, 86400),
+                new("challengeCooldownSeconds", "Tạm nghỉ khi cần xác minh (giây)", "number", collection.ChallengeCooldownSeconds, "Không tự động vượt yêu cầu xác minh.", 60, 86400)], History("collection")),
             new("graph", "Đồ thị bằng chứng", "Giới hạn và chuyển động cho lần mở đồ thị tiếp theo; người dùng có thể chọn 2D và giảm chuyển động.", "NextOperation", "Available", pointers.GetValueOrDefault("graph"), policy.GraphHash, [
                 new("maxPrimaryNodes", "Số điểm chính mặc định", "number", policy.Graph.MaxPrimaryNodes, "Điểm ngữ cảnh được tính riêng; trần kỹ thuật vẫn là 160.", 10, 160),
                 new("defaultDimension", "Không gian mặc định", "select", policy.Graph.DefaultDimension, Options: [new{value="3d",label="3D"},new{value="2d",label="2D"}]),
@@ -66,11 +78,12 @@ public sealed class SystemConfigService(ProblemDbContext db, EvidencePolicies po
     // Strict allowlist and canonical serialization keep policy hashes stable across input key ordering.
     public static string Normalize(string kind, Dictionary<string, JsonElement>? values)
     {
-        var keys = kind switch { "graph" => new[]{"maxPrimaryNodes","defaultDimension","motion","particles"}, "review" => ["maxAnchors","snapshotMinutes","maxParentDepth"], _ => throw new ArgumentException("Nhóm này chưa hỗ trợ chỉnh trực tiếp.") };
+        var keys = kind switch { "collection" => new[]{"requestsPerMinute","rateLimitCooldownSeconds","accessDeniedCooldownSeconds","challengeCooldownSeconds"}, "graph" => new[]{"maxPrimaryNodes","defaultDimension","motion","particles"}, "review" => ["maxAnchors","snapshotMinutes","maxParentDepth"], _ => throw new ArgumentException("Nhóm này chưa hỗ trợ chỉnh trực tiếp.") };
         if (values == null || values.Count != keys.Length || values.Keys.Except(keys, StringComparer.Ordinal).Any()) throw new ArgumentException("Cần đầy đủ trường cấu hình hợp lệ; không nhận trường bổ sung.");
         int Number(string key, int min, int max) => values[key].ValueKind == JsonValueKind.Number && values[key].TryGetInt32(out var v) && v >= min && v <= max ? v : throw new ArgumentException("Giá trị ngoài giới hạn: " + key);
         string Choice(string key, params string[] allowed) => values[key].ValueKind == JsonValueKind.String && allowed.Contains(values[key].GetString(), StringComparer.Ordinal) ? values[key].GetString()! : throw new ArgumentException("Giá trị không hợp lệ: " + key);
         bool Boolean(string key) => values[key].ValueKind is JsonValueKind.True or JsonValueKind.False ? values[key].GetBoolean() : throw new ArgumentException("Cần giá trị bật hoặc tắt: " + key);
+        if (kind == "collection") return JsonSerializer.Serialize(new SourceGovernorPolicy(Number("requestsPerMinute", 1, 30), Number("rateLimitCooldownSeconds", 30, 86400), Number("accessDeniedCooldownSeconds", 30, 86400), Number("challengeCooldownSeconds", 60, 86400)), Intelligence.Json);
         return kind == "graph" ? JsonSerializer.Serialize(new GraphPolicy(Number("maxPrimaryNodes", 10, 160), Choice("defaultDimension", "2d", "3d"), Choice("motion", "system", "reduced"), Boolean("particles")), Intelligence.Json)
             : JsonSerializer.Serialize(new ReviewPolicy(Number("maxAnchors", 1, 160), Number("snapshotMinutes", 5, 60), Number("maxParentDepth", 1, 12)), Intelligence.Json);
     }

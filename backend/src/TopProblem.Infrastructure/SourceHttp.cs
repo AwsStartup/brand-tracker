@@ -18,7 +18,7 @@ public sealed class ConversationSourceOptions
 }
 
 // One singleton per host: even discovery and background jobs share the same pacing clock.
-public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int requestsPerMinute)
+public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int requestsPerMinute, ISourceGovernor? governor = null, string? source = null)
 {
     private readonly SemaphoreSlim gate = new(1, 1);
     private DateTime nextRequest;
@@ -33,10 +33,14 @@ public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int reques
             var wait = nextRequest - DateTime.UtcNow;
             if (wait > TimeSpan.FromSeconds(30)) throw new SourceException("SourceRateLimited");
             if (wait > TimeSpan.Zero) await delay.WaitAsync(wait, token);
+            await using var permit = governor == null ? null : await governor.AcquireAsync(source!, token);
+            token.ThrowIfCancellationRequested();
             budget.Take();
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd("BrandTracker/0.2 (brand-issue-tracker)");
+            permit?.Observe("Unavailable");
             using var response = await client.SendAsync(request, token);
+            Observe(permit, response);
             nextRequest = DateTime.UtcNow.AddSeconds(60d / Math.Clamp(requestsPerMinute, 1, 30));
             if (response.IsSuccessStatusCode) return (await response.Content.ReadAsStringAsync(token), null);
             if (response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect && response.Headers.Location != null)
@@ -63,10 +67,14 @@ public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int reques
                 var wait = nextRequest - DateTime.UtcNow;
                 if (wait > TimeSpan.FromSeconds(30)) throw new SourceException("SourceRateLimited");
                 if (wait > TimeSpan.Zero) await delay.WaitAsync(wait, token);
+                await using var permit = governor == null ? null : await governor.AcquireAsync(source!, token);
+                token.ThrowIfCancellationRequested();
                 budget.Take();
                 using var request = create();
                 request.Headers.UserAgent.ParseAdd("BrandTracker/0.2 (brand-issue-tracker)");
+                permit?.Observe("Unavailable");
                 using var response = await client.SendAsync(request, token);
+                Observe(permit, response);
                 nextRequest = DateTime.UtcNow.AddSeconds(60d / Math.Clamp(requestsPerMinute, 1, 30));
                 if (response.IsSuccessStatusCode) return await response.Content.ReadAsStringAsync(token);
                 if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
@@ -92,5 +100,14 @@ public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int reques
         var body = await SendAsync(() => new(HttpMethod.Get, url), budget, token);
         if (!body.TrimStart().StartsWith('{')) throw new SourceException("UnexpectedSourcePayload");
         return JsonDocument.Parse(body);
+    }
+
+    private static void Observe(SourcePermit? permit, HttpResponseMessage response)
+    {
+        var retry = response.Headers.RetryAfter?.Date?.UtcDateTime;
+        if (response.Headers.RetryAfter?.Delta is {} delta) retry = DateTime.UtcNow.Add(delta);
+        permit?.Observe(response.StatusCode == HttpStatusCode.TooManyRequests ? "RateLimited" :
+            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? "AccessDenied" :
+            response.StatusCode == HttpStatusCode.NotFound ? "NoResults" : response.IsSuccessStatusCode || (int)response.StatusCode is >=300 and <400 ? "Success" : "Unavailable", retry);
     }
 }

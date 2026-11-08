@@ -16,7 +16,7 @@ public sealed class LiveResearchOptions
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(BrowserScript))!, "../../.secrets/native-search")), source+".json");
 }
 // Every result comes from the platform's own search page (or Reddit's own API).
-public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddit, RedditOptions redditOptions) : ISocialSearch
+public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddit, RedditOptions redditOptions, ISourceGovernor? governor = null) : ISocialSearch
 {
     public static readonly string[] Platforms = ["facebook","threads","tiktok","youtube","reddit"];
     private readonly SemaphoreSlim gate=new(1,1);
@@ -28,7 +28,28 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
         if(source=="reddit"&&redditOptions.IsConfigured)return await reddit.SearchNativePostsAsync(question,limit,ct,sort,timeRange);
         if(!File.Exists(options.BrowserScript))return new([],"NativeBrowserNotInstalled");
         await gate.WaitAsync(ct);
-        try{
+        try {
+        // Reddit retains its own API limiter. The public browser adapters share the SQL source gate.
+        SourcePermit? permit;
+        try { permit = governor == null || source == "reddit" ? null : await governor.AcquireAsync(source, ct); }
+        catch (SourceException e) { return new([], e.Code) { RetryAfterUtc = e.RetryAfterUtc }; }
+        await using (permit)
+        {
+            permit?.Observe("Unavailable");
+            var result = await SearchBrowserAsync(source, question, limit, ct, sort, timeRange);
+            permit?.Observe(result.Limitation switch {
+                "SearchRateLimited" => "RateLimited", "NativeSearchAccessDenied" => "AccessDenied",
+                "NativeSearchChallenge" => "Challenge", "NativeSearchLoginRequired" => "LoginRequired",
+                "NativeSessionExpired" or "NativeSessionInvalid" or "NativeSessionHostMismatch" => "SessionInvalid",
+                "NativeSearchTimeout" => "Timeout", null => "Success",
+                "NativeSearchNoVisibleResults" or "NoSupportedPostUrls" => "NoResults", _ => "Unavailable"
+            }, result.RetryAfterUtc);
+            return result;
+        }
+        } finally { gate.Release(); }
+    }
+    private async Task<SocialSearchResult> SearchBrowserAsync(string source,string question,int limit,CancellationToken ct,string sort,string timeRange)
+    {
             using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);deadline.CancelAfter(TimeSpan.FromSeconds(50));
             var start=new ProcessStartInfo(options.NodeExecutable){UseShellExecute=false,CreateNoWindow=true,
                 RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
@@ -68,12 +89,12 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
                 return new(valid,result.Limitation??(urls.Count==0&&result.Urls.Length>0?"NoSupportedPostUrls":null),hits,
                     question,NativeSearchSpec.Url(source,question,sort,timeRange),Ranking:NativeSearchSpec.Ranking(source,sort),ObservedUtc:DateTime.UtcNow,TimeRange:timeRange)
                 {
+                    RetryAfterUtc = result.RetryAfterUtc is {} retry && retry > DateTime.UtcNow && retry < DateTime.MaxValue.AddDays(-1) ? retry : null,
                     ContextMode = result.ContextMode is "anonymous" or "saved-session" ? result.ContextMode : null,
                     Locale = result.Locale == "vi-VN" ? result.Locale : null
                 };
             }catch(OperationCanceledException){if(!process.HasExited)process.Kill(true);if(ct.IsCancellationRequested)throw;return new([],"NativeSearchTimeout");}
             catch(JsonException){return new([],"NativeSearchUnavailable");}
             finally{if(!process.HasExited)process.Kill(true);}
-        }finally{gate.Release();}
     }
 }

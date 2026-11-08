@@ -45,6 +45,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         WorkspaceContentModel.Configure(b);
         WorkspaceAnalysisModel.Configure(b);
         EvidencePolicyModel.Configure(b);
+        SourceGovernorModel.Configure(b);
         FeedbackReviewModel.Configure(b);
         ResearchTrace.Configure(b);
         ResearchTopicModel.Configure(b);

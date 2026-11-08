@@ -123,6 +123,8 @@ builder.Services.AddScoped<ITrendingPosts, TrendingPosts>();
 builder.Services.AddScoped<CollectionSchedules>();
 builder.Services.AddSingleton(sourceOptions);
 builder.Services.AddDbContext<ProblemDbContext>(o => o.UseSqlServer(cs));
+builder.Services.AddSingleton<TopProblem.Core.ISourceGovernor>(_ => new SourceGovernor(() =>
+    new ProblemDbContext(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(cs).Options)));
 builder.Services.AddScoped<ContentStore>();
 var contentStorageOptions=builder.Configuration.GetSection("ContentStorage").Get<ContentStorageOptions>()??new();
 if(contentStorageOptions.MetricRetentionHours is <0 or >87600)throw new InvalidOperationException("ContentStorage:MetricRetentionHours must be 0 (unlimited) or 1–87600.");
@@ -136,25 +138,25 @@ var facebookSession=new NativeSourceSession("facebook",liveOptions.SessionPath("
 var threadsSession=new NativeSourceSession("threads",liveOptions.SessionPath("threads"));
 var tiktokSession=new NativeSourceSession("tiktok",liveOptions.SessionPath("tiktok"));
 var facebookContext=new FacebookSessionContext(facebookSession);
-SourceHttp CreateSourceHttp(IServiceProvider sp,NativeSourceSession? session=null)
+SourceHttp CreateSourceHttp(IServiceProvider sp,string source,NativeSourceSession? session=null)
 {
     var handler=new SocketsHttpHandler { AllowAutoRedirect=false,UseCookies=true,
         CookieContainer=session?.Cookies??new System.Net.CookieContainer(),AutomaticDecompression=System.Net.DecompressionMethods.All };
     HttpMessageHandler transport=session==null?handler:new NativeSessionHandler(session,handler);
     return new(new HttpClient(transport){Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=8_000_000},
-        sp.GetRequiredService<IRedditDelay>(),sourceOptions.RequestsPerMinute);
+        sp.GetRequiredService<IRedditDelay>(),sourceOptions.RequestsPerMinute,sp.GetRequiredService<TopProblem.Core.ISourceGovernor>(),source);
 }
-builder.Services.AddSingleton<ArcticShiftClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
-builder.Services.AddSingleton<HackerNewsClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
+builder.Services.AddSingleton<ArcticShiftClient>(sp => new(CreateSourceHttp(sp,"reddit-archive"), sourceOptions));
+builder.Services.AddSingleton<HackerNewsClient>(sp => new(CreateSourceHttp(sp,"hackernews"), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<HackerNewsClient>());
-builder.Services.AddSingleton<ThreadsClient>(sp =>new(CreateSourceHttp(sp,threadsSession),threadsSession.Cookies,sourceOptions,threadsSession));
+builder.Services.AddSingleton<ThreadsClient>(sp =>new(CreateSourceHttp(sp,"threads",threadsSession),threadsSession.Cookies,sourceOptions,threadsSession));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ThreadsClient>());
-builder.Services.AddSingleton<FacebookClient>(sp => new(CreateSourceHttp(sp,facebookSession), sourceOptions,facebookContext));
-builder.Services.AddSingleton<FacebookUrlResolver>(sp => new(CreateSourceHttp(sp,facebookSession), sourceOptions));
-builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp,facebookSession)));
-builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp,tiktokSession), sourceOptions));
-builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp,tiktokSession)));
-builder.Services.AddSingleton<YouTubeClient>(sp => new(CreateSourceHttp(sp), sourceOptions));
+builder.Services.AddSingleton<FacebookClient>(sp => new(CreateSourceHttp(sp,"facebook",facebookSession), sourceOptions,facebookContext));
+builder.Services.AddSingleton<FacebookUrlResolver>(sp => new(CreateSourceHttp(sp,"facebook",facebookSession), sourceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp,"facebook",facebookSession)));
+builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp,"tiktok",tiktokSession), sourceOptions));
+builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp,"tiktok",tiktokSession)));
+builder.Services.AddSingleton<YouTubeClient>(sp => new(CreateSourceHttp(sp,"youtube"), sourceOptions));
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ArcticShiftClient>());
 builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<YouTubeClient>());
 builder.Services.AddSingleton<RedditClient>(sp => new RedditClient(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })

@@ -40,6 +40,7 @@ public sealed record NativeSearchHit(string Url, int Rank, string? Title = null,
 public sealed record SocialSearchResult(string[] Urls, string? Limitation = null, NativeSearchHit[]? Hits = null,
     string? Query = null, string? SearchUrl = null, string Ranking = "platform-relevance", DateTime? ObservedUtc = null, string TimeRange = "all")
 {
+    public DateTime? RetryAfterUtc { get; init; }
     public string? ContextMode { get; init; }
     public string? Locale { get; init; }
 }

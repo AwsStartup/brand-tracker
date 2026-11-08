@@ -2193,6 +2193,53 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("ScheduledPost");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.SourceGateState", b =>
+                {
+                    b.Property<string>("Source")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<long>("ChallengeOperations")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("DeniedOperations")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("LastObservedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastOutcome")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("LeaseToken")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LeaseUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextAllowedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("ObservedOperations")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PauseReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("PauseUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("RateLimitedOperations")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Source");
+
+                    b.ToTable("SourceGateStates", (string)null);
+                });
+
             modelBuilder.Entity("TopProblem.Core.SystemConfigPointer", b =>
                 {
                     b.Property<string>("Kind")

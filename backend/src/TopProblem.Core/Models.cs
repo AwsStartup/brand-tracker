@@ -92,6 +92,7 @@ public sealed class BudgetExceededException : Exception;
 public sealed class SourceException(string code) : Exception(code)
 {
     public string Code { get; } = code;
+    public DateTime? RetryAfterUtc { get; init; }
 }
 
 public interface IRedditClient
