@@ -1,8 +1,10 @@
 (function(root){
   const primary=n=>n.kind==='Comment'||n.kind==='Problem';
   function matches(n,f){
+    if(['reviewStatus','reviewDecision','reviewRelevance','reviewSentiment','reviewIntent','reviewTag'].some(k=>f[k])&&n.kind!=='Comment')return false;
+    if(f.reviewStatus&&(n.review?(n.review.stale?'stale':'fresh'):'unreviewed')!==f.reviewStatus)return false;
     for(const [key,field]of [['reviewDecision','decision'],['reviewRelevance','relevance'],['reviewSentiment','sentiment'],['reviewIntent','intent']])if(f[key]&&(!n.review||n.review.stale?'Unreviewed':n.review[field])!==f[key])return false;
-    if(f.reviewTag&&!n.review?.tags?.includes(f.reviewTag))return false;
+    if(f.reviewTag&&(n.review?.stale||!n.review?.tags?.includes(f.reviewTag)))return false;
     if(f.classificationLayer&&f.classification&&(!root.GraphAnalytics||n.kind!=='Comment'||!root.GraphAnalytics.values(n,f.classificationLayer).includes(f.classification)))return false;
     if(f.source&&n.source!==f.source)return false;
     if(f.q&&!([n.label,...n.topics,...n.categories,...n.audiences].join(' ').toLocaleLowerCase().includes(f.q.toLocaleLowerCase().trim())))return false;

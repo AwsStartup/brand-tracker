@@ -13,6 +13,7 @@
       if(options.origins?.length&&!options.origins.includes(n.origin||'source'))return false;
       if(options.author&&!String(n.author||'').toLocaleLowerCase('vi').includes(options.author.toLocaleLowerCase('vi')))return false;
       if(options.sentiment){
+        if(options.labelOrigin==='human'&&(!n.review||n.review.stale||n.kind!=='Comment'))return false;
         const values=options.labelOrigin==='human'?[n.review&&!n.review.stale?n.review.sentiment:'Unknown']:options.labelOrigin==='ai'?(n.sentiments?.length?n.sentiments:['Unknown']):[({PositiveCue:'Positive',NegativeCue:'Negative',MixedCue:'Mixed'})[n.assessment?.sentiment]||'Unknown'];
         if(!values.includes(options.sentiment))return false;
       }

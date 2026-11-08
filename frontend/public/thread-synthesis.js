@@ -9,9 +9,10 @@
     const fresh=el('button','Tạo lượt mới','secondary');fresh.type='button';fresh.hidden=true;
     const state=el('p',null,'hint');state.setAttribute('role','status');
     const result=el('div',null,'thread-synthesis-result');
+    const reviewSnapshot=()=>{const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);return host.dataset.reviewBrandId&&snapshot?.brandId!==host.dataset.reviewBrandId?null:snapshot;};
     const requireReview=()=>!!window.businessSession?.enabled||host.dataset.requireReviewedEvidence==='true';
-    const reviewInfo=el('p',null,'hint'),reviewButton=el('button','Sàng lọc và chốt bằng chứng','secondary');reviewButton.type='button';reviewButton.onclick=()=>perform(async()=>{if(currentThreadId!==id)await openThread(id);window.ThreadEvidenceWorkspace?.selectReview();});
-    const syncReview=()=>{if(!current())return;const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);const required=requireReview();focus.readOnly=required;if(snapshot)focus.value=snapshot.brandName;submit.disabled=required&&!snapshot;reviewInfo.textContent=snapshot?'Dùng bản chốt đã duyệt · '+snapshot.anchors+' bình luận · hiệu lực đến '+new Date(snapshot.expiresUtc).toLocaleTimeString('vi-VN'):'Chọn thương hiệu, duyệt phản hồi và xác nhận ngữ cảnh ở tab Sàng lọc trước khi phân tích.';};
+    const reviewInfo=el('p',null,'hint'),reviewButton=el('button','Sàng lọc và chốt bằng chứng','secondary');reviewButton.type='button';reviewButton.onclick=()=>perform(async()=>{if(host.dataset.reviewBrandId&&window.ThreadEvidenceWorkspace?.openReview)return ThreadEvidenceWorkspace.openReview(id,host.dataset.reviewBrandId);if(currentThreadId!==id)await openThread(id);window.ThreadEvidenceWorkspace?.selectReview();});
+    const syncReview=()=>{if(!current())return;const snapshot=reviewSnapshot();const required=requireReview();focus.readOnly=required;if(snapshot)focus.value=snapshot.brandName;submit.disabled=required&&!snapshot;reviewInfo.textContent=snapshot?'Dùng bản chốt đã duyệt · '+snapshot.anchors+' bình luận · hiệu lực đến '+new Date(snapshot.expiresUtc).toLocaleTimeString('vi-VN'):'Chọn thương hiệu, duyệt phản hồi và xác nhận ngữ cảnh ở tab Sàng lọc trước khi phân tích.';};
     window.addEventListener('brandtracker:review-changed',syncReview,{signal:lifetime.signal});syncReview();
     form.append(focusLabel,label,submit,fresh);panel.append(form,
       el('p','AI tổng hợp và kiểm chứng từ bằng chứng được phép · Lượt mới tính vào hạn mức của gói.','hint'),reviewInfo,reviewButton,state,result);host.append(panel);
@@ -19,7 +20,7 @@
     fresh.onclick=()=>{newRequest=true;form.requestSubmit();};
     form.onsubmit=async event=>{
       event.preventDefault();const question={q:input.value.trim(),mode:'feedback',focus:focus.value.trim(),postIds:[id]};if(!question.q)return;
-      const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);
+      const snapshot=reviewSnapshot();
       if(requireReview()&&!snapshot){state.textContent='Cần chốt bằng chứng đã duyệt trước khi phân tích.';return;}
       if(snapshot){question.reviewSnapshotId=snapshot.id;question.focus=snapshot.brandName;}
       const signature=JSON.stringify(question);if(running.has(signature)){state.textContent='Lượt này đang chạy. Chờ hoàn tất rồi kiểm tra lại.';return;}
@@ -54,7 +55,7 @@
         fresh.hidden=false;submit.textContent='Xem lại lượt này';
         window.ProcessingStudio?.reveal(result,true);
       }catch(error){if(current()){state.textContent=error.message;submit.textContent='Kiểm tra lại lượt này';fresh.hidden=false;}}
-      finally{processing?.dispose();running.delete(signature);submit.disabled=false;fresh.disabled=false;input.disabled=false;}
+      finally{processing?.dispose();running.delete(signature);submit.disabled=false;fresh.disabled=false;input.disabled=false;syncReview();}
     };
   };
 })();

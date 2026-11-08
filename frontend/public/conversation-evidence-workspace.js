@@ -2,14 +2,21 @@
 (() => {
   let view, review, selectionView, generation=0, current=null,pendingSelection=null;
   const actor=()=>window.businessSession?.user?.id||null;
-  async function openSelection(postId,contentIds){
+  async function openSelection(postId,contentIds,brandId=null){
     if(!window.EvidenceSelectionModel)throw Error('Công cụ chọn phản hồi chưa sẵn sàng. Hãy tải lại trang.');
-    const request={...EvidenceSelectionModel.normalize(postId,contentIds),actorId:actor()};pendingSelection=request;
-    try{await openThread(postId);if(current?.id===postId&&current.actorId===actor())view?.setTab('review');}
+    return openRequested({...EvidenceSelectionModel.normalize(postId,contentIds),actorId:actor(),brandId});
+  }
+  async function openReview(postId,brandId=null){
+    if(typeof postId!=='string'||!postId.trim()||postId.length>180)throw Error('Cần chọn bài viết hợp lệ.');
+    return openRequested({postId,contentIds:null,actorId:actor(),brandId});
+  }
+  async function openRequested(request){
+    pendingSelection=request;
+    try{await openThread(request.postId);if(current?.id===request.postId&&current.actorId===actor())view?.setTab('review');}
     finally{if(pendingSelection===request)pendingSelection=null;}
   }
   function begin(id) {
-    const requested=pendingSelection?.postId===id&&pendingSelection.actorId===actor()?pendingSelection:null,previousBrand=current?.actorId===actor()?current.brandId:null;pendingSelection=null;
+    const requested=pendingSelection?.postId===id&&pendingSelection.actorId===actor()?pendingSelection:null,previousBrand=requested?.brandId||(current?.actorId===actor()?current.brandId:null);pendingSelection=null;
     const version=++generation; review?.dispose();selectionView?.dispose();current={id,version,actorId:actor(),scopeVersion:0,selectionIds:requested?.contentIds||null,brandId:null,brands:[],rows:[],snapshot:null,total:0,counts:{},busy:false,error:null,availableComments:null};
     view=ConversationWorkspaceView.mount($('thread')); view.setTab('conversation');
     view.slots.review.replaceChildren(); view.slots.properties.replaceChildren();
@@ -76,7 +83,7 @@
     footer.append(status,more);view.slots.review.append(...(selectionView?[selectionView.element]:[]),review.element,stale,footer,confirmation);more.onclick=()=>run(()=>load(true));
     run(async()=>{
       if(!window.businessSession?.enabled){status.textContent='Đăng nhập tài khoản doanh nghiệp để lưu đánh giá theo thương hiệu.';update();return;}
-      const brands=await api('/api/crm/brands');if(!alive())return;current.brands=Array.isArray(brands)?brands:[];current.brandId=current.brands.some(b=>b.id===previousBrand)?previousBrand:current.brands[0]?.id||null;
+      const brands=await api('/api/crm/brands');if(!alive())return;current.brands=Array.isArray(brands)?brands:[];if(requested?.brandId&&!current.brands.some(b=>b.id===requested.brandId))throw Error('Thương hiệu đã chọn không còn khả dụng. Hãy chọn lại thương hiệu.');current.brandId=current.brands.some(b=>b.id===previousBrand)?previousBrand:current.brands[0]?.id||null;
       if(current.brandId)await load();else{update();status.textContent='Tạo thương hiệu trong mục Thương hiệu trước khi sàng lọc.';}
     });
   }
@@ -85,5 +92,5 @@
     for(const [key,value]of [['Nguồn',p.source],['Tác giả',p.engagement?.authorName||p.author],['Nhóm / kênh',p.community],['Tình trạng',p.availability],['Ngày đăng',p.createdUtc],['Thu thập',p.retrievedUtc]])if(value)dl.append(el('dt',key),el('dd',String(value)));
     if(p.permalink)dl.append(el('dt','Bài viết gốc'),el('dd'));if(p.permalink)dl.lastChild.append(sourceLink(p.permalink,'Mở nguồn ↗'));view.slots.properties.replaceChildren(dl);
   }
-  window.ThreadEvidenceWorkspace={begin,overview,openSelection,analysisHost:()=>$('thread-reviewed-synthesis'),snapshot:id=>current?.id===id&&current.actorId===actor()?current.snapshot:null,reviewState:id=>current?.id===id&&current.actorId===actor()?{brandId:current.brandId,brandName:current.brands.find(b=>b.id===current.brandId)?.name,rows:current.rows}:null,selectReview:()=>view?.setTab('review')};
+  window.ThreadEvidenceWorkspace={begin,overview,openSelection,openReview,analysisHost:()=>$('thread-reviewed-synthesis'),snapshot:id=>current?.id===id&&current.actorId===actor()?current.snapshot:null,reviewState:id=>current?.id===id&&current.actorId===actor()?{brandId:current.brandId,brandName:current.brands.find(b=>b.id===current.brandId)?.name,rows:current.rows}:null,selectReview:()=>view?.setTab('review')};
 })();

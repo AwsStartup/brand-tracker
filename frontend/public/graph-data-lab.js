@@ -12,7 +12,7 @@
     const selectedBox=el('div',null,'bt-lab-current'),search=el('input'),tree=el('div',null,'bt-lab-tree');search.type='search';search.placeholder='Tìm bài viết, phản hồi, tác giả…';search.setAttribute('aria-label','Tìm dữ liệu trong phòng lab');
     view.slots.explorer.append(selectedBox,search,tree);
     function showNode(n){onSelect(n);inspect(n);}
-    function origin(n){return n.review&&!n.review.stale?'Người duyệt · '+(n.review.sentiment||'Unknown'):n.origin==='ai-unreviewed'?'AI · chưa thẩm định':n.kind==='Role'||n.kind==='Signal'?'Quy tắc · chưa kiểm định':'Dữ liệu nguồn';}
+    function origin(n){return n.review?(n.review.stale?'Người duyệt · nguồn đã đổi':'Người duyệt · '+({Positive:'Tích cực',Negative:'Tiêu cực',Neutral:'Trung tính',Mixed:'Trái chiều',Unknown:'Chưa rõ'}[n.review.sentiment]||'Chưa rõ')):n.origin==='ai-unreviewed'?'AI · chưa thẩm định':n.kind==='Role'||n.kind==='Signal'?'Quy tắc · chưa kiểm định':'Dữ liệu nguồn';}
     function properties(n,host){
       const dl=el('dl',null,'bt-lab-properties');
       for(const [label,value]of [['Loại',names[n.kind]||n.kind],['Nguồn nhãn',origin(n)],['Tài khoản',n.author||'Chưa rõ'],['Ngày đăng',n.publishedUtc?new Date(n.publishedUtc).toLocaleString('vi-VN'):'Chưa có'],...Object.entries(metrics).map(([key,label])=>[label,GraphLabModel.metric(n,key)??'Chưa có'])])dl.append(el('dt',label),el('dd',String(value)));
@@ -70,7 +70,7 @@
       view.slots.pins.replaceChildren(el('p',pins.size+'/8 nội dung được ghim trong phiên này. Tập dữ liệu đổi sẽ xóa ghim.','hint'));
       if(window.EvidenceSelectionModel&&window.ThreadEvidenceWorkspace?.openSelection){
         const groups=EvidenceSelectionModel.groups([...pins.values()]),actions=el('div',null,'bt-lab-actions');
-        groups.forEach((group,i)=>actions.append(button('Sàng lọc '+group.contentIds.length+' phản hồi đã ghim · bài '+(i+1),()=>perform(()=>ThreadEvidenceWorkspace.openSelection(group.postId,group.contentIds)))));
+        groups.forEach((group,i)=>actions.append(button('Sàng lọc '+group.contentIds.length+' phản hồi đã ghim · bài '+(i+1),()=>perform(()=>ThreadEvidenceWorkspace.openSelection(group.postId,group.contentIds,graph.reviewScope?.brandId||null)))));
         if(groups.length)view.slots.pins.append(el('p','Chuyển đúng phản hồi gốc theo từng bài. Ghim không tự đánh dấu liên quan hoặc đưa vào AI.','hint'),actions);
       }
       for(const n of pins.values()){const card=el('article',null,'bt-lab-pin');card.append(el('h3',names[n.kind]||n.kind),el('p',n.label||n.id));properties(n,card);card.append(button('Bỏ ghim',()=>{pins.delete(n.id);renderPins();}),button('Định vị',()=>showNode(n)));view.slots.pins.append(card);}
@@ -93,7 +93,7 @@
     aiChoice.setAttribute('aria-label','Bài viết cho câu hỏi trong phòng lab');
     aiPosts.forEach((id,i)=>{const post=graph.nodes.find(n=>n.id===id&&n.kind==='Post'),o=el('option',post?.label.slice(0,90)||'Bài viết '+(i+1));o.value=id;aiChoice.append(o);});
     aiHost.dataset.requireReviewedEvidence='true';view.slots.insights.append(aiChoice,aiHost);
-    const mountAi=()=>{aiHost.synthesisAbort?.abort();aiHost.replaceChildren();const id=aiChoice.value;if(id)window.mountThreadSynthesis?.(aiHost,id,()=>!disposed&&aiChoice.value===id);};aiChoice.onchange=mountAi;mountAi();
+    const mountAi=()=>{aiHost.dataset.reviewBrandId=graph.reviewScope?.brandId||'';aiHost.synthesisAbort?.abort();aiHost.replaceChildren();const id=aiChoice.value;if(id)window.mountThreadSynthesis?.(aiHost,id,()=>!disposed&&aiChoice.value===id);};aiChoice.onchange=mountAi;mountAi();
     const resize=el('input');resize.type='range';resize.min=280;resize.max=520;resize.value=340;resize.setAttribute('aria-label','Độ rộng phòng lab');resize.oninput=()=>shell.style.setProperty('--lab-width',resize.value+'px');view.slots.filters.append(el('label','Độ rộng bảng công cụ'),resize);
     function project(data){
       let filtered=GraphLabModel.filter(data,options);
@@ -104,12 +104,12 @@
       return filtered;
     }
     const key=e=>{if(e.key==='Escape'&&shell.classList.contains('bt-lab-open')&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){setOpen(false);e.preventDefault();}};shell.addEventListener('keydown',key);cleanups.push(()=>shell.removeEventListener('keydown',key));
-    return {project,select(n){const changed=selected?.id!==n.id;inspect(n);if(changed&&focusDepth)queueMicrotask(()=>{if(!disposed)onChange();});},decorate(n,host){host.append(button('Ghim trong phòng lab',()=>{setOpen(true);pin(n);}),button('Truy vết từ điểm này',()=>{start=n.id;setOpen(true);renderPath();view.setTab('trace');}));},
+    return {project,refreshReviews(){for(const [id,n]of pins)pins.set(id,{...n,review:graph.nodes.find(x=>x.id===id)?.review||null});renderPins();if(selected)inspect(graph.nodes.find(x=>x.id===selected.id)||selected);mountAi();},select(n){const changed=selected?.id!==n.id;inspect(n);if(changed&&focusDepth)queueMicrotask(()=>{if(!disposed)onChange();});},decorate(n,host){host.append(button('Ghim trong phòng lab',()=>{setOpen(true);pin(n);}),button('Truy vết từ điểm này',()=>{start=n.id;setOpen(true);renderPath();view.setTab('trace');}));},
       update(data){visible=data;view.setStatus(data.nodes.length+' điểm · '+data.edges.length+' liên kết · '+graph.nodes.length+' điểm trong tập đã tải'+(graph.truncated?' · nguồn chưa đầy đủ':''));
-        insightSummary.replaceChildren();const sentiments=new Map();for(const n of data.nodes.filter(n=>n.kind==='Comment')){const label=n.review&&!n.review.stale?'Người duyệt: '+GraphAnalytics.label(n.review.sentiment):n.assessment?.sentiment?'Quy tắc: '+GraphAnalytics.label(n.assessment.sentiment):'Chưa có nhãn';sentiments.set(label,(sentiments.get(label)||0)+1);}
+        insightSummary.replaceChildren();const sentiments=new Map();for(const n of data.nodes.filter(n=>n.kind==='Comment')){const label=n.review&&!n.review.stale?'Người duyệt: '+({Positive:'Tích cực',Negative:'Tiêu cực',Neutral:'Trung tính',Mixed:'Trái chiều',Unknown:'Chưa rõ'}[n.review.sentiment]||'Chưa rõ'):n.assessment?.sentiment?'Quy tắc: '+GraphAnalytics.label(n.assessment.sentiment):'Chưa có nhãn';sentiments.set(label,(sentiments.get(label)||0)+1);}
         for(const [label,count]of sentiments)insightSummary.append(el('p',label+' · '+count+' bình luận'));reviewActions.replaceChildren();
         const posts=[...new Set(data.nodes.map(n=>n.postId||(n.kind==='Post'?n.id:null)).filter(Boolean))];
-        posts.slice(0,8).forEach((id,i)=>reviewActions.append(button('Mở sàng lọc bài '+(i+1),()=>perform(async()=>{await openThread(id);window.ThreadEvidenceWorkspace?.selectReview();}))));
+        posts.slice(0,8).forEach((id,i)=>reviewActions.append(button('Mở sàng lọc bài '+(i+1),()=>perform(async()=>{if(window.ThreadEvidenceWorkspace?.openReview)return ThreadEvidenceWorkspace.openReview(id,graph.reviewScope?.brandId||null);await openThread(id);window.ThreadEvidenceWorkspace?.selectReview();}))));
       },dispose(){disposed=true;aiHost.synthesisAbort?.abort();clearTimeout(treeTimer);cleanups.forEach(f=>f());view.dispose();toggle.remove();shell.classList.remove('bt-lab-open');shell.style.removeProperty('--lab-width');}};
   }
   window.GraphDataLab={mount};

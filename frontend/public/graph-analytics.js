@@ -5,15 +5,18 @@
   Positive:'AI · Tích cực',Negative:'AI · Tiêu cực',Neutral:'AI · Trung tính',Mixed:'AI · Trái chiều',ReportsProblem:'AI · Nêu vấn đề',Agrees:'AI · Đồng tình',Contradicts:'AI · Phản biện',SuggestsSolution:'AI · Giải pháp',Asks:'AI · Câu hỏi',
   likes:'Lượt thích',reactions:'React',shares:'Chia sẻ',views:'Lượt xem',comments:'Bình luận nguồn báo',replies:'Reply nguồn báo',score:'Điểm nguồn',reposts:'Đăng lại',quotes:'Trích dẫn',bookmarks:'Lượt lưu',
   'vi-teencode-normalized':'Đã chuẩn hóa teencode để đọc tín hiệu','ambiguous-shorthand-preserved':'Giữ từ viết tắt chưa rõ nghĩa','cost-or-time-detail':'Có chi phí / thời gian','reason-given':'Có lý do','attempt-or-solution':'Có cách xử lý','first-person-context':'Có lời kể cá nhân','missing-or-cyclic-context':'Thiếu ngữ cảnh / vòng lặp','repeated-text-not-proof-of-bot':'Văn bản lặp · chưa biết nguyên nhân',empty:'Thiếu văn bản','retain-with-parent':'Cần đọc cùng comment cha'};
+ Object.assign(labels,{Unreviewed:'Chưa có nhãn người duyệt',StaleReview:'Nhãn người duyệt · nguồn đã đổi',HumanUnknown:'Người duyệt · chưa rõ',HumanPositive:'Người duyệt · tích cực',HumanNegative:'Người duyệt · tiêu cực',HumanMixed:'Người duyệt · trái chiều',HumanNeutral:'Người duyệt · trung tính'});
  const colors={Unknown:'#8995a7',Multi:'#b67bf4',Candidate:'#20b99c',Uncertain:'#e3ad47',NoText:'#6e7a8c',PositiveCue:'#20b99c',NegativeCue:'#f07884',MixedCue:'#b67bf4',
   'pain-candidate':'#f07884','experience-candidate':'#56a4f5','solution-candidate':'#20b99c','counterpoint-candidate':'#e3ad47',question:'#55c9dc','agreement-context-required':'#92b958','external-reference-unverified':'#b599e0','speculation-candidate':'#d38db8','figurative-context-required':'#e39863','quoted-context-required':'#a3acbd',Positive:'#20b99c',Negative:'#f07884',Neutral:'#8da2c0',Mixed:'#b67bf4',ReportsProblem:'#f07884',Agrees:'#56a4f5',Contradicts:'#e3ad47',SuggestsSolution:'#20b99c',Asks:'#55c9dc'};
+ Object.assign(colors,{Unreviewed:colors.Unknown,StaleReview:'#e3ad47',HumanUnknown:colors.Unknown,HumanPositive:colors.Positive,HumanNegative:colors.Negative,HumanNeutral:colors.Neutral,HumanMixed:colors.Mixed});
  const reactions={'1635855486666999':'LIKE','1678524932434102':'LOVE','115940658764963':'HAHA','478547315650144':'WOW','908563459236466':'SAD','444813342392137':'ANGRY','613557422527858':'CARE'};
  const reactionLabels={LIKE:'👍 Thích',LOVE:'❤️ Tim',HAHA:'😆 Haha',WOW:'😮 Wow',SAD:'😢 Buồn',ANGRY:'😡 Phẫn nộ',CARE:'🤗 Thương thương'};
- const layers={role:'Vai trò · quy tắc tiếng Việt',value:'Giá trị · quy tắc',cue:'Cảm xúc · quy tắc',stance:'Góc nhìn · AI đã lưu',sentiment:'Cảm xúc · AI đã lưu',kind:'Loại nút'};
+ const layers={role:'Vai trò · quy tắc tiếng Việt',value:'Giá trị · quy tắc',cue:'Cảm xúc · quy tắc',stance:'Góc nhìn · AI đã lưu',sentiment:'Cảm xúc · AI đã lưu',review:'Cảm xúc · người duyệt',kind:'Loại nút'};
  const label=k=>labels[k]||reactionLabels[reactions[k]||k]||k;
  function values(n,layer){
   if(layer==='kind')return [n.kind];
   if(n.kind!=='Comment')return [n.kind];
+  if(layer==='review')return [!n.review?'Unreviewed':n.review.stale?'StaleReview':'Human'+(n.review.sentiment||'Unknown')];
   const a=n.assessment;
   const raw=layer==='role'?a?.roles:layer==='value'?[a?.value]:layer==='cue'?[a?.sentiment]:layer==='stance'?n.stances:n.sentiments;
   const result=[...new Set((raw||[]).filter(Boolean))];return result.length?result:['Unknown'];
