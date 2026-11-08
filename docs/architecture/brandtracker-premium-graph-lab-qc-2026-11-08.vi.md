@@ -32,6 +32,8 @@ Gemini **3.8 Flash High**, effort high, hoàn thành **W01–W12** cho view và 
 
 `./scripts/dev.sh test` đạt **815 .NET/SQL,34 JavaScript,62 evaluation-tool tests**, không skip. Release publish đạt. Hai browser suites mới kiểm tra entrypoint workbench và WebGL thực. Probe camera lúc force còn chạy ghi nhận điểm lệch242px theo trục dọc trên canvas700px trước sửa. Ca kiểm thử mới yêu cầu điểm về tâm trong8px và nút sắp xếp lại khởi động mô phỏng. Có các ca giữ scene khi presentation-only update, pause qua thay topology, nhãn an toàn/giới hạn, ba nút trong vùng chọn trực tiếp, reduced camera, hidden route và dispose.
 
+QC phát hiện offset tương đối làm canvas vượt đáy main220px trên viewport1600px. Workbench và toolbar được đưa vào flex flow, canvas nhận chiều cao còn lại. Kiểm thử đối chứng thất bại trước sửa, sau sửa yêu cầu canvas nằm dưới toolbar và trong main ở1600/1280/390px.
+
 Browser kiểm tra tìm kiếm, phím tắt khi đang nhập, lịch sử trước/sau, bộ lọc thay tập hiển thị, safe text, bounds toolbar/inspector, theme và viewport390/1600px. Hồi quy đạt cho3D cũ và fallback2D, Lab, nhãn theo thương hiệu, exact selected review/snapshot/AI, sàng lọc toàn bài, reader/highlight/paging/source và93 trang Minia. Provider trong fixture là mô phỏng.
 
 Probe mobile touch đo nút/input nhỏ nhất44px, không tràn component. Chữ trạng thái trên panel có tương phản **5,38:1 light /5,77:1 dark** từ computed styles. Ảnh local ở `artifacts/ui-check/premium-lab/` và `artifacts/ui-check/evidence-live/`.

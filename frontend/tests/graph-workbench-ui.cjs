@@ -30,6 +30,17 @@ const graph={nodes,edges:nodes.slice(1).map((n,i)=>({from:n.id,to:'c'+i,type:'RE
  await search.fill('không có kết quả');assert.equal(await bar.locator('.bt-result-item').count(),0);assert.equal(await bar.locator('.bt-results-empty').isVisible(),true);
  await search.fill('/');assert.equal(await search.inputValue(),'/');await page.keyboard.press('/');assert.equal(await search.inputValue(),'//','shortcut is ignored while typing');await search.fill('');
  await bar.getByRole('button',{name:'Định vị điểm đang chọn',exact:true}).click();await bar.getByRole('button',{name:'Vừa khung đồ thị',exact:true}).click();
+ for (const width of [1600, 1280, 390]) {
+  await page.setViewportSize({width, height: 1000});
+  const bounds = await page.evaluate(() => {
+   const rect = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return {top: r.top, bottom: r.bottom, height: r.height}; };
+   return {main: rect('.network-main'), tools: rect('.network-toolbar'), canvas: rect('.network-canvas')};
+  });
+  assert.ok(bounds.canvas.bottom <= bounds.main.bottom + 1, JSON.stringify({width, bounds}));
+  assert.ok(bounds.canvas.top >= bounds.tools.bottom - 1, JSON.stringify({width, bounds}));
+  assert.ok(bounds.canvas.height > 100, JSON.stringify({width, bounds}));
+ }
+ await page.setViewportSize({width: 1600, height: 1000});
  const dir='artifacts/ui-check/premium-lab';fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:dir+'/desktop.png'});
  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.emulateMedia({reducedMotion:'reduce'});
  await page.screenshot({path:dir+'/mobile-dark.png'});
