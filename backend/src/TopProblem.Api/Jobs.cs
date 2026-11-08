@@ -41,11 +41,17 @@ public sealed class MaintenanceJob(ProblemDbContext db, ContentStore store, IBac
         foreach (var id in recoverAnalyses) jobs.Enqueue<AnalysisJob>(j => j.RunAsync(id, CancellationToken.None));
     }
 }
-public sealed class AnalysisJob(ThreadIntelligence intelligence)
+public sealed class AnalysisJob(ThreadIntelligence intelligence, ProblemDbContext db, BusinessOptions business)
 {
     [AutomaticRetry(Attempts = 0)]
     [DisableConcurrentExecution(1200)]
-    public Task RunAsync(Guid id, CancellationToken token) => intelligence.RunAsync(id, token);
+    public async Task RunAsync(Guid id, CancellationToken token)
+    {
+        // Legacy jobs have no provable customer authority. Keep their stored results but stop new provider calls.
+        if(business.Enabled && !await db.Set<TopProblem.Core.WorkspaceAnalysisScope>().AnyAsync(s=>s.AnalysisRunId==id,token))
+        { await WorkspaceAnalysisAccess.CancelAsync(db,id,"AnalysisScopeMissing",token); return; }
+        await intelligence.RunAsync(id, token);
+    }
 }
 
 public sealed class ScheduledCollectionJob(ProblemDbContext db, IServiceScopeFactory scopes, IBackgroundJobClient jobs, ILogger<ScheduledCollectionJob> logger)

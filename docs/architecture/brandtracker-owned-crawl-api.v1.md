@@ -30,6 +30,6 @@ Có thể thu thập độc lập cùng bài công khai vào nhiều workspace k
 ## Phần tiếp theo
 
 - Gắn scope có hợp đồng quyền cho NDJSON legacy import và lịch thu thập quản trị; không tự gán corpus hệ thống cho operator.
-- Pin/revalidate context cho analysis/maintenance, TopicFollow settle, planner/outbox/email và artifact.
+- Phần analysis/AnalysisJob và maintenance re-enqueue phân tích đã triển khai trong [hợp đồng phân tích theo workspace](brandtracker-owned-analysis-api.v1.md). Còn pin stamp cho crawl, các tác vụ maintenance khác, TopicFollow settle, planner/outbox/email và artifact.
 - Staging concurrency/revocation/export/provider và source-rights/config/retention gates trước pilot nhiều khách hàng.
 - Ledger, config version và keyword snapshot v2 tiếp tục theo dependency C03/C04/C07 của roadmap.

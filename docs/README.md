@@ -8,6 +8,7 @@
 - [Nghiệm thu thương mại C01](architecture/brandtracker-commercial-c01-qc-2026-11-07.vi.md): chức năng đã triển khai, kiểm thử, đối soát Docker/SQL và bước C02 tiếp theo.
 - [Quyền hội thoại — C02a](architecture/brandtracker-content-access-api.v1.md): grant, admission, thu hồi, dữ liệu legacy và các job cần làm tiếp.
 - [Nghiệm thu C02b crawl](architecture/brandtracker-commercial-c02b-crawl-qc-2026-11-08.vi.md): 772 SQL/.NET, hồi quy trước/sau, Docker và dữ liệu giữ nguyên.
+- [Phân tích gắn workspace — C02b](architecture/brandtracker-owned-analysis-api.v1.md): scope/stamp, quyền kết quả, worker/maintenance, cache và rollback.
 - [Crawl gắn workspace — C02b lô đầu](architecture/brandtracker-owned-crawl-api.v1.md): scope khi gửi job, cấp quyền cùng transaction dữ liệu và chặn quyền thu hồi.
 - [Nghiệm thu C02a](architecture/brandtracker-commercial-c02a-qc-2026-11-07.vi.md): SQL/browser, đối soát dữ liệu và giới hạn trước C02b.
 - [Sửa Hội thoại và tìm trực tiếp](plans/2026-11-07-conversations-native-search-recovery.vi.md): nguyên nhân đã xác nhận, trình tự khôi phục và runtime Docker.

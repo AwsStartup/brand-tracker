@@ -79,6 +79,7 @@ Frontend hiện được ASP.NET phục vụ chung origin với API, không cầ
 | Tracker | Lưu câu hỏi theo đối tượng, lịch sử, tổng hợp kết quả, bản nháp lịch theo dõi và chu kỳ giới hạn ngân sách |
 | CRM | Hồ sơ thương hiệu, vấn đề, ưu tiên/hạn xử lý, hành động, nguồn tham chiếu, kết quả và lịch sử; chống ghi đè và lưu lặp |
 | Workspace | Workspace mặc định/account, Owner membership, backfill CRM và API đọc/đổi tên có revision; [hợp đồng và phạm vi C01](docs/architecture/brandtracker-workspace-api.v1.md) |
+| Phân tích theo workspace | Job pin owner/stamp, kết quả riêng theo workspace và chặn AI sau thu hồi; [hợp đồng C02b phân tích](docs/architecture/brandtracker-owned-analysis-api.v1.md) |
 | Crawl theo workspace | URL import, batch, crawl Reddit và refresh tự đưa dữ liệu vào đúng Hội thoại; [hợp đồng C02b lô đầu](docs/architecture/brandtracker-owned-crawl-api.v1.md) |
 | Quyền hội thoại | Admission từ live run, grant theo workspace/root/source, thu hồi và cách ly query; [phạm vi C02a và phần còn lại](docs/architecture/brandtracker-content-access-api.v1.md) |
 | Khôi phục & tìm trực tiếp | Review kho crawl cũ có audit; Docker có Node/Chromium và probe thực; [cách dùng, phiên đăng nhập và giới hạn nguồn](docs/operations/conversations-native-search-recovery.vi.md) |

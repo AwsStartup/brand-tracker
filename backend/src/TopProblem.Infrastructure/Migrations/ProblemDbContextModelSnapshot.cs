@@ -2180,6 +2180,32 @@ namespace TopProblem.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TopProblem.Core.WorkspaceAnalysisScope", b =>
+                {
+                    b.Property<Guid>("AnalysisRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorStampHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("AnalysisRunId");
+
+                    b.HasIndex("WorkspaceId", "UserId");
+
+                    b.ToTable("WorkspaceAnalysisScopes", (string)null);
+                });
+
             modelBuilder.Entity("TopProblem.Core.WorkspaceCollectionItem", b =>
                 {
                     b.Property<Guid>("WorkspaceId")
@@ -2808,6 +2834,22 @@ namespace TopProblem.Infrastructure.Migrations
                     b.HasOne("TopProblem.Core.BusinessUser", null)
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceAnalysisScope", b =>
+                {
+                    b.HasOne("TopProblem.Core.AnalysisRun", null)
+                        .WithMany()
+                        .HasForeignKey("AnalysisRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "UserId")
+                        .HasPrincipalKey("Id", "OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

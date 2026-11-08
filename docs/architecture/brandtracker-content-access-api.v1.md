@@ -63,3 +63,5 @@ Cập nhật sau C02a: [review kho legacy và native search](../operations/conve
 ## Crawl qua tài khoản đăng nhập
 
 C02b lô đầu bổ sung origin OwnedCrawl và scope bất biến cho URL import, batch, crawl Reddit và refresh. Xem [hợp đồng và các phần còn lại](brandtracker-owned-crawl-api.v1.md). Job hệ thống không có owner tiếp tục chờ review; lô này chưa hoàn thành cách ly toàn bộ background pipeline.
+
+Cập nhật C02b phân tích: [scope cho AnalysisJob, quyền kết quả và thu hồi](brandtracker-owned-analysis-api.v1.md) áp dụng cho lượt phân tích mới. Legacy analysis chưa có scope giữ quyền đọc theo nguồn, nhưng job queued không có scope bị dừng trong Business mode. C02 còn các đường background/notification/artifact và staging nêu trong hợp đồng mới.

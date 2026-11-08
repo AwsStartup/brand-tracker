@@ -11,6 +11,8 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public bool RequireWorkspaceContent { get; set; }
     public Guid? ContentWorkspaceId { get; set; }
     public Guid? ContentActorId { get; set; }
+    // Request authentication snapshot; workers use their persisted authority instead.
+    public string? AuthenticatedActorStampHash { get; set; }
     public DbSet<WorkspaceCollectionItem> WorkspaceCollectionItems => Set<WorkspaceCollectionItem>();
     public DbSet<WorkspaceContentGrant> WorkspaceContentGrants => Set<WorkspaceContentGrant>();
     public DbSet<WorkspaceLegacyReview> WorkspaceLegacyReviews => Set<WorkspaceLegacyReview>();
@@ -41,6 +43,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         BrandIdentityModel.Configure(b);
         BrandCollectionModel.Configure(b);
         WorkspaceContentModel.Configure(b);
+        WorkspaceAnalysisModel.Configure(b);
         ResearchTrace.Configure(b);
         ResearchTopicModel.Configure(b);
         NotificationModel.Configure(b);
@@ -194,7 +197,9 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         v.HasIndex(x => x.Space);
         v.HasOne<ProblemMention>().WithOne().HasForeignKey<MentionEmbedding>(x => x.MentionId).OnDelete(DeleteBehavior.Cascade);
         // Derived records inherit the same source access boundary, including direct-ID reads.
-        b.Entity<AnalysisRun>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.PostId));
+        b.Entity<AnalysisRun>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.PostId) &&
+            (!Set<WorkspaceAnalysisScope>().Any(s => s.AnalysisRunId == x.Id) ||
+                Set<WorkspaceAnalysisScope>().Any(s => s.AnalysisRunId == x.Id && s.WorkspaceId == ContentWorkspaceId && s.UserId == ContentActorId)));
         b.Entity<AnalysisUnit>().HasQueryFilter(x => !RequireWorkspaceContent || AnalysisRuns.Any(r => r.Id == x.RunId));
         b.Entity<ProblemMention>().HasQueryFilter(x => !RequireWorkspaceContent || AnalysisUnits.Any(u => u.Id == x.UnitId));
         b.Entity<MentionEmbedding>().HasQueryFilter(x => !RequireWorkspaceContent || ProblemMentions.Any(m => m.Id == x.MentionId));

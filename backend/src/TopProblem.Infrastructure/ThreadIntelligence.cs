@@ -22,13 +22,20 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         if (!options.Ready) throw new AnalysisException("AnalysisUnavailable");
         if (request.MaxUnits is < 1 or > 100 || key.Length is < 1 or > 128 || postId.Length > 180) throw new ArgumentException("Use 1–100 units and an idempotency key up to 128 characters.");
         var requestHash = Intelligence.Hash(JsonSerializer.Serialize(new { postId, request }, Intelligence.Json));
-        var existing = await db.AnalysisRuns.AsNoTracking().SingleOrDefaultAsync(r => r.IdempotencyKey == key, token);
-        if (existing != null) return existing.RequestHash == requestHash ? existing : throw new AnalysisException("IdempotencyConflict");
+        key = WorkspaceAnalysisAccess.Key(db, key);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-        var resource="analysis-submit:"+Intelligence.Hash(postId);
+        var receiptResource="analysis-key:"+Intelligence.Hash(key);
+        await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={receiptResource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Analysis submission busy',1;",token);
+        var scope=await WorkspaceAnalysisAccess.CaptureAsync(db,token);
+        var actorStampHash=scope?.ActorStampHash??"";
+        var resource="analysis-submit:"+Intelligence.Hash(postId+":"+scope?.WorkspaceId);
         await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Analysis submission busy',1;",token);
-        existing=await db.AnalysisRuns.AsNoTracking().SingleOrDefaultAsync(r=>r.IdempotencyKey==key,token);
-        if(existing!=null){await tx.CommitAsync(token);return existing.RequestHash==requestHash?existing:throw new AnalysisException("IdempotencyConflict");}
+        var existing=await db.AnalysisRuns.AsNoTracking().SingleOrDefaultAsync(r=>r.IdempotencyKey==key,token);
+        if(existing!=null)
+        {
+            await WorkspaceAnalysisAccess.EnsureReplayAsync(db,scope,existing.Id,token);
+            await tx.CommitAsync(token);return existing.RequestHash==requestHash?existing:throw new AnalysisException("IdempotencyConflict");
+        }
         var rows = await RowsAsync(postId, token); var now = DateTime.UtcNow;
         var post = rows.SingleOrDefault(c => c.Id == postId && c.Kind == "Post" && Intelligence.Available(c, now)) ?? throw new AnalysisException("ThreadUnavailable");
         var live = rows.Where(c => Intelligence.Available(c, now)).ToArray();
@@ -43,10 +50,12 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
             Observed = rows.Count, Eligible = eligible.Length, Selected = selected.Length };
         var active=await db.AnalysisRuns.AsNoTracking().Where(r=>r.PostId==postId&&r.ContextHash==run.ContextHash&&
             r.Provider==run.Provider&&r.Model==run.Model&&r.PipelineVersion==run.PipelineVersion&&r.EmbeddingSpace==run.EmbeddingSpace&&
-            r.MaxUnits==run.MaxUnits&&!r.CancelRequested&&(r.State=="Queued"||r.State=="Running"))
+            r.MaxUnits==run.MaxUnits&&(!db.RequireWorkspaceContent||db.Set<WorkspaceAnalysisScope>().Any(s=>s.AnalysisRunId==r.Id&&
+                s.WorkspaceId==db.ContentWorkspaceId&&s.UserId==db.ContentActorId&&s.ActorStampHash==actorStampHash))&&!r.CancelRequested&&(r.State=="Queued"||r.State=="Running"))
             .OrderByDescending(r=>r.CreatedUtc).FirstOrDefaultAsync(token);
         if(active!=null){await tx.CommitAsync(token);return active;}
         db.AnalysisRuns.Add(run);
+        if(scope!=null){scope.AnalysisRunId=run.Id;db.Set<WorkspaceAnalysisScope>().Add(scope);}
         foreach (var c in selected)
         {
             var context = Intelligence.Context(c, post, map, now, options.MaxContextChars);
@@ -59,53 +68,74 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
 
     public async Task RunAsync(Guid id, CancellationToken token)
     {
+        var previous=(db.RequireWorkspaceContent,db.ContentWorkspaceId,db.ContentActorId);
+        var scope=await db.Set<WorkspaceAnalysisScope>().AsNoTracking().SingleOrDefaultAsync(s=>s.AnalysisRunId==id,token);
+        if(scope==null&&db.RequireWorkspaceContent)throw new AnalysisException("AnalysisScopeMissing");
+        if(scope!=null&&db.RequireWorkspaceContent&&(db.ContentWorkspaceId!=scope.WorkspaceId||db.ContentActorId!=scope.UserId))
+            throw new AnalysisException("AnalysisScopeMismatch");
+        try
+        {
+            if(scope!=null)WorkspaceContentAccess.Bind(db,scope.WorkspaceId,scope.UserId);
+            await RunCoreAsync(id,scope,token);
+        }
+        finally { (db.RequireWorkspaceContent,db.ContentWorkspaceId,db.ContentActorId)=previous; }
+    }
+
+    private async Task RunCoreAsync(Guid id, WorkspaceAnalysisScope? scope, CancellationToken token)
+    {
         var now = DateTime.UtcNow;
-        var claimed = await db.AnalysisRuns.Where(r => r.Id == id && (r.State == "Queued" || r.State == "Running" && r.LeaseUntilUtc < now))
+        var claimed = await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id && (r.State == "Queued" || r.State == "Running" && r.LeaseUntilUtc < now))
             .ExecuteUpdateAsync(p => p.SetProperty(r => r.State, "Running").SetProperty(r => r.LeaseUntilUtc, now.AddMinutes(20))
                 .SetProperty(r => r.UpdatedUtc, now), token);
         if (claimed == 0) return;
         // A crashed in-flight provider call is never silently repeated (it may already have been billed).
-        var interrupted = await db.AnalysisUnits.Where(u => u.RunId == id && u.State == "Processing").ExecuteUpdateAsync(p =>
+        var interrupted = await db.AnalysisUnits.IgnoreQueryFilters().Where(u => u.RunId == id && u.State == "Processing").ExecuteUpdateAsync(p =>
             p.SetProperty(u => u.State, "Failed").SetProperty(u => u.ErrorCode, "AiCallInterrupted"), token);
         if (interrupted > 0)
-            await db.AnalysisRuns.Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.UsageIncomplete, true), token);
-        var run = await db.AnalysisRuns.AsNoTracking().SingleAsync(r => r.Id == id, token);
+            await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.UsageIncomplete, true), token);
+        var run = await db.AnalysisRuns.IgnoreQueryFilters().AsNoTracking().SingleAsync(r => r.Id == id, token);
         try
         {
+            await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
             if (!options.Ready || run.Provider != options.Extraction.Provider || run.Model != options.Extraction.Model || run.PipelineVersion != Pipeline() ||
                 run.EmbeddingSpace != (options.VectorReady ? options.Embedding.Space : "")) throw new AnalysisException("AnalysisConfigurationChanged");
             var rows = await RowsAsync(run.PostId, token);
+            await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
             if (Intelligence.ThreadHash(rows, DateTime.UtcNow) != run.ContextHash) { await ObsoleteAsync(run, token); return; }
             var post = rows.Single(c => c.Id == run.PostId); var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
-            var units = await db.AnalysisUnits.AsNoTracking().Where(u => u.RunId == id && u.State == "Pending").OrderBy(u => u.AnchorId).ToListAsync(token);
+            var units = await db.AnalysisUnits.IgnoreQueryFilters().AsNoTracking().Where(u => u.RunId == id && u.State == "Pending").OrderBy(u => u.AnchorId).ToListAsync(token);
             foreach (var unit in units)
             {
                 token.ThrowIfCancellationRequested();
-                var current = await db.AnalysisRuns.AsNoTracking().SingleAsync(r => r.Id == id, token);
+                await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
+                var current = await db.AnalysisRuns.IgnoreQueryFilters().AsNoTracking().SingleAsync(r => r.Id == id, token);
                 if (current.State != "Running") return;
                 if (current.CancelRequested) { await FinishAsync(id, "Cancelled", null, token); return; }
                 var context = Intelligence.Context(map[unit.AnchorId], post, map, DateTime.UtcNow, options.MaxContextChars);
                 if (context.Hash != unit.ContextHash) { await ObsoleteAsync(run, token); return; }
-                await db.AnalysisUnits.Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p => p.SetProperty(u => u.State, "Processing"), token);
+                await db.AnalysisUnits.IgnoreQueryFilters().Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p => p.SetProperty(u => u.State, "Processing"), token);
                 try
                 {
                     var observer = new ExtractionObserver(async ct =>
                     {
-                        var changed = await db.AnalysisRuns.Where(r => r.Id == id && r.State == "Running" && !r.CancelRequested &&
+                        await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, ct);
+                        var changed = await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id && r.State == "Running" && !r.CancelRequested &&
                             r.ProviderCalls < r.MaxUnits * 2).ExecuteUpdateAsync(p =>
                             p.SetProperty(r => r.ProviderCalls, r => r.ProviderCalls + 1)
                                 .SetProperty(r => r.LeaseUntilUtc, DateTime.UtcNow.AddMinutes(20)), ct);
                         if (changed == 0) throw new AnalysisException("AnalysisStopped");
                     }, async (input, output, ct) =>
                     {
-                        await db.AnalysisRuns.Where(r => r.Id == id).ExecuteUpdateAsync(p =>
+                        await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id).ExecuteUpdateAsync(p =>
                             p.SetProperty(r => r.InputTokens, r => r.InputTokens + (input ?? 0))
                             .SetProperty(r => r.OutputTokens, r => r.OutputTokens + (output ?? 0))
                             .SetProperty(r => r.UsageIncomplete, r => r.UsageIncomplete || input == null || output == null), ct);
                     });
                     var cached = await ExtractionReuse.ReadAsync(db, run, context, token);
+                    await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
                     var output = cached == null ? await extractor.ExtractAsync(context, token, observer)
                         : new ExtractionResponse(cached.Document, 0, 0);
+                    await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
                     var mentions = new List<ProblemMention>(); var rejected = output.ReviewReason == null ? 0 : 1;
                     string? validationError = output.ReviewReason;
                     foreach (var draft in output.Document.Problems)
@@ -119,18 +149,21 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                             MentionId = mentions[i].Id, Space = run.EmbeddingSpace, Dimensions = cached.Dimensions[i], Vector = cached.Vectors[i] });
                     foreach (var mention in mentions.Where(_ => cached == null && run.EmbeddingSpace.Length > 0))
                     {
-                        if (await db.AnalysisRuns.AnyAsync(r => r.Id == id && (r.CancelRequested || r.State != "Running"), token)) break;
-                        await db.AnalysisRuns.Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.EmbeddingCalls, r => r.EmbeddingCalls + 1), token);
+                        await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
+                        if (await db.AnalysisRuns.IgnoreQueryFilters().AnyAsync(r => r.Id == id && (r.CancelRequested || r.State != "Running"), token)) break;
+                        await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.EmbeddingCalls, r => r.EmbeddingCalls + 1), token);
                         try
                         {
                             var vector = VectorMath.Normalize(await embeddings.EmbedAsync(EmbeddingText(mention), false, token));
+                            await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
                             vectors.Add(new() { MentionId = mention.Id, Space = run.EmbeddingSpace, Dimensions = vector.Length, Vector = VectorMath.Encode(vector) });
                         }
-                        catch (AnalysisException e) { embeddingError = e.Message; break; }
+                        catch (AnalysisException e) when (e.Message != WorkspaceAnalysisAccess.Revoked) { embeddingError = e.Message; break; }
                     }
                     db.ChangeTracker.Clear();
                     await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-                    var fresh = await db.AnalysisRuns.SingleAsync(r => r.Id == id, token);
+                    await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token, publishing: true);
+                    var fresh = await db.AnalysisRuns.IgnoreQueryFilters().SingleAsync(r => r.Id == id, token);
                     if (fresh.State != "Running" || fresh.CancelRequested) { await tx.RollbackAsync(token); await FinishAsync(id, "Cancelled", null, token); return; }
                     var freshRows = await RowsAsync(run.PostId, token);
                     if (Intelligence.ThreadHash(freshRows, DateTime.UtcNow) != run.ContextHash)
@@ -138,7 +171,7 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                     db.ProblemMentions.AddRange(mentions); db.MentionEmbeddings.AddRange(vectors);
                     if (cached == null && rejected == 0 && embeddingError == null)
                         await ExtractionReuse.WriteAsync(db, run, context, output.Document, vectors, token);
-                    await db.AnalysisUnits.Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p =>
+                    await db.AnalysisUnits.IgnoreQueryFilters().Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p =>
                         p.SetProperty(u => u.State, rejected > 0 ? "ReviewRequired" : "Complete")
                             .SetProperty(u => u.ErrorCode, embeddingError ?? validationError), token);
                     fresh.Processed++; fresh.Reused += cached == null ? 0 : 1; fresh.Rejected += rejected; fresh.UpdatedUtc = DateTime.UtcNow;
@@ -147,29 +180,32 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                 }
                 catch (AnalysisException e)
                 {
+                    if (e.Message == WorkspaceAnalysisAccess.Revoked) throw;
                     if (e.Message == "AnalysisStopped")
                     {
-                        await db.AnalysisUnits.Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p =>
+                        await db.AnalysisUnits.IgnoreQueryFilters().Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p =>
                             p.SetProperty(u => u.State, "Cancelled").SetProperty(u => u.ErrorCode, "AnalysisStopped"), token);
-                        var cancelled = await db.AnalysisRuns.AnyAsync(r => r.Id == id && r.CancelRequested, token);
+                        var cancelled = await db.AnalysisRuns.IgnoreQueryFilters().AnyAsync(r => r.Id == id && r.CancelRequested, token);
                         await FinishAsync(id, cancelled ? "Cancelled" : "Partial", cancelled ? null : "ExtractionBudgetExceeded", token);
                         return;
                     }
-                    await db.AnalysisUnits.Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p => p.SetProperty(u => u.State, "Failed").SetProperty(u => u.ErrorCode, e.Message), token);
-                    await db.AnalysisRuns.Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.UsageIncomplete, true), token);
+                    await db.AnalysisUnits.IgnoreQueryFilters().Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p => p.SetProperty(u => u.State, "Failed").SetProperty(u => u.ErrorCode, e.Message), token);
+                    await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.UsageIncomplete, true), token);
                     // Stop after provider errors: do not burn remaining budget on auth, rate limits or malformed payloads.
                     await FinishAsync(id, "Partial", e.Message, token); return;
                 }
             }
-            var errors = await db.AnalysisUnits.AnyAsync(u => u.RunId == id && (u.State != "Complete" || u.ErrorCode != null), token);
+            var errors = await db.AnalysisUnits.IgnoreQueryFilters().AnyAsync(u => u.RunId == id && (u.State != "Complete" || u.ErrorCode != null), token);
             await FinishAsync(id, errors || run.Selected < run.Eligible ? "Partial" : "Complete",
                 errors ? "UnitErrors" : run.Selected < run.Eligible ? "UnitBudget" : null, token);
         }
+        catch (AnalysisException e) when (e.Message == WorkspaceAnalysisAccess.Revoked)
+        { await WorkspaceAnalysisAccess.CancelAsync(db, id, e.Message, token); }
         catch (AnalysisException e) { await FinishAsync(id, "Failed", e.Message, token); }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // Release for recovery; the Processing unit is marked interrupted on the next execution.
-            await db.AnalysisRuns.Where(r => r.Id == id && r.State == "Running").ExecuteUpdateAsync(p =>
+            await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id && r.State == "Running").ExecuteUpdateAsync(p =>
                 p.SetProperty(r => r.LeaseUntilUtc, DateTime.UtcNow.AddSeconds(-1)), CancellationToken.None);
             throw;
         }
@@ -180,12 +216,14 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         { options.Jev.Model, options.Jev.MinConfidence }, Intelligence.Json)) : "");
     public static string EmbeddingText(ProblemMention p) => string.Join("\n", p.Industry, p.Audience, p.Job, p.Pain, p.Category);
     private async Task FinishAsync(Guid id, string state, string? error, CancellationToken token) =>
-        await db.AnalysisRuns.Where(r => r.Id == id && r.State == "Running").ExecuteUpdateAsync(p =>
+        await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id && r.State == "Running").ExecuteUpdateAsync(p =>
             p.SetProperty(r => r.State, state).SetProperty(r => r.ErrorCode, error).SetProperty(r => r.LeaseUntilUtc, (DateTime?)null)
                 .SetProperty(r => r.UpdatedUtc, DateTime.UtcNow), token);
     private async Task ObsoleteAsync(AnalysisRun run, CancellationToken token)
     {
-        await using var tx = await db.Database.BeginTransactionAsync(token);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var scope=await db.Set<WorkspaceAnalysisScope>().AsNoTracking().SingleOrDefaultAsync(s=>s.AnalysisRunId==run.Id,token);
+        await WorkspaceAnalysisAccess.EnsureAsync(db,scope,run.PostId,token,publishing:true);
         await IntelligenceLifecycle.InvalidatePostAsync(db, run.PostId, token); await tx.CommitAsync(token);
     }
     public async Task<List<Content>> RowsAsync(string postId, CancellationToken token)
