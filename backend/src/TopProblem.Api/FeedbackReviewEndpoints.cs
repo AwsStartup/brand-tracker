@@ -8,18 +8,20 @@ namespace TopProblem.Api;
 
 public sealed record FeedbackChange(string Id, int Revision, string SourceRevision, string Decision = "NeedsReview", string Relevance = "Uncertain", string Sentiment = "Unknown", string Intent = "Unknown", string Aspect = "", string[]? Tags = null, string Note = "");
 public sealed record FeedbackBulkInput(Guid BrandId, string OperationKey, FeedbackChange[] Changes);
-public sealed record FeedbackSnapshotInput(Guid BrandId, string PreviewHash, string[] ApprovedContextIds);
+public sealed record FeedbackSnapshotInput(Guid BrandId, string PreviewHash, string[] ApprovedContextIds, string[]? AnchorIds = null);
 public sealed record FeedbackPreview(string Hash, string PolicyHash, ReviewSnapshotItem[] Items, object[] Context, int Anchors, DateTime ExpiresUtc);
 
 public static class FeedbackReviewEndpoints
 {
     public static void MapFeedbackReviewEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/threads/{id}/review", (string id, Guid brandId, int? offset, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Read(BusinessEndpoints.UserId(c), id, brandId, offset ?? 0, ct));
+        app.MapGet("/api/threads/{id}/review", (string id, Guid brandId, int? offset, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Read(BusinessEndpoints.UserId(c), id, brandId, offset ?? 0, ct, Selected(c)));
         app.MapPut("/api/threads/{id}/review", (string id, FeedbackBulkInput input, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Save(BusinessEndpoints.UserId(c), id, input, ct));
-        app.MapGet("/api/threads/{id}/review/preview", (string id, Guid brandId, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Preview(BusinessEndpoints.UserId(c), id, brandId, ct));
+        app.MapGet("/api/threads/{id}/review/preview", (string id, Guid brandId, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Preview(BusinessEndpoints.UserId(c), id, brandId, ct, Selected(c)));
         app.MapPost("/api/threads/{id}/review/snapshots", (string id, FeedbackSnapshotInput input, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Snapshot(BusinessEndpoints.UserId(c), id, input, ct));
     }
+    private static string[]? Selected(HttpContext context) => context.Request.Query.TryGetValue("contentId", out var ids)
+        ? ids.Select(id => id ?? "").ToArray() : null;
 }
 
 public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies policies)
@@ -38,19 +40,24 @@ public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies 
     private IQueryable<Content> Comments(Content post) => db.Contents.AsNoTracking().Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && c.Availability == "Available" && c.ExpiresUtc > DateTime.UtcNow);
     private IQueryable<FeedbackAnnotation> Annotations(Guid workspace, Guid brand, string post) => db.Set<FeedbackAnnotation>().Where(a => a.WorkspaceId == workspace && a.BrandId == brand && a.PostId == post);
 
-    public async Task<object> Read(Guid actor, string postId, Guid brand, int offset, CancellationToken ct)
+    public async Task<object> Read(Guid actor, string postId, Guid brand, int offset, CancellationToken ct, string[]? contentIds = null)
     {
         if (offset < 0 || offset > 5000) throw new ArgumentException("Trang không hợp lệ.");
+        contentIds = FeedbackSelection.Normalize(contentIds);
         var scope = await Scope(actor, brand, ct); var post = await Post(postId, ct);
-        var query = Comments(post); var rows = await query.OrderBy(c => c.Id).Skip(offset).Take(50).ToArrayAsync(ct);
-        var annotations = await Annotations(scope.Workspace, brand, postId).AsNoTracking().ToArrayAsync(ct); var map = annotations.ToDictionary(a => a.ContentId, StringComparer.Ordinal);
+        var all = Comments(post); var query = contentIds == null ? all : all.Where(c => contentIds.Contains(c.Id));
+        var total = await query.CountAsync(ct);
+        if (contentIds != null && total != contentIds.Length) throw new BusinessException(404, "Tập đã chọn có phản hồi không thuộc bài viết hoặc không còn quyền đọc. Hãy chọn lại.");
+        var rows = await query.OrderBy(c => c.Id).Skip(offset).Take(50).ToArrayAsync(ct);
+        var labels = Annotations(scope.Workspace, brand, postId).AsNoTracking(); if (contentIds != null) labels = labels.Where(a => contentIds.Contains(a.ContentId));
+        var annotations = await labels.ToArrayAsync(ct); var map = annotations.ToDictionary(a => a.ContentId, StringComparer.Ordinal);
         var ids = annotations.Select(a => a.ContentId).ToArray();
         var revisions = await query.Where(c => ids.Contains(c.Id)).ToArrayAsync(ct);
         var fresh = revisions.Where(c => map[c.Id].SourceRevision == ContentRevisions.Observation(c)).Select(c => map[c.Id]).ToArray();
-        var total = await query.CountAsync(ct); var included = fresh.Count(a => a.Decision == "Include" && a.Relevance == "Relevant");
+        var included = fresh.Count(a => a.Decision == "Include" && a.Relevance == "Relevant");
         var excluded = fresh.Count(a => a.Decision == "Exclude");
         var stale = revisions.Count(c => map[c.Id].SourceRevision != ContentRevisions.Observation(c));
-        return new { BrandId = brand, BrandName = scope.Brand.Name, Total = total, Offset = offset, Limit = 50,
+        return new { BrandId = brand, BrandName = scope.Brand.Name, Total = total, AvailableComments = contentIds == null ? total : await all.CountAsync(ct), SelectionIds = contentIds, Offset = offset, Limit = 50,
             Counts = new { Included = included, Excluded = excluded, NeedsReview = total - included - excluded, Stale = stale },
             Rows = rows.Select(c => { map.TryGetValue(c.Id, out var a); return new { c.Id, c.Author, Text = c.Body ?? "", Revision = a?.Revision ?? 0, SourceRevision = ContentRevisions.Observation(c), Stale = a != null && a.SourceRevision != ContentRevisions.Observation(c),
                 Decision = a?.Decision ?? "NeedsReview", Relevance = a?.Relevance ?? "Uncertain", Sentiment = a?.Sentiment ?? "Unknown", Intent = a?.Intent ?? "Unknown", Aspect = a?.Aspect ?? "", Tags = JsonSerializer.Deserialize<string[]>(a?.TagsJson ?? "[]")!, Note = a?.Note ?? "", Origin = a == null ? "source" : "human", ContextOnly = false }; }).ToArray() };
@@ -86,14 +93,16 @@ public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies 
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return new { Replayed = false, Revisions = result };
     }
 
-    public async Task<FeedbackPreview> Preview(Guid actor, string postId, Guid brand, CancellationToken ct)
+    public async Task<FeedbackPreview> Preview(Guid actor, string postId, Guid brand, CancellationToken ct, string[]? contentIds = null)
     {
+        contentIds = FeedbackSelection.Normalize(contentIds);
         var scope = await Scope(actor, brand, ct); var post = await Post(postId, ct); var policy = await policies.Read(ct);
         var annotations = await Annotations(scope.Workspace, brand, postId).AsNoTracking().ToArrayAsync(ct); var map = annotations.ToDictionary(a => a.ContentId, StringComparer.Ordinal);
-        var selected = annotations.Where(a => a.Decision == "Include" && a.Relevance == "Relevant").Select(a => a.ContentId).ToArray();
+        var selected = contentIds ?? annotations.Where(a => a.Decision == "Include" && a.Relevance == "Relevant").Select(a => a.ContentId).ToArray();
         if (selected.Length == 0 || selected.Length > policy.Review.MaxAnchors) throw new BusinessException(409, "Cần từ 1 đến " + policy.Review.MaxAnchors + " bình luận đã duyệt phù hợp thương hiệu.");
         var anchors = await Comments(post).Where(c => selected.Contains(c.Id)).OrderBy(c => c.Id).ToArrayAsync(ct);
-        if (anchors.Length != selected.Length || anchors.Any(c => map[c.Id].SourceRevision != ContentRevisions.Observation(c))) throw new BusinessException(409, "Bằng chứng đã chọn bị thay đổi hoặc không còn khả dụng. Hãy duyệt lại.");
+        if (anchors.Length != selected.Length) throw new BusinessException(contentIds == null ? 409 : 404, "Tập đã chọn có phản hồi không còn khả dụng trong bài viết này.");
+        if (anchors.Any(c => !map.TryGetValue(c.Id, out var a) || a.Decision != "Include" || a.Relevance != "Relevant" || a.SourceRevision != ContentRevisions.Observation(c))) throw new BusinessException(409, "Cần duyệt và xác nhận phù hợp thương hiệu cho từng phản hồi đã chọn. Hãy tải lại nếu nguồn đã đổi.");
         var context = new Dictionary<string, Content>(StringComparer.Ordinal) { [post.Id] = post };
         foreach (var anchor in anchors)
         {
@@ -110,7 +119,7 @@ public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies 
         }
         var items = anchors.Select(c => new ReviewSnapshotItem(c.Id, ContentRevisions.Observation(c), false)).Concat(context.Values.Select(c => new ReviewSnapshotItem(c.Id, ContentRevisions.Observation(c), true))).OrderBy(i => i.ContentId, StringComparer.Ordinal).ToArray();
         var annotationHash = await ReviewSnapshots.AnnotationHash(db, scope.Workspace, brand, postId, ct);
-        var hash = Intelligence.Hash(JsonSerializer.Serialize(new { scope.Workspace, actor, brand, scope.Brand.Revision, scope.Stamp, policy.ReviewHash, annotationHash, items }, Intelligence.Json));
+        var hash = Intelligence.Hash(JsonSerializer.Serialize(new { scope.Workspace, actor, brand, scope.Brand.Revision, scope.Stamp, policy.ReviewHash, annotationHash, AnchorScope = contentIds == null ? "included-in-post" : "explicit-selection", items }, Intelligence.Json));
         var expiry = anchors.Concat(context.Values).Select(c => c.ExpiresUtc).Append(DateTime.UtcNow.AddMinutes(policy.Review.SnapshotMinutes)).Min();
         return new(hash, policy.ReviewHash, items, context.Values.OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => (object)new { c.Id, Text = c.Kind == "Post" ? (c.Title + "\n" + c.Body) : c.Body, c.Kind, ContextOnly = true }).ToArray(), anchors.Length, expiry);
     }
@@ -119,7 +128,7 @@ public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies 
     {
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var scope = await Scope(actor, input.BrandId, ct); await Lock(scope.Workspace, ct);
-        var preview = await Preview(actor, postId, input.BrandId, ct);
+        var preview = await Preview(actor, postId, input.BrandId, ct, input.AnchorIds);
         var required = preview.Items.Where(i => i.ContextOnly).Select(i => i.ContentId).Order(StringComparer.Ordinal).ToArray();
         if (preview.Hash != input.PreviewHash || input.ApprovedContextIds == null || !required.SequenceEqual(input.ApprovedContextIds.Order(StringComparer.Ordinal), StringComparer.Ordinal)) throw new BusinessException(409, "Bản xem trước đã thay đổi hoặc chưa xác nhận đầy đủ ngữ cảnh.");
         var snapshot = new FeedbackReviewSnapshot { WorkspaceId = scope.Workspace, UserId = actor, BrandId = input.BrandId, BrandRevision = scope.Brand.Revision, BrandName = scope.Brand.Name,
