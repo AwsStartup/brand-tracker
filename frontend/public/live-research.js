@@ -1,6 +1,7 @@
 /* Search native platform interfaces on demand; normal corpus research stays fast. */
 (()=>{
  const form=$('discovery-form'),panel=el('details',null,'live-research-options');
+ form.classList.add('bt-collection-form');
  panel.append(el('summary','Nâng cao · Tìm trực tiếp trên mạng xã hội'));
  const help=el('p','Tìm bằng chức năng tìm kiếm của từng nền tảng, sau đó tải bài và bình luận. Có thể mất vài phút; một số nguồn cần phiên đăng nhập trên server.','hint');
  const platforms=el('div',null,'live-platforms');const names={facebook:'Facebook',threads:'Threads',tiktok:'TikTok',youtube:'YouTube',reddit:'Reddit'};
@@ -28,16 +29,22 @@
  composer.slots.advanced.append(extra);
  composer.slots.footer.append(info,launch);
  panel.append(composer.element);form.append(panel);
- let identityLabel='Nhập tên thương hiệu';
- function updateComposer(){composer.update({platforms:platforms.querySelectorAll('input:checked:not(:disabled)').length,resultsPerPlatform:Number(resultLimit.value),postsPerPlatform:Number(count.value),identityLabel,busy});}
+ let identityLabel='Nhập tên thương hiệu',identityPhase='Manual';
+ function updateComposer(){
+  const selected=platforms.querySelectorAll('input:checked:not(:disabled)').length;
+  const focus=$('research-focus').value.trim(),question=$('discovery-query').value.trim();
+  const statusLabel=identityPhase==='Loading'?'Đang tải hồ sơ':identityPhase==='Blocked'?'Hồ sơ chưa sẵn sàng':!focus?'Nhập tên thương hiệu':!question?'Nhập câu hỏi thu thập':!selected?'Chọn nền tảng thu thập':'Sẵn sàng';
+  composer.update({platforms:selected,resultsPerPlatform:Number(resultLimit.value),postsPerPlatform:Number(count.value),identityLabel:identityPhase==='Manual'?(focus||'Chưa chọn'):identityLabel,statusLabel,ready:statusLabel==='Sẵn sàng',busy});
+ }
 
  panel.addEventListener('change',updateComposer);
+ form.addEventListener('input',updateComposer);
  const output=el('section',null,'live-research-output');output.hidden=true;$('discovery-results').after(output);
  const motionHost=el('div',null,'live-processing-host');output.before(motionHost);let motion=null;
  let timer=null,busy=false,current=null,signature='',requestKey='',configured=false,terminal=false,viewVersion=0;
  const actor=()=>window.businessSession?.user?.id||'local';
  let viewActor=actor();
- const identity=CollectionIdentity.mount({host:composer.slots.scope,focus:$('research-focus'),keyword,urls,onChange:value=>{identityLabel=value;updateComposer();}});
+ const identity=CollectionIdentity.mount({host:composer.slots.scope,focus:$('research-focus'),keyword,urls,onChange:(value,phase)=>{identityLabel=value;identityPhase=phase;updateComposer();}});
  function createResultView(){return CollectionResultView.create({
   onCancel:async id=>{await api('/api/research/live/'+id+'/cancel','POST',{});if(viewActor===actor())await poll();},
   onOpenThread:id=>perform(()=>openThread(id)),

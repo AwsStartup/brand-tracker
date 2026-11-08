@@ -231,8 +231,8 @@
           statusRow.val.textContent = 'Đang xử lý';
           statusRow.val.className = 'bt-summary-val bt-status-busy';
         } else {
-          statusRow.val.textContent = 'Sẵn sàng';
-          statusRow.val.className = 'bt-summary-val bt-status-ready';
+          statusRow.val.textContent = model.statusLabel || 'Chưa sẵn sàng';
+          statusRow.val.className = 'bt-summary-val ' + (model.ready ? 'bt-status-ready' : 'bt-status-pending');
         }
       }
 

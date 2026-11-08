@@ -1,7 +1,33 @@
 /* BrandTracker Compact Utility Stylesheet
-   Twenty CRM inspired design scoped strictly under .bt-collection-workspace and .bt-collection-result
-   No global/body selectors. CSS transitions strictly on opacity/color/background-color/transform.
+   Twenty CRM inspired design scoped to collection views and their shared form in collect mode.
+   CSS transitions strictly on opacity/color/background-color/transform.
 */
+
+/* Flatten the retained research form only while it hosts the collection route. */
+body[data-workspace-mode="collect"] #discovery-form.bt-collection-form {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-workspace-mode="collect"] #discovery-form.bt-collection-form .live-research-options {
+  margin-top: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+body[data-workspace-mode="collect"] #discovery-form.bt-collection-form .live-research-options > summary,
+body[data-workspace-mode="collect"] #discovery-form.bt-collection-form .bt-workspace-header,
+body[data-workspace-mode="collect"] #discovery-form.bt-collection-form #workspace-form-mode-hint {
+  display: none;
+}
+body[data-workspace-mode="collect"] #discovery-form.bt-collection-form .bt-collection-workspace {
+  padding: 0;
+  background: transparent;
+}
+.bt-collection-workspace .bt-status-pending {
+  color: var(--bt-text-secondary);
+}
 
 /* ==========================================================================
    Workspace View (.bt-collection-workspace)

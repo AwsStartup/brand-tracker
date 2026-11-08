@@ -31,10 +31,14 @@ const video='https://www.youtube.com/watch?v=abcdefghijk',tiktok='https://www.ti
  await page.getByRole('button',{name:'Chọn tất cả',exact:true}).click();
  assert.equal(await page.locator('.live-platforms input:checked:not(:disabled)').count(),3);
  assert.equal(await page.locator('.bt-summary-row').filter({hasText:'Nền tảng hoạt động'}).locator('.bt-summary-val').innerText(),'3');
+ const setup=page.locator('.bt-summary-row').filter({hasText:'Trạng thái thiết lập'}).locator('.bt-summary-val');
+ assert.equal(await setup.innerText(),'Nhập tên thương hiệu');
  await page.locator('#collection-brand').selectOption(A);
  await page.locator('#collection-brand-query option').filter({hasText:'AWS cloud'}).waitFor({state:'attached'});
  assert.equal(await page.locator('#research-focus').inputValue(),'AWS');assert.equal(await page.locator('#live-search-query').isDisabled(),true);
+ assert.equal(await setup.innerText(),'Nhập câu hỏi thu thập');
  await page.locator('#collection-brand-query').selectOption('1');await page.locator('#discovery-query').fill('Khách hàng phản hồi gì về AWS?');
+ assert.equal(await setup.innerText(),'Sẵn sàng');
  await page.locator('#live-time-youtube').selectOption('week');
  await page.locator('#live-search-start').click();await page.locator('.live-native-results').first().waitFor();
  assert.deepEqual(requests[0].identity,{brandId:A,profileRevision:1,queryIndex:1});assert.equal(requests[0].focus,undefined);assert.equal(requests[0].searchQuery,undefined);assert.deepEqual(requests[0].seedUrls,[]);
@@ -46,8 +50,9 @@ const video='https://www.youtube.com/watch?v=abcdefghijk',tiktok='https://www.ti
  await search.fill('');await filter.selectOption('');
  fs.mkdirSync('artifacts/ui-check/collection-workspace',{recursive:true});await page.screenshot({path:'artifacts/ui-check/collection-workspace/results-desktop.png',fullPage:true});
  await page.evaluate(()=>showPage('collect'));await page.locator('#collection-brand').selectOption(B);await page.locator('#collection-brand').selectOption(A);await page.waitForTimeout(350);assert.equal(await page.locator('#research-focus').inputValue(),'AWS','late profile response cannot replace selected brand');
- draft=true;await page.getByRole('button',{name:'Tải lại hồ sơ',exact:true}).click();await page.waitForTimeout(100);const before=requests.length;await page.locator('#live-search-start').click();assert.equal(requests.length,before,'draft profile blocks collection');draft=false;
+ draft=true;await page.getByRole('button',{name:'Tải lại hồ sơ',exact:true}).click();await page.waitForTimeout(100);assert.equal(await setup.innerText(),'Hồ sơ chưa sẵn sàng');const before=requests.length;await page.locator('#live-search-start').click();assert.equal(requests.length,before,'draft profile blocks collection');draft=false;
  await page.locator('#collection-brand').selectOption('');await page.locator('#research-focus').fill('FPT Software');assert.equal(await page.locator('#live-search-query').isEnabled(),true);
+ assert.equal(await page.locator('.bt-summary-row').filter({hasText:'Định danh thương hiệu'}).locator('.bt-summary-val').innerText(),'FPT Software');assert.equal(await setup.innerText(),'Sẵn sàng');
  failSubmit=true;await page.locator('#live-search-start').click();await page.getByText('Mất xác nhận thử nghiệm',{exact:true}).waitFor();await page.evaluate(()=>showPage('collect'));running=true;await page.locator('#live-search-start').click();await page.getByRole('button',{name:'Dừng tìm kiếm',exact:true}).click();await page.waitForTimeout(100);assert.equal(cancelled,true);assert.equal(requests.at(-1).requestKey,requests.at(-2).requestKey);
  await page.evaluate(()=>showPage('collect'));await page.screenshot({path:'artifacts/ui-check/collection-workspace/composer-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.emulateMedia({reducedMotion:'reduce'});const sizes=await page.locator('.bt-collection-workspace button,.bt-collection-workspace select,.bt-collection-workspace input:not([type=checkbox])').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length).map(n=>n.getBoundingClientRect().height));assert.ok(Math.min(...sizes)>=44,JSON.stringify(sizes));await page.screenshot({path:'artifacts/ui-check/collection-workspace/composer-mobile-dark.png',fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

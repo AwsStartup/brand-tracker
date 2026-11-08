@@ -23,9 +23,9 @@
     reload.textContent = 'Tải lại hồ sơ';
     root.append(status, reload);
     host.append(root);
-    let actor = null, generation = 0, profile = null, ownerBrands = [], ready = false, manualFocus = '';
+    let actor = null, generation = 0, profile = null, ownerBrands = [], ready = false, manualFocus = '', phase = 'Manual';
     const actorId = () => window.businessSession?.user?.id || null;
-    const notify = () => onChange(profile?.definition?.canonicalName || 'Nhập tên thương hiệu');
+    const notify = () => onChange(profile?.definition?.canonicalName || ownerBrands.find(brand => brand.id === brands.value)?.name || 'Nhập tên thương hiệu', phase);
 
     function clear() {
       profile = null;
@@ -42,11 +42,14 @@
       const id = brands.value;
       clear();
       if (!id) {
+        phase = 'Manual';
         focus.value = manualFocus;
         status.textContent = 'Nhập tên ở trên hoặc chọn hồ sơ đã lưu để dùng từ khóa đã duyệt.';
         notify();
         return;
       }
+      phase = 'Loading';
+      focus.value = ownerBrands.find(brand => brand.id === id)?.name || '';
       focus.readOnly = true;
       keyword.disabled = true;
       urls.disabled = true;
@@ -70,13 +73,16 @@
         choices.forEach((item, index) => query.add(new Option(item.query, String(index))));
         profile = saved;
         ready = true;
+        phase = 'Ready';
         query.disabled = false;
         focus.value = saved.definition.canonicalName;
         status.textContent = 'Hồ sơ v' + saved.revision + ' · ' + choices.length + ' truy vấn đã duyệt. Mỗi nguồn dùng truy vấn đang chọn.';
         notify();
       } catch (error) {
         if (ticket !== generation || actor !== actorId()) return;
+        phase = 'Blocked';
         status.textContent = error.message;
+        notify();
       }
     }
 
@@ -89,6 +95,7 @@
       ownerBrands = [];
       brands.replaceChildren(new Option('Nhập tên thương hiệu', ''));
       clear();
+      phase = 'Manual';
       if (force && actor) status.textContent = 'Đang cập nhật danh sách thương hiệu…';
       else status.textContent = actor ? 'Đang tải thương hiệu…' : 'Đăng nhập để chọn hồ sơ thương hiệu đã lưu.';
       notify();
