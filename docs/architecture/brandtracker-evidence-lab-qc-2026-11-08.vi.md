@@ -17,7 +17,7 @@ Ngày nghiệm thu: 2026-11-08. Kế hoạch gốc: [conversation evidence contr
 
 ## Phân công và nguồn tham khảo
 
-Gemini 3.8 Flash High nhận bốn lô UI 43 đầu việc và một lô Lab 12 đầu việc trong thư mục tạm chứa public frontend reference hoặc feature brief. Không gửi secrets, cookies hoặc corpus. Codex xây data/API/quyền/renderer/thuật toán, sửa lỗi cú pháp và tích hợp, kiểm thử. Biên nhận: [UI](../design/2026-11-08-gemini-ui-receipt.json), [Lab](../design/2026-11-08-gemini-data-lab-receipt.json).
+Gemini 3.8 Flash High nhận bốn lô UI và một lô Lab 12 đầu việc trong thư mục tạm chứa public frontend reference hoặc feature brief. Không gửi secrets, cookies hoặc corpus. Codex xây data/API/quyền/renderer/thuật toán, sửa lỗi cú pháp và tích hợp, kiểm thử. Biên nhận: [UI](../design/2026-11-08-gemini-ui-receipt.json), [Lab](../design/2026-11-08-gemini-data-lab-receipt.json).
 
 GitNexus upstream pin `5b968a098c84b4b3d5e67e5c17fe26397216813c` chỉ dùng nghiên cứu tương tác; mã upstream PolyForm Noncommercial không được đưa vào runtime BrandTracker. Kiến trúc reader tham khảo [Twenty UI guidance](https://github.com/twentyhq/twenty/blob/main/packages/twenty-agent-skills/references/design/front-component-ui.md). Phân tách aspect/sentiment và người duyệt tham khảo [AnnoABSA LREC 2026](https://aclanthology.org/2026.lrec-1.634/) và [OASIS EMNLP 2026](https://aclanthology.org/2026.findings-emnlp.769/). Không dùng kết quả nghiên cứu để khẳng định độ chính xác tiếng Việt của sản phẩm.
 
