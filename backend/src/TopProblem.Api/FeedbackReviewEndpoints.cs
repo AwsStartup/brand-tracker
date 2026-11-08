@@ -9,6 +9,7 @@ namespace TopProblem.Api;
 public sealed record FeedbackChange(string Id, int Revision, string SourceRevision, string Decision = "NeedsReview", string Relevance = "Uncertain", string Sentiment = "Unknown", string Intent = "Unknown", string Aspect = "", string[]? Tags = null, string Note = "");
 public sealed record FeedbackBulkInput(Guid BrandId, string OperationKey, FeedbackChange[] Changes);
 public sealed record FeedbackSnapshotInput(Guid BrandId, string PreviewHash, string[] ApprovedContextIds, string[]? AnchorIds = null);
+public sealed record FeedbackLabelsInput(Guid BrandId, string[]? ContentIds);
 public sealed record FeedbackPreview(string Hash, string PolicyHash, ReviewSnapshotItem[] Items, object[] Context, int Anchors, DateTime ExpiresUtc);
 
 public static class FeedbackReviewEndpoints
@@ -17,6 +18,7 @@ public static class FeedbackReviewEndpoints
     {
         app.MapGet("/api/threads/{id}/review", (string id, Guid brandId, int? offset, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Read(BusinessEndpoints.UserId(c), id, brandId, offset ?? 0, ct, Selected(c)));
         app.MapPut("/api/threads/{id}/review", (string id, FeedbackBulkInput input, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Save(BusinessEndpoints.UserId(c), id, input, ct));
+        app.MapPost("/api/threads/{id}/review/labels", (string id, FeedbackLabelsInput input, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Labels(BusinessEndpoints.UserId(c), id, input, ct));
         app.MapGet("/api/threads/{id}/review/preview", (string id, Guid brandId, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Preview(BusinessEndpoints.UserId(c), id, brandId, ct, Selected(c)));
         app.MapPost("/api/threads/{id}/review/snapshots", (string id, FeedbackSnapshotInput input, HttpContext c, FeedbackReviewService service, CancellationToken ct) => service.Snapshot(BusinessEndpoints.UserId(c), id, input, ct));
     }
@@ -39,6 +41,21 @@ public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies 
         ?? throw new BusinessException(404, "Bài viết không còn khả dụng.");
     private IQueryable<Content> Comments(Content post) => db.Contents.AsNoTracking().Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && c.Availability == "Available" && c.ExpiresUtc > DateTime.UtcNow);
     private IQueryable<FeedbackAnnotation> Annotations(Guid workspace, Guid brand, string post) => db.Set<FeedbackAnnotation>().Where(a => a.WorkspaceId == workspace && a.BrandId == brand && a.PostId == post);
+
+    public async Task<object> Labels(Guid actor, string postId, FeedbackLabelsInput input, CancellationToken ct)
+    {
+        var ids = FeedbackSelection.Normalize(input.ContentIds) ?? throw new ArgumentException("Cần chỉ rõ tập phản hồi trong đồ thị.");
+        var scope = await Scope(actor, input.BrandId, ct); var post = await Post(postId, ct);
+        var comments = await Comments(post).Where(c => ids.Contains(c.Id) && c.FilterDecision != "Purge").OrderBy(c => c.Id).ToArrayAsync(ct);
+        if (comments.Length != ids.Length) throw new BusinessException(404, "Có phản hồi không thuộc bài viết hoặc không còn quyền đọc. Hãy tải lại đồ thị.");
+        var labels = await Annotations(scope.Workspace, input.BrandId, postId).AsNoTracking().Where(a => ids.Contains(a.ContentId)).ToDictionaryAsync(a => a.ContentId, StringComparer.Ordinal, ct);
+        var stale = comments.Count(c => labels.TryGetValue(c.Id, out var a) && a.SourceRevision != ContentRevisions.Observation(c));
+        return new { BrandId = input.BrandId, BrandName = scope.Brand.Name, PostId = postId,
+            Counts = new { Comments = comments.Length, Annotated = labels.Count, Fresh = labels.Count - stale, Stale = stale, Unreviewed = comments.Length - labels.Count },
+            Rows = comments.Select(c => new { c.Id, c.PostId, Review = labels.TryGetValue(c.Id, out var a) ? new {
+                a.Decision, a.Relevance, a.Sentiment, a.Intent, a.Aspect, Tags = JsonSerializer.Deserialize<string[]>(a.TagsJson)!, a.Revision, a.SourceRevision,
+                Stale = a.SourceRevision != ContentRevisions.Observation(c), a.UpdatedUtc } : null }).ToArray() };
+    }
 
     public async Task<object> Read(Guid actor, string postId, Guid brand, int offset, CancellationToken ct, string[]? contentIds = null)
     {

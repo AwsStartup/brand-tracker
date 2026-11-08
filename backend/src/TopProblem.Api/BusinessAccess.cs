@@ -13,6 +13,7 @@ public static class BusinessAccess
         method is "GET" or "PUT" && Regex.IsMatch(path,@"^/api/threads/[^/]+/review$") ||
         method == "GET" && Regex.IsMatch(path,@"^/api/threads/[^/]+/review/preview$") ||
         method == "POST" && Regex.IsMatch(path,@"^/api/threads/[^/]+/review/snapshots$") ||
+        method == "POST" && Regex.IsMatch(path,@"^/api/threads/[^/]+/review/labels$") ||
         method is "GET" or "PUT" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity$") ||
         method=="GET" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity/history$") ||
         method=="POST" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity/(?:preview|queries)$") ||
