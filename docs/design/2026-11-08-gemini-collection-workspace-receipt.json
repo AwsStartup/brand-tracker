@@ -1,0 +1,56 @@
+{
+  "model": "gemini-3.8-flash-high",
+  "effort": "high",
+  "completedTasks": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+  ],
+  "files": [
+    {
+      "file": "frontend/public/collection-workspace-view.js",
+      "generatedSha256": "f76c3825129157b2d7757c91348baaf70b53530fec5933b151ec1febaf8adfee",
+      "finalReviewedSha256": "068073c5250a49272e8cac44e9f1fb632e8846482b6b280bac275c4a9e6bfd2c"
+    },
+    {
+      "file": "frontend/public/collection-workspace-view.css",
+      "generatedSha256": "b949dc630b2993e1129133d51b647216cde31668982b17eb633fb0c34735590f",
+      "finalReviewedSha256": "5195a6687322212bf58f6d1e9532396178b9a7745ea8188dea1a1bc9a162724c"
+    }
+  ],
+  "transport": "agy inline UI brief and enterprise tokens only",
+  "CodexQC": [
+    "Connected server-pinned approved brand query selection",
+    "Preserved accepted order and separately labelled observed positions",
+    "Validated social links and source text rendering",
+    "Corrected cancel run ID, state casing and stale actor handling",
+    "Retained loaded-result filters, search focus and collapsed source state during polling",
+    "Replaced semantic footer element that inherited global light styling",
+    "Adjusted mobile forms, progress lifecycle, headings and source status sections",
+    "Made Draft/loading/missing-input readiness explicit and kept manual brand summaries current",
+    "Flattened legacy form nesting in the collection route and versioned changed assets"
+  ],
+  "validation": [
+    "819 .NET/SQL tests passed, 0 skipped",
+    "37 JavaScript tests passed",
+    "62 evaluation tests passed",
+    "Collection workflow and native search fixtures passed in Chromium",
+    "Navigation regression passed42 responsive/theme combinations",
+    "Read-only live Docker smoke passed: one owned Draft brand explained, mobile controls >=44px, no JS errors",
+    "Graph/reader/Admin live regression passed with 3D, persisted labels and pinned evidence handoff",
+    "Customer corpus counts unchanged: 937 contents, 13 crawl runs, 8 grants, 0 analysis runs, 0 problem mentions",
+    "Readiness regression failed before the fix and passed after it"
+  ],
+  "limits": [
+    "Approved-profile branch verified with fixtures; current live brand remains Draft",
+    "No live native search coverage benchmark or paid AI calls in smoke",
+    "Durable governor, workspace-bound session modes and bounded multi-query expansion remain pending"
+  ]
+}
