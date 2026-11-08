@@ -2215,6 +2215,9 @@ namespace TopProblem.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<Guid?>("OwnedCrawlId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("OwnerKey")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -2235,9 +2238,11 @@ namespace TopProblem.Infrastructure.Migrations
 
                     b.HasIndex("LegacyReviewId", "WorkspaceId", "UserId");
 
+                    b.HasIndex("OwnedCrawlId", "WorkspaceId", "UserId");
+
                     b.ToTable("WorkspaceCollectionItems", null, t =>
                         {
-                            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Origin", "([LiveRunId] IS NOT NULL AND [LiveRunId]=[RunId] AND [LegacyReviewId] IS NULL) OR ([LegacyReviewId] IS NOT NULL AND [LegacyReviewId]=[RunId] AND [LiveRunId] IS NULL)");
+                            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Origin", "([LiveRunId] IS NOT NULL AND [LiveRunId]=[RunId] AND [LegacyReviewId] IS NULL AND [OwnedCrawlId] IS NULL) OR ([LegacyReviewId] IS NOT NULL AND [LegacyReviewId]=[RunId] AND [LiveRunId] IS NULL AND [OwnedCrawlId] IS NULL) OR ([OwnedCrawlId] IS NOT NULL AND [OwnedCrawlId]=[RunId] AND [CrawlRunId] IS NOT NULL AND [OwnedCrawlId]=[CrawlRunId] AND [LiveRunId] IS NULL AND [LegacyReviewId] IS NULL)");
 
                             t.HasCheckConstraint("CK_WorkspaceCollectionItems_Owner", "[OwnerKey]=LOWER(REPLACE(CONVERT(nvarchar(36),[UserId]),'-',''))");
                         });
@@ -2291,6 +2296,32 @@ namespace TopProblem.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_WorkspaceContentGrants_State", "[Revision]>0 AND (([Status]='Active' AND [RevokedUtc] IS NULL) OR ([Status]='Revoked' AND [RevokedUtc] IS NOT NULL))");
                         });
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceCrawlScope", b =>
+                {
+                    b.Property<Guid>("CrawlRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequiredContentId")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CrawlRunId");
+
+                    b.HasIndex("WorkspaceId", "UserId");
+
+                    b.ToTable("WorkspaceCrawlScopes", (string)null);
                 });
 
             modelBuilder.Entity("TopProblem.Core.WorkspaceLegacyReview", b =>
@@ -2812,6 +2843,12 @@ namespace TopProblem.Infrastructure.Migrations
                         .HasForeignKey("LegacyReviewId", "WorkspaceId", "UserId")
                         .HasPrincipalKey("Id", "WorkspaceId", "UserId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TopProblem.Core.WorkspaceCrawlScope", null)
+                        .WithMany()
+                        .HasForeignKey("OwnedCrawlId", "WorkspaceId", "UserId")
+                        .HasPrincipalKey("CrawlRunId", "WorkspaceId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("TopProblem.Core.WorkspaceContentGrant", b =>
@@ -2820,6 +2857,22 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("WorkspaceId", "AdmissionRunId", "ContentId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.WorkspaceCrawlScope", b =>
+                {
+                    b.HasOne("TopProblem.Core.CrawlRun", null)
+                        .WithMany()
+                        .HasForeignKey("CrawlRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TopProblem.Core.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "UserId")
+                        .HasPrincipalKey("Id", "OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

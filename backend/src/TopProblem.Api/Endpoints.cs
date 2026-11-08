@@ -83,14 +83,19 @@ public static class Endpoints
             var key = context.Request.Headers["Idempotency-Key"].FirstOrDefault() ?? Guid.NewGuid().ToString("N");
             if (key.Length is < 1 or > 128) throw new ArgumentException("Invalid idempotency key.");
             var hash = RedditParser.Hash(postId, request.Topic, request.MaxComments.ToString(), request.MaxRequests.ToString());
+            key = WorkspaceCrawlAccess.Key(db, key);
+            await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={"crawl:" + key},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Crawl busy',1;", ct);
+            await WorkspaceCrawlAccess.ValidateSubmissionAsync(db, ct);
             var existing = await db.CrawlRuns.SingleOrDefaultAsync(r => r.IdempotencyKey == key, ct);
             if (existing != null) return existing.RequestHash == hash ? Results.Accepted($"/api/runs/{existing.Id}", new { existing.Id }) : Results.Conflict(new { error = "IdempotencyConflict" });
             var run = new CrawlRun { IdempotencyKey = key, RequestHash = hash, PostExternalId = postId, Topic = request.Topic,
                 MaxComments = request.MaxComments, MaxRequests = request.MaxRequests };
-            db.CrawlRuns.Add(run);
+            db.CrawlRuns.Add(run); WorkspaceCrawlAccess.Pin(db, run);
             try { await db.SaveChangesAsync(ct); }
             catch (DbUpdateException e) when (e.InnerException is SqlException { Number: 2601 or 2627 })
             { return Results.Conflict(new { error = "ConcurrentIdempotencyRequest", retry = true }); }
+            await tx.CommitAsync(ct);
             jobs.Enqueue<CrawlJob>(j => j.RunAsync(run.Id, CancellationToken.None));
             return Results.Accepted($"/api/runs/{run.Id}", new { run.Id });
         });

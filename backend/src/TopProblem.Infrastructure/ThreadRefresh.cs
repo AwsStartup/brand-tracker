@@ -15,11 +15,12 @@ public sealed class ThreadRefresh(ProblemDbContext db, ConversationSourceOptions
         if (string.IsNullOrWhiteSpace(request.RequestKey) || request.RequestKey.Length > 128 ||
             request.MaxNewComments is < 1 or > 5000 || request.MaxRequests is < 1 or > 500)
             throw new ArgumentException("Use 1–5000 new comments, 1–500 requests and a request key up to 128 characters.");
-        var key = "refresh:" + Intelligence.Hash(request.RequestKey);
+        var key = "refresh:" + Intelligence.Hash(WorkspaceCrawlAccess.Key(db, request.RequestKey));
         var hash = Intelligence.Hash(JsonSerializer.Serialize(new { postId, request.MaxNewComments, request.MaxRequests }, Intelligence.Json));
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         // Shared with scheduled observations: a schedule cannot enqueue the same post between this check and insert.
         await db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sp_getapplock @Resource='scheduled-observation-queue', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Refresh queue busy',1;", ct);
+        await WorkspaceCrawlAccess.ValidateSubmissionAsync(db, ct);
         var post = await db.Contents.AsNoTracking().SingleOrDefaultAsync(c => c.Id == postId && c.Kind == "Post", ct)
             ?? throw new SourceException("RefreshPostNotFound");
         if (post.Availability is "Suppressed" or "Deleted" or "Removed") throw new SourceException("RefreshPostUnavailable");
@@ -46,7 +47,7 @@ public sealed class ThreadRefresh(ProblemDbContext db, ConversationSourceOptions
             MaxComments = Math.Min(5000, stored + request.MaxNewComments), MaxRequests = request.MaxRequests };
         // A new run intentionally starts with InitialFetched=false, null cursor and empty frontier.
         // Existing contents stay in place and are upserted; absence from a refreshed page is not deletion.
-        db.CrawlRuns.Add(run); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+        db.CrawlRuns.Add(run); WorkspaceCrawlAccess.Pin(db, run, postId); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         return new(run.Id, postId, run.MaxComments, run.MaxRequests, false);
     }
 }

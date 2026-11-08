@@ -29,6 +29,7 @@ public sealed class ThreadCollector(ProblemDbContext db, ContentStore store, IRe
             while (true)
             {
                 token.ThrowIfCancellationRequested();
+                if (!await WorkspaceCrawlAccess.CanCollectAsync(db, run, token)) throw new SourceException("WorkspaceUnavailable");
                 var cancelled = await db.CrawlRuns.Where(r => r.Id == runId).Select(r => r.CancelRequested).SingleAsync(token);
                 if (cancelled) { run.State = "Cancelled"; break; }
                 run.ObservedComments = await db.Contents.CountAsync(c => c.PostId == postKey && c.Kind == "Comment", token);
@@ -73,12 +74,13 @@ public sealed class ThreadCollector(ProblemDbContext db, ContentStore store, IRe
                 run.RequestCount = previousRequests + budget.Used;
                 run.UpdatedUtc = DateTime.UtcNow;
                 await db.SaveChangesAsync(token);
+                await WorkspaceCrawlAccess.AdmitPageAsync(db, run, token);
                 await tx.CommitAsync(token);
             }
         }
         catch (BudgetExceededException) { run.State = "Partial"; run.ErrorCode = "RequestBudget"; }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { run.State = "Queued"; throw; }
-        catch (SourceException e) { run.State = run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = e.Code; }
+        catch (SourceException e) { run.State = e.Code == "WorkspaceUnavailable" ? "Cancelled" : run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = e.Code; }
         catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException)
         { run.State = run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = "SourceTransportFailure"; }
         catch (Exception e)

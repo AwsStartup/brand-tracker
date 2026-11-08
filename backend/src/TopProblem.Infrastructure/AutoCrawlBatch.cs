@@ -49,10 +49,11 @@ public sealed class AutoCrawlBatch(ProblemDbContext db, ConversationSourceOption
         var rows = preview.Rows.GroupBy(r => r.Source + ":" + r.PostId).Select(g =>
             g.OrderByDescending(r => r.Source == "facebook" && r.Url.Contains("/groups/", StringComparison.Ordinal)).First())
             .OrderBy(r => r.Source, StringComparer.Ordinal).ThenBy(r => r.PostId, StringComparer.Ordinal).ToArray();
-        var prefix = "auto:" + RedditParser.Hash(key) + ":";
+        var prefix = "auto:" + RedditParser.Hash(WorkspaceCrawlAccess.Key(db, key)) + ":";
         var hash = RedditParser.Hash(string.Join('|', rows.Select(r => r.Source + ":" + r.PostId)), request.Topic, request.MaxComments.ToString(), request.MaxRequests.ToString());
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={prefix},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Batch busy',1;", ct);
+        await WorkspaceCrawlAccess.ValidateSubmissionAsync(db, ct);
         var existing = await db.CrawlRuns.Where(r => r.IdempotencyKey.StartsWith(prefix)).ToArrayAsync(ct);
         if (existing.Length > 0)
         {
@@ -64,7 +65,9 @@ public sealed class AutoCrawlBatch(ProblemDbContext db, ConversationSourceOption
             return new CrawlRun { IdempotencyKey = prefix + i, RequestHash = hash, Source = r.Source!, PostExternalId = r.PostId!,
                 SourceUrl = facebook?.Url ?? r.Url, CursorJson = facebook?.InitialCursor, Topic = request.Topic, MaxComments = request.MaxComments, MaxRequests = request.MaxRequests };
         }).ToArray();
-        db.CrawlRuns.AddRange(runs); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+        db.CrawlRuns.AddRange(runs);
+        foreach (var run in runs) WorkspaceCrawlAccess.Pin(db, run);
+        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         return new(runs.Select(r => r.Id).ToArray(), runs.Length, preview.Duplicates, false);
     }
 }

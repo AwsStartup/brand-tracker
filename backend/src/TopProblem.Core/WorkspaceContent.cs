@@ -8,6 +8,7 @@ public sealed class WorkspaceCollectionItem
     public Guid RunId { get; set; }
     public Guid? LiveRunId { get; set; }
     public Guid? LegacyReviewId { get; set; }
+    public Guid? OwnedCrawlId { get; set; }
     public string ContentId { get; set; } = "";
     public Guid UserId { get; set; }
     public string OwnerKey { get; set; } = "";
@@ -15,6 +16,16 @@ public sealed class WorkspaceCollectionItem
     public string Basis { get; set; } = "LiveCollection";
     public string ObservationHash { get; set; } = "";
     public DateTime AdmittedUtc { get; set; } = DateTime.UtcNow;
+}
+
+// Created atomically with an authenticated crawl, never inferred from the worker's identity.
+public sealed class WorkspaceCrawlScope
+{
+    public Guid CrawlRunId { get; set; }
+    public Guid WorkspaceId { get; set; }
+    public Guid UserId { get; set; }
+    public string? RequiredContentId { get; set; }
+    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
 
 public sealed class WorkspaceLegacyReview

@@ -25,9 +25,11 @@ public sealed class CrawlBatch(ProblemDbContext db)
             .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Url.Contains("/groups/", StringComparison.Ordinal)).First()) : null;
         if (string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Length > 128)
             throw new ArgumentException("Invalid idempotency key.");
-        var prefix = "batch:" + RedditParser.Hash(idempotencyKey) + ":";
+        var prefix = "batch:" + RedditParser.Hash(WorkspaceCrawlAccess.Key(db, idempotencyKey)) + ":";
         var hash = RedditParser.Hash(request.Source, string.Join(',', ids), request.Topic, request.MaxComments.ToString(), request.MaxRequests.ToString());
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
+        await WorkspaceCrawlAccess.ValidateSubmissionAsync(db, token);
+        await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={prefix},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Batch busy',1;", token);
         var existing = await db.CrawlRuns.Where(r => r.IdempotencyKey.StartsWith(prefix)).OrderBy(r => r.PostExternalId).ToListAsync(token);
         if (existing.Count > 0)
         {
@@ -40,6 +42,7 @@ public sealed class CrawlBatch(ProblemDbContext db)
             SourceUrl = facebookInputs?.GetValueOrDefault(id)?.Url,
             Topic = request.Topic, MaxComments = request.MaxComments, MaxRequests = request.MaxRequests }).ToArray();
         db.CrawlRuns.AddRange(runs);
+        foreach (var run in runs) WorkspaceCrawlAccess.Pin(db, run);
         await db.SaveChangesAsync(token);
         await tx.CommitAsync(token);
         return new(runs.Select(r => r.Id).ToArray(), runs.Length, request.Urls.Length - ids.Length, false);

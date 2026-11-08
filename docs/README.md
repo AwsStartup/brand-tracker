@@ -7,6 +7,7 @@
 - [Workspace mặc định — C01](architecture/brandtracker-workspace-api.v1.md): migration owner legacy, API, quyền và ranh giới trước C02.
 - [Nghiệm thu thương mại C01](architecture/brandtracker-commercial-c01-qc-2026-11-07.vi.md): chức năng đã triển khai, kiểm thử, đối soát Docker/SQL và bước C02 tiếp theo.
 - [Quyền hội thoại — C02a](architecture/brandtracker-content-access-api.v1.md): grant, admission, thu hồi, dữ liệu legacy và các job cần làm tiếp.
+- [Crawl gắn workspace — C02b lô đầu](architecture/brandtracker-owned-crawl-api.v1.md): scope khi gửi job, cấp quyền cùng transaction dữ liệu và chặn quyền thu hồi.
 - [Nghiệm thu C02a](architecture/brandtracker-commercial-c02a-qc-2026-11-07.vi.md): SQL/browser, đối soát dữ liệu và giới hạn trước C02b.
 - [Sửa Hội thoại và tìm trực tiếp](plans/2026-11-07-conversations-native-search-recovery.vi.md): nguyên nhân đã xác nhận, trình tự khôi phục và runtime Docker.
 - [Vận hành khôi phục/native search](operations/conversations-native-search-recovery.vi.md): nhập kho cũ, tìm trên từng nền tảng và đồng bộ phiên từ Mac vào Docker.

@@ -11,7 +11,7 @@ internal static class WorkspaceContentModel
         var item = b.Entity<WorkspaceCollectionItem>();
         item.ToTable("WorkspaceCollectionItems", t => {
             t.HasCheckConstraint("CK_WorkspaceCollectionItems_Owner", "[OwnerKey]=LOWER(REPLACE(CONVERT(nvarchar(36),[UserId]),'-',''))");
-            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Origin", "([LiveRunId] IS NOT NULL AND [LiveRunId]=[RunId] AND [LegacyReviewId] IS NULL) OR ([LegacyReviewId] IS NOT NULL AND [LegacyReviewId]=[RunId] AND [LiveRunId] IS NULL)");
+            t.HasCheckConstraint("CK_WorkspaceCollectionItems_Origin", "([LiveRunId] IS NOT NULL AND [LiveRunId]=[RunId] AND [LegacyReviewId] IS NULL AND [OwnedCrawlId] IS NULL) OR ([LegacyReviewId] IS NOT NULL AND [LegacyReviewId]=[RunId] AND [LiveRunId] IS NULL AND [OwnedCrawlId] IS NULL) OR ([OwnedCrawlId] IS NOT NULL AND [OwnedCrawlId]=[RunId] AND [CrawlRunId] IS NOT NULL AND [OwnedCrawlId]=[CrawlRunId] AND [LiveRunId] IS NULL AND [LegacyReviewId] IS NULL)");
         });
         item.HasKey(x => new { x.WorkspaceId, x.RunId, x.ContentId });
         item.Property(x => x.ContentId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
@@ -24,6 +24,8 @@ internal static class WorkspaceContentModel
             .HasPrincipalKey(x => new { x.Id, x.OwnerKey }).OnDelete(DeleteBehavior.Restrict);
         item.HasOne<WorkspaceLegacyReview>().WithMany().HasForeignKey(x => new { x.LegacyReviewId, x.WorkspaceId, x.UserId })
             .HasPrincipalKey(x => new { x.Id, x.WorkspaceId, x.UserId }).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne<WorkspaceCrawlScope>().WithMany().HasForeignKey(x => new { x.OwnedCrawlId, x.WorkspaceId, x.UserId })
+            .HasPrincipalKey(x => new { x.CrawlRunId, x.WorkspaceId, x.UserId }).OnDelete(DeleteBehavior.Restrict);
         item.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).OnDelete(DeleteBehavior.Cascade);
         item.HasOne<CrawlRun>().WithMany().HasForeignKey(x => x.CrawlRunId).OnDelete(DeleteBehavior.Restrict);
 
@@ -47,6 +49,15 @@ internal static class WorkspaceContentModel
             .HasPrincipalKey(x => new { x.Id, x.OwnerUserId }).OnDelete(DeleteBehavior.Restrict);
         var utc = new ValueConverter<DateTime, DateTime>(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
         review.Property(x => x.CreatedUtc).HasConversion(utc);
+        var scope = b.Entity<WorkspaceCrawlScope>();
+        scope.ToTable("WorkspaceCrawlScopes");
+        scope.HasKey(x => x.CrawlRunId);
+        scope.HasAlternateKey(x => new { x.CrawlRunId, x.WorkspaceId, x.UserId });
+        scope.Property(x => x.RequiredContentId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        scope.HasOne<CrawlRun>().WithMany().HasForeignKey(x => x.CrawlRunId).OnDelete(DeleteBehavior.Restrict);
+        scope.HasOne<Workspace>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.UserId })
+            .HasPrincipalKey(x => new { x.Id, x.OwnerUserId }).OnDelete(DeleteBehavior.Restrict);
+        scope.Property(x => x.CreatedUtc).HasConversion(utc);
         foreach (var entity in new[] { item.Metadata, grant.Metadata })
             foreach (var p in entity.GetProperties().Where(p => p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?))) p.SetValueConverter(utc);
     }

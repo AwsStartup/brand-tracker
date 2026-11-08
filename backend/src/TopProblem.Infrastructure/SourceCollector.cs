@@ -23,6 +23,7 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
             while (true)
             {
                 token.ThrowIfCancellationRequested();
+                if (!await WorkspaceCrawlAccess.CanCollectAsync(db, run, token)) throw new SourceException("WorkspaceUnavailable");
                 if (await db.CrawlRuns.Where(r => r.Id == runId).Select(r => r.CancelRequested).SingleAsync(token))
                 { run.State = "Cancelled"; break; }
                 if (run.Source == "facebook" && run.PostExternalId.StartsWith("url_", StringComparison.Ordinal))
@@ -72,13 +73,14 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 if (overflow || page.Warning != null) { run.State = "Partial"; run.ErrorCode = overflow ? "CommentBudget" : page.Warning; }
                 else if (page.NextCursor == null) run.State = "Complete";
                 await db.SaveChangesAsync(token);
+                await WorkspaceCrawlAccess.AdmitPageAsync(db, run, token);
                 await tx.CommitAsync(token);
                 if (run.State != "Running") break;
             }
         }
         catch (BudgetExceededException) { run.State = "Partial"; run.ErrorCode = "RequestBudget"; }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { run.State = "Queued"; throw; }
-        catch (SourceException e) { run.State = run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = e.Code; }
+        catch (SourceException e) { run.State = e.Code == "WorkspaceUnavailable" ? "Cancelled" : run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = e.Code; }
         catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException)
         { run.State = run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = "SourceTransportFailure"; }
         catch (Exception e)
