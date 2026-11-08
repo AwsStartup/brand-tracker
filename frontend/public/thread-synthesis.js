@@ -9,8 +9,9 @@
     const fresh=el('button','Tạo lượt mới','secondary');fresh.type='button';fresh.hidden=true;
     const state=el('p',null,'hint');state.setAttribute('role','status');
     const result=el('div',null,'thread-synthesis-result');
-    const reviewInfo=el('p',null,'hint'),reviewButton=el('button','Sàng lọc và chốt bằng chứng','secondary');reviewButton.type='button';reviewButton.onclick=()=>window.ThreadEvidenceWorkspace?.selectReview();
-    const syncReview=()=>{if(!current())return;const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);const required=!!window.businessSession?.enabled;focus.readOnly=required;if(snapshot)focus.value=snapshot.brandName;submit.disabled=required&&!snapshot;reviewInfo.textContent=snapshot?'Dùng bản chốt đã duyệt · '+snapshot.anchors+' bình luận · hiệu lực đến '+new Date(snapshot.expiresUtc).toLocaleTimeString('vi-VN'):'Chọn thương hiệu, duyệt phản hồi và xác nhận ngữ cảnh ở tab Sàng lọc trước khi phân tích.';};
+    const requireReview=()=>!!window.businessSession?.enabled||host.dataset.requireReviewedEvidence==='true';
+    const reviewInfo=el('p',null,'hint'),reviewButton=el('button','Sàng lọc và chốt bằng chứng','secondary');reviewButton.type='button';reviewButton.onclick=()=>perform(async()=>{if(currentThreadId!==id)await openThread(id);window.ThreadEvidenceWorkspace?.selectReview();});
+    const syncReview=()=>{if(!current())return;const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);const required=requireReview();focus.readOnly=required;if(snapshot)focus.value=snapshot.brandName;submit.disabled=required&&!snapshot;reviewInfo.textContent=snapshot?'Dùng bản chốt đã duyệt · '+snapshot.anchors+' bình luận · hiệu lực đến '+new Date(snapshot.expiresUtc).toLocaleTimeString('vi-VN'):'Chọn thương hiệu, duyệt phản hồi và xác nhận ngữ cảnh ở tab Sàng lọc trước khi phân tích.';};
     window.addEventListener('brandtracker:review-changed',syncReview,{signal:lifetime.signal});syncReview();
     form.append(focusLabel,label,submit,fresh);panel.append(form,
       el('p','AI tổng hợp và kiểm chứng từ bằng chứng được phép · Lượt mới tính vào hạn mức của gói.','hint'),reviewInfo,reviewButton,state,result);host.append(panel);
@@ -19,7 +20,7 @@
     form.onsubmit=async event=>{
       event.preventDefault();const question={q:input.value.trim(),mode:'feedback',focus:focus.value.trim(),postIds:[id]};if(!question.q)return;
       const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);
-      if(window.businessSession?.enabled&&!snapshot){state.textContent='Cần chốt bằng chứng đã duyệt trước khi phân tích.';return;}
+      if(requireReview()&&!snapshot){state.textContent='Cần chốt bằng chứng đã duyệt trước khi phân tích.';return;}
       if(snapshot){question.reviewSnapshotId=snapshot.id;question.focus=snapshot.brandName;}
       const signature=JSON.stringify(question);if(running.has(signature)){state.textContent='Lượt này đang chạy. Chờ hoàn tất rồi kiểm tra lại.';return;}
       let receipt;try{receipt=JSON.parse(sessionStorage.getItem('problemradar.thread-synthesis.request')||'null');}catch{}

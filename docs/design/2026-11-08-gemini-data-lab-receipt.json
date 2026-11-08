@@ -1,0 +1,20 @@
+{
+  "model": "gemini-3.8-flash-high",
+  "effort": "high",
+  "tasks": 12,
+  "transport": "agy inline source, public feature brief only; no upstream GitNexus source or customer corpus",
+  "files": [
+    {
+      "file": "graph-lab-view.js",
+      "generatedSha256": "ae3be9c4f0fa0f41091e8b9630e0c7b8752e35cb0761450e4a077e6a804681c2",
+      "finalReviewedSha256": "32fcd4941809b4203650bfd4db750a146aa2c6376afeef1e42939bc286dd7870"
+    },
+    {
+      "file": "graph-lab-view.css",
+      "generatedSha256": "2f81a5fb2e8b2add59d716ce2f22b16d40939f6910ab23adc4662401430a8111",
+      "finalReviewedSha256": "2f81a5fb2e8b2add59d716ce2f22b16d40939f6910ab23adc4662401430a8111"
+    }
+  ],
+  "QC": "Codex integrates controller and checks runtime, original data/metrics, keyboard, themes and viewports.",
+  "finalQC": "806 .NET/SQL, 25 JavaScript, 62 evaluation-tool tests; browser source safety, review flow, WebGL, lab, themes, mobile and live Docker checks. See evidence-lab QC report."
+}

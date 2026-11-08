@@ -1,0 +1,349 @@
+/* BrandTracker Graph Data Lab Workbench */
+.bt-graph-lab {
+  --lab-surface: var(--surface, #ffffff);
+  --lab-text: var(--text, #1e293b);
+  --lab-muted: var(--muted, #64748b);
+  --lab-line: var(--line, #e2e8f0);
+  --lab-blue: var(--blue, #2563eb);
+  --lab-subtle: rgba(148, 163, 184, 0.08);
+  --lab-hover: rgba(148, 163, 184, 0.16);
+  --lab-radius: 4px;
+  --lab-pad-y: 6px;
+  --lab-pad-x: 10px;
+  --lab-gap: 6px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: 100%;
+  height: 100%;
+  background: var(--lab-surface);
+  color: var(--lab-text);
+  border-left: 1px solid var(--lab-line);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow: hidden;
+  position: relative;
+}
+
+.bt-graph-lab[data-density="comfortable"] {
+  --lab-pad-y: 10px;
+  --lab-pad-x: 14px;
+  --lab-gap: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bt-graph-lab {
+    --lab-surface: var(--surface, #0f172a);
+    --lab-text: var(--text, #f1f5f9);
+    --lab-muted: var(--muted, #94a3b8);
+    --lab-line: var(--line, #334155);
+    --lab-blue: var(--blue, #3b82f6);
+    --lab-subtle: rgba(255, 255, 255, 0.06);
+    --lab-hover: rgba(255, 255, 255, 0.12);
+  }
+}
+
+@media (max-width: 480px) {
+  .bt-graph-lab {
+    width: 100%;
+    max-width: 390px;
+    border-left: none;
+    border-top: 1px solid var(--lab-line);
+  }
+}
+
+.bt-graph-lab *,
+.bt-graph-lab *::before,
+.bt-graph-lab *::after {
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+
+/* Header & Close */
+.bt-graph-lab .bt-lab-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--lab-pad-y) var(--lab-pad-x);
+  border-bottom: 1px solid var(--lab-line);
+  gap: 8px;
+}
+.bt-graph-lab .bt-lab-heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lab-text);
+}
+.bt-graph-lab .bt-lab-scope {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--lab-muted);
+}
+.bt-graph-lab .bt-lab-close {
+  min-height: 36px;
+  min-width: 36px;
+  border: none;
+  background: transparent;
+  color: var(--lab-muted);
+  cursor: pointer;
+  border-radius: var(--lab-radius);
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bt-graph-lab .bt-lab-close:hover {
+  background: var(--lab-hover);
+  color: var(--lab-text);
+}
+
+/* Help details */
+.bt-graph-lab .bt-lab-help {
+  border-bottom: 1px solid var(--lab-line);
+  font-size: 12px;
+  background: var(--lab-subtle);
+}
+.bt-graph-lab .bt-lab-help-summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 4px var(--lab-pad-x);
+  font-weight: 500;
+  color: var(--lab-muted);
+  cursor: pointer;
+}
+.bt-graph-lab .bt-lab-help-summary:hover {
+  color: var(--lab-text);
+}
+.bt-graph-lab .bt-lab-help-list {
+  margin: 0;
+  padding: 4px var(--lab-pad-x) 8px 24px;
+  color: var(--lab-muted);
+}
+.bt-graph-lab .bt-lab-help-list li {
+  margin-bottom: 4px;
+}
+
+/* Tabs */
+.bt-graph-lab .bt-lab-tablist {
+  display: flex;
+  border-bottom: 1px solid var(--lab-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--lab-surface);
+}
+.bt-graph-lab .bt-lab-tablist::-webkit-scrollbar {
+  display: none;
+}
+.bt-graph-lab .bt-lab-tab {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--lab-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bt-graph-lab .bt-lab-tab:hover {
+  color: var(--lab-text);
+  background: var(--lab-subtle);
+}
+.bt-graph-lab .bt-lab-tab.is-active {
+  color: var(--lab-blue);
+  border-bottom-color: var(--lab-blue);
+  font-weight: 600;
+}
+
+/* Panels */
+.bt-graph-lab .bt-lab-panels {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.bt-graph-lab .bt-lab-panel {
+  padding: var(--lab-pad-y) var(--lab-pad-x);
+  outline: none;
+}
+.bt-graph-lab .bt-lab-panel[hidden] {
+  display: none;
+}
+
+/* Data Workbench controls */
+.bt-graph-lab .bt-lab-tree,
+.bt-graph-lab .bt-lab-tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 12px;
+}
+.bt-graph-lab .bt-lab-tree summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--lab-radius);
+}
+.bt-graph-lab .bt-lab-tree summary:hover {
+  background: var(--lab-hover);
+}
+
+.bt-graph-lab .bt-lab-properties {
+  display: grid;
+  grid-template-columns: minmax(70px, auto) 1fr;
+  gap: 4px 8px;
+  font-size: 12px;
+  margin: var(--lab-gap) 0;
+  padding: 6px 8px;
+  background: var(--lab-subtle);
+  border-radius: var(--lab-radius);
+  border: 1px solid var(--lab-line);
+}
+.bt-graph-lab .bt-lab-properties dt {
+  color: var(--lab-muted);
+}
+.bt-graph-lab .bt-lab-properties dd {
+  margin: 0;
+}
+
+.bt-graph-lab .bt-lab-pin {
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  padding: 8px;
+  margin-bottom: var(--lab-gap);
+  background: var(--lab-surface);
+}
+.bt-graph-lab .bt-lab-pin-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  justify-content: flex-end;
+}
+
+.bt-graph-lab .bt-lab-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: var(--lab-gap);
+  font-size: 12px;
+}
+.bt-graph-lab .bt-lab-field label {
+  color: var(--lab-muted);
+  font-weight: 500;
+}
+
+.bt-graph-lab .bt-lab-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: var(--lab-gap) 0;
+}
+
+.bt-graph-lab .bt-lab-path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bt-graph-lab .bt-lab-path li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.bt-graph-lab .bt-lab-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+.bt-graph-lab .bt-lab-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 2px 6px;
+  background: var(--lab-subtle);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+}
+
+.bt-graph-lab .bt-lab-review-cta {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 6px 12px;
+  background: var(--lab-blue);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--lab-radius);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.bt-graph-lab .bt-lab-review-cta:hover {
+  opacity: 0.92;
+}
+
+/* Status footer */
+.bt-graph-lab .bt-lab-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--lab-pad-x);
+  border-top: 1px solid var(--lab-line);
+  font-size: 12px;
+  color: var(--lab-muted);
+  background: var(--lab-surface);
+}
+.bt-graph-lab .bt-lab-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lab-blue);
+}
+
+/* Touch targets & focus */
+@media (pointer: coarse) {
+  .bt-graph-lab button,
+  .bt-graph-lab [role="tab"],
+  .bt-graph-lab summary,
+  .bt-graph-lab .bt-lab-close,
+  .bt-graph-lab .bt-lab-review-cta {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.bt-graph-lab button:focus-visible,
+.bt-graph-lab [role="tab"]:focus-visible,
+.bt-graph-lab [role="tabpanel"]:focus-visible,
+.bt-graph-lab summary:focus-visible,
+.bt-graph-lab a:focus-visible,
+.bt-graph-lab input:focus-visible,
+.bt-graph-lab select:focus-visible {
+  outline: 2px solid var(--lab-blue);
+  outline-offset: 2px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .bt-graph-lab,
+  .bt-graph-lab * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 180ms !important;
+    scroll-behavior: auto !important;
+  }
+}

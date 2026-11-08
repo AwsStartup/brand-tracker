@@ -68,3 +68,7 @@ The admin UI and sample library use the supplied Minia PHP 2.1.0 distribution by
 ## IBM Plex Sans
 
 The locally served font in `frontend/public/minia-fonts` comes from the official Google Fonts `ofl/ibmplexsans` distribution, based on IBM Plex. It is licensed under SIL Open Font License 1.1, retained as `OFL.txt`. Upstream https://github.com/google/fonts/tree/main/ofl/ibmplexsans and https://github.com/IBM/plex. SHA-256 of `IBMPlexSans-variable.ttf` is `3b031aa4216174205bd8471f88a49b91f093169e9e87bd5262242bc5967fe2e3`.
+
+## 3d-force-graph — 1.80.2
+
+BrandTracker self-hosts the upstream UMD renderer under `frontend/public/vendor/3d-force-graph.v1.80.2.min.js`. License: MIT. Runtime dependency notices are retained in `frontend/public/vendor/3d-force-graph.NOTICES.txt`; npm integrity, artifact SHA-256 and upstream source are recorded in `frontend/public/vendor/3d-force-graph.provenance.json`. The original BrandTracker adapter and Data Lab do not include GitNexus or Twenty application source.

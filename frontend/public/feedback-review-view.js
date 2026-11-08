@@ -99,9 +99,9 @@
     headerActions.appendChild(reloadBtn);
 
     // F09: Snapshot CTA
-    var snapshotBtn = el('button', 'bt-btn bt-btn-primary bt-btn-snapshot', 'Tạo snapshot');
+    var snapshotBtn = el('button', 'bt-btn bt-btn-primary bt-btn-snapshot', 'Chốt bằng chứng');
     snapshotBtn.type = 'button';
-    snapshotBtn.setAttribute('aria-label', 'Tạo bản snapshot dữ liệu kiểm duyệt');
+    snapshotBtn.setAttribute('aria-label', 'Chốt bằng chứng đã duyệt');
     snapshotBtn.disabled = true;
     snapshotBtn.addEventListener('click', function () {
       if (!state.isBusy && state.model.canSnapshot) {
