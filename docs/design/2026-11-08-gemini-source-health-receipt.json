@@ -1,0 +1,48 @@
+{
+  "model": "gemini-3.8-flash-high",
+  "effort": "high",
+  "completedTasks": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08"
+  ],
+  "transport": "agy inline UI contract and enterprise tokens only",
+  "files": [
+    {
+      "file": "frontend/public/source-health-view.js",
+      "generatedSha256": "5382c45a27fa8f5eea008ac8a4d0c10463f48a9fe302e8cb8a3ea193cb95f148",
+      "finalReviewedSha256": "54c3867483292b9abb915b2f4b717e497fb776ab46b43e8a5194dc1535609a99"
+    },
+    {
+      "file": "frontend/public/source-health-view.css",
+      "generatedSha256": "5a6de6a5228609aa5d40c1a2ca50df08f1c6fdfd30da5dcbb30b4710765b00d3",
+      "finalReviewedSha256": "0f49a7291216f96702dc0890942750ddbdf5c1ea253a3b038219296d7efcc74c"
+    }
+  ],
+  "CodexQC": [
+    "Normalized escaped newlines and verified JavaScript syntax",
+    "Kept totals unknown if any source counter is missing",
+    "Preserved explicit zero counters and safe source text",
+    "Clarified historical scope and retry timestamps",
+    "Changed loading animation to transform and removed duplicate spinner",
+    "Scoped responsive and dark styles, hidden states and 44px mobile controls"
+  ],
+  "validation": [
+    "835 .NET/SQL tests passed, 0 skipped",
+    "39 JavaScript tests passed, 0 skipped",
+    "62 evaluation tests passed",
+    "Source health and collection browser workflows passed",
+    "Navigation passed 42 responsive/theme combinations",
+    "Read-only live Docker health/config and graph/reader smoke passed with 0 JS errors"
+  ],
+  "limits": [
+    "No live crawl coverage or checkpoint benchmark",
+    "Reddit API retains its existing limiter",
+    "Job-level durable resumption/fencing and workspace-bound session modes remain pending"
+  ]
+}
