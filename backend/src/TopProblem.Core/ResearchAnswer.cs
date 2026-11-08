@@ -27,7 +27,7 @@ public sealed class ResearchAnswerRun
 
 // Keep the existing feedback wire value; BrandTracker only creates brand-scoped research.
 public sealed record ResearchQuestion(string Q, string Mode = "feedback", string? Focus = null,
-    string? Source = null, string? Community = null, DateTime? From = null, DateTime? To = null, string[]? PostIds = null);
+    string? Source = null, string? Community = null, DateTime? From = null, DateTime? To = null, string[]? PostIds = null, Guid? ReviewSnapshotId = null);
 public sealed record ResearchSuggestion(string Label, string Query, string Focus);
 public sealed record ResearchPlan(string Status, string Message, ResearchQuestion Scope, ResearchSuggestion[] Suggestions);
 public sealed record ResearchCatalogItem(string Id, string Title, string Excerpt, string Source, string? Community);

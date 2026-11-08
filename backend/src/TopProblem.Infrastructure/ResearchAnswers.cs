@@ -15,6 +15,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
 
     public async Task<ResearchAnswer> ExecuteAsync(ResearchAnswerRun run, ResearchPlan plan, CancellationToken ct)
     {
+        if (plan.Scope.ReviewSnapshotId != null) return await ExecuteReviewedAsync(run, plan, ct);
         var now = DateTime.UtcNow;
         var q = plan.Scope;
         var retrieved = await retrieval.RetrieveAsync(q, async token =>
@@ -220,8 +221,12 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
     {
         if (!await WorkspaceContentAccess.CurrentAsync(db, ct)) return false;
         if (run.State == "Stale" || !historical&&run.ExpiresUtc <= DateTime.UtcNow) return false;
-        if(!historical&&run.CorpusHash.Length>0){
-            var scope=JsonSerializer.Deserialize<ResearchQuestion>(run.QuestionJson,Intelligence.Json);
+        var scope=JsonSerializer.Deserialize<ResearchQuestion>(run.QuestionJson,Intelligence.Json);
+        if(scope?.ReviewSnapshotId is {} snapshotId){
+            try { var reviewed=await ReviewSnapshots.Load(db,snapshotId,ct); if(reviewed.Snapshot.Fingerprint!=run.CorpusHash)return false; }
+            catch(AnalysisException){return false;}
+        }
+        else if(!historical&&run.CorpusHash.Length>0){
             if(scope==null||await ResearchReuse.CorpusAsync(db,scope,ct)!=run.CorpusHash)return false;
         }
         var dependencies = JsonSerializer.Deserialize<ContentDependency[]>(run.DependenciesJson, Intelligence.Json)!;
@@ -242,6 +247,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         var ids=dependencies.Select(d=>d.Id).ToArray();
         var expiry=await db.Contents.Where(c=>ids.Contains(c.Id)).Select(c=>(DateTime?)c.ExpiresUtc).MinAsync(ct);
         var cacheExpiry=expiry is {} end&&end<DateTime.UtcNow.Add(ResearchReuse.Lifetime)?end:DateTime.UtcNow.Add(ResearchReuse.Lifetime);
+        if(plan.Scope.ReviewSnapshotId is {} snapshotId){var reviewed=await ReviewSnapshots.Load(db,snapshotId,ct);if(reviewed.Snapshot.ExpiresUtc<cacheExpiry)cacheExpiry=reviewed.Snapshot.ExpiresUtc;}
         answer=answer with{Cache=new(false,null,cacheExpiry)};
         await db.ResearchAnswerRuns.Where(r => r.Id == run.Id && r.State == "Running").ExecuteUpdateAsync(p => p
             .SetProperty(r => r.State, "Complete").SetProperty(r=>r.ExpiresUtc,cacheExpiry).SetProperty(r => r.AnswerJson, JsonSerializer.Serialize(answer, Intelligence.Json)), ct);

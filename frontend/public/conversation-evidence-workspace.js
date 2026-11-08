@@ -9,6 +9,7 @@
     if(!synthesis){synthesis=el('div');synthesis.id='thread-reviewed-synthesis';view.slots.analysis.prepend(synthesis);}
     synthesis.replaceChildren();
     const alive=()=>current?.version===version&&currentThreadId===id;
+    window.mountThreadSynthesis?.(synthesis,id,alive);
     const footer=el('div',null,'bt-review-pagination'),more=el('button','Xem thêm 50 phản hồi','secondary'),status=el('p',null,'hint'),confirmation=el('div',null,'bt-review-confirmation'),stale=el('div');
     more.type='button';more.hidden=true;status.setAttribute('role','status');
     function update(){if(!alive())return;review.update({...current,canSnapshot:current.counts.included>0});more.hidden=current.rows.length>=current.total;}

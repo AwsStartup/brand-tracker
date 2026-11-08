@@ -84,11 +84,20 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         if (request.Question == null || string.IsNullOrWhiteSpace(request.RequestKey) || request.RequestKey.Length > 128)
             throw new ArgumentException("Cần câu hỏi và mã yêu cầu hợp lệ.");
         var plan = ResearchPlanning.Plan(request.Question);
+        ReviewedEvidence? reviewed = null;
+        if(request.Question.ReviewSnapshotId is {} reviewId){
+            if(prepared!=null)throw new ArgumentException("Không trộn bản chốt sàng lọc với tổng hợp kết quả cũ.");
+            reviewed=await ReviewSnapshots.Load(db,reviewId,ct);
+            if(userId!=reviewed.Snapshot.UserId || request.Question.PostIds is not {Length:1} || request.Question.PostIds[0]!=reviewed.Post.Id || request.Question.Focus!=reviewed.Snapshot.BrandName ||
+                request.Question.Source!=null || request.Question.Community!=null || request.Question.From!=null || request.Question.To!=null)throw new ArgumentException("Phạm vi phải khớp thương hiệu và bài viết của bản chốt.");
+            ResearchAnswers.ReviewedSources(reviewed); // Budget is checked before quota or provider calls.
+        }
         if (plan.Status != "ready") return ResearchAnswers.ScopeAnswer(plan);
         if (!intelligence.Ready) throw new AnalysisException("AnalysisUnavailable");
         if (!admin && !userId.HasValue) throw new BusinessException(401, "Vui lòng đăng nhập.");
         var owner = userId?.ToString("N") ?? "local-workspace";
         var hash = ResearchReuse.Key(plan.Scope,intelligence,localSemantic);
+        if(reviewed!=null)hash=Intelligence.Hash(hash+":reviewed-evidence-v1:"+reviewed.Snapshot.Fingerprint);
         if (prepared != null) hash = Intelligence.Hash(hash + ":topic-synthesis-v1:" + prepared.Fingerprint);
         ResearchAnswerRun run;
         await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
@@ -96,6 +105,11 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
             // Same lock namespace as ReserveSearch: legacy discovery and answers share the purchased allowance.
             var resource = "business-usage:" + (userId?.ToString() ?? owner);
             await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research request busy',1;", ct);
+            if(reviewed!=null){
+                var reviewLock="workspace-content:"+reviewed.Snapshot.WorkspaceId.ToString("N");
+                await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={reviewLock},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Review busy',1;",ct);
+                reviewed=await ReviewSnapshots.Load(db,reviewed.Snapshot.Id,ct);
+            }
             // Recover crashed/expired workers on demand, even when background maintenance is disabled.
             var expired = db.ResearchAnswerRuns.Where(r => r.OwnerKey == owner && r.State == "Running" && r.ExpiresUtc <= DateTime.UtcNow);
             var interruptedUsage = expired.Select(r => r.UsageId);
@@ -137,7 +151,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
             if (await db.ResearchAnswerRuns.CountAsync(r => r.OwnerKey == owner && r.CachedFromId==null && r.CreatedUtc > DateTime.UtcNow.AddMinutes(-10), ct) >= 10)
                 throw new BusinessException(429, "Đã đạt giới hạn bảo vệ chi phí: tối đa 10 lượt mới trong 10 phút.");
             run = new() { OwnerKey = owner, RequestKey = request.RequestKey, RequestHash = hash,
-                QuestionJson=JsonSerializer.Serialize(plan.Scope,Intelligence.Json),CorpusHash=await ResearchReuse.CorpusAsync(db,plan.Scope,ct) };
+                QuestionJson=JsonSerializer.Serialize(plan.Scope,Intelligence.Json),CorpusHash=reviewed?.Snapshot.Fingerprint??await ResearchReuse.CorpusAsync(db,plan.Scope,ct) };
             if (!admin)
             {
                 if (!await db.BusinessUsers.AnyAsync(u => u.Id == userId && !u.Disabled, ct))

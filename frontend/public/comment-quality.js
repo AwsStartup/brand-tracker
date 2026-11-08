@@ -24,9 +24,7 @@
       const note = el('p','Sàng lọc bằng quy tắc, không tốn lượt AI. Điểm ưu tiên đọc chưa phải độ tin cậy; chưa kết luận bot/người. Kết luận cần đối chiếu lời gốc và phản biện.','hint');
       const details = el('details'), title = el('summary','Xem thang đánh giá từng comment'), list = el('div');
       details.append(title,list); host.append(heading,summary,note,details);
-      const synthesisHost=window.ThreadEvidenceWorkspace?.analysisHost()||host;
-      if(synthesisHost!==host)synthesisHost.replaceChildren();
-      window.mountThreadSynthesis?.(synthesisHost,id,current);
+      if(!window.ThreadEvidenceWorkspace)window.mountThreadSynthesis?.(host,id,current);
       const render = item => {
         const a = item.assessment, card = el('details',null,'quality-comment');
         card.append(el('summary',`${a.priority}/100 · ${labels[a.value]} · ${item.preview || 'Không có văn bản'}`));

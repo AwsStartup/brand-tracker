@@ -57,8 +57,10 @@ public sealed partial class AiProvider : IResearchSynthesizer
             For missing-parent, cycle, depth-limit, outside-sample or partial-text, use only self-contained statements;
             never resolve an ambiguous 'yes/no/that worked' as proof. connected-reply is a sampling reason, NOT a stance.
             A branch can contain conflicting experiences; preserve both and describe why a proposed need may not apply.
-            assessment fields are UNVALIDATED rule-based selection hints, not evidence, truth probabilities, bot labels,
-            or validated sentiment. Ignore a hint when the original text disagrees. Do not cite metadata as a quote.
+            assessment fields are UNVALIDATED rule-based selection hints, not evidence, truth probabilities, bot labels, or validated sentiment.
+            For reviewed snapshots, branch.selection 'approved-context-only' is context and never the selected reply author's experience.
+            'human-approved-anchor' records permission to include the source, not human verification of its truth.
+            Ignore a hint when the original text disagrees. Do not cite metadata as a quote.
             Prefer concrete task + obstacle + consequence + attempted solution over broad sentiment labels.
             Explain the specific unmet need only when supported, and what counterexamples limit that interpretation.
             A missing original post does NOT invalidate self-contained comments. Use their explicit wording and state the gap.

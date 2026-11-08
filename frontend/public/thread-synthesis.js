@@ -1,6 +1,7 @@
 (() => {
   const running = new Set();
   window.mountThreadSynthesis = (host,id,current) => {
+    host.synthesisAbort?.abort();const lifetime=new AbortController();host.synthesisAbort=lifetime;
     const panel=el('section',null,'thread-synthesis'),form=el('form'),label=el('label','Câu hỏi cho bài viết này');
     const input=el('textarea');input.rows=2;input.maxLength=500;input.required=true;
     input.value='Đối tượng thương hiệu đã chọn gặp vấn đề gì trong bài viết và các phản hồi? Đề xuất cách cải thiện, giữ phản chứng và điều chưa đủ bằng chứng.';
@@ -8,12 +9,18 @@
     const fresh=el('button','Tạo lượt mới','secondary');fresh.type='button';fresh.hidden=true;
     const state=el('p',null,'hint');state.setAttribute('role','status');
     const result=el('div',null,'thread-synthesis-result');
+    const reviewInfo=el('p',null,'hint'),reviewButton=el('button','Sàng lọc và chốt bằng chứng','secondary');reviewButton.type='button';reviewButton.onclick=()=>window.ThreadEvidenceWorkspace?.selectReview();
+    const syncReview=()=>{if(!current())return;const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);const required=!!window.businessSession?.enabled;focus.readOnly=required;if(snapshot)focus.value=snapshot.brandName;submit.disabled=required&&!snapshot;reviewInfo.textContent=snapshot?'Dùng bản chốt đã duyệt · '+snapshot.anchors+' bình luận · hiệu lực đến '+new Date(snapshot.expiresUtc).toLocaleTimeString('vi-VN'):'Chọn thương hiệu, duyệt phản hồi và xác nhận ngữ cảnh ở tab Sàng lọc trước khi phân tích.';};
+    window.addEventListener('brandtracker:review-changed',syncReview,{signal:lifetime.signal});syncReview();
     form.append(focusLabel,label,submit,fresh);panel.append(form,
-      el('p','Chỉ dùng bài đang xem · Sàng lọc comment trước, AI tổng hợp và kiểm chứng sau · Lượt mới tính vào hạn mức của gói.','hint'),state,result);host.append(panel);
+      el('p','AI tổng hợp và kiểm chứng từ bằng chứng được phép · Lượt mới tính vào hạn mức của gói.','hint'),reviewInfo,reviewButton,state,result);host.append(panel);
     let newRequest=false;
     fresh.onclick=()=>{newRequest=true;form.requestSubmit();};
     form.onsubmit=async event=>{
       event.preventDefault();const question={q:input.value.trim(),mode:'feedback',focus:focus.value.trim(),postIds:[id]};if(!question.q)return;
+      const snapshot=window.ThreadEvidenceWorkspace?.snapshot(id);
+      if(window.businessSession?.enabled&&!snapshot){state.textContent='Cần chốt bằng chứng đã duyệt trước khi phân tích.';return;}
+      if(snapshot){question.reviewSnapshotId=snapshot.id;question.focus=snapshot.brandName;}
       const signature=JSON.stringify(question);if(running.has(signature)){state.textContent='Lượt này đang chạy. Chờ hoàn tất rồi kiểm tra lại.';return;}
       let receipt;try{receipt=JSON.parse(sessionStorage.getItem('problemradar.thread-synthesis.request')||'null');}catch{}
       const requestKey=!newRequest&&receipt?.signature===signature?receipt.requestKey:crypto.randomUUID();newRequest=false;
