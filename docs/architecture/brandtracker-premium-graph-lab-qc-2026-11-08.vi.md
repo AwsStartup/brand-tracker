@@ -15,7 +15,7 @@ Bản đầu tập trung vào tìm điểm và chuyển động. Điểm khó tr
 - Các lệnh định vị điểm đang chọn và vừa khung nằm cạnh thông tin điểm hiện hành. Trạng thái chuyển động và chế độ2D/3D được cập nhật từ renderer.
 - Trong3D, điểm chọn và lân cận trực tiếp giữ màu nhận diện, đường liên quan được nhấn mạnh. Nhãn projection DOM tối đa8, ưu tiên điểm chọn, lân cận và các điểm quan trọng. Nhãn dùng textContent, được tránh chồng và ẩn khi ngoài vùng nhìn.
 - Đổi presentation cùng topology giữ object, tọa độ và velocity. Khi lọc thay topology, các nút còn lại dùng cache vị trí của graph đang mở. Bản tạm dừng giữ trạng thái pause qua các thay đổi này.
-- Camera chuyển trong360ms khi bật chuyển động. Chế độ giảm chuyển động dùng định vị tức thời và hủy camera tween đang chạy. Pointer tương tác hủy đường camera cũ. Route/tab ẩn dừng scene, dispose dọn cache, observer, listener và tài nguyên WebGL.
+- Camera chuyển trong360ms khi bật chuyển động. Chế độ giảm chuyển động dùng định vị tức thời và hủy camera tween đang chạy. Định vị điểm giữ bố cục tại thời điểm chọn để camera có mục tiêu ổn định. Nút sắp xếp lại chạy tiếp mô phỏng. Pointer tương tác hủy đường camera cũ. Route/tab ẩn dừng scene, dispose dọn cache, observer, listener và tài nguyên WebGL.
 - Giao diện dùng semantic tokens, native focus và điểm chạm44px trên thiết bị coarse pointer. Bố cục điện thoại đặt inspector dưới toolbar bằng chiều cao đo thực, xử lý quy tắc cũ neo panel ở đáy.
 
 ## Cách sử dụng
@@ -30,7 +30,7 @@ Bản đầu tập trung vào tìm điểm và chuyển động. Điểm khó tr
 
 Gemini **3.8 Flash High**, effort high, hoàn thành **W01–W12** cho view và CSS của workbench. Codex triển khai controller, renderer, tích hợp và QC. Các sửa sau QC gồm scope CSS, ánh xạ token light/dark, đóng kết quả bằng delegated click/Escape, vị trí panel mobile và giới hạn cập nhật DOM khi trạng thái renderer giữ nguyên. Brief gửi Gemini chỉ có đặc tả giao diện. [Biên nhận mã sinh và hash nghiệm thu](../design/2026-11-08-gemini-premium-lab-receipt.json).
 
-`./scripts/dev.sh test` đạt **815 .NET/SQL,34 JavaScript,62 evaluation-tool tests**, không skip. Release publish đạt. Hai browser suites mới kiểm tra entrypoint workbench và WebGL thực. Có các ca giữ scene khi presentation-only update, pause qua thay topology, nhãn an toàn/giới hạn, ba nút trong vùng chọn trực tiếp, reduced camera, hidden route và dispose.
+`./scripts/dev.sh test` đạt **815 .NET/SQL,34 JavaScript,62 evaluation-tool tests**, không skip. Release publish đạt. Hai browser suites mới kiểm tra entrypoint workbench và WebGL thực. Probe camera lúc force còn chạy ghi nhận điểm lệch242px theo trục dọc trên canvas700px trước sửa. Ca kiểm thử mới yêu cầu điểm về tâm trong8px và nút sắp xếp lại khởi động mô phỏng. Có các ca giữ scene khi presentation-only update, pause qua thay topology, nhãn an toàn/giới hạn, ba nút trong vùng chọn trực tiếp, reduced camera, hidden route và dispose.
 
 Browser kiểm tra tìm kiếm, phím tắt khi đang nhập, lịch sử trước/sau, bộ lọc thay tập hiển thị, safe text, bounds toolbar/inspector, theme và viewport390/1600px. Hồi quy đạt cho3D cũ và fallback2D, Lab, nhãn theo thương hiệu, exact selected review/snapshot/AI, sàng lọc toàn bài, reader/highlight/paging/source và93 trang Minia. Provider trong fixture là mô phỏng.
 

@@ -107,7 +107,7 @@
       clearTimeout(timer);
       if (hidden() || reduced()) graph.cameraPosition(graph.cameraPosition(),graph.controls().target,0);
       graph.linkDirectionalParticles(edge => policy.particles!==false&&!reduced()&&!paused&&related(edge)?1:0);
-      graph.cooldownTicks(reduced()||paused?0:180);
+      graph.cooldownTicks(reduced()||paused||settled?0:180);
       if (hidden()||paused||reduced()) graph.pauseAnimation();
       else graph.resumeAnimation();
       positionHalo();
@@ -225,7 +225,8 @@
       focusSelected() {
         const node=nodes.find(node=>node.id===selected);
         if (!node) return;
-        touched=true;
+        touched=true; settled=true;
+        sync();
         graph.cameraPosition({x:node.x+70,y:node.y+50,z:node.z+130},node,duration());
         renderInteraction(duration()+60);
       },
@@ -233,12 +234,13 @@
       setMotionPreference(value) {
         if (!['full','system','reduced'].includes(value)) return;
         preference=value; paused=false;
+        if (!reduced()) { settled=false; graph.d3ReheatSimulation(); }
         try { localStorage.setItem('problemradar.graph.motion',value); } catch {}
         sync(); renderInteraction();
       },
       togglePause() {
         if (reduced()) { this.setMotionPreference('full'); return; }
-        paused=!paused;
+        paused=settled&&!paused?false:!paused;
         if (!paused) { settled=false; graph.d3ReheatSimulation(); }
         sync();
       },

@@ -18,6 +18,7 @@ const path = require('node:path');
       window.dataSets = 0;
       window.ForceGraph3D = function (...args) {
         const graph = new Original(...args);
+        window.liveGraph = graph;
         const setData = graph.graphData.bind(graph);
         graph.graphData = function (value) {
           if (arguments.length) { window.dataSets++; return setData(value); }
@@ -34,6 +35,13 @@ const path = require('node:path');
       window.coords = scene.update(fixture);
     });
     await page.waitForTimeout(220);
+    await page.evaluate(() => { scene.select('n1'); scene.focusSelected(); });
+    await page.waitForTimeout(450);
+    const focus = await page.evaluate(() => liveGraph.graph2ScreenCoords(coords[1].x,coords[1].y,coords[1].z));
+    assert.ok(Math.abs(focus.x-550)<8 && Math.abs(focus.y-350)<8,JSON.stringify(focus));
+    assert.equal(await page.locator('#scene').getAttribute('data-motion'),'settled');
+    await page.evaluate(() => scene.togglePause());
+    assert.equal(await page.locator('#scene').getAttribute('data-motion'),'running','arrange resumes after a focused layout');
     await page.evaluate(() => { scene.togglePause(); scene.select('n1'); });
     const before = await page.evaluate(() => ({coords:coords.map(n=>[n.id,n.x,n.y,n.z]),sets:dataSets}));
     const update = await page.evaluate(() => {
