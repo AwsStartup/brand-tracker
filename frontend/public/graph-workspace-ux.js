@@ -34,7 +34,7 @@ window.GraphWorkspace={mount({root,shell,filters,main,side,toolbar,legend,active
     advancedTitle.textContent='Lọc nâng cao'+([...advanced.querySelectorAll('input,select')].some(x=>x.type==='number'?Number(x.value)>0:!!x.value)?' •':'');
     const focusedChip=[...chips.children].indexOf(document.activeElement);chips.replaceChildren();
     for(const control of filters.querySelectorAll('input:not([type=checkbox]),select')){
-      const label=control.getAttribute('aria-label');if(excluded.includes(label)||!control.value.trim()||(control.type==='number'&&Number(control.value)===0))continue;
+      const label=control.getAttribute('aria-label')||control.labels?.[0]?.textContent?.trim();if(!label||excluded.includes(label)||!control.value.trim()||(control.type==='number'&&Number(control.value)===0))continue;
       const text=control.tagName==='SELECT'?control.selectedOptions[0].textContent:control.value.trim();
       chip(label+': '+text,()=>{control.value=control.type==='number'?'0':'';control.dispatchEvent(new Event(control===query?'input':'change',{bubbles:true}));});
     }

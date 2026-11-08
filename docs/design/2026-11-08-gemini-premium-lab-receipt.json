@@ -25,7 +25,7 @@
     {
       "file": "frontend/public/graph-workbench-view.css",
       "generatedSha256": "9d3207d48ccbd409dd0609c2dfafcefd0474d5f47d83f25e8d18dd69ddd76fb0",
-      "finalReviewedSha256": "9e931345a4984f09bd10d7cf887fa708e9f1b31f0f408d95fe8a7e9ec2fcb576"
+      "finalReviewedSha256": "a6963b1a36d35eec4324a705c1a2ffbc8d1fd6ed03d297d1c64a01fa8822691f"
     }
   ],
   "CodexQC": "Original controller, stable 3D scene updates and projected labels. Scoped generated CSS under component, mapped semantic theme tokens, fixed mobile legacy panel priority, delegated result clicks, closed results after pick/Escape, measured canvas and inspector bounds, regression-tested ownership and exact review flow."

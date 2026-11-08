@@ -284,6 +284,9 @@
 
 @media(max-width:960px){
  #problem-graph .graph-workspace.bt-premium-workbench>.network-inspector:not([hidden]),#problem-graph .graph-workspace.bt-premium-workbench>.network-filters:not([hidden]){top:calc(var(--bt-workbench-height,150px) + var(--bt-workbench-tools,80px) + 28px)!important;bottom:12px!important;height:auto!important;max-height:none!important;z-index:8}
+ .graph-workspace.bt-premium-workbench{--bt-mobile-detail-height:calc((100% - var(--bt-workbench-height,150px) - var(--bt-workbench-tools,80px) - 28px) * .6)}
+ #problem-graph .graph-workspace.bt-premium-workbench>.network-inspector:not([hidden]){top:auto!important;height:var(--bt-mobile-detail-height)!important}
+ .graph-workspace.bt-premium-workbench:has(>.network-inspector:not([hidden])) .graph-camera-controls{bottom:calc(var(--bt-mobile-detail-height) + 24px)}
  .graph-workspace.bt-premium-workbench .bt-graph-workbench .bt-actions-bar{gap:6px}
 }
 

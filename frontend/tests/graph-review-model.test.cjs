@@ -12,8 +12,8 @@ test('metadata response must match brand, post, exact ID set and label shape',()
   for(const bad of [{...data,brandId:'foreign'},{...data,postId:'q'},{...data,rows:[]},{...data,rows:[{id:'outside',postId:'p',review}]},{...data,rows:[{id:'c',postId:'q',review}]},{...data,rows:[{id:'c',postId:'p',review:{...review,stale:'false'}}]}])assert.throws(()=>model.validate(bad,batch,'brand'));
 });
 test('overlay never annotates an AI hypothesis or rewrites source; clear removes old brand data',()=>{
-  const graph={nodes:[{...n('c'),label:'Original'},{...n('issue','p','Problem'),contentId:'c'}],edges:[]};
-  const result=model.apply(graph,[{id:'c',postId:'p',review}],{brandId:'brand'});assert.equal(graph.nodes[0].review,review);assert.equal(graph.nodes[1].review,null);assert.equal(graph.nodes[0].label,'Original');assert.equal(result.counts.fresh,1);assert.deepEqual(result.tags,['hỗ trợ']);model.clear(graph);assert.equal(graph.nodes[0].review,null);assert.equal(graph.reviewScope,null);
+  const graph={nodes:[{...n('c'),label:'Original'},{...n('issue','p','Problem'),contentId:'c'},{id:'legacy',kind:'Comment',contentId:'legacy',review},{id:'context',kind:'Comment',review}],edges:[]};
+  const result=model.apply(graph,[{id:'c',postId:'p',review}],{brandId:'brand'});assert.equal(graph.nodes[0].review,review);assert.ok(graph.nodes.slice(1).every(node=>node.review===null),'missing parent/source IDs cannot retain a review');assert.equal(graph.nodes[0].label,'Original');assert.equal(result.counts.fresh,1);assert.deepEqual(result.tags,['hỗ trợ']);model.clear(graph);assert.equal(graph.nodes[0].review,null);assert.equal(graph.reviewScope,null);
 });
 test('human color layer preserves fresh Unknown, stale and unreviewed as distinct origins',()=>{
   const values=globalThis.GraphAnalytics.values;

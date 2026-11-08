@@ -36,6 +36,8 @@ QC phát hiện offset tương đối làm canvas vượt đáy main220px trên 
 
 Browser kiểm tra tìm kiếm, phím tắt khi đang nhập, lịch sử trước/sau, bộ lọc thay tập hiển thị, safe text, bounds toolbar/inspector, theme và viewport390/1600px. Hồi quy đạt cho3D cũ và fallback2D, Lab, nhãn theo thương hiệu, exact selected review/snapshot/AI, sàng lọc toàn bài, reader/highlight/paging/source và93 trang Minia. Provider trong fixture là mô phỏng.
 
+Hồi quy mở rộng phát hiện lỗi cũ khi dọn nhãn ở node thiếu mã bài cha. Guard xác nhận có row trước khi đọc review, có ca đối chứng tái hiện lỗi và test chuyển/thay đồ thị. Chip bộ lọc đọc cả native label để hiển thị tên thương hiệu. Ca viewport cũ dùng ngưỡng chiều cao cố định được đổi sang đo phần diện tích còn lại dưới thanh điều tra và yêu cầu vùng vẽ chiếm ít nhất40% chiều cao main. Panel chi tiết trên mobile chiếm60% phần chiều cao còn lại sau thanh điều tra và toolbar, dành chỗ cho đồ thị và các nút camera. Đây là phần sửa tương thích phát sinh trong QC.
+
 Probe mobile touch đo nút/input nhỏ nhất44px, không tràn component. Chữ trạng thái trên panel có tương phản **5,38:1 light /5,77:1 dark** từ computed styles. Ảnh local ở `artifacts/ui-check/premium-lab/` và `artifacts/ui-check/evidence-live/`.
 
 ## Vận hành

@@ -8,7 +8,12 @@ const graph={nodes,edges:nodes.slice(1).map((n,i)=>({from:n.id,to:'c'+Math.floor
  await page.goto('http://127.0.0.1:5188');await page.locator('#login-form').waitFor();
  await page.evaluate(g=>{businessSession={enabled:false};showPage('graph');$('graph-empty').hidden=true;renderEvidenceGraph(g,'p');},graph);
  const bounds=()=>page.locator('.network-canvas').boundingBox();
- let box=await bounds();assert.ok(box.height>=730,'canvas fills remaining viewport');assert.ok(box.y+box.height<=901);
+ let box=await bounds();let main=await page.locator('.network-main').boundingBox();assert.ok(box.height>=main.height*.4,'canvas keeps a usable share below the investigation tools');assert.ok(Math.abs(box.y+box.height-main.y-main.height)<=1,'canvas fills the remaining main height');assert.ok(box.y+box.height<=901);
+ await page.evaluate(()=>{const label=document.createElement('label'),select=document.createElement('select');label.htmlFor='fixture-native-label';label.textContent='Chi nhánh';select.id=label.htmlFor;select.add(new Option('Hà Nội','hanoi'));document.querySelector('.network-filters').append(label,select);});
+ await page.getByLabel('Màu điểm theo',{exact:true}).dispatchEvent('change');
+ await page.getByRole('button',{name:'Bỏ lọc: Chi nhánh: Hà Nội',exact:true}).click();
+ await page.getByLabel('Màu điểm theo',{exact:true}).dispatchEvent('change');
+ assert.doesNotMatch(await page.locator('.graph-filter-chips').innerText(),/null:/);
  await page.locator('.graph-analytics>summary').click();let chart=await bounds();assert.deepEqual(chart,box,'statistics do not push canvas');
  const overlap=await page.locator('.graph-drawer-body').first().evaluate(e=>{const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.right-15,b.bottom-20));});assert.equal(overlap,true,'drawer stays above camera controls');
  await page.keyboard.press('Escape');assert.equal(await page.locator('.graph-analytics').getAttribute('open'),null);
@@ -41,7 +46,7 @@ const graph={nodes,edges:nodes.slice(1).map((n,i)=>({from:n.id,to:'c'+Math.floor
  await page.locator('.graph-filter-toggle').click();if(await page.locator('.graph-advanced').getAttribute('open')===null)await page.locator('.graph-advanced>summary').click();await page.getByLabel('Cảm xúc',{exact:true}).selectOption('__unknown');
  await page.getByRole('button',{name:'Đóng bộ lọc',exact:true}).click();await page.screenshot({path:out+'/mobile.png'});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- box=await bounds();assert.ok(box.y+box.height<=845);assert.ok(box.height>590);
+ box=await bounds();assert.ok(box.y+box.height<=845);main=await page.locator('.network-main').boundingBox();assert.ok(box.height>=main.height*.4);assert.ok(Math.abs(box.y+box.height-main.y-main.height)<=1);
  await page.locator('.network-node').first().focus();await page.keyboard.press('Enter');
  const sheet=await page.locator('.network-inspector').boundingBox();assert.ok(sheet.height<450);assert.ok(sheet.y>350,'mobile leaves graph visible above details');
  await page.screenshot({path:out+'/mobile-selected.png'});await page.getByRole('button',{name:'Đóng chi tiết nút',exact:true}).click();

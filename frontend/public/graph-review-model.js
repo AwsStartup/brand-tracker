@@ -53,7 +53,7 @@
     graph.reviewScope = scope;
     for (const node of graph.nodes) {
       const row = byId.get(node.contentId);
-      node.review = node.kind === 'Comment' && row?.postId === node.postId ? row.review : null;
+      node.review = node.kind === 'Comment' && row && row.postId === node.postId ? row.review : null;
     }
     const counts = {comments: byId.size, annotated: 0, fresh: 0, stale: 0, unreviewed: 0};
     const tags = new Set();
