@@ -1,0 +1,32 @@
+{
+  "model": "gemini-3.8-flash-high",
+  "effort": "high",
+  "completedTasks": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W06",
+    "W07",
+    "W08",
+    "W09",
+    "W10",
+    "W11",
+    "W12"
+  ],
+  "transport": "agy inline UI brief only, no credentials or customer corpus",
+  "files": [
+    {
+      "file": "frontend/public/graph-workbench-view.js",
+      "generatedSha256": "1c583a860e0d9497aabeeceddf0d3437da5733dfddd1966cef7333b1acd54bc6",
+      "finalReviewedSha256": "8c94b617832a4f91e0c27d9fe310c54b3e78ab1c7c6cd7c3a6fdec8baa227c62"
+    },
+    {
+      "file": "frontend/public/graph-workbench-view.css",
+      "generatedSha256": "9d3207d48ccbd409dd0609c2dfafcefd0474d5f47d83f25e8d18dd69ddd76fb0",
+      "finalReviewedSha256": "a1b905b1557478048f4a2e9856daeb6675da8373ecb70857a87a81ca983e2e66"
+    }
+  ],
+  "CodexQC": "Original controller, stable 3D scene updates and projected labels. Scoped generated CSS under component, mapped semantic theme tokens, fixed mobile legacy panel priority, delegated result clicks, closed results after pick/Escape, measured canvas and inspector bounds, regression-tested ownership and exact review flow."
+}

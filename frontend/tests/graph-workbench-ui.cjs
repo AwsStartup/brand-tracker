@@ -23,6 +23,10 @@ const graph={nodes,edges:nodes.slice(1).map((n,i)=>({from:n.id,to:'c'+i,type:'RE
  await search.fill('Mốc 12');await bar.locator('.bt-result-item').first().click();assert.match(await bar.locator('.bt-selected-label').innerText(),/Mốc 12/);
  await bar.getByRole('button',{name:'Điểm trước',exact:true}).click();assert.doesNotMatch(await bar.locator('.bt-selected-label').innerText(),/Mốc 12/);
  await bar.getByRole('button',{name:'Điểm sau',exact:true}).click();assert.match(await bar.locator('.bt-selected-label').innerText(),/Mốc 12/);
+ await bar.getByRole('button',{name:'Điểm trước',exact:true}).click();await search.fill('Mốc 15');await bar.locator('.bt-result-item').first().click();assert.equal(await bar.getByRole('button',{name:'Điểm sau',exact:true}).isDisabled(),true,'new selection replaces forward history');
+ await page.locator('.graph-advanced>summary').click();const minimum=page.getByRole('spinbutton',{name:'Điểm / lượt thích tối thiểu',exact:true});await minimum.fill('17');await minimum.dispatchEvent('change');
+ assert.equal(await bar.getByRole('button',{name:'Điểm trước',exact:true}).isDisabled(),true,'history skips filtered-out nodes');assert.match(await bar.locator('.bt-selected-label').innerText(),/Chưa chọn/);
+ await minimum.fill('0');await minimum.dispatchEvent('change');await search.fill('Mốc 12');await bar.locator('.bt-result-item').first().click();
  await search.fill('không có kết quả');assert.equal(await bar.locator('.bt-result-item').count(),0);assert.equal(await bar.locator('.bt-results-empty').isVisible(),true);
  await search.fill('/');assert.equal(await search.inputValue(),'/');await page.keyboard.press('/');assert.equal(await search.inputValue(),'//','shortcut is ignored while typing');await search.fill('');
  await bar.getByRole('button',{name:'Định vị điểm đang chọn',exact:true}).click();await bar.getByRole('button',{name:'Vừa khung đồ thị',exact:true}).click();

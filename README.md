@@ -8,6 +8,8 @@ Luồng chính: **chọn đối tượng → thu gom hội thoại → xác đ�
 
 ## Hội thoại và phòng lab dữ liệu
 
+Phòng lab có thanh tìm điểm trên tập đang hiển thị, phím `/`, lịch sử điểm trước/sau và lệnh camera. Trong 3D, điểm chọn cùng lân cận được làm nổi, nhãn gắn theo camera và đổi màu giữ nguyên vị trí. [Kế hoạch nâng cấp phòng lab](docs/plans/2026-11-08-gitnexus-plan-premium-graph-lab.md). [Phạm vi và QC bản đầu](docs/architecture/brandtracker-premium-graph-lab-qc-2026-11-08.vi.md).
+
 Mở bài trong **Phản hồi → Đồ thị bằng chứng → Phòng lab** để khám phá bài viết và cây reply, đọc lời gốc, ghim đối chiếu, lọc cảm xúc/tương tác/thời gian, truy vết liên kết và chuyển 2D/3D. Chọn **Nhãn người duyệt → Thương hiệu** trong bộ lọc để tải nhãn đã lưu của các phản hồi trong đồ thị. Có lớp màu cảm xúc người duyệt và bộ lọc trạng thái, quyết định, liên quan, ý định, thẻ. Nhãn còn hiệu lực, nguồn đã đổi và chưa có nhãn được hiển thị riêng. [Hướng dẫn và QC nhãn đồ thị](docs/architecture/brandtracker-graph-review-labels-qc-2026-11-08.vi.md).
 
 Chỉ số nguồn thiếu hiện “Chưa có”, không biến thành 0. Ghim và cách xem được giữ trong phiên; mọi thống kê giới hạn ở tập đã tải.
