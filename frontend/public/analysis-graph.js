@@ -6,6 +6,8 @@ Object.assign(graphTerms,GraphAnalytics.labels);
 const graphSources={fixture:'Dữ liệu mô phỏng',legacy:'Dữ liệu đã nhập',reddit:'Reddit live','reddit-archive':'Reddit archive',youtube:'YouTube',tiktok:'TikTok',threads:'Threads',facebook:'Facebook',hackernews:'Hacker News'};
 function renderEvidenceGraph(graph,postId){
   const root=$('problem-graph');root.disposeGraph?.();root.replaceChildren();if(!graph.nodes.length)return;
+  const reviewState=window.ThreadEvidenceWorkspace?.reviewState(postId),reviewRows=new Map((reviewState?.rows||[]).map(r=>[r.id,r]));
+  graph={...graph,nodes:graph.nodes.map(n=>({...n,review:reviewRows.get(n.contentId)||null}))};
   if(typeof d3==='undefined'||!window.GraphMotion){root.append(el('p','Chưa tải được thư viện sơ đồ. Hãy tải lại trang.'));return;}
   const shell=el('div',null,'network-shell graph-workspace'),filters=el('form',null,'network-filters'),main=el('section',null,'network-main'),side=el('aside',null,'network-inspector');
   shell.append(filters,main,side);root.append(shell);filters.onsubmit=e=>e.preventDefault();
@@ -13,7 +15,8 @@ function renderEvidenceGraph(graph,postId){
   const toolbar=el('div',null,'network-toolbar'),canvas=el('div',null,'network-canvas'),suggestions=el('div',null,'network-suggestions');main.append(summary,toolbar,canvas,suggestions);
   const cross=['search-evidence-network','multi-post-network'].includes(graph.graphType), multi=graph.graphType==='multi-post-network';
   const state={colorLayer:'role',classificationLayer:'',classification:'',semantic:true,comments:true,problems:true,groups:true,signals:false,context:true,limit:80,sort:cross?'reach':'strength',focus:null,hops:1},controls=[];
-  let visible,selectedId=null,motion,workspace;
+  let visible,selectedId=null,motion,workspace,explorer,dimension='2d',fallbackReason='',disposed=false,dimensionChosen=false;
+  const rendererPolicy={};
   const analytics=GraphAnalytics.mount(root,graph,(layer,key)=>{state.classificationLayer=layer;state.classification=key;state.focus=null;draw();});
   side.hidden=true;filters.classList.add('studio-graph-expanded');
   const clearSelection=()=>{selectedId=null;side.hidden=true;motion?.select(null);};
@@ -28,13 +31,23 @@ function renderEvidenceGraph(graph,postId){
     selectFilter(label,key,[['','Tất cả'],...values.map(x=>[x,graphTerms[x]||x]),...(['stance','sentiment'].includes(key)?[['__unknown','Chưa có nhãn']]:[])]);
   }
   if(cross)selectFilter('Nguồn trong sơ đồ','source',[['','Tất cả'],...[...new Set(graph.nodes.map(n=>n.source).filter(Boolean))].sort().map(x=>[x,graphSources[x]||x])]);
+  if(reviewRows.size){
+    filters.append(el('p','Đánh giá cho '+reviewState.brandName+' · chỉ các nhãn đã tải ở tab Sàng lọc; độc lập nhãn quy tắc / AI.','hint'));
+    for(const [label,key,items]of [
+      ['Người duyệt: quyết định','reviewDecision',[['Include','Đưa vào'],['Exclude','Loại khỏi phân tích'],['NeedsReview','Cần duyệt'],['Unreviewed','Chưa có đánh giá đã tải']]],
+      ['Người duyệt: liên quan','reviewRelevance',[['Relevant','Phù hợp'],['Irrelevant','Không phù hợp'],['Uncertain','Chưa rõ'],['Unreviewed','Chưa có đánh giá đã tải']]],
+      ['Người duyệt: cảm xúc','reviewSentiment',[['Positive','Tích cực'],['Negative','Tiêu cực'],['Neutral','Trung tính'],['Mixed','Trái chiều'],['Unknown','Chưa rõ']]],
+      ['Người duyệt: ý định','reviewIntent',[['Praise','Khen'],['Complaint','Phàn nàn'],['Question','Hỏi'],['Suggestion','Đề xuất'],['Warning','Cảnh báo'],['Unknown','Chưa rõ']]]
+    ])selectFilter(label,key,[['','Tất cả'],...items]);
+    selectFilter('Người duyệt: nhãn','reviewTag',[['','Tất cả'],...[...new Set([...reviewRows.values()].flatMap(r=>r.tags||[]))].sort().map(t=>[t,t])]);
+  }
   selectFilter('Ưu tiên hiển thị','sort',cross?[['reach','Liên quan nhiều hội thoại'],['strength','Nổi bật trong bài gốc']]:[['strength','Đáng chú ý tổng hợp'],['reactions','Điểm / lượt thích cao']]);
   selectFilter('Số điểm chính tối đa','limit',[['40','40 điểm'],['80','80 điểm'],['160','160 điểm']]);
   const minLabel=el('label','Điểm / lượt thích tối thiểu'),min=el('input');min.type='number';min.min=0;min.max=2147483647;min.value=0;min.setAttribute('aria-label','Điểm / lượt thích tối thiểu');min.onchange=()=>{state.minScore=Math.max(0,Number(min.value)||0);state.focus=null;draw();};minLabel.append(min);minLabel.hidden=cross;filters.append(minLabel);
   const layers=el('fieldset');layers.append(el('legend','Lớp hiển thị'));
   for(const [key,label]of [['comments','Bình luận & phản hồi'],['problems','Vấn đề đã trích xuất'],['groups','Chủ đề, nhu cầu & giải pháp'],['signals','Dấu hiệu theo quy tắc'],['context','Giữ bằng chứng / câu cha làm bối cảnh'],...(cross&&!multi?[['semantic','Liên kết gần ngữ nghĩa']]:[])]){const l=el('label',null,'network-check'),input=el('input');input.type='checkbox';input.checked=state[key];input.onchange=()=>{state[key]=input.checked;state.focus=null;draw();};l.append(input,document.createTextNode(label));layers.append(l);controls.push([input,key]);}filters.append(layers);
   function button(label,fn){const b=el('button',label,'secondary');b.type='button';b.onclick=fn;return b;}
-  filters.append(button('Đặt lại bộ lọc',()=>{Object.assign(state,{colorLayer:'role',classificationLayer:'',classification:'',q:'',source:'',semantic:true,topic:'',category:'',audience:'',stance:'',sentiment:'',signal:'',minScore:0,focus:null,sort:cross?'reach':'strength',limit:80,comments:true,problems:true,groups:true,signals:false,context:true});query.value='';min.value=0;for(const [c,k]of controls)c.type==='checkbox'?c.checked=state[k]:c.value=state[k];draw();}));
+  filters.append(button('Đặt lại bộ lọc',()=>{for(const key of ['reviewDecision','reviewRelevance','reviewSentiment','reviewIntent','reviewTag'])delete state[key];Object.assign(state,{colorLayer:'role',classificationLayer:'',classification:'',q:'',source:'',semantic:true,topic:'',category:'',audience:'',stance:'',sentiment:'',signal:'',minScore:0,focus:null,sort:cross?'reach':'strength',limit:80,comments:true,problems:true,groups:true,signals:false,context:true});query.value='';min.value=0;for(const [c,k]of controls)c.type==='checkbox'?c.checked=state[k]:c.value=state[k];draw();}));
   const modeGroup=el('div',null,'graph-mode-group');
   const forceButton=button('Mạng lực',()=>{motion.setLayout('force');forceButton.setAttribute('aria-pressed','true');radialButton.setAttribute('aria-pressed','false');});
   const radialButton=button('Vòng tròn',()=>{motion.setLayout('radial');forceButton.setAttribute('aria-pressed','false');radialButton.setAttribute('aria-pressed','true');});
@@ -59,7 +72,7 @@ function renderEvidenceGraph(graph,postId){
   expand.title='Mở rộng đồ thị';expand.setAttribute('aria-label','Mở rộng đồ thị');expand.setAttribute('aria-pressed','false');cameraControls.append(expand);main.append(cameraControls);
   const motionStatus=el('span',null,'graph-motion-status');motionStatus.setAttribute('role','status');main.append(motionStatus);
   const scope=el('details',null,'graph-scope');scope.append(el('summary','Phạm vi dữ liệu'),summary);filters.append(scope);
-  const explorer=el('details',null,'graph-explorer');explorer.append(el('summary','Danh sách nút & gợi ý'),suggestions);filters.append(explorer);
+  const nodeExplorer=el('details',null,'graph-explorer');nodeExplorer.append(el('summary','Danh sách nút & gợi ý'),suggestions);filters.append(nodeExplorer);
   const help=el('details',null,'graph-help');help.append(el('summary','Cách đọc đồ thị'),el('p','Màu theo lớp đang chọn; tím nhạt là comment nhiều nhãn, xám là chưa xác định. Kích thước comment là ưu tiên đọc theo chất lượng; điểm vấn đề dùng thang riêng. Đường đỏ đứt biểu thị phản biện; đường tím đứt là gần nghĩa, không chứng minh đồng tình. Kéo nút để sắp xếp, kéo nền để di chuyển. Nhấn Escape để bỏ chọn.','hint'));filters.append(help);
   const legend=el('div',null,'network-legend');main.prepend(legend);
   function detail(n){
@@ -108,6 +121,10 @@ function renderEvidenceGraph(graph,postId){
     count.textContent=visible.nodes.length+' nút · '+visible.edges.length+' liên kết';
     canvas.querySelector('.network-empty')?.remove();
     const data=motion.update(visible),byId=new Map(data.map(n=>[n.id,n]));
+    explorer?.update({dimension,fallbackReason,nodeCount:visible.nodes.length,edgeCount:visible.edges.length,layers:[
+      {key:'comments',label:'Bình luận gốc',count:visible.nodes.filter(n=>n.kind==='Comment').length,enabled:state.comments,origin:'source'},
+      {key:'signals',label:'Dấu hiệu quy tắc',count:visible.nodes.filter(n=>n.kind==='Signal').length,enabled:state.signals,origin:'rule'},
+      {key:'problems',label:'Diễn giải AI',count:visible.nodes.filter(n=>n.kind==='Problem').length,enabled:state.problems,origin:'ai'}]});
     summary.textContent=`${visible.shown}/${visible.matched} điểm khớp bộ lọc · ${visible.nodes.length} nút, ${visible.edges.length} liên kết${state.focus?' · đang xem vùng liên quan':''}. Dữ liệu: ${graph.shownComments}/${graph.availableComments} bình luận, ${graph.shownProblems}/${graph.availableProblems} vấn đề${graph.truncated?' trong phần giới hạn được tải':''}.`;
     if(multi)summary.textContent+=` Phân tích chung ${graph.scope.conversations} bài. Nhãn quy tắc và AI đã lưu; không gọi AI mới. Chung nhãn không xác nhận cùng nỗi đau.`;
     else if(cross)summary.textContent+=` Phạm vi đã tải: ${graph.scope.includedProblems}/${graph.scope.requestedProblems} kết quả, ${graph.scope.conversations} hội thoại; ${graph.scope.vectorProblems} ý kiến có vector, ${graph.scope.similarityLinks} liên kết gần nghĩa. Không gọi AI mới.`+(graph.truncated?' Một số kết quả không còn khả dụng hoặc vượt giới hạn tải.':'');
@@ -121,7 +138,7 @@ function renderEvidenceGraph(graph,postId){
     if(byId.has(selectedId))detail(byId.get(selectedId));else if(selectedId)clearSelection();
   }
   if(cross&&!multi)scope.append(el('p','Đường tím đứt nối ý kiến gần nghĩa từ các bài khác nhau, cùng loại vấn đề. Hai ý kiến có thể trái chiều. Ngưỡng vector 0,85 là quy tắc thử nghiệm; chưa được hiệu chỉnh bằng đánh giá người dùng.','network-notice'));
-  motion=GraphMotion.create({host:canvas,onSelect:detail,onClear:clearSelection,onState:({state:phase,paused,running,reduced,motionPreference})=>{
+  motion=(window.GraphRenderer||GraphMotion).create({host:canvas,policy:rendererPolicy,onDimension:(value,reason)=>{dimension=value;fallbackReason=reason||'';if(explorer)draw();},onSelect:detail,onClear:clearSelection,onState:({state:phase,paused,running,reduced,motionPreference})=>{
     motionStatus.textContent={running:'Đang sắp xếp…',paused:'Đã tạm dừng',settled:'Bố cục ổn định',reduced:'Đã giảm chuyển động',hidden:'',disposed:''}[phase]||'';
     motionStatus.dataset.state=phase;motionChoice.value=motionPreference;
     pause.textContent=reduced?'Bật animation':paused?'Tiếp tục':running?'Tạm dừng':'Sắp xếp lại';pause.setAttribute('aria-pressed',String(paused));
@@ -134,8 +151,20 @@ function renderEvidenceGraph(graph,postId){
   document.addEventListener('keydown',escape);
   const lifetime=new MutationObserver(()=>{if(!root.contains(shell))root.disposeGraph?.();});lifetime.observe(root,{childList:true});
   workspace=GraphWorkspace.mount({root,shell,filters,main,side,toolbar,legend,activeClass,onSelect:n=>{detail(n);motion.focusSelected();}});
-  root.disposeGraph=()=>{workspace.dispose();motion.dispose();clearTimeout(searchTimer);lifetime.disconnect();narrow.removeEventListener('change',responsivePanels);document.removeEventListener('keydown',escape);document.body.classList.remove('graph-fullscreen');root.disposeGraph=null;};
+  if(window.GraphExplorerView&&window.GraphRenderer){
+    shell.classList.add('bt-graph-upgraded');
+    explorer=GraphExplorerView.create({onDimension:value=>{dimensionChosen=true;motion.setDimension(value);},onLayer:(key,enabled)=>{state[key]=enabled;for(const [c,k]of controls)if(k===key&&c.type==='checkbox')c.checked=enabled;draw();}});
+    filters.querySelector('h3').after(explorer.element);
+  }
+  root.disposeGraph=()=>{disposed=true;explorer?.dispose();workspace.dispose();motion.dispose();clearTimeout(searchTimer);lifetime.disconnect();narrow.removeEventListener('change',responsivePanels);document.removeEventListener('keydown',escape);document.body.classList.remove('graph-fullscreen');root.disposeGraph=null;};
   draw();
+  api('/api/config/evidence').then(policy=>{
+    if(disposed||!policy?.graph||!['2d','3d'].includes(policy.graph.defaultDimension))return;
+    Object.assign(rendererPolicy,policy.graph);state.limit=policy.graph.maxPrimaryNodes;for(const [c,k]of controls)if(k==='limit')c.value=String(state.limit);
+    if(!dimensionChosen)motion.setDimension?.(policy.graph.defaultDimension);
+    let stored;try{stored=localStorage.getItem('problemradar.graph.motion');}catch{}if(!stored)motion.setMotionPreference(policy.graph.motion);
+    draw();
+  }).catch(()=>{});
 }
 
 let discoveryNetworkResult=null;

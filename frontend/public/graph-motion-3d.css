@@ -1,0 +1,7 @@
+.network-canvas .bt-graph-3d{position:absolute;inset:0;overflow:hidden}
+.network-canvas .bt-graph-3d canvas{display:block;max-width:100%}
+.network-canvas .bt-graph-3d-selection{position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--blue,#2563eb);border-radius:50%;margin:-14px;pointer-events:none;box-shadow:0 0 0 5px #3b82f622}
+.network-canvas .bt-graph-3d-tooltip{max-width:260px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface,#fff);color:var(--text,#172033);border:1px solid var(--line,#ccd4df);padding:8px 10px;border-radius:6px;font-size:13px}
+.graph-workspace.bt-graph-upgraded .bt-graph-explorer{grid-column:1/-1;margin-bottom:0}
+.graph-workspace.bt-graph-upgraded .bt-ge-header{padding-block:6px}
+.graph-workspace.bt-graph-upgraded .bt-ge-layers-section{padding-block:5px}

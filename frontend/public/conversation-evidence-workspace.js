@@ -62,5 +62,5 @@
     for(const [key,value]of [['Nguồn',p.source],['Tác giả',p.engagement?.authorName||p.author],['Nhóm / kênh',p.community],['Tình trạng',p.availability],['Ngày đăng',p.createdUtc],['Thu thập',p.retrievedUtc]])if(value)dl.append(el('dt',key),el('dd',String(value)));
     if(p.permalink)dl.append(el('dt','Bài viết gốc'),el('dd'));if(p.permalink)dl.lastChild.append(sourceLink(p.permalink,'Mở nguồn ↗'));view.slots.properties.replaceChildren(dl);
   }
-  window.ThreadEvidenceWorkspace={begin,overview,analysisHost:()=>$('thread-reviewed-synthesis'),snapshot:id=>current?.id===id?current.snapshot:null,selectReview:()=>view?.setTab('review')};
+  window.ThreadEvidenceWorkspace={begin,overview,analysisHost:()=>$('thread-reviewed-synthesis'),snapshot:id=>current?.id===id?current.snapshot:null,reviewState:id=>current?.id===id?{brandId:current.brandId,brandName:current.brands.find(b=>b.id===current.brandId)?.name,rows:current.rows}:null,selectReview:()=>view?.setTab('review')};
 })();

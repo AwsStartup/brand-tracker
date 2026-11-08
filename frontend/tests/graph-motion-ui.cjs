@@ -1,5 +1,5 @@
 // Exercises real animation frames with synthetic data; no AI calls or server writes.
-const {chromium}=require('../../artifacts/ui-check/node_modules/playwright');
+const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const out='artifacts/ui-check/graph-motion';fs.mkdirSync(out,{recursive:true});
@@ -14,7 +14,7 @@ for(let i=0;i<200;i++){
 }
 const graph={status:'Complete',nodes,edges,shownComments:150,availableComments:150,shownProblems:50,availableProblems:50};
 (async()=>{
- const browser=await chromium.launch({channel:'msedge',headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL?{channel:process.env.BRANDTRACKER_TEST_BROWSER_CHANNEL}:{})});
  try{
  const page=await browser.newPage({viewport:{width:1600,height:1000},reducedMotion:'reduce',...(process.env.GRAPH_RECORD?{recordVideo:{dir:out,size:{width:1600,height:1000}}}:{})});page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:5188');await page.locator('#login-form').waitFor();
@@ -33,7 +33,7 @@ const graph={status:'Complete',nodes,edges,shownComments:150,availableComments:1
  const labelOverlap=await page.locator('.network-node-label').evaluateAll(labels=>{const boxes=labels.filter(l=>getComputedStyle(l).display!=='none').map(l=>l.getBoundingClientRect());return boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top));});assert.equal(labelOverlap,false,'visible node labels do not overlap');
  await page.screenshot({path:out+'/selected-1600.png'});
  await page.getByRole('button',{name:'Đóng chi tiết nút'}).click();assert.equal(await page.locator('.network-node.is-muted').count(),0);
- const dot=page.locator('.network-dot').first(),bounds=await dot.boundingBox(),beforeDrag=await page.locator('.network-node').first().getAttribute('transform');await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width/2+35,bounds.y+bounds.height/2+25,{steps:6});await page.mouse.up();assert.notEqual(await page.locator('.network-node').first().getAttribute('transform'),beforeDrag,'drag moves a paused node');
+ const dot=page.locator('.network-dot').first();await dot.hover();const bounds=await dot.boundingBox(),beforeDrag=await page.locator('.network-node').first().getAttribute('transform');await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width/2+35,bounds.y+bounds.height/2+25,{steps:6});await page.mouse.up();assert.notEqual(await page.locator('.network-node').first().getAttribute('transform'),beforeDrag,'drag moves a paused node');
  const sameNode=await page.locator('.network-node').first().elementHandle();
  await page.locator('.graph-advanced>summary').click();await page.getByLabel('Cảm xúc',{exact:true}).selectOption('__unknown');assert.equal(await sameNode.evaluate(n=>n.isConnected),true,'keyed redraw retains node DOM');
  await page.getByRole('button',{name:'Vòng tròn',exact:true}).click();await page.locator('.graph-pause').click();assert.equal(await page.locator('.network-canvas').getAttribute('data-motion'),'running');await page.waitForTimeout(500);

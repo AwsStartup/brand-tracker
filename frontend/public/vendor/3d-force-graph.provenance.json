@@ -1,0 +1,10 @@
+{
+  "package": "3d-force-graph",
+  "version": "1.80.2",
+  "license": "MIT",
+  "npmIntegrity": "sha512-hStm8c4s2yLt0kj9JBLWLgLsJlS+G08AXTNeEw6YBD1kzCu4s1szwAZL9Z1tcPhVOlDkWliUzTuraBF86TmNCQ==",
+  "fileSha256": "ae9b5ca9d525095978d0f5d23f9136dfe177b2e949773102ffbf145dd7776f04",
+  "source": "https://github.com/vasturiano/3d-force-graph",
+  "delivery": "self-hosted UMD; no runtime CDN",
+  "licenseTree": "permissive runtime notices; release byte hash pins actual bundle"
+}
