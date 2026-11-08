@@ -5,3 +5,8 @@
 .graph-workspace.bt-graph-upgraded .bt-graph-explorer{grid-column:1/-1;margin-bottom:0}
 .graph-workspace.bt-graph-upgraded .bt-ge-header{padding-block:6px}
 .graph-workspace.bt-graph-upgraded .bt-ge-layers-section{padding-block:5px}
+
+.network-canvas .bt-graph-3d-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.network-canvas .bt-graph-3d-label{position:absolute;left:0;top:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;border:1px solid var(--label-accent);border-radius:4px;background:var(--bt-surface-panel,#fff);color:var(--bt-text-primary,#121620);font-size:11px;line-height:16px;box-shadow:0 2px 6px #0000001f}
+.network-canvas .bt-graph-3d-label.is-selected{font-weight:600;border-width:2px}
+.network-canvas .bt-graph-3d-label[hidden]{display:none}
