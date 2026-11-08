@@ -1,0 +1,33 @@
+{
+  "model": "gemini-3.8-flash-high",
+  "effort": "high",
+  "completedTasks": [
+    "R01",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06",
+    "R07",
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12"
+  ],
+  "limitations": [],
+  "transport": "agy inline UI brief only, no customer corpus, credentials or cookies",
+  "files": [
+    {
+      "file": "frontend/public/graph-review-view.js",
+      "generatedSha256": "9c622c273bae21d23c45d934fb28671d7a25a51348276a0543b6c4e65eaba975",
+      "finalReviewedSha256": "f75a6db380d6d2b1994ffe2b143f822c5f1b9e8136f693a2f78f622b4feab590"
+    },
+    {
+      "file": "frontend/public/graph-review-view.css",
+      "generatedSha256": "11f284bd119c8c98ba74e0116d3f31cdaa429180e63e9ee5e5f6450afa7f0805",
+      "finalReviewedSha256": "53384d9b969f28e23cd2b36a46f93a254daea22a660c2762270fd883ff131399"
+    }
+  ],
+  "CodexQC": "Metadata API and controller, account/brand isolation, exact batch responses, color/filter origin, fresh Unknown/stale/unreviewed, preserved brand for review/AI, safe text and keyboard, measured themes and mobile. CSS changed to project semantic tokens, preserved native focus by scoped DOM ID lookup and enabled retry when brand list fails."
+}

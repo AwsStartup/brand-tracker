@@ -8,7 +8,9 @@ Luồng chính: **chọn đối tượng → thu gom hội thoại → xác đ�
 
 ## Hội thoại và phòng lab dữ liệu
 
-Mở bài trong **Phản hồi → Đồ thị bằng chứng → Phòng lab** để khám phá bài viết và cây reply, đọc lời gốc, ghim đối chiếu, lọc cảm xúc/tương tác/thời gian, truy vết liên kết và chuyển 2D/3D. Chỉ số nguồn thiếu hiện “Chưa có”, không biến thành 0. Ghim và cách xem được giữ trong phiên; mọi thống kê giới hạn ở tập đã tải.
+Mở bài trong **Phản hồi → Đồ thị bằng chứng → Phòng lab** để khám phá bài viết và cây reply, đọc lời gốc, ghim đối chiếu, lọc cảm xúc/tương tác/thời gian, truy vết liên kết và chuyển 2D/3D. Chọn **Nhãn người duyệt → Thương hiệu** trong bộ lọc để tải nhãn đã lưu của các phản hồi trong đồ thị. Có lớp màu cảm xúc người duyệt và bộ lọc trạng thái, quyết định, liên quan, ý định, thẻ. Nhãn còn hiệu lực, nguồn đã đổi và chưa có nhãn được hiển thị riêng. [Hướng dẫn và QC nhãn đồ thị](docs/architecture/brandtracker-graph-review-labels-qc-2026-11-08.vi.md).
+
+Chỉ số nguồn thiếu hiện “Chưa có”, không biến thành 0. Ghim và cách xem được giữ trong phiên; mọi thống kê giới hạn ở tập đã tải.
 
 Trong **Đối chiếu**, chọn **Sàng lọc … phản hồi đã ghim** để chuyển đúng các bình luận gốc, tách theo từng bài và gộp các nút trùng dẫn chứng. Ghim không tự duyệt nhãn. Banner cho biết tập đã chọn; chỉ phản hồi được duyệt đưa vào trong tập này mới được chốt cho AI. **Mở toàn bộ bài** là thao tác riêng và xóa bản chốt cũ. [Luồng chọn → sàng lọc → AI và hợp đồng API](docs/architecture/brandtracker-evidence-selection-qc-2026-11-08.vi.md).
 
