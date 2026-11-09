@@ -75,19 +75,13 @@ var keyDirectory=builder.Configuration["Business:DataProtectionPath"];
 if(!string.IsNullOrWhiteSpace(keyDirectory))builder.Services.AddDataProtection().SetApplicationName("ProblemRadar").PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
 builder.Services.AddSingleton(redditOptions);
 builder.Services.AddSingleton(searchOptions);
-builder.Services.AddSingleton(intelligenceOptions);
-builder.Services.AddSingleton<AiProvider>(_ => new(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
-    { Timeout = Timeout.InfiniteTimeSpan }, intelligenceOptions));
-builder.Services.AddSingleton<TopProblem.Core.IProblemExtractor>(sp => sp.GetRequiredService<AiProvider>());
-builder.Services.AddSingleton<TopProblem.Core.IEmbeddingProvider>(sp =>
-    new CachedQueryEmbeddingProvider(sp.GetRequiredService<AiProvider>(), intelligenceOptions));
+builder.Services.AddRuntimeIntelligence(intelligenceOptions);
 builder.Services.AddScoped<ThreadIntelligence>();
 builder.Services.AddScoped<ConversationGraph>();
 builder.Services.AddScoped<DiscoveryNetwork>();
 builder.Services.AddScoped<IVectorStore, SqlExactVectorStore>();
 builder.Services.AddScoped<ProblemDiscovery>();
 builder.Services.AddScoped<ResearchAudiences>();
-builder.Services.AddSingleton<TopProblem.Core.IResearchSynthesizer>(sp => sp.GetRequiredService<AiProvider>());
 builder.Services.AddScoped<ResearchAnswers>();
 builder.Services.AddScoped<ResearchRetrieval>();
 var localSemanticOptions = builder.Configuration.GetSection("LocalSemantic").Get<LocalSemanticOptions>() ?? new();
@@ -243,18 +237,18 @@ app.MapGet("/health/ready", async (ProblemDbContext db, CancellationToken ct) =>
     try { await db.Contents.AsNoTracking().Take(1).Select(c => c.Id).ToListAsync(ct); return Results.Ok(new { status = "ready" }); }
     catch { return Results.StatusCode(503); }
 });
-app.MapGet("/api/status", async (SemanticHealth semantic, CancellationToken ct) => new { redditEnabled = redditOptions.IsConfigured,
+app.MapGet("/api/status", async (SemanticHealth semantic, IntelligenceOptions effectiveIntelligence, CancellationToken ct) => new { redditEnabled = redditOptions.IsConfigured,
     localSemantic = await semantic.ReadAsync(ct),
     redditMode = redditOptions.Mode, redditRequestsPerMinute = redditOptions.EffectiveRequestsPerMinute,
-    searchEngine = searchOptions.FullTextEnabled ? "sql-full-text" : "sql-substring", analysisMode = intelligenceOptions.Ready ? "structured-evidence-extraction" : "rule-signals-only",
-    externalAiEnabled = intelligenceOptions.Ready, retentionHours = contentStorageOptions.AutoExpireContent?(int?)redditOptions.RetentionHours:null,
+    searchEngine = searchOptions.FullTextEnabled ? "sql-full-text" : "sql-substring", analysisMode = effectiveIntelligence.Ready ? "structured-evidence-extraction" : "rule-signals-only",
+    externalAiEnabled = effectiveIntelligence.Ready, retentionHours = contentStorageOptions.AutoExpireContent?(int?)redditOptions.RetentionHours:null,
     contentStorage = new { autoExpireContent=contentStorageOptions.AutoExpireContent,metricRetentionHours=contentStorageOptions.MetricRetentionHours,
         redditRetentionHours=contentStorageOptions.AutoExpireContent?(int?)redditOptions.RetentionHours:null,
         otherSourcesRetentionHours=contentStorageOptions.AutoExpireContent?(int?)sourceOptions.RetentionHours:null },
-    intelligence = new { configured = intelligenceOptions.Ready, provider = intelligenceOptions.Extraction.Provider,
-        model = intelligenceOptions.Extraction.Model, embeddingConfigured = intelligenceOptions.VectorReady,
-        triageProvider = intelligenceOptions.Jev.Enabled ? "TypeSafe" : intelligenceOptions.Extraction.Provider,
-        triageModel = intelligenceOptions.Jev.Enabled ? intelligenceOptions.Jev.Model : intelligenceOptions.Extraction.Model,
+    intelligence = new { configured = effectiveIntelligence.Ready, provider = effectiveIntelligence.Extraction.Provider,
+        model = effectiveIntelligence.Extraction.Model, embeddingConfigured = effectiveIntelligence.VectorReady,
+        triageProvider = effectiveIntelligence.Jev.Enabled ? "TypeSafe" : effectiveIntelligence.Extraction.Provider,
+        triageModel = effectiveIntelligence.Jev.Enabled ? effectiveIntelligence.Jev.Model : effectiveIntelligence.Extraction.Model,
         vectorStore = "sql-exact-float32", fullTextIsRequiredForVectors = false },
     topicMode = TopProblem.Core.TopicClassifier.Version,
     sources = new[] { new { id = "reddit-archive", enabled = sourceOptions.ArcticShiftEnabled, label = "Reddit · Arctic Shift archive" },
@@ -275,6 +269,7 @@ app.MapBusinessEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapWorkspaceContentEndpoints();
 app.MapSystemConfigEndpoints();
+app.MapIntelligenceConfiguration();
 app.MapFeedbackReviewEndpoints();
 app.MapCommercialEndpoints();
 app.MapNotificationEndpoints();

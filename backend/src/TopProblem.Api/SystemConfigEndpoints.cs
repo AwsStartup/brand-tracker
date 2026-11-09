@@ -38,7 +38,7 @@ public static class SystemConfigEndpoints
     }
 }
 
-public sealed class SystemConfigService(ProblemDbContext db, EvidencePolicies policies)
+public sealed class SystemConfigService(ProblemDbContext db, EvidencePolicies policies, IntelligenceConfigurationService? intelligence = null)
 {
     public async Task RequireAdmin(Guid actor, CancellationToken ct)
     {
@@ -81,6 +81,7 @@ public sealed class SystemConfigService(ProblemDbContext db, EvidencePolicies po
             new ConfigGroup("products", "Gói sản phẩm", "Quản lý giá, hạn mức và ưu đãi tại trang Gói dịch vụ; không ghi đè hợp đồng đã mua.", "Planned", "Planned",0,"",[],[]),
             new ConfigGroup("delivery", "Email & triển khai", "Có trang Email thông báo riêng. Thông số hạ tầng, SMTP và quyền AWS thuộc cấu hình triển khai.", "Restart", "ReadOnly",0,"",[],[])
         });
+        if (intelligence != null) groups[groups.FindIndex(g => g.Kind == "providers")] = await intelligence.Group(actor, ct);
         return new { Groups = groups };
     }
 
