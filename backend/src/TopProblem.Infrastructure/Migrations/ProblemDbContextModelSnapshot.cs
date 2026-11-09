@@ -974,9 +974,18 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<DateTime?>("RecoveryDeadlineUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("RecoveryMaxAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RecoveryPolicyRevision")
+                        .HasColumnType("int");
+
                     b.Property<string>("RecoveryReason")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("RecoveryWindowMinutes")
+                        .HasColumnType("int");
 
                     b.Property<int>("RequestCount")
                         .HasColumnType("int");

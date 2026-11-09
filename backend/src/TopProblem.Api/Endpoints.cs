@@ -109,14 +109,18 @@ public static class Endpoints
                 return Results.Conflict(new { error = "LiveResearchRequiresNewRun" });
             EnsureSource(source, sources, options);
             ValidateBudgets(request.MaxComments, request.MaxRequests);
+            var recovery = await CrawlRecoveryPolicies.ReadAsync(db, ct);
+            var now = await CrawlRecoveryPolicies.NowAsync(db, ct);
             var count = await db.CrawlRuns.Where(r => r.Id == id && (r.State == "Partial" || r.State == "Cancelled" || r.State == "Failed") &&
                 r.ObservedComments <= request.MaxComments && r.RequestCount < request.MaxRequests &&
-                (r.ExecutionLeaseUntilUtc == null || r.ExecutionLeaseUntilUtc <= DateTime.UtcNow))
+                (r.ExecutionLeaseUntilUtc == null || r.ExecutionLeaseUntilUtc <= now))
                 .ExecuteUpdateAsync(p => p.SetProperty(r => r.State, "Queued").SetProperty(r => r.CancelRequested, false)
                     .SetProperty(r => r.MaxComments, request.MaxComments).SetProperty(r => r.MaxRequests, request.MaxRequests)
-                    .SetProperty(r => r.ErrorCode, (string?)null).SetProperty(r => r.UpdatedUtc, DateTime.UtcNow)
+                    .SetProperty(r => r.ErrorCode, (string?)null).SetProperty(r => r.UpdatedUtc, now)
                     .SetProperty(r => r.NextAttemptUtc, (DateTime?)null).SetProperty(r => r.RecoveryAttempts, 0)
-                    .SetProperty(r => r.RecoveryReason, (string?)null).SetProperty(r => r.RecoveryDeadlineUtc, DateTime.UtcNow.AddHours(6)), ct);
+                    .SetProperty(r => r.RecoveryPolicyRevision, recovery.Revision).SetProperty(r => r.RecoveryMaxAttempts, recovery.Policy.MaxAutomaticAttempts)
+                    .SetProperty(r => r.RecoveryWindowMinutes, recovery.Policy.WindowMinutes)
+                    .SetProperty(r => r.RecoveryReason, (string?)null).SetProperty(r => r.RecoveryDeadlineUtc, now.AddMinutes(recovery.Policy.WindowMinutes)), ct);
             if (count == 0) return Results.Conflict(new { error = "NotResumableOrBudgetNotIncreased" });
             jobs.Enqueue<CrawlJob>(j => j.RunAsync(id, CancellationToken.None));
             return Results.Accepted($"/api/runs/{id}", new { id });

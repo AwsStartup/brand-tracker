@@ -58,8 +58,9 @@ public sealed class CrawlExecutionLease : IAsyncDisposable
             run.NextAttemptUtc = null; run.ExecutionToken = null; run.ExecutionLeaseUntilUtc = null;
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return null;
         }
+        await CrawlRecoveryPolicies.PinAsync(db, run, now, ct);
         var recovering = run.NextAttemptUtc != null || run.ExecutionToken != null;
-        if (run.RecoveryDeadlineUtc <= now || recovering && run.RecoveryAttempts >= MaxRecoveryAttempts)
+        if (run.RecoveryDeadlineUtc <= now || recovering && run.RecoveryAttempts >= run.RecoveryMaxAttempts)
         {
             run.State = run.InitialFetched ? "Partial" : "Failed";
             run.ErrorCode = run.RecoveryDeadlineUtc <= now ? "CrawlRecoveryDeadline" : "CrawlRecoveryLimit";
@@ -67,7 +68,6 @@ public sealed class CrawlExecutionLease : IAsyncDisposable
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return null;
         }
         if (recovering) run.RecoveryAttempts++;
-        run.RecoveryDeadlineUtc ??= now.AddHours(6);
         run.ExecutionToken = Guid.NewGuid(); run.ExecutionLeaseUntilUtc = now.AddSeconds(90);
         run.NextAttemptUtc = null; run.State = "Running"; run.ErrorCode = null; run.UpdatedUtc = now;
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
@@ -120,7 +120,7 @@ public sealed class CrawlExecutionLease : IAsyncDisposable
         run.RecoveryReason = error.Code;
         var spent = await db.CrawlRuns.Where(x => x.Id == runId).Select(x => x.RequestCount).SingleAsync();
         if (Math.Max(spent, run.RequestCount) >= run.MaxRequests) { run.ErrorCode = "RequestBudget"; return false; }
-        if (run.RecoveryAttempts >= MaxRecoveryAttempts) { run.ErrorCode = "CrawlRecoveryLimit"; return false; }
+        if (run.RecoveryAttempts >= (run.RecoveryMaxAttempts ?? MaxRecoveryAttempts)) { run.ErrorCode = "CrawlRecoveryLimit"; return false; }
         var until = error.RetryAfterUtc ?? (gate?.PauseUntilUtc > now ? gate.PauseUntilUtc : null) ?? now.AddSeconds(60);
         if (until < now.AddSeconds(10)) until = now.AddSeconds(10);
         if (until > run.RecoveryDeadlineUtc || run.RecoveryDeadlineUtc <= now) { run.ErrorCode = "CrawlRecoveryDeadline"; return false; }
@@ -140,6 +140,13 @@ public sealed class CrawlExecutionLease : IAsyncDisposable
             run.NextAttemptUtc = observed.NextAttemptUtc; run.RecoveryReason = observed.RecoveryReason;
             if (run.State == "Queued" && run.NextAttemptUtc == null)
             { run.NextAttemptUtc = now.AddSeconds(30); run.ErrorCode = "CrawlInterrupted"; }
+            if (run.State == "Queued" && (run.RecoveryAttempts >= (run.RecoveryMaxAttempts ?? MaxRecoveryAttempts)
+                || run.RecoveryDeadlineUtc <= now || run.NextAttemptUtc > run.RecoveryDeadlineUtc))
+            {
+                run.State = run.InitialFetched || observed.InitialFetched ? "Partial" : "Failed";
+                run.ErrorCode = run.RecoveryDeadlineUtc <= now || run.NextAttemptUtc > run.RecoveryDeadlineUtc ? "CrawlRecoveryDeadline" : "CrawlRecoveryLimit";
+                run.NextAttemptUtc = null;
+            }
         }
         if (run.CancelRequested) { run.State = "Cancelled"; run.ErrorCode = "CrawlCancelled"; run.NextAttemptUtc = null; }
         run.RequestCount = Math.Max(run.RequestCount, requests); observed.RequestCount = run.RequestCount;

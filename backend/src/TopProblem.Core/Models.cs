@@ -57,6 +57,9 @@ public sealed class CrawlRun
     public DateTime? NextAttemptUtc { get; set; }
     public DateTime? RecoveryDeadlineUtc { get; set; }
     public int RecoveryAttempts { get; set; }
+    public int? RecoveryPolicyRevision { get; set; }
+    public int? RecoveryMaxAttempts { get; set; }
+    public int? RecoveryWindowMinutes { get; set; }
     public string? RecoveryReason { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
