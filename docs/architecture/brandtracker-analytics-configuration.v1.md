@@ -47,7 +47,7 @@ Password input buffers live only in the active settings component. Changing grou
 |---|---|---|
 | AI APIs and generation budgets | This release, Admin revisioned config | Add adapters only with provider-specific contract and fake transport tests |
 | Evidence review | Admin limits, snapshot lifetime and parent depth | Add versioned selection policies with preview and trace fingerprint |
-| Comment quality layers | Fixed Vietnamese heuristic features and diversity selection | Editable weights, labelled replay set, before/after comparison, algorithm version and quality report fingerprint |
+| Comment quality layers | Admin versioned scoring/diversity weights, supplied-sample comparison and runtime fingerprints | Labelled replay calibration and editable language feature dictionaries |
 | Local semantic models | Startup endpoint/token/max documents/timeout and index policy | Health probe, model identity, index compatibility, rebuild status, revision rollback |
 | Graph | Admin node limit, dimension, motion and particles | Inspector tabs and user-scoped saved lab preferences |
 | Collection | Admin rate/cooldown/recovery policies, source startup config | Source capability editor, session lifecycle and per-source policy with admission/quota tests |
