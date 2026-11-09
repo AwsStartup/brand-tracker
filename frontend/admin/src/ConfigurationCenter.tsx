@@ -18,11 +18,13 @@ import type {
   ConfigurationCenterProps,
 } from './configuration-contracts';
 import './configuration-center.css';
+import {QualityComparison} from './QualityComparison';
 
 type SecretMode = 'keep' | 'replace' | 'clear';
-type SubTab = 'params' | 'embedding' | 'budgets' | 'triage' | 'history';
+type SubTab = 'params' | 'embedding' | 'budgets' | 'triage' | 'preview' | 'diversity' | 'history';
 
 function fieldTab(key: string): SubTab {
+  if (['seedBonus', 'duplicatePenalty', 'branchPenalty', 'authorPenalty'].includes(key)) return 'diversity';
   if (key.startsWith('embedding')) return 'embedding';
   if (key.startsWith('jev')) return 'triage';
   if (['maxContextChars', 'maxOutputTokens', 'timeoutSeconds'].includes(key)) return 'budgets';
@@ -95,6 +97,11 @@ function validateNumberField(field: ConfigField, raw: unknown): string | null {
     const max = field.max ?? 1;
     return num < min || num > max ? `"${field.label}" phải nằm trong khoảng từ ${min} đến ${max}.` : null;
   }
+  if (field.step && field.step < 1) {
+    if (num < (field.min ?? 0) || num > (field.max ?? Number.MAX_VALUE) || Math.abs(num / field.step - Math.round(num / field.step)) > 0.000001)
+      return `"${field.label}" cần nằm trong giới hạn và theo bước ${field.step}.`;
+    return null;
+  }
   if (!Number.isInteger(num)) return `"${field.label}" bắt buộc là số nguyên.`;
   if (field.min !== null && field.min !== undefined && num < field.min) return `"${field.label}" tối thiểu là ${field.min}.`;
   if (field.max !== null && field.max !== undefined && num > field.max) return `"${field.label}" tối đa là ${field.max}.`;
@@ -113,7 +120,7 @@ function maskSecretsInText(text: string, secrets: Record<string, string>): strin
 }
 
 export function ConfigurationCenter(props: ConfigurationCenterProps) {
-  const { groups, selectedKind, theme, busy, error, message, onAction, onRefresh } = props;
+  const { groups, selectedKind, theme, busy, error, message, onAction, onRefresh, onQualityPreview } = props;
   const baseId = useId();
 
   const lastGroupsRef = useRef<ConfigGroup[]>([]);
@@ -524,17 +531,24 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                     }}>
                       {(activeGroup.kind === 'providers'
                         ? [['params', 'Phân tích'], ['embedding', 'Vector'], ['budgets', 'Ngân sách'], ['triage', 'Phân loại'], ['history', 'Lịch sử']]
-                        : [['params', 'Thông số'], ['history', 'Lịch sử']]).map(([key, label]) => (
+                        : activeGroup.kind === 'quality'
+                          ? [['params', 'Chấm điểm'], ['diversity', 'Đa dạng mẫu'], ['preview', 'So sánh mẫu'], ['history', 'Lịch sử']]
+                          : [['params', 'Thông số'], ['history', 'Lịch sử']]).map(([key, label]) => (
                         <button key={key} type="button" role="tab" id={`${baseId}-tab-${key}`} aria-controls={`${baseId}-settings-panel`}
                           aria-selected={subTab === key} tabIndex={subTab === key ? 0 : -1} disabled={isBusy}
                           className="bt-subtab" onClick={() => setSubTab(key as SubTab)}>{label}</button>
                       ))}
                     </div>
 
-                    {subTab !== 'history' ? (
+                    {activeGroup.kind === 'quality' && onQualityPreview && (
+                      <div hidden={subTab !== 'preview'}>
+                        <QualityComparison revision={activeGroup.revision} values={buildPayloadValues(activeGroup)} busy={isBusy} onPreview={onQualityPreview}/>
+                      </div>
+                    )}
+                    {subTab === 'preview' ? null : subTab !== 'history' ? (
                       <div>
                         <div className="bt-fields-grid" id={`${baseId}-settings-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${subTab}`}>
-                          {activeGroup.fields.filter(field => activeGroup.kind !== 'providers' || fieldTab(field.key) === subTab).map((field) => {
+                          {activeGroup.fields.filter(field => !['providers', 'quality'].includes(activeGroup.kind) || fieldTab(field.key) === subTab).map((field) => {
                             const inputId = `${baseId}-${activeGroup.kind}-${field.key}`;
                             const helpId = field.help ? `${inputId}-help` : undefined;
                             const errMsg = fieldErrors[field.key];
@@ -591,7 +605,7 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                   <label htmlFor={inputId} className="bt-field-label">{field.label}</label>
                                   {field.type === 'number' && (field.min != null || field.max != null || field.key === 'jevMinConfidence') && (
                                     <span className="bt-field-range">
-                                      {field.key === 'jevMinConfidence' ? `Giới hạn: ${field.min ?? 0} .. ${field.max ?? 1} (bước 0.01)` : `Giới hạn: ${field.min ?? '−∞'} .. ${field.max ?? '+∞'} (số nguyên)`}
+                                      {`Giới hạn ${field.min ?? 0}–${field.max ?? '∞'}, bước ${field.step ?? (field.key === 'jevMinConfidence' ? 0.01 : 1)}`}
                                     </span>
                                   )}
                                 </div>
@@ -612,7 +626,7 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                     className="bt-input"
                                     min={field.key === 'jevMinConfidence' ? (field.min ?? 0) : (field.min ?? undefined)}
                                     max={field.key === 'jevMinConfidence' ? (field.max ?? 1) : (field.max ?? undefined)}
-                                    step={field.key === 'jevMinConfidence' ? 0.01 : 1}
+                                    step={field.step ?? (field.key === 'jevMinConfidence' ? 0.01 : 1)}
                                     value={String(currentVal ?? '')}
                                     disabled={isBusy}
                                     aria-invalid={Boolean(errMsg)}

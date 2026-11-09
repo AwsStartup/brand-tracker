@@ -180,6 +180,7 @@
 
 /* Sidebar Navigation */
 #system-config .bt-configuration-center .bt-sidebar {
+  min-width: 0;
   background-color: var(--bt-surface-panel, var(--_bt-surface-panel));
   border: 1px solid var(--bt-surface-border, var(--_bt-surface-border));
   border-radius: var(--bt-radius-lg, var(--_bt-radius-lg));
@@ -279,6 +280,11 @@
 
 /* Main Panel */
 #system-config .bt-configuration-center .bt-panel {
+  margin: 0;
+  min-height: 0;
+  max-width: none;
+  width: auto;
+  display: block;
   background-color: var(--bt-surface-panel, var(--_bt-surface-panel));
   border: 1px solid var(--bt-surface-border, var(--_bt-surface-border));
   border-radius: var(--bt-radius-lg, var(--_bt-radius-lg));
@@ -448,6 +454,7 @@
 }
 
 #system-config .bt-configuration-center .bt-checkbox-label {
+  flex-direction: row;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -473,6 +480,7 @@
 }
 
 #system-config .bt-configuration-center .bt-secret-radio-label {
+  flex-direction: row;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -711,7 +719,7 @@
   }
 
   #system-config .bt-configuration-center .bt-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
@@ -756,3 +764,5 @@
 
 #system-config .bt-configuration-center .bt-subtabs { overflow-x: auto; flex-wrap: nowrap; }
 #system-config .bt-configuration-center .bt-subtab { white-space: nowrap; }
+
+#system-config .bt-configuration-center .bt-group-tab [data-badge-size] { flex-shrink: 0; white-space: nowrap; }

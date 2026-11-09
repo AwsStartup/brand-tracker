@@ -6,15 +6,18 @@
   },
   "inputs": {
     "src/AdminShell.tsx": "be9038107f7044812f790c34a7dcae750ba24ab49211fd90c167b1ebbb53e95d",
-    "src/ConfigurationCenter.tsx": "b9adf34ad1dc64538eed902e7aae2ecbdbbce896c5fe774fa98869a2499330b7",
+    "src/ConfigurationCenter.tsx": "6d1162d55bc531c652882ead72826cdcfafe84838924bcafdfaec7b2c062d0bd",
+    "src/QualityComparison.tsx": "e9bf7b3354727e666e1a1fd048ba4dedffa6f278aae39ca5c49c0357b046bf5e",
     "src/RecordTable.tsx": "27e3a6ece7077e4b40160b76f38ba53b1b1ab974c4fd303ca1761ded70f15784",
     "src/RecoveryOperations.tsx": "c1c0994918b87901be2dc5527ecb6ae1bfaa70984854b276ce47a6510b9427e1",
     "src/admin-modules.css": "7ae7027920e7df44199a50339c551daad74b4cafdbe070e6373f3f169a436f0f",
     "src/admin-theme.css": "4af8c62ce8b2e83a07073563c6b8ff4acb18d0d438a918ebbae85be0b15bc430",
-    "src/configuration-center.css": "c04d5d7bd511a7606360e40263cffca588adf47f928c8b4d491dd08e5a94b02c",
-    "src/configuration-contracts.ts": "4f30e9ccd94c29ced7194f3d6576f78198e16bf2c5e81f3e3a8c4b7ef624aeb2",
+    "src/configuration-center.css": "e7c7b3aad2852d1efec29a2edf8d1f69271789f562c31949c0e6bd511b334d79",
+    "src/configuration-contracts.ts": "38339837430b5e9810e5e160440cd386d9e3296b8026481a3e23bd0566e9106a",
     "src/contracts.ts": "92a694c67d5fc04e56b783e5ec1df6ca43b3a6f442687f4ba9c002469a9cdca2",
-    "src/main.tsx": "9aa2fb15bc95cd78c51a86cd7ce2229c9f6c8c94c06ea97661fef467ae81d5d5",
+    "src/main.tsx": "c6467735ecab376b1304c28dd06ad815c0944bc448b322cd50ad1555762a4160",
+    "src/quality-comparison.css": "fc26abba2ac9ccd97e609bd1f3a2f9710113d090ec7429c5d9c80b3d78cc9c78",
+    "src/quality-contracts.ts": "3c589c77ab6d97f15a23c2ad89766623f1c9aff05fdcf0409ab5b4cdbd8276e2",
     "src/recovery-contracts.ts": "ac04a5a03c880a45bfa718eafe9f126fc95e123375146b92874c59de825f9c6e",
     "src/recovery-operations.css": "1c17262287ec30e5972a98200eff7b2f06682075eed81b1c5295ed253934e304",
     "src/styles.d.ts": "da5bf71d48cf909584a01c80b445f730507068f5b34c920f352e2bfcf0315e4c",
@@ -23,7 +26,7 @@
     "build.mjs": "99d0b724474dc59ad1b22b17e590617dbae7bbcd74448046df61c0ac80f271f8"
   },
   "outputs": {
-    "admin.js": "6f6c3ef7830f076f726a9509e0fb2910900fe0016a659393608863c2a52ded2a",
-    "admin.css": "b421f413f83d7c260088b26d8dd78d1950b29857097c1b7336c5f2232d47b036"
+    "admin.js": "c517ed3639390d745d9b8e5ef343a231bbefa8acfa32f5988f49f68db0b1533f",
+    "admin.css": "77ef29d90698874389ad7997c9e26bb95816ad91d069315d31bff0551af8dc75"
   }
 }

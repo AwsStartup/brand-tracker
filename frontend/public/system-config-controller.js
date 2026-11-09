@@ -9,7 +9,7 @@
 
   function paint() {
     if (view && eligible()) view.update({ groups, selectedKind, busy, error, message,
-      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', onAction: act, onRefresh: load });
+      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', onAction: act, onRefresh: load, onQualityPreview: preview });
   }
 
   function clear() {
@@ -66,6 +66,14 @@
     }
   }
 
+  async function preview(input) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const owner = actor, ticket = sequence;
+    const result = await api('/api/admin/quality-policy/preview', 'POST', input);
+    if (!current(ticket, owner)) throw Error('Phiên so sánh đã thay đổi. Hãy thử lại.');
+    return result;
+  }
+
   function sync() {
     const owner = user()?.id || null;
     if (actor !== owner || !eligible()) {
@@ -78,7 +86,7 @@
     if (!factory || !root) return;
     host = document.createElement('section'); host.id = 'system-config'; host.dataset.adminPanel = 'system-config'; root.append(host);
     view = factory(host, { groups: [], theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
-      busy: false, error: '', message: '', onAction: act, onRefresh: load });
+      busy: false, error: '', message: '', onAction: act, onRefresh: load, onQualityPreview: preview });
     active = true;
     load();
   }
