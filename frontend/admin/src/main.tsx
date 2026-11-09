@@ -4,6 +4,8 @@ import {flushSync} from 'react-dom';
 import 'twenty-ui/style.css';
 import {AdminShell} from './AdminShell';
 import {RecordTable} from './RecordTable';
+import {RecoveryOperations} from './RecoveryOperations';
+import type {RecoveryOperationsProps} from './recovery-contracts';
 import type {AdminShellProps,RecordTableProps} from './contracts';
 
 const tables=new Map<HTMLElement,Root>();
@@ -13,7 +15,12 @@ class AdminBoundary extends Component<{children:ReactNode,onExit:()=>void},{fail
   render(){return this.state.failed?<section role="alert"><p>Chưa mở được giao diện quản trị. Hãy tải lại trang để thử lại.</p><button onClick={this.props.onExit}>Về không gian thương hiệu</button></section>:this.props.children;}
 }
 const api=Object.freeze({
-  version:'20261109-twenty1',
+  version:'20261109-recoverypolicy1',
+  createRecoveryOperations(host:HTMLElement,props:RecoveryOperationsProps){
+    const root=createRoot(host);let disposed=false;
+    const update=(next:RecoveryOperationsProps)=>{if(!disposed)flushSync(()=>root.render(<RecoveryOperations {...next}/>));};
+    update(props);return {update,dispose(){if(disposed)return;disposed=true;flushSync(()=>root.unmount());}};
+  },
   createShell(host:HTMLElement,props:AdminShellProps){
     const root=createRoot(host);let disposed=false;
     const update=(next:AdminShellProps)=>{if(!disposed)flushSync(()=>root.render(<AdminBoundary onExit={next.onWorkspace}><AdminShell {...next}/></AdminBoundary>));};

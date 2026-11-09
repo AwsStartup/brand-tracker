@@ -7,17 +7,20 @@
   "inputs": {
     "src/AdminShell.tsx": "be9038107f7044812f790c34a7dcae750ba24ab49211fd90c167b1ebbb53e95d",
     "src/RecordTable.tsx": "27e3a6ece7077e4b40160b76f38ba53b1b1ab974c4fd303ca1761ded70f15784",
+    "src/RecoveryOperations.tsx": "c1c0994918b87901be2dc5527ecb6ae1bfaa70984854b276ce47a6510b9427e1",
     "src/admin-modules.css": "7ae7027920e7df44199a50339c551daad74b4cafdbe070e6373f3f169a436f0f",
     "src/admin-theme.css": "4af8c62ce8b2e83a07073563c6b8ff4acb18d0d438a918ebbae85be0b15bc430",
     "src/contracts.ts": "92a694c67d5fc04e56b783e5ec1df6ca43b3a6f442687f4ba9c002469a9cdca2",
-    "src/main.tsx": "30ce2a3e888989fed8c10c8718f6dad97bc58ab0052b677735412f52258e5c4a",
+    "src/main.tsx": "94f6f5427533429d3e42846f2e417eafd8be4787ed8d9196640455e8f79aea11",
+    "src/recovery-contracts.ts": "ac04a5a03c880a45bfa718eafe9f126fc95e123375146b92874c59de825f9c6e",
+    "src/recovery-operations.css": "1c17262287ec30e5972a98200eff7b2f06682075eed81b1c5295ed253934e304",
     "src/styles.d.ts": "da5bf71d48cf909584a01c80b445f730507068f5b34c920f352e2bfcf0315e4c",
     "package.json": "9578218d83f34fb0c49614a63ee41a9ad5bcb339481bbf85d0e4334799a31cd8",
     "package-lock.json": "09f70e3e2670d9c2dee160bfe63c518f9bde85d06c2e03ddda23275cecf52a38",
     "build.mjs": "99d0b724474dc59ad1b22b17e590617dbae7bbcd74448046df61c0ac80f271f8"
   },
   "outputs": {
-    "admin.js": "c099f071ec46a45f8b9577342a146a16e80beab027b8e9ca18dcc873c686667a",
-    "admin.css": "8ac871cd62f4eaab50b369b2144f08c78a834df2b5b42e0c7b1b7d2e96750d0d"
+    "admin.js": "6d7a7da137abe7bc8c5263f8d2d48eb6c5e33c3f75e9002e54cb85086041ba71",
+    "admin.css": "bf001916dd0cb7c4696446d30fce12424c6f536da1f585ec6711a6abd8d50dac"
   }
 }

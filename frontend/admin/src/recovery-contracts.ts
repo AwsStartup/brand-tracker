@@ -1,0 +1,3 @@
+export interface RecoveryCounts {total?:number;queued?:number;running?:number;deferred?:number;due?:number;expiredLease?:number;unconfirmed?:number;partial?:number;failed?:number;complete?:number;cancelled?:number;other?:number;}
+export interface RecoverySnapshot {asOfUtc:string;policyRevision:number;policy:{maxAutomaticAttempts:number;windowMinutes:number;maintenanceBatchSize:number};totals:RecoveryCounts;sources:{source:string;counts:RecoveryCounts}[];}
+export interface RecoveryOperationsProps {snapshot:RecoverySnapshot|null;theme:'light'|'dark';busy:boolean;error:string;onRefresh:()=>Promise<void>;onConfigure:()=>void;}
