@@ -2,6 +2,8 @@
 
 Ngày 09/11/2026. Baseline `32eba91ddb01f2e00e9e08252d0d6f40d1df9a0e`. Tiếp tục R2 của [kế hoạch social collection](../plans/2026-11-08-gitnexus-plan-resilient-social-collection.md), digest `sha256:088519f62c20114cc94a1bfb12a8e5037dfcdf1a31074f7ca9529e652dd3bcb2`. Kế hoạch gốc giữ nguyên; các thay đổi đã giao ở lô source governor được đối chiếu lại trước khi triển khai.
 
+Cập nhật tiếp theo cùng ngày: [chính sách khôi phục có phiên bản và số liệu vận hành](brandtracker-recovery-policy-qc-2026-11-09.vi.md) bổ sung form Admin cho giới hạn3lần/6giờ/50ứng viên. Các hằng số mô tả bên dưới là baseline của lô này, không phải trạng thái cấu hình mới nhất.
+
 ## Kết quả sử dụng
 
 Admin mở **Theo dõi & thu thập → Nguồn & vận hành → Tiến độ thu thập**. Bảng lịch sử có nguồn, trạng thái, bình luận đã lưu, lượt tải đã dùng/tối đa, phần chờ, phần chưa giải quyết và thời điểm ghi nhận. Chọn một dòng để xem chi tiết, dừng hoặc tiếp tục khi đủ điều kiện. API lấy tối đa 100 phiên gần nhất; vùng lịch sử cuộn riêng để danh sách dài không đẩy phần chi tiết xuống quá xa.

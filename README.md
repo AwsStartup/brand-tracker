@@ -26,7 +26,7 @@ Mở `/#admin` bằng tài khoản Admin để dùng giao diện B2B với thư 
 
 Sau khi sửa UI Admin: chạy `npm --prefix frontend/admin ci`, `npm --prefix frontend/admin run check` và `npm --prefix frontend/admin run build` trước khi build Docker. Bản bundle và manifest được quản lý cùng mã nguồn; kiểm thử sẽ phát hiện bundle chưa cập nhật.
 
-Trong **Theo dõi & thu thập → Nguồn & vận hành**, Admin có bảng **Tiến độ thu thập** để xem lịch sử, dừng và tiếp tục từ phần đã lưu. Phiên bị gián đoạn hoặc chờ nguồn có thể tự khôi phục tối đa 3 lần trong 6 giờ, giữ ngân sách đã dùng; phiên cần đăng nhập/xác minh và phiên con tìm trực tiếp cần xử lý riêng. UI do Gemini 4 Argon High triển khai, Codex tích hợp và QC. [Hướng dẫn, giới hạn và kiểm thử](docs/architecture/brandtracker-crawl-recovery-qc-2026-11-09.vi.md).
+Trong **Theo dõi & thu thập → Nguồn & vận hành**, Admin có bảng **Tiến độ thu thập** để xem lịch sử, dừng và tiếp tục từ phần đã lưu. Phiên bị gián đoạn hoặc chờ nguồn mặc định tự khôi phục tối đa 3 lần trong 6 giờ, giữ ngân sách đã dùng; phiên cần đăng nhập/xác minh và phiên con tìm trực tiếp cần xử lý riêng. UI do Gemini 4 Argon High triển khai, Codex tích hợp và QC. [Hướng dẫn, giới hạn và kiểm thử](docs/architecture/brandtracker-crawl-recovery-qc-2026-11-09.vi.md). Admin có thể xuất bản chính sách khôi phục theo phiên bản và xem số phiên theo nguồn tại `/#admin/system-config`; phiên đang chạy giữ giới hạn đã chốt. [Chính sách và số liệu vận hành](docs/architecture/brandtracker-recovery-policy-qc-2026-11-09.vi.md).
 
 ## Chạy ngay trên Mac M1
 
