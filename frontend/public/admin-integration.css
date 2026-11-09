@@ -1,0 +1,17 @@
+/* Only the authorized Admin route replaces the workspace chrome. */
+body.bt-admin-active>#studio-sidebar,body.bt-admin-active>.studio-toolbar,body.bt-admin-active #workspace-context-nav,body.bt-admin-active>#studio-backdrop{display:none!important}
+body.bt-admin-active #main{margin:0!important;padding:0!important;max-width:none!important;min-width:0}
+body.bt-admin-active #message{display:none!important}
+body.bt-admin-active .bt-admin-workspace{margin:0!important;padding:0!important;max-width:none!important;min-width:0}
+.bt-admin-workspace[hidden],.bt-admin-workspace [data-admin-stash],.bt-admin-workspace [data-admin-page][hidden],.bt-admin-workspace [hidden]{display:none!important}
+.bt-admin-shell .bt-admin-record-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bt-surface-border);border-radius:4px;padding:3px 7px;font-size:12px;white-space:nowrap;color:var(--bt-text-secondary);background:var(--bt-surface-subtle)}
+.bt-admin-shell .bt-admin-record-badge[data-tone=success]{color:var(--bt-status-success);background:var(--bt-status-success-subtle);border-color:var(--bt-status-success-border)}
+.bt-admin-shell .bt-admin-record-badge[data-tone=warning]{color:var(--bt-status-warning);background:var(--bt-status-warning-subtle);border-color:var(--bt-status-warning-border)}
+.bt-admin-shell .bt-admin-record-detail>summary{cursor:pointer;color:var(--bt-accent-text);font-size:12px;min-height:32px;display:flex;align-items:center;gap:6px}
+.bt-admin-shell .bt-admin-record-detail>summary::before{content:'›';font-size:16px}.bt-admin-shell .bt-admin-record-detail[open]>summary::before{transform:rotate(90deg)}
+.bt-admin-shell .bt-admin-record-detail>.business-row{margin-top:8px;min-width:230px}
+.bt-admin-shell .bt-admin-record-identity{display:grid;gap:4px;min-width:130px}.bt-admin-shell .bt-admin-record-identity :is(h3,p,small){margin:0}
+.bt-admin-shell .bt-admin-record-identity h3{font-size:13px}.bt-admin-shell .bt-admin-record-identity :is(p,small){font-size:12px;color:var(--bt-text-muted)}
+.bt-admin-shell .bt-admin-topbar :is(.bt-admin-theme-btn,.bt-admin-refresh-btn,.bt-admin-user-trigger){background:var(--bt-surface-panel);color:var(--bt-text-secondary);border:1px solid var(--bt-surface-border);border-radius:6px}
+.bt-admin-shell .bt-admin-topbar :is(.bt-admin-theme-btn,.bt-admin-refresh-btn,.bt-admin-user-trigger):hover:not(:disabled){background:var(--bt-surface-hover);color:var(--bt-text-primary)}
+@media(max-width:768px){.bt-admin-shell .bt-admin-record-detail>summary{min-height:44px}}

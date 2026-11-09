@@ -96,7 +96,32 @@ async function loadAdmin(){if(accountState?.user?.role!=='Admin')return;const d=
   $('admin-readiness').textContent=`SePay: ${d.paymentConfigured?'đã cấu hình':'chưa cấu hình'} · Checkout: ${d.checkoutEnabled?'đã bật':'chưa mở bán'} · Đăng ký: ${d.registrationEnabled?'đang mở':'đang đóng'}. Tiền đã nhận là tổng đơn thanh toán, chưa trừ khoản hoàn tiền xử lý ngoài hệ thống.`;
   await Promise.all([loadAdminUsers(),loadAdminPlans(),loadAdminOrders(),loadPayments(),loadAudit(),loadDiscounts()]);
 }
-async function loadAdminUsers(){const q=$('admin-user-search').elements.q.value;const d=await api('/api/admin/users?'+new URLSearchParams({q,page:adminUsersPage})),root=$('admin-users');root.replaceChildren();
+function clearAdminRecordTable(root){window.BrandTrackerAdminUi?.clearTable(root);root.replaceChildren();}
+function showAdminRecordTable(root,kind,items){
+  if(!window.BrandTrackerAdminUi)return;
+  const cards=[...root.querySelectorAll(':scope>.business-row')];
+  const badge=(text,tone)=>{const node=el('span',text,'bt-admin-record-badge');node.dataset.tone=tone;return node;};
+  const detail=(card,label)=>{const node=el('details',null,'bt-admin-record-detail');node.append(el('summary',label),card);return node;};
+  const labels={users:['Khách hàng',['Khách hàng','Vai trò','Trạng thái','Quản lý']],orders:['Đơn hàng',['Đơn hàng','Khách hàng','Giá trị','Trạng thái','Chi tiết']],payments:['Giao dịch thanh toán',['Giao dịch','Số tiền','Trạng thái','Đối soát']],audit:['Nhật ký quản trị',['Thời gian','Hành động','Nội dung','Người thực hiện','Đối tượng']]};
+  const rows=items.map((item,index)=>{
+    const card=cards[index];let cells;
+    if(kind==='users'){
+      const identity=el('div',null,'bt-admin-record-identity');identity.append(card.querySelector('h3'),card.querySelector('p'));
+      card.querySelector('small')?.remove();
+      cells=[identity,item.role==='Admin'?'Quản trị viên':'Khách hàng',badge(item.disabled?'Đã khóa':'Đang hoạt động',item.disabled?'warning':'success'),card.children.length?detail(card,'Quản lý tài khoản'):'Tài khoản của bạn'];
+    }else if(kind==='orders'){
+      const identity=card.querySelector('h3');identity.remove();card.querySelector('p')?.remove();card.querySelector('p')?.remove();
+      const customer=el('div',null,'bt-admin-record-identity');customer.append(el('strong',item.customerName),el('small',item.customerEmail));
+      cells=[identity,customer,money(item.amountVnd),badge(orderState[item.state]||item.state,item.state==='Paid'?'success':item.state==='Pending'?'warning':'neutral'),detail(card,'Chi tiết & xử lý')];
+    }else if(kind==='payments'){
+      card.querySelector('h3')?.remove();card.querySelector('p')?.remove();
+      cells=['SePay '+item.id,money(item.amountVnd),badge(orderState[item.state]||item.state,item.state==='Review'?'warning':'neutral'),detail(card,'Xem dữ liệu & đối soát')];
+    }else cells=[businessDate(item.createdUtc),item.action,item.note||item.target,item.actorId||'Hệ thống',item.target];
+    return {id:String(item.id||index),cells};
+  });
+  const [caption,columns]=labels[kind];window.BrandTrackerAdminUi.renderTable(root,{caption,columns,rows,emptyText:'Không có dữ liệu phù hợp với bộ lọc.'});
+}
+async function loadAdminUsers(){const q=$('admin-user-search').elements.q.value;const d=await api('/api/admin/users?'+new URLSearchParams({q,page:adminUsersPage})),root=$('admin-users');clearAdminRecordTable(root);
   for(const u of d.items){const row=el('article',null,'business-row');row.append(el('h3',u.name),el('p',u.email),el('small',`${u.role==='Admin'?'Quản trị viên':'Khách hàng'} · ${u.disabled?'Đã khóa':'Đang hoạt động'} · ${u.id}`));
     if(u.id!==accountState.user.id){const actions=el('div',null,'business-inline');actions.append(businessButton(u.disabled?'Mở khóa':'Khóa tài khoản',async()=>{await api('/api/admin/users/'+u.id,'POST',{role:u.role,disabled:!u.disabled});await loadAdminUsers();}));
       const role=el('select');role.setAttribute('aria-label','Vai trò của '+u.email);for(const [value,label]of [['Member','Khách hàng'],['Admin','Quản trị viên']]){const option=el('option',label);option.value=value;role.append(option);}role.value=u.role;
@@ -104,18 +129,20 @@ async function loadAdminUsers(){const q=$('admin-user-search').elements.q.value;
       if(u.role==='Member')actions.append(businessButton('Tạo mã khôi phục',async()=>{const result=await api('/api/admin/users/'+u.id+'/reset','POST',{});const code=el('div',null,'business-secret');code.append(el('p','Chỉ gửi riêng cho chủ tài khoản sau khi xác minh. Mã hết hạn sau 30 phút:'),el('code',result.token));row.append(code);}));row.append(actions);}
     root.append(row);
   }
+  showAdminRecordTable(root,'users',d.items);
   $('users-page').textContent=`Trang ${adminUsersPage} · ${d.total} tài khoản`;$('users-prev').disabled=adminUsersPage<=1;$('users-next').disabled=adminUsersPage*50>=d.total;
 }
 function editPlan(p){const f=$('plan-form');for(const k of ['id','name','description','priceVnd','durationDays','searchLimit'])f.elements[k].value=p[k];f.elements.published.checked=p.published;$('plan-form-title').textContent='Chỉnh sửa '+p.name;}
 async function loadAdminPlans(){const plans=await api('/api/admin/plans'),root=$('admin-plans');root.replaceChildren();for(const p of plans){const row=el('article',null,'business-row');row.append(el('h3',p.name),el('p',`${money(p.priceVnd)} · ${p.durationDays} ngày · ${p.searchLimit} lượt · ${p.published?'Đang mở bán':'Bản nháp'}`),businessButton('Chỉnh sửa',()=>editPlan(p)));root.append(row);}if(!plans.length)root.append(el('p','Chưa có gói bán. Tạo gói nháp bên dưới trước khi mở bán.'));}
 function billingParams(formId,page){const data=fields($(formId)),params=new URLSearchParams({page});for(const k of ['q','state','from','to'])if(data[k])params.set(k,data[k]);return params;}
-async function loadAdminOrders(){const d=await api('/api/admin/orders?'+billingParams('orders-filter',adminOrdersPage)),root=$('admin-orders');root.replaceChildren();for(const o of d.items){const row=el('article',null,'business-row');row.append(el('h3',o.code+' · '+o.planName),el('p',`${money(o.amountVnd)} · ${orderState[o.state]||o.state}`),el('p',`${o.customerName} · ${o.customerEmail}`),el('small',`Tạo lúc ${businessDate(o.createdUtc)}`));if(o.paidUtc)row.append(el('p',`${businessDate(o.startsUtc)} → ${businessDate(o.endsUtc)}`));if(o.state==='Paid'){const note=el('textarea');note.placeholder='Lý do thu hồi quyền sử dụng';note.setAttribute('aria-label','Lý do thu hồi '+o.code);note.maxLength=1000;row.append(note,businessButton('Thu hồi quyền (không hoàn tiền)',async()=>{await api('/api/admin/orders/'+o.id+'/revoke','POST',{note:note.value});await loadAdmin();}));}if(o.resolutionNote)row.append(el('p',o.resolutionNote));root.append(row);}
-  if(!d.items.length)root.append(el('p','Không có đơn phù hợp với bộ lọc.','hint'));
+async function loadAdminOrders(){const d=await api('/api/admin/orders?'+billingParams('orders-filter',adminOrdersPage)),root=$('admin-orders');clearAdminRecordTable(root);for(const o of d.items){const row=el('article',null,'business-row');row.append(el('h3',o.code+' · '+o.planName),el('p',`${money(o.amountVnd)} · ${orderState[o.state]||o.state}`),el('p',`${o.customerName} · ${o.customerEmail}`),el('small',`Tạo lúc ${businessDate(o.createdUtc)}`));if(o.paidUtc)row.append(el('p',`${businessDate(o.startsUtc)} → ${businessDate(o.endsUtc)}`));if(o.state==='Paid'){const note=el('textarea');note.placeholder='Lý do thu hồi quyền sử dụng';note.setAttribute('aria-label','Lý do thu hồi '+o.code);note.maxLength=1000;row.append(note,businessButton('Thu hồi quyền (không hoàn tiền)',async()=>{await api('/api/admin/orders/'+o.id+'/revoke','POST',{note:note.value});await loadAdmin();}));}if(o.resolutionNote)row.append(el('p',o.resolutionNote));root.append(row);}
+  showAdminRecordTable(root,'orders',d.items);
+  if(!d.items.length&&!window.BrandTrackerAdminUi)root.append(el('p','Không có đơn phù hợp với bộ lọc.','hint'));
   $('orders-filter-summary').textContent=`${d.total} đơn phù hợp · tiền các đơn đã xác nhận: ${money(d.confirmedGrossVnd)}. Chưa trừ hoàn tiền xử lý ngoài hệ thống.`;
   $('admin-orders-page').textContent=`Trang ${adminOrdersPage} · ${d.total} đơn`;$('admin-orders-prev').disabled=adminOrdersPage<=1;$('admin-orders-next').disabled=adminOrdersPage*50>=d.total;
 }
 async function loadPayments(){
-  const data=await api('/api/admin/payments?'+billingParams('payments-filter',adminPaymentsPage)),root=$('admin-payments');root.replaceChildren();
+  const data=await api('/api/admin/payments?'+billingParams('payments-filter',adminPaymentsPage)),root=$('admin-payments');clearAdminRecordTable(root);
   for(const p of data.items){const row=el('article',null,'business-row');row.append(el('h3',`SePay ${p.id} · ${money(p.amountVnd)}`),el('p',orderState[p.state]||p.state),el('small',`${p.reference||'Không có mã tham chiếu'} · nhận lúc ${businessDate(p.receivedUtc)}`));
     if(p.reason)row.append(el('p',`${p.state==='Review'?'Lý do cần đối soát':'Lý do cần đối soát ban đầu'}: ${paymentReason[p.reason]||p.reason}`,'hint'));
     row.append(el('p',p.orderCode?`${p.orderCode} · ${p.customerName} · ${p.customerEmail}`:'Chưa gắn với đơn hàng'),el('p',p.receiverVerified?`Đã xác minh tài khoản nhận, đuôi ${p.accountSuffix}`:'Chưa có xác minh tài khoản nhận','hint'));
@@ -125,7 +152,8 @@ async function loadPayments(){
     if(p.state==='Review')renderPaymentActions(row,p);
     root.append(row);
   }
-  if(!data.items.length)root.append(el('p','Không có giao dịch phù hợp với bộ lọc.','hint'));
+  showAdminRecordTable(root,'payments',data.items);
+  if(!data.items.length&&!window.BrandTrackerAdminUi)root.append(el('p','Không có giao dịch phù hợp với bộ lọc.','hint'));
   $('payments-page').textContent=`Trang ${adminPaymentsPage} · ${data.total} giao dịch`;$('payments-prev').disabled=adminPaymentsPage<=1;$('payments-next').disabled=adminPaymentsPage*50>=data.total;
 }
 function renderPaymentActions(row,p){
@@ -143,7 +171,7 @@ function renderPaymentActions(row,p){
   }
   row.append(preview,businessButton('Ghi nhận đã xử lý bên ngoài (không cấp quyền)',async()=>{await api('/api/admin/payments/'+p.id+'/review','POST',{note:note.value});await loadAdmin();}));
 }
-async function loadAudit(){const rows=await api('/api/admin/audit?page='+adminAuditPage),root=$('admin-audit');root.replaceChildren();for(const a of rows){const row=el('article',null,'business-row');row.append(el('strong',a.action),el('p',a.note||a.target),el('small',`${businessDate(a.createdUtc)} · ${a.actorId||'Hệ thống'} · ${a.target}`));root.append(row);}$('audit-page').textContent='Trang '+adminAuditPage;$('audit-prev').disabled=adminAuditPage<=1;$('audit-next').disabled=rows.length<50;}
+async function loadAudit(){const rows=await api('/api/admin/audit?page='+adminAuditPage),root=$('admin-audit');clearAdminRecordTable(root);for(const a of rows){const row=el('article',null,'business-row');row.append(el('strong',a.action),el('p',a.note||a.target),el('small',`${businessDate(a.createdUtc)} · ${a.actorId||'Hệ thống'} · ${a.target}`));root.append(row);}showAdminRecordTable(root,'audit',rows);$('audit-page').textContent='Trang '+adminAuditPage;$('audit-prev').disabled=adminAuditPage<=1;$('audit-next').disabled=rows.length<50;}
 async function startBusiness(){
   const fragment=await fetch('/business-fragment.html?v=20261107-ui5r1',{cache:'no-cache'});if(!fragment.ok)throw Error('Chưa tải được giao diện tài khoản.');const wrapper=el('div');wrapper.innerHTML=await fragment.text();$('main').append(...wrapper.children);
   bindForm('login-form',async data=>{await api('/api/account/login','POST',data);location.reload();});

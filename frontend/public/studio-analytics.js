@@ -77,14 +77,16 @@
   telemetry.append(links);output.append(telemetry);
  }
  function renderCharts(){
-  if(!window.echarts||!active()||!view)return;dispose();const d=view,style=getComputedStyle(document.body),dark=document.documentElement.dataset.theme==='dark';
-  const text=style.getPropertyValue('--text').trim()||'#262631',muted=style.getPropertyValue('--muted').trim()||'#64646b',line=style.getPropertyValue('--line').trim()||'#e5e5ea';
-  const colors=dark?['#81b4ff','#9c8cff','#59ceb9','#f2bd66','#f1849f','#8d9ab5']:['#2775d7','#7965cb','#199b87','#ba7a19','#c8597b','#818da1'];
+  if(!window.echarts||!active()||!view)return;dispose();const d=view,style=getComputedStyle(root);
+  const token=(name,fallback)=>style.getPropertyValue(name).trim()||fallback;
+  const text=token('--bt-text-primary','#262631'),muted=token('--bt-text-muted','#64646b'),line=token('--bt-surface-border','#e5e5ea'),surface=token('--bt-surface-panel','#ffffff');
+  const colors=[token('--bt-accent-text','#2775d7'),token('--bt-inference','#7965cb'),token('--bt-status-success','#199b87'),token('--bt-status-warning','#ba7a19'),token('--bt-status-danger','#c8597b'),muted];
   const dates=d.daily.map(r=>r.date.slice(8)+'/'+r.date.slice(5,7));
   const axis={axisLine:{lineStyle:{color:line}},axisTick:{show:false},axisLabel:{color:muted,fontSize:11},splitLine:{lineStyle:{color:line,type:'dashed'}}};
   function draw(id,option){const node=document.getElementById('analytics-'+id);if(!node||node.dataset.empty)return;const chart=echarts.init(node,null,{renderer:'svg'});charts.push(chart);
-   chart.setOption({color:colors,backgroundColor:'transparent',textStyle:{fontFamily:'Inter,system-ui,sans-serif',color:text},animation:!reduced.matches,animationDuration:450,animationDurationUpdate:250,
-    aria:{enabled:true,decal:{show:true}},tooltip:{trigger:'axis',renderMode:'richText',confine:true},legend:{bottom:0,textStyle:{color:muted,fontSize:11}},grid:{left:12,right:14,top:16,bottom:50,containLabel:true},...option});
+   chart.setOption({color:colors,backgroundColor:'transparent',textStyle:{fontFamily:'Inter,system-ui,sans-serif',color:text},animation:!reduced.matches,animationDuration:220,animationDurationUpdate:160,
+    aria:{enabled:true,decal:{show:true}},legend:{bottom:0,textStyle:{color:muted,fontSize:12}},grid:{left:12,right:14,top:16,bottom:50,containLabel:true},...option,
+    tooltip:{trigger:'axis',renderMode:'richText',confine:true,backgroundColor:surface,borderColor:line,textStyle:{color:text},...option.tooltip}});
   }
   const cartesian={xAxis:{type:'category',data:dates,...axis},yAxis:{type:'value',min:0,minInterval:1,...axis}};
   const zoom=d.days>30?[{type:'inside',start:65,end:100},{type:'slider',height:12,bottom:26,start:65,end:100,showDetail:false,borderColor:line}]:[];

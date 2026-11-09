@@ -12,6 +12,8 @@
     "test:surfaces": "node tests/enterprise-pages-ui.cjs",
     "test:motion": "node tests/workspace-motion-ui.cjs",
     "test:monitor": "node tests/monitor-workspace-ui.cjs",
-    "test:minia": "node tests/minia-admin-ui.cjs"
+    "build:admin": "npm --prefix admin run build",
+    "check:admin": "npm --prefix admin run check",
+    "test:admin": "node tests/admin-workspace-ui.cjs"
   }
 }

@@ -1,0 +1,28 @@
+import React,{Component,type ReactNode} from 'react';
+import {createRoot,type Root} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import 'twenty-ui/style.css';
+import {AdminShell} from './AdminShell';
+import {RecordTable} from './RecordTable';
+import type {AdminShellProps,RecordTableProps} from './contracts';
+
+const tables=new Map<HTMLElement,Root>();
+class AdminBoundary extends Component<{children:ReactNode,onExit:()=>void},{failed:boolean}>{
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  render(){return this.state.failed?<section role="alert"><p>Chưa mở được giao diện quản trị. Hãy tải lại trang để thử lại.</p><button onClick={this.props.onExit}>Về không gian thương hiệu</button></section>:this.props.children;}
+}
+const api=Object.freeze({
+  version:'20261109-twenty1',
+  createShell(host:HTMLElement,props:AdminShellProps){
+    const root=createRoot(host);let disposed=false;
+    const update=(next:AdminShellProps)=>{if(!disposed)flushSync(()=>root.render(<AdminBoundary onExit={next.onWorkspace}><AdminShell {...next}/></AdminBoundary>));};
+    update(props);return {update,dispose(){if(disposed)return;disposed=true;flushSync(()=>root.unmount());}};
+  },
+  clearTable(host:HTMLElement){const root=tables.get(host);if(root){tables.delete(host);flushSync(()=>root.unmount());}},
+  renderTable(host:HTMLElement,props:RecordTableProps){
+    api.clearTable(host);host.replaceChildren();const root=createRoot(host);tables.set(host,root);flushSync(()=>root.render(<RecordTable {...props}/>));
+  },
+  disposeRecords(){for(const host of [...tables.keys()])api.clearTable(host);}
+});
+Object.assign(window,{BrandTrackerAdminUi:api});

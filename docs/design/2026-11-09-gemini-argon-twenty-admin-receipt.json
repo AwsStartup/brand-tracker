@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-09",
+  "tool": "Antigravity agy CLI",
+  "requestedModel": "gemini-4-argon-high",
+  "effort": "high",
+  "workspace": "isolated UI workspace; dependencies linked to pinned local install",
+  "conversationId": "2bb602fd-e945-4666-bd5c-4933d7bd013c",
+  "tasks": [
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08"
+  ],
+  "initialAttempt": {
+    "status": "SUCCESS",
+    "deniedActions": [
+      {
+        "action": "read_file",
+        "display_name": "ReadFile"
+      }
+    ],
+    "filesWritten": 0
+  },
+  "implementation": {
+    "status": "SUCCESS",
+    "durationSeconds": 930.78548,
+    "turns": 2,
+    "deniedActions": [],
+    "responseSha256": "7614246dbc50669e31620c41ce253312de74ebc57898c05c142702c74d346637"
+  },
+  "codeDelivery": "Actual source files written directly by Gemini in Antigravity workspace; independently typechecked and ingested by Codex",
+  "contextShared": [
+    "UI contracts",
+    "semantic tokens",
+    "static form markup",
+    "static analytics CSS",
+    "installed MIT twenty-ui declarations"
+  ],
+  "customerDataShared": false,
+  "secretsShared": false,
+  "upstream": {
+    "repo": "https://github.com/twentyhq/twenty",
+    "sourcePin": "f46eb8d9a44d3b461f0b5843073ef1303e5fbd76",
+    "package": "twenty-ui",
+    "packageVersion": "2.56.0",
+    "license": "MIT",
+    "reactVersion": "19.3.1"
+  },
+  "files": [
+    {
+      "file": "frontend/admin/src/AdminShell.tsx",
+      "bytes": 32529,
+      "originalSha256": "87f24211e3e9538aa430b5ea67c697ffa0d011878d78b9ec63460489e5a4e260",
+      "integratedSha256": "be9038107f7044812f790c34a7dcae750ba24ab49211fd90c167b1ebbb53e95d"
+    },
+    {
+      "file": "frontend/admin/src/RecordTable.tsx",
+      "bytes": 7477,
+      "originalSha256": "eebc38d30ae2f7415ec59817e30ff1207b01fbffed9a6eaf8848c32accbc6aea",
+      "integratedSha256": "27e3a6ece7077e4b40160b76f38ba53b1b1ab974c4fd303ca1761ded70f15784"
+    },
+    {
+      "file": "frontend/admin/src/admin-theme.css",
+      "bytes": 27109,
+      "originalSha256": "4af8c62ce8b2e83a07073563c6b8ff4acb18d0d438a918ebbae85be0b15bc430",
+      "integratedSha256": "4af8c62ce8b2e83a07073563c6b8ff4acb18d0d438a918ebbae85be0b15bc430"
+    },
+    {
+      "file": "frontend/admin/src/admin-modules.css",
+      "bytes": 26902,
+      "originalSha256": "7ae7027920e7df44199a50339c551daad74b4cafdbe070e6373f3f169a436f0f",
+      "integratedSha256": "7ae7027920e7df44199a50339c551daad74b4cafdbe070e6373f3f169a436f0f"
+    }
+  ],
+  "codexQcChanges": [
+    "Disable redundant local filters for native editing tables; preserve their server-side filters and bound input state",
+    "Remove duplicate breadcrumb/category labels and duplicate search icon",
+    "Suppress stale refresh errors after page changes",
+    "Use a div inside the existing main landmark",
+    "Lift the pinned Twenty CSS layer using PostCSS AST to retain hashed component precedence over legacy unlayered CSS",
+    "Codex controller owns auth, lifecycle, API bridge, persistent module slots, actor invalidation and notifications"
+  ],
+  "limitations": [
+    "Native business forms remain original authorized DOM modules inside stable slots, themed together with actual Twenty UI components",
+    "Charts keep the existing SQL/ECharts data and renderer; no Twenty frontend chart source was copied",
+    "This UI release does not implement tenant collaboration, SSO, billing launch or AWS staging"
+  ]
+}
