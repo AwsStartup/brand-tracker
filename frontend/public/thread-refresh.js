@@ -25,8 +25,8 @@
       clearTimeout(timer);if(!panel.isConnected||!runId)return;check.disabled=true;
       try{
         const run=await api('/api/runs/'+runId);if(!panel.isConnected)return;
-        const running=['Queued','Running'].includes(run.state);
-        const labels={Queued:'Đang chờ',Running:'Đang cập nhật',Complete:'Đã cập nhật phần nguồn trả về',Partial:'Cập nhật một phần',Failed:'Cập nhật chưa thành công',Cancelled:'Đã dừng'};
+        const running=['Queued','Running','Deferred'].includes(run.state);
+        const labels={Queued:'Đang chờ',Running:'Đang cập nhật',Deferred:'Chờ nguồn sẵn sàng',Complete:'Đã cập nhật phần nguồn trả về',Partial:'Cập nhật một phần',Failed:'Cập nhật chưa thành công',Cancelled:'Đã dừng'};
         state.textContent=`${labels[run.state]||run.state} · ${run.observedComments} comment trong kho · ${run.requestCount}/${run.maxRequests} lượt tải${run.errorCode?' · '+(friendlyErrors[run.errorCode]||run.errorCode):''}`;
         reload.hidden=running;check.hidden=!running;submit.disabled=running;comments.disabled=requests.disabled=running;
         if(running)timer=setTimeout(poll,2500);else{active.delete(id);submit.textContent='Cập nhật thêm lượt mới';}

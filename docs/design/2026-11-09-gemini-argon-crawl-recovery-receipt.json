@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-09",
+  "baseline": "32eba91ddb01f2e00e9e08252d0d6f40d1df9a0e",
+  "tool": "Antigravity agy CLI",
+  "requestedModel": "gemini-4-argon-high",
+  "effort": "high",
+  "conversationId": "e80a50a3-36bc-44b4-a91e-b11ed9cfd7bf",
+  "completedTasks": [
+    "R01",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06",
+    "R07",
+    "R08"
+  ],
+  "brief": "2026-11-09-gemini-argon-crawl-recovery-brief.md",
+  "contextShared": [
+    "UI contract",
+    "approved semantic CSS tokens"
+  ],
+  "customerDataShared": false,
+  "secretsShared": false,
+  "transport": [
+    {
+      "stage": "generation",
+      "status": "ERROR",
+      "error": "The stream was interrupted. Please continue the task you were working on.",
+      "durationSeconds": 776.893535,
+      "finishedReason": "error",
+      "receiptSha256": "0e2602a6f1dd898f73e250592b8bed4fa8fc82cc9fcc86db19e5a0e79ab81072"
+    },
+    {
+      "stage": "verification",
+      "status": "ERROR",
+      "error": "The stream was interrupted. Please continue the task you were working on.",
+      "durationSeconds": 1076.144009,
+      "finishedReason": "error",
+      "receiptSha256": "87598db14ffa8999f273b6a108373e27df34b2b7a86cd4424be75dd7705cfaa2"
+    }
+  ],
+  "files": [
+    {
+      "path": "frontend/public/crawl-recovery-view.js",
+      "structuredContentSha256": "cea20750768aaea7b2aaf19bfc9e10d1c02f68e46826a7fd8cf3d9801e41bb4c",
+      "integratedSha256": "ce5757006c225dc7423a75b877e825b8c160a0573b8eb34348a680c9b07f13f3"
+    },
+    {
+      "path": "frontend/public/crawl-recovery-view.css",
+      "structuredContentSha256": "e4ffc50ab0519e10ea021d5a0f43f2c2526351751eff4b0b8633ed190ed8f0db",
+      "integratedSha256": "1f2fc89df1cc3eaf29780cd858e9573c541cc500d7925e933feccc8384ef8d6e"
+    }
+  ],
+  "codexQcChanges": [
+    "Validated nonnegative safe integer metrics",
+    "Scoped host layout and hidden states",
+    "Restored refresh keyboard focus without stealing focus moved by the user",
+    "Bounded history scrolling so long mobile histories do not push the inspector thousands of pixels down"
+  ],
+  "integrationOwner": "Codex: SQL lifecycle, controller, permissions, polling, integration and independent tests",
+  "limitations": [
+    "Controller owns authentication, polling intervals, and authoritative server state transitions; the view emits UI callbacks only and never fabricates server-side cancellation or state changes.",
+    "Timestamps are rendered as static observation snapshots in vi-VN format without client-side countdown timers or automatic state transitions when scheduled retry times pass."
+  ]
+}

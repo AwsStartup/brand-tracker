@@ -133,6 +133,7 @@ async function openThread(id, focus) {
 }
 async function trackRun(id) {
   clearTimeout(runTimer);
+  if(window.CrawlRecovery)return window.CrawlRecovery.track(id);
   const r = await api('/api/runs/' + id); $('run').replaceChildren(el('p', `${r.state} · ${r.observedComments} comments · ${r.requestCount}/${r.maxRequests} requests · pending ${r.pending} · unresolved ${r.unresolved}${r.errorCode ? ' · ' + r.errorCode : ''}`));
   if (friendlyErrors[r.errorCode]) $('run').append(el('p', friendlyErrors[r.errorCode], 'hint'));
   if (['Queued','Running'].includes(r.state)) { const cancel = el('button','Dừng','secondary'); cancel.onclick = () => perform(async () => { await api(`/api/runs/${id}/cancel`, 'POST', {}); }); $('run').append(cancel); runTimer = setTimeout(() => perform(() => trackRun(id)), 2000); }
@@ -168,7 +169,9 @@ $('discover-button').onclick = () => perform(() => discover(false));
 $('discover-next').onclick = () => perform(() => discover(true));
 async function refreshRuns() {
   clearTimeout(queueTimer);
-  const runs = await api('/api/runs'); $('run-list').replaceChildren();
+  const runs = await api('/api/runs');
+  if(window.CrawlRecovery){window.CrawlRecovery.render(runs);return;}
+  $('run-list').replaceChildren();
   if (!runs.length) $('run-list').append(el('p', 'Chưa có job thu thập.', 'hint'));
   for (const r of runs) {
     const row = el('div', null, 'queue-row');
