@@ -11,7 +11,7 @@
     "src/RecoveryOperations.tsx": "c1c0994918b87901be2dc5527ecb6ae1bfaa70984854b276ce47a6510b9427e1",
     "src/admin-modules.css": "7ae7027920e7df44199a50339c551daad74b4cafdbe070e6373f3f169a436f0f",
     "src/admin-theme.css": "4af8c62ce8b2e83a07073563c6b8ff4acb18d0d438a918ebbae85be0b15bc430",
-    "src/configuration-center.css": "32a902920ea90100920478e67b2b618783e10d059f4e6a459c33d77be2110774",
+    "src/configuration-center.css": "c04d5d7bd511a7606360e40263cffca588adf47f928c8b4d491dd08e5a94b02c",
     "src/configuration-contracts.ts": "4f30e9ccd94c29ced7194f3d6576f78198e16bf2c5e81f3e3a8c4b7ef624aeb2",
     "src/contracts.ts": "92a694c67d5fc04e56b783e5ec1df6ca43b3a6f442687f4ba9c002469a9cdca2",
     "src/main.tsx": "9aa2fb15bc95cd78c51a86cd7ce2229c9f6c8c94c06ea97661fef467ae81d5d5",
@@ -24,6 +24,6 @@
   },
   "outputs": {
     "admin.js": "6f6c3ef7830f076f726a9509e0fb2910900fe0016a659393608863c2a52ded2a",
-    "admin.css": "c3febdcead4e94a0de735fb716b062a79cab8a32b03536f4559a879d20ef168b"
+    "admin.css": "b421f413f83d7c260088b26d8dd78d1950b29857097c1b7336c5f2232d47b036"
   }
 }
