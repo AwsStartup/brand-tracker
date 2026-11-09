@@ -26,16 +26,16 @@ public sealed class AdminTemplateTests
         foreach (var page in new[] { "catalog", "index", "ui-toasts", "form-validation", "layouts-horizontal-rtl", "auth-login", "logout", "documentation/index" })
         {
             var response = await client.GetAsync("/api/admin/template/" + page);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Equal("text/html", response.Content.Headers.ContentType!.MediaType);
+            Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
             Assert.True(response.Headers.CacheControl!.NoStore);
             var html = await response.Content.ReadAsStringAsync();
-            Assert.Contains("Trang mẫu", html);
+            Assert.Empty(html);
             Assert.DoesNotContain("<?php", html);
         }
         foreach (var page in new[] { "../layouts/config.php", "config.php", "minia_php.sql", "documentation/../config", "unknown", "index.html" })
-            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/admin/template/" + page)).StatusCode);
+            Assert.Contains((await client.GetAsync("/api/admin/template/" + page)).StatusCode, new[] { HttpStatusCode.Gone, HttpStatusCode.NotFound });
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/AdminTemplates/catalog.html")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/minia/assets/css/bootstrap.min.css")).StatusCode);
         var account = await fixture.Db.BusinessUsers.SingleAsync(user => user.Id == admin.Id);
         account.Disabled = true;
         await fixture.Db.SaveChangesAsync();

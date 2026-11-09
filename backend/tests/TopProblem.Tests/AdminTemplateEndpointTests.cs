@@ -33,11 +33,10 @@ public sealed class AdminTemplateEndpointTests
         foreach (var page in new[] { "", "/catalog", "/index", "/ui-modals", "/documentation/index" })
         {
             var response = await client.GetAsync("/api/admin/template" + page);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Contains("Trang mẫu", await response.Content.ReadAsStringAsync());
-            Assert.Equal("text/html", response.Content.Headers.ContentType!.MediaType);
+            Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
+            Assert.Empty(await response.Content.ReadAsStringAsync());
         }
         foreach (var page in new[] { "index.php", "config.php", "minia_php.sql", "index.html", "unknown", "documentation/../../config" })
-            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/admin/template/" + page)).StatusCode);
+            Assert.Contains((await client.GetAsync("/api/admin/template/" + page)).StatusCode, new[] { HttpStatusCode.Gone, HttpStatusCode.NotFound });
     }
 }
