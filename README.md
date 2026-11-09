@@ -20,9 +20,11 @@ Trong **Đối chiếu**, chọn **Sàng lọc … phản hồi đã ghim** đ�
 
 [Ánh xạ tính năng GitNexus và kế hoạch Lab](docs/design/2026-11-08-data-lab-gitnexus-mapping.vi.md) · [Phạm vi triển khai, QC và hướng dẫn](docs/architecture/brandtracker-evidence-lab-qc-2026-11-08.vi.md).
 
-## Dashboard quản trị Minia
+## Dashboard quản trị Twenty UI
 
-Mở `/#admin` bằng tài khoản Admin để dùng dashboard Minia với số liệu và nghiệp vụ quản trị BrandTracker. Mỗi mục quản trị có trang riêng, như `/#admin/customers`, `/#admin/orders` và `/#admin/ai-calls`; hỗ trợ tải lại và quay lại trong trình duyệt. Sidebar có **Toàn bộ trang & widget**, gồm 93 trang mẫu, 12 layout, 51 nhóm thư viện và bảy trang tài liệu gốc. Các trang mẫu được ghi nhãn minh họa và kiểm tra quyền Admin. [Phân tích template, cấu trúc tích hợp và danh mục đầy đủ](docs/design/brandtracker-minia-admin-integration-2026-11-07.vi.md). [Báo cáo QC và trạng thái kiểm thử](docs/architecture/brandtracker-minia-admin-qc-2026-11-07.vi.md).
+Mở `/#admin` bằng tài khoản Admin để dùng giao diện B2B với thư viện **Twenty UI 2.56.0** và React 19.3.1. Có 11 trang riêng cho tổng quan, khách hàng, gói dịch vụ, đơn hàng, đối soát, nhật ký, mô phỏng giá, cấu hình dữ liệu/AI, đánh giá/chi phí, nhật ký AI và email. Bảng quản trị giữ các thao tác thực; biểu đồ dùng số liệu SQL và có bảng số liệu để đối chiếu. Hỗ trợ tải lại, quay lại/tiến tới, mobile, dark mode và bàn phím. Minia cùng thư viện trang mẫu đã được gỡ khỏi bản sản phẩm. [Thiết kế, phạm vi và QC](docs/architecture/brandtracker-twenty-admin-qc-2026-11-09.vi.md).
+
+Sau khi sửa UI Admin: chạy `npm --prefix frontend/admin ci`, `npm --prefix frontend/admin run check` và `npm --prefix frontend/admin run build` trước khi build Docker. Bản bundle và manifest được quản lý cùng mã nguồn; kiểm thử sẽ phát hiện bundle chưa cập nhật.
 
 Trong **Theo dõi & thu thập → Nguồn & vận hành**, Admin có bảng **Tiến độ thu thập** để xem lịch sử, dừng và tiếp tục từ phần đã lưu. Phiên bị gián đoạn hoặc chờ nguồn có thể tự khôi phục tối đa 3 lần trong 6 giờ, giữ ngân sách đã dùng; phiên cần đăng nhập/xác minh và phiên con tìm trực tiếp cần xử lý riêng. UI do Gemini 4 Argon High triển khai, Codex tích hợp và QC. [Hướng dẫn, giới hạn và kiểm thử](docs/architecture/brandtracker-crawl-recovery-qc-2026-11-09.vi.md).
 
