@@ -23,8 +23,7 @@ public sealed class MaintenanceJob(ProblemDbContext db, ContentStore store, IBac
         await db.BusinessOrders.Where(o=>o.State=="Pending"&&o.ExpiresUtc<DateTime.UtcNow)
             .ExecuteUpdateAsync(p=>p.SetProperty(o=>o.State,"Expired"),token);
         await store.PurgeExpiredAsync(token, options.RetentionHours);
-        var queued = await db.CrawlRuns.Where(r => !r.IdempotencyKey.StartsWith("live:") && r.State == "Queued" && r.UpdatedUtc < DateTime.UtcNow.AddMinutes(-2))
-            .Select(r => r.Id).ToListAsync(token);
+        var queued = await CrawlRecovery.DueAsync(db, token);
         foreach (var id in queued) jobs.Enqueue<CrawlJob>(j => j.RunAsync(id, CancellationToken.None));
         var liveQueued=await db.LiveResearchRuns.Where(r=>r.State=="Queued"&&r.CreatedUtc>DateTime.UtcNow.AddMinutes(-10)&&r.CreatedUtc<DateTime.UtcNow.AddMinutes(-1))
             .Select(r=>r.Id).Take(20).ToArrayAsync(token);

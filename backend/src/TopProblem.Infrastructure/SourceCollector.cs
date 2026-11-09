@@ -11,11 +11,14 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
     {
         var run = await db.CrawlRuns.SingleAsync(r => r.Id == runId, token);
         if (run.State is not ("Queued" or "Running")) return;
+        await using var lease = await CrawlExecutionLease.AcquireAsync(db, runId, token);
+        if (lease == null) return;
+        token = lease.Token;
         var source = sources.SingleOrDefault(s => s.Name == run.Source) ?? throw new SourceException("UnknownSource");
         run.State = "Running"; run.ErrorCode = null; run.UpdatedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(token);
         var previousRequests = run.RequestCount;
-        var budget = new RequestBudget(Math.Max(0, run.MaxRequests - previousRequests));
+        var budget = new RequestBudget(Math.Max(0, run.MaxRequests - previousRequests), lease.ReserveRequestAsync, lease.ValidateRequestAsync);
         var postKey = SourceIds.PostKey(run.Source, run.PostExternalId);
         var seenCursors = new HashSet<string>();
         try
@@ -30,13 +33,16 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 {
                     if (run.InitialFetched || facebookUrls == null) throw new SourceException("FacebookUrlResolutionUnavailable");
                     var resolved = await facebookUrls.ResolveAsync(run.PostExternalId, run.CursorJson, budget, token);
+                    await using var resolvedTx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
+                    var reserved = await lease.FencePageAsync(db, token);
                     run.PostExternalId = resolved.Id;
                     run.SourceUrl = resolved.Url;
                     run.CursorJson = null;
-                    run.RequestCount = previousRequests + budget.Used;
+                    run.RequestCount = Math.Max(reserved, previousRequests + budget.Used);
                     run.UpdatedUtc = DateTime.UtcNow;
                     postKey = SourceIds.PostKey(run.Source, run.PostExternalId);
                     await db.SaveChangesAsync(token); // Resume will not repeat a successfully resolved URL.
+                    await resolvedTx.CommitAsync(token);
                     continue; // Recheck cancellation before collecting the post.
                 }
                 var known = (await db.Contents.Where(c => c.PostId == postKey && c.Kind == "Comment").Select(c => c.Id).ToListAsync(token)).ToHashSet();
@@ -53,6 +59,7 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 if (!run.InitialFetched && !page.Contents.Any(c => c.Id == postKey && c.Kind == "Post")) throw new SourceException("SourcePostMissing");
                 var overflow = false;
                 await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
+                var reservedRequests = await lease.FencePageAsync(db, token);
                 foreach (var content in page.Contents.DistinctBy(c => c.Id))
                 {
                     if (content.Kind == "Comment" && !known.Contains(content.Id))
@@ -68,7 +75,7 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 // A partly consumed page is re-fetched on resume and deduplicated. Never skip its remaining comments.
                 if (!overflow) run.CursorJson = page.NextCursor;
                 run.PendingJson = overflow || page.NextCursor != null ? "[{\"Id\":\"page\",\"Kind\":\"cursor\"}]" : "[]";
-                run.RequestCount = previousRequests + budget.Used;
+                run.RequestCount = Math.Max(reservedRequests, previousRequests + budget.Used);
                 run.UpdatedUtc = DateTime.UtcNow;
                 if (overflow || page.Warning != null) { run.State = "Partial"; run.ErrorCode = overflow ? "CommentBudget" : page.Warning; }
                 else if (page.NextCursor == null) run.State = "Complete";
@@ -79,8 +86,10 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
             }
         }
         catch (BudgetExceededException) { run.State = "Partial"; run.ErrorCode = "RequestBudget"; }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { run.State = "Queued"; throw; }
-        catch (SourceException e) { run.State = e.Code == "WorkspaceUnavailable" ? "Cancelled" : run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = e.Code; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        { run.State = lease.StopReason is "WorkspaceUnavailable" or "CrawlCancelled" ? "Cancelled" : "Queued"; run.ErrorCode = lease.StopReason; if (lease.StopReason == null) throw; }
+        catch (SourceException e)
+        { run.State = e.Code is "WorkspaceUnavailable" or "CrawlCancelled" ? "Cancelled" : run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = e.Code; await lease.DeferAsync(run, e); }
         catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException)
         { run.State = run.InitialFetched ? "Partial" : "Failed"; run.ErrorCode = "SourceTransportFailure"; }
         catch (Exception e)
@@ -88,9 +97,7 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
         finally
         {
             run.RequestCount = previousRequests + budget.Used;
-            await db.CrawlRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(p => p.SetProperty(r => r.State, run.State)
-                .SetProperty(r => r.ErrorCode, run.ErrorCode).SetProperty(r => r.RequestCount, run.RequestCount)
-                .SetProperty(r => r.UpdatedUtc, DateTime.UtcNow), CancellationToken.None);
+            await lease.FinishAsync(run, run.RequestCount);
             logger.LogInformation("Source crawl {RunId}: {Source} {State}, {Count} comments", runId, run.Source, run.State, run.ObservedComments);
         }
     }

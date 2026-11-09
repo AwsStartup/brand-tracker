@@ -932,6 +932,12 @@ namespace TopProblem.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<DateTime?>("ExecutionLeaseUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ExecutionToken")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -946,6 +952,9 @@ namespace TopProblem.Infrastructure.Migrations
                     b.Property<int>("MaxRequests")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("NextAttemptUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("ObservedComments")
                         .HasColumnType("int");
 
@@ -958,6 +967,16 @@ namespace TopProblem.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)")
                         .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<int>("RecoveryAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RecoveryDeadlineUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecoveryReason")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int>("RequestCount")
                         .HasColumnType("int");
@@ -1000,6 +1019,8 @@ namespace TopProblem.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("State", "UpdatedUtc");
+
+                    b.HasIndex("State", "NextAttemptUtc", "ExecutionLeaseUntilUtc");
 
                     b.ToTable("CrawlRuns");
                 });

@@ -64,15 +64,12 @@ public static class Endpoints
                 .Select(c => new { from = c.Id, to = c.ParentId, type = "REPLIES_TO" });
             return Results.Ok(new { nodes, edges, truncated = thread.Truncated || thread.Comments.Count > 100, graphType = "conversation-structure" });
         });
-        app.MapGet("/api/runs", async (ProblemDbContext db, CancellationToken ct) => await db.CrawlRuns.AsNoTracking()
-            .OrderByDescending(r => r.CreatedUtc).ThenBy(r => r.Id).Take(100).Select(r => new { r.Id, r.Source, r.State, r.PostExternalId, r.ObservedComments, r.RequestCount, r.ErrorCode, r.UpdatedUtc }).ToListAsync(ct));
+        app.MapGet("/api/runs", async (ProblemDbContext db, CancellationToken ct) => (await db.CrawlRuns.AsNoTracking()
+            .OrderByDescending(r => r.CreatedUtc).ThenBy(r => r.Id).Take(100).ToArrayAsync(ct)).Select(CrawlRecovery.Status));
         app.MapGet("/api/runs/{id:guid}", async (Guid id, ProblemDbContext db, CancellationToken ct) =>
         {
             var run = await db.CrawlRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct);
-            return run == null ? Results.NotFound() : Results.Ok(new { run.Id, run.Source, run.State, run.PostExternalId, postId = SourceIds.PostKey(run.Source, run.PostExternalId), run.ObservedComments,
-                run.RequestCount, run.MaxRequests, run.MaxComments, run.ErrorCode, run.CancelRequested, run.UpdatedUtc,
-                pending = JsonSerializer.Deserialize<PendingItem[]>(run.PendingJson)?.Length,
-                unresolved = JsonSerializer.Deserialize<string[]>(run.UnavailableJson)?.Length });
+            return run == null ? Results.NotFound() : Results.Ok(CrawlRecovery.Status(run));
         });
         app.MapPost("/api/reddit/threads/crawl", async (CrawlRequest request, HttpContext context, ProblemDbContext db, RedditOptions options, IBackgroundJobClient jobs, CancellationToken ct) =>
         {
@@ -101,18 +98,25 @@ public static class Endpoints
         });
         app.MapPost("/api/runs/{id:guid}/cancel", async (Guid id, ProblemDbContext db, CancellationToken ct) =>
             await db.CrawlRuns.Where(r => r.Id == id && (r.State == "Queued" || r.State == "Running"))
-                .ExecuteUpdateAsync(p => p.SetProperty(r => r.CancelRequested, true), ct) > 0 ? Results.Accepted() : Results.Conflict());
+                .ExecuteUpdateAsync(p => p.SetProperty(r => r.CancelRequested, true)
+                    .SetProperty(r => r.State, r => r.State == "Running" && r.ExecutionLeaseUntilUtc > DateTime.UtcNow ? "Running" : "Cancelled")
+                    .SetProperty(r => r.NextAttemptUtc, (DateTime?)null), ct) > 0 ? Results.Accepted() : Results.Conflict());
         app.MapPost("/api/runs/{id:guid}/resume", async (Guid id, ResumeRequest request, ProblemDbContext db, RedditOptions options, ConversationSourceOptions sources, IBackgroundJobClient jobs, CancellationToken ct) =>
         {
             var source = await db.CrawlRuns.Where(r => r.Id == id).Select(r => r.Source).SingleOrDefaultAsync(ct);
             if (source == null) return Results.NotFound();
+            if (await db.CrawlRuns.AnyAsync(r => r.Id == id && r.IdempotencyKey.StartsWith("live:"), ct))
+                return Results.Conflict(new { error = "LiveResearchRequiresNewRun" });
             EnsureSource(source, sources, options);
             ValidateBudgets(request.MaxComments, request.MaxRequests);
             var count = await db.CrawlRuns.Where(r => r.Id == id && (r.State == "Partial" || r.State == "Cancelled" || r.State == "Failed") &&
-                r.ObservedComments <= request.MaxComments && r.RequestCount < request.MaxRequests)
+                r.ObservedComments <= request.MaxComments && r.RequestCount < request.MaxRequests &&
+                (r.ExecutionLeaseUntilUtc == null || r.ExecutionLeaseUntilUtc <= DateTime.UtcNow))
                 .ExecuteUpdateAsync(p => p.SetProperty(r => r.State, "Queued").SetProperty(r => r.CancelRequested, false)
                     .SetProperty(r => r.MaxComments, request.MaxComments).SetProperty(r => r.MaxRequests, request.MaxRequests)
-                    .SetProperty(r => r.ErrorCode, (string?)null).SetProperty(r => r.UpdatedUtc, DateTime.UtcNow), ct);
+                    .SetProperty(r => r.ErrorCode, (string?)null).SetProperty(r => r.UpdatedUtc, DateTime.UtcNow)
+                    .SetProperty(r => r.NextAttemptUtc, (DateTime?)null).SetProperty(r => r.RecoveryAttempts, 0)
+                    .SetProperty(r => r.RecoveryReason, (string?)null).SetProperty(r => r.RecoveryDeadlineUtc, DateTime.UtcNow.AddHours(6)), ct);
             if (count == 0) return Results.Conflict(new { error = "NotResumableOrBudgetNotIncreased" });
             jobs.Enqueue<CrawlJob>(j => j.RunAsync(id, CancellationToken.None));
             return Results.Accepted($"/api/runs/{id}", new { id });

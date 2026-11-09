@@ -132,8 +132,8 @@ public sealed class RedditClient(HttpClient http, RedditOptions options, IReddit
             {
                 token.ThrowIfCancellationRequested();
                 if (nextAllowed > DateTime.UtcNow) await delay.WaitAsync(nextAllowed - DateTime.UtcNow, token);
-                if (!options.IsPublic) await EnsureTokenAsync(token);
-                budget.Take();
+                if (!options.IsPublic) { await budget.ValidateAsync(token); await EnsureTokenAsync(token); }
+                await budget.TakeAsync(token);
                 var queryIndex = path.IndexOf('?');
                 var publicPath = path.Insert(queryIndex < 0 ? path.Length : queryIndex, ".json");
                 using var request = new HttpRequestMessage(HttpMethod.Get, options.IsPublic

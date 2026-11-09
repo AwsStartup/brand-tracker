@@ -51,6 +51,13 @@ public sealed class CrawlRun
     public string? ErrorCode { get; set; }
     public string? Topic { get; set; }
     public bool CancelRequested { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Guid? ExecutionToken { get; set; }
+    public DateTime? ExecutionLeaseUntilUtc { get; set; }
+    public DateTime? NextAttemptUtc { get; set; }
+    public DateTime? RecoveryDeadlineUtc { get; set; }
+    public int RecoveryAttempts { get; set; }
+    public string? RecoveryReason { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
 }
@@ -79,13 +86,25 @@ public sealed record YouTubeMetadata(string? PublishedTime, string? Likes, bool?
 public sealed record ThreadMetrics(int Comments, int KnownParticipants, int UnknownAuthorComments,
     int Replies, int UnresolvedParents, int? MaxDepth, double? ReplyRatio);
 
-public sealed class RequestBudget(int maximum)
+public sealed class RequestBudget(int maximum, Func<CancellationToken, Task>? authorize = null, Func<CancellationToken, Task>? validate = null)
 {
     public int Used { get; private set; }
     public void Take()
     {
         if (Used >= maximum) throw new BudgetExceededException();
         Used++;
+    }
+    public async Task TakeAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (Used >= maximum) throw new BudgetExceededException();
+        if (authorize != null) await authorize(token);
+        Take();
+    }
+    public Task ValidateAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return validate?.Invoke(token) ?? Task.CompletedTask;
     }
 }
 public sealed class BudgetExceededException : Exception;

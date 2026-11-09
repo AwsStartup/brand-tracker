@@ -35,7 +35,7 @@ public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int reques
             if (wait > TimeSpan.Zero) await delay.WaitAsync(wait, token);
             await using var permit = governor == null ? null : await governor.AcquireAsync(source!, token);
             token.ThrowIfCancellationRequested();
-            budget.Take();
+            await budget.TakeAsync(token);
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd("BrandTracker/0.2 (brand-issue-tracker)");
             permit?.Observe("Unavailable");
@@ -69,7 +69,7 @@ public sealed class SourceHttp(HttpClient client, IRedditDelay delay, int reques
                 if (wait > TimeSpan.Zero) await delay.WaitAsync(wait, token);
                 await using var permit = governor == null ? null : await governor.AcquireAsync(source!, token);
                 token.ThrowIfCancellationRequested();
-                budget.Take();
+                await budget.TakeAsync(token);
                 using var request = create();
                 request.Headers.UserAgent.ParseAdd("BrandTracker/0.2 (brand-issue-tracker)");
                 permit?.Observe("Unavailable");
