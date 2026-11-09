@@ -8,7 +8,7 @@ namespace TopProblem.Api;
 
 public sealed record SystemConfigInput(int ExpectedRevision, Dictionary<string, JsonElement> Values);
 public sealed record SystemConfigRollback(int ExpectedRevision, int TargetRevision);
-public sealed record ConfigField(string Key, string Label, string Type, object Value, string Help = "", int? Min = null, int? Max = null, object[]? Options = null);
+public sealed record ConfigField(string Key, string Label, string Type, object Value, string Help = "", int? Min = null, int? Max = null, object[]? Options = null, double? Step = null);
 public sealed record ConfigGroup(string Kind, string Title, string Description, string ApplyMode, string Status, int Revision, string Hash, ConfigField[] Fields, object[] History);
 
 public static class SystemConfigEndpoints
@@ -81,6 +81,8 @@ public sealed class SystemConfigService(ProblemDbContext db, EvidencePolicies po
             new ConfigGroup("products", "Gói sản phẩm", "Quản lý giá, hạn mức và ưu đãi tại trang Gói dịch vụ; không ghi đè hợp đồng đã mua.", "Planned", "Planned",0,"",[],[]),
             new ConfigGroup("delivery", "Email & triển khai", "Có trang Email thông báo riêng. Thông số hạ tầng, SMTP và quyền AWS thuộc cấu hình triển khai.", "Restart", "ReadOnly",0,"",[],[])
         });
+        var quality = QualityPolicies.Decode(await new QualityPolicies(db).PublishedAsync(ct));
+        groups[groups.FindIndex(g => g.Kind == "quality")] = QualityPolicyConfiguration.Group(quality, History("quality"));
         if (intelligence != null) groups[groups.FindIndex(g => g.Kind == "providers")] = await intelligence.Group(actor, ct);
         return new { Groups = groups };
     }
@@ -88,6 +90,7 @@ public sealed class SystemConfigService(ProblemDbContext db, EvidencePolicies po
     // Strict allowlist and canonical serialization keep policy hashes stable across input key ordering.
     public static string Normalize(string kind, Dictionary<string, JsonElement>? values)
     {
+        if (kind == "quality") return QualityPolicyConfiguration.Normalize(values);
         var keys = kind switch { "recovery" => new[]{"maxAutomaticAttempts","windowMinutes","maintenanceBatchSize"}, "collection" => new[]{"requestsPerMinute","rateLimitCooldownSeconds","accessDeniedCooldownSeconds","challengeCooldownSeconds"}, "graph" => new[]{"maxPrimaryNodes","defaultDimension","motion","particles"}, "review" => ["maxAnchors","snapshotMinutes","maxParentDepth"], _ => throw new ArgumentException("Nhóm này chưa hỗ trợ chỉnh trực tiếp.") };
         if (values == null || values.Count != keys.Length || values.Keys.Except(keys, StringComparer.Ordinal).Any()) throw new ArgumentException("Cần đầy đủ trường cấu hình hợp lệ; không nhận trường bổ sung.");
         int Number(string key, int min, int max) => values[key].ValueKind == JsonValueKind.Number && values[key].TryGetInt32(out var v) && v >= min && v <= max ? v : throw new ArgumentException("Giá trị ngoài giới hạn: " + key);

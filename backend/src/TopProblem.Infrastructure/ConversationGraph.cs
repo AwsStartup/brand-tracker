@@ -43,7 +43,7 @@ public sealed record AnalysisGraph(AnalysisGraphNode[] Nodes,AnalysisGraphEdge[]
     NetworkScope? Scope=null,GraphMetricChange[]? MetricChanges=null);
 
 // Read projection over stored source data and already-validated extractions. Never invokes an AI provider.
-public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence intelligence)
+public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence intelligence, CommentQualityPolicy? qualityPolicy = null)
 {
     public async Task<AnalysisGraph> Read(string postId,CancellationToken ct,IReadOnlySet<Guid>? selectedProblems=null)
     {
@@ -55,7 +55,7 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
         var rows=await eligible
             .OrderByDescending(c=>c.Score).ThenBy(c=>c.Id).Take(5000).ToListAsync(ct);
         var view=total>5000?new IntelligenceView(null,[],"ScopeLimited"):await intelligence.ViewAsync(postId,ct);
-        var graph=Build(post,rows,selectedProblems==null?view.Problems:view.Problems.Where(p=>selectedProblems.Contains(p.Id)).ToArray(),view.Status,total>5000);
+        var graph=Build(post,rows,selectedProblems==null?view.Problems:view.Problems.Where(p=>selectedProblems.Contains(p.Id)).ToArray(),view.Status,total>5000,qualityPolicy);
         var snapshots=await db.MetricSnapshots.AsNoTracking().Where(s=>s.ContentId==post.Id)
             .OrderByDescending(s=>s.ObservedUtc).ThenByDescending(s=>s.Id).Take(100).ToArrayAsync(ct);
         return graph with {AvailableComments=total,MetricChanges=GraphObservations.Changes(post,snapshots)};
@@ -66,7 +66,7 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
     private static string Clip(string? value,int max=1200)=>value is {Length:>0}?value[..Math.Min(value.Length,max)]:"[Không có nội dung]";
     private static string[] Values(IEnumerable<string?> values)=>values.Where(x=>!string.IsNullOrWhiteSpace(x)).Select(x=>x!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     private static string[] Signals(Content c){try{return JsonSerializer.Deserialize<string[]>(c.SignalLabels)??[];}catch(JsonException){return [];}}
-    public static AnalysisGraph Build(Content post,IReadOnlyList<Content> input,IReadOnlyList<ProblemCard> cards,string status,bool scopeLimited=false)
+    public static AnalysisGraph Build(Content post,IReadOnlyList<Content> input,IReadOnlyList<ProblemCard> cards,string status,bool scopeLimited=false,CommentQualityPolicy? policy=null)
     {
         var now=DateTime.UtcNow;if(!Intelligence.Available(post,now))return Empty("Unavailable");
         var comments=input.Where(c=>c.Kind=="Comment"&&c.PostId==post.Id&&c.Source==post.Source&&Intelligence.Available(c,now)&&c.FilterDecision!="Purge")
@@ -79,7 +79,7 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
         var replyCounts=comments.Values.Where(c=>c.ParentId!=null&&c.ParentId!=c.Id).GroupBy(c=>c.ParentId!).ToDictionary(g=>g.Key,g=>g.Count());
         var maxScore=Math.Max(1,comments.Values.Select(c=>Math.Max(0,c.Score??0)).DefaultIfEmpty().Max());
         double Interaction(int? score)=>Math.Log(1d+Math.Max(0,score??0))/Math.Log(1d+maxScore);
-        var assessments=CommentQuality.Assess(post,comments.Values,now).Comments.ToDictionary(a=>a.ContentId);
+        var assessments=CommentQuality.Assess(post,comments.Values,now,policy).Comments.ToDictionary(a=>a.ContentId);
         double RawStrength(Content c)=>assessments[c.Id].Priority;
         int? EvidenceScore(ProblemCard p)=>p.Evidence.Where(e=>comments.ContainsKey(e.ContentId)).Select(e=>comments[e.ContentId].Score).DefaultIfEmpty(null).Max();
         Content[] EvidenceComments(ProblemCard p)=>p.Evidence.Select(e=>e.ContentId).Distinct().Where(comments.ContainsKey).Select(id=>comments[id]).ToArray();
@@ -159,6 +159,6 @@ public sealed class ConversationGraph(ProblemDbContext db,ThreadIntelligence int
         var recommendations=nodes.Values.Where(n=>n.Kind is "Problem" or "Comment").OrderByDescending(n=>n.Strength).ThenByDescending(n=>n.SourceScore).ThenBy(n=>n.Id,StringComparer.Ordinal).Take(8).Select(n=>n.Id).ToArray();
         var shownProblems=nodes.Values.Count(n=>n.Kind=="Problem");
         return new(nodes.Values.ToArray(),edges.Values.ToArray(),status,comments.Count,validCards.Length,selected.Count,shownProblems,
-            scopeLimited||selected.Count<comments.Count||shownProblems<validCards.Length||nodes.Count>=500,recommendations,RankingVersion:CommentQuality.Version);
+            scopeLimited||selected.Count<comments.Count||shownProblems<validCards.Length||nodes.Count>=500,recommendations,RankingVersion:(policy??new()).Method());
     }
 }

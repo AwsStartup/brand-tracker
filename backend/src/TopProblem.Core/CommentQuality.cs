@@ -12,16 +12,20 @@ public sealed record CommentAssessment(string ContentId, string BranchId, string
     string Method = CommentQuality.Version, double? Confidence = null);
 public sealed record CommentQualityReport(string PostId, string Version, int Observed, int Assessable,
     int ContextMissing, int RepeatedComments, int ConcreteCandidates, CommentAssessment[] Comments,
-    string Status = "heuristic-unvalidated");
+    string Status = "heuristic-unvalidated", string PolicyHash = "",
+    [property: System.Text.Json.Serialization.JsonIgnore] CommentQualityPolicy? Policy = null);
 
 public static partial class CommentQuality
 {
     public const string Version = "comment-quality-v2-vi-social";
     public const int MaxAncestors = 12;
 
-    public static CommentQualityReport Assess(Content post, IEnumerable<Content> rows, DateTime now)
+    public static CommentQualityReport Assess(Content post, IEnumerable<Content> rows, DateTime now, CommentQualityPolicy? policy = null)
     {
-        if (!Intelligence.Available(post, now)) return new(post.Id, Version, 0, 0, 0, 0, 0, []);
+        policy ??= new();
+        policy.Validate();
+        var method = policy.Method();
+        if (!Intelligence.Available(post, now)) return new(post.Id, method, 0, 0, 0, 0, 0, [], PolicyHash: policy.Fingerprint(), Policy: policy);
         var comments = rows.Where(c => c.Kind == "Comment" && c.PostId == post.Id && c.Source == post.Source && Intelligence.Available(c, now))
             .DistinctBy(c => c.Id).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
         var map = comments.ToDictionary(c => c.Id, StringComparer.Ordinal);
@@ -83,24 +87,27 @@ public static partial class CommentQuality
             var sentiment = ambiguous ? "Unknown" : positive && negative ? "MixedCue" : positive ? "PositiveCue" : negative ? "NegativeCue" : "Unknown";
             var count = counts[c.Id]; double? percentile = count is { } v ? ranks[v] : null;
             var substantive = specific > 0 || experience == 2 || reasoning > 0 || attempt;
-            var priority = 10 * specific + 10 * experience + 10 * reasoning + 7.5 * actionability + (complete ? 10 : 0)
-                + (substantive ? 5 * (percentile ?? 0) : 0);
+            var priority = policy.SpecificityWeight * specific + policy.ExperienceWeight * experience + policy.ReasoningWeight * reasoning
+                + policy.ActionabilityWeight * actionability + (complete ? policy.ContextWeight : 0)
+                + (substantive ? policy.EngagementWeight * (percentile ?? 0) : 0);
             if (text.Length == 0) { priority = 0; reasons.Add("empty"); }
             if (agreement) reasons.Add("retain-with-parent");
             results.Add(new(c.Id, branch, c.Author == null ? null : Intelligence.Hash(c.Source + "/" + c.Author)[..16],
                 (int)Math.Round(priority), text.Length == 0 ? "NoText" : substantive ? "Candidate" : "Uncertain",
                 sentiment, "Unknown", roles.ToArray(), specific, experience, reasoning, actionability, complete,
                 chain.ToArray(), replies.GetValueOrDefault(c.Id), count, percentile,
-                Intelligence.Hash(text.Length == 0 ? c.Id : text)[..16], n, reasons.ToArray()));
+                Intelligence.Hash(text.Length == 0 ? c.Id : text)[..16], n, reasons.ToArray(), Method: method));
         }
-        return new(post.Id, Version, results.Count, results.Count(c => c.Value != "NoText"), results.Count(c => !c.ContextComplete),
-            results.Count(c => c.DuplicateCount > 1), results.Count(c => c.Value == "Candidate"), results.ToArray());
+        return new(post.Id, method, results.Count, results.Count(c => c.Value != "NoText"), results.Count(c => !c.ContextComplete),
+            results.Count(c => c.DuplicateCount > 1), results.Count(c => c.Value == "Candidate"), results.ToArray(), PolicyHash: policy.Fingerprint(), Policy: policy);
     }
 
     // Soft selection, never delete data or label an unselected comment worthless.
     public static string[] Select(CommentQualityReport report, int limit, IEnumerable<string>? seedIds = null)
     {
         if (limit <= 0) return [];
+        var policy = report.Policy ?? new();
+        policy.Validate();
         var pool = report.Comments.Where(c => c.Value != "NoText").ToDictionary(c => c.ContentId);
         var selected = new List<CommentAssessment>(); var seeds = (seedIds ?? []).ToHashSet(StringComparer.Ordinal);
         void Add(CommentAssessment? c) { if (c != null && selected.Count < limit && pool.Remove(c.ContentId)) selected.Add(c); }
@@ -112,10 +119,10 @@ public static partial class CommentQuality
         if (limit >= 4) Add(pool.Values.Where(c => c.Value == "Uncertain").OrderBy(c => c.ContentId, StringComparer.Ordinal).FirstOrDefault());
         while (selected.Count < limit && pool.Count > 0)
         {
-            double Marginal(CommentAssessment c) => c.Priority + (seeds.Contains(c.ContentId) ? 8 : 0)
-                - 65 * selected.Count(s => s.DuplicateGroup == c.DuplicateGroup)
-                - 12 * selected.Count(s => s.BranchId == c.BranchId)
-                - (c.AuthorKey == null ? 0 : 8 * selected.Count(s => s.AuthorKey == c.AuthorKey));
+            double Marginal(CommentAssessment c) => c.Priority + (seeds.Contains(c.ContentId) ? policy.SeedBonus : 0)
+                - policy.DuplicatePenalty * selected.Count(s => s.DuplicateGroup == c.DuplicateGroup)
+                - policy.BranchPenalty * selected.Count(s => s.BranchId == c.BranchId)
+                - (c.AuthorKey == null ? 0 : policy.AuthorPenalty * selected.Count(s => s.AuthorKey == c.AuthorKey));
             Add(pool.Values.OrderByDescending(Marginal).ThenBy(c => c.ContentId, StringComparer.Ordinal).First());
         }
         return selected.Select(c => c.ContentId).ToArray();

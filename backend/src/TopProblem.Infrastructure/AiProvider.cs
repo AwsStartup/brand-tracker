@@ -16,6 +16,8 @@ public sealed class AiModelOptions
 }
 public sealed class IntelligenceOptions
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public CommentQualityPolicy Quality { get; set; } = new();
     public bool Enabled { get; set; }
     public AiModelOptions Extraction { get; set; } = new();
     public AiModelOptions Embedding { get; set; } = new();

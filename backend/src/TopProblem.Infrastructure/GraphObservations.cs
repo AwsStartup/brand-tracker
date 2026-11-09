@@ -72,7 +72,7 @@ public static class GraphObservations
             graphs.Sum(g=>g.AvailableComments),graphs.Sum(g=>g.AvailableProblems),comments,problems,
             posts<requested||graphs.Any(g=>g.Truncated)||comments<graphs.Sum(g=>g.ShownComments)||problems<graphs.Sum(g=>g.ShownProblems),
             nodes.Values.Where(n=>n.Kind=="Comment").OrderByDescending(n=>n.Strength).ThenBy(n=>n.Id,StringComparer.Ordinal).Take(8).Select(n=>n.Id).ToArray(),
-            RankingVersion:CommentQuality.Version,GraphType:"multi-post-network",
+            RankingVersion:graphs.Select(g=>g.RankingVersion).Distinct(StringComparer.Ordinal).Count()==1?graphs[0].RankingVersion:"mixed-policies",GraphType:"multi-post-network",
             Scope:new(0,problems,posts,0,0,Basis:"selected-posts",RankingScope:"comment-quality-heuristic"),
             MetricChanges:graphs.SelectMany(g=>g.MetricChanges??[]).ToArray());
     }

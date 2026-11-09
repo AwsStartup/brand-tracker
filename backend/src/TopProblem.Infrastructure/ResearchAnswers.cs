@@ -6,7 +6,7 @@ namespace TopProblem.Infrastructure;
 
 // First bounded vertical slice: semantic selection -> grounded synthesis -> semantic audit.
 // Raw conversations are usable even when the legacy per-comment extraction has never run.
-public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval)
+public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval, CommentQualityPolicy? qualityPolicy = null)
 {
     public const string Version = "brandtracker-answer-v9-brand-remedies";
     public static string RequestHash(ResearchQuestion question) => Intelligence.Hash(Version + JsonSerializer.Serialize(question, Intelligence.Json));
@@ -26,7 +26,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         }, ct);
         now = DateTime.UtcNow;
         var posts = retrieved.Posts; var count = retrieved.AvailablePosts;
-        var trace = retrieved.Trace!;
+        var trace = retrieved.Trace! with { CommentMethod = (qualityPolicy ?? new()).Method() };
         await ResearchTrace.SaveAsync(db, run.Id, trace, ct);
         var dependencies = posts.ToDictionary(c => c.Id, StringComparer.Ordinal);
         var catalog = new List<ResearchCatalogItem>();
@@ -87,7 +87,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
             poolLimited |= pool.Length > 2000;
             var seeds = retrieved.Seeds.Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && Intelligence.Available(c, now)).ToArray();
             pool = pool.Take(2000).Concat(seeds).DistinctBy(c => c.Id).ToArray();
-            var quality = CommentQuality.Assess(post, pool, now);
+            var quality = CommentQuality.Assess(post, pool, now, qualityPolicy);
             foreach (var a in quality.Comments) assessments[a.ContentId] = a;
             foreach (var c in pool) inspected[c.Id] = c;
             foreach (var pick in ResearchBranches.Select(quality, inspected, 24, seeds.Select(c => c.Id)))
@@ -120,7 +120,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         // The scan and fetched ancestors form the structural map; only packed source text reaches the model.
         var branchRows = inspected.Concat(sourceRows).GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Last().Value);
         foreach (var post in selected)
-            foreach (var a in CommentQuality.Assess(post, branchRows.Values, now).Comments) assessments[a.ContentId] = a;
+            foreach (var a in CommentQuality.Assess(post, branchRows.Values, now, qualityPolicy).Comments) assessments[a.ContentId] = a;
         var anchorIds = anchors.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         var missingContext = false;
         var sources = new List<ResearchSource>(); var added = new HashSet<string>(); var remaining = 26000;

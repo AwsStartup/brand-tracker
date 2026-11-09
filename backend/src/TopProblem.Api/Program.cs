@@ -48,6 +48,7 @@ builder.Services.AddScoped<WorkspaceService>();
 builder.Services.AddScoped<LegacyContentReviewService>();
 builder.Services.AddScoped<EvidencePolicies>();
 builder.Services.AddScoped<SystemConfigService>();
+builder.Services.AddScoped<QualityPolicyPreview>();
 builder.Services.AddScoped<FeedbackReviewService>();
 var emailOptions=builder.Configuration.GetSection("Email").Get<EmailOptions>()??new();
 builder.Services.AddSingleton(emailOptions);
@@ -269,6 +270,8 @@ app.MapBusinessEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapWorkspaceContentEndpoints();
 app.MapSystemConfigEndpoints();
+app.MapPost("/api/admin/quality-policy/preview", (HttpContext c, QualityPreviewInput input, QualityPolicyPreview service, CancellationToken ct) =>
+    service.Read(BusinessEndpoints.UserId(c), input, ct));
 app.MapIntelligenceConfiguration();
 app.MapFeedbackReviewEndpoints();
 app.MapCommercialEndpoints();

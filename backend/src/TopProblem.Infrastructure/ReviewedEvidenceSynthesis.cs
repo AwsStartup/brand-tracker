@@ -5,12 +5,12 @@ namespace TopProblem.Infrastructure;
 
 public sealed partial class ResearchAnswers
 {
-    public static ResearchSource[] ReviewedSources(ReviewedEvidence evidence)
+    public static ResearchSource[] ReviewedSources(ReviewedEvidence evidence, CommentQualityPolicy? policy = null)
     {
         var sources = new List<ResearchSource>();
         var rows = evidence.Anchors.Concat(evidence.Context).Append(evidence.Post).DistinctBy(c => c.Id).ToArray();
         var anchors = evidence.Anchors.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
-        var assessments = CommentQuality.Assess(evidence.Post, rows.Where(c => c.Kind == "Comment"), DateTime.UtcNow).Comments.ToDictionary(a => a.ContentId);
+        var assessments = CommentQuality.Assess(evidence.Post, rows.Where(c => c.Kind == "Comment"), DateTime.UtcNow, policy).Comments.ToDictionary(a => a.ContentId);
         foreach (var c in rows)
             foreach (var field in new[] { "title", "body" })
             {
@@ -26,7 +26,7 @@ public sealed partial class ResearchAnswers
     private async Task<ResearchAnswer> ExecuteReviewedAsync(ResearchAnswerRun run, ResearchPlan plan, CancellationToken ct)
     {
         var evidence = await ReviewSnapshots.Load(db, plan.Scope.ReviewSnapshotId!.Value, ct);
-        var sources = ReviewedSources(evidence);
+        var sources = ReviewedSources(evidence, qualityPolicy);
         await StoreDependencies(run, evidence.Anchors.Concat(evidence.Context).Append(evidence.Post), ct);
         // No retrieval, semantic encoder, catalog examples or model selection can inspect unapproved text.
         var observer = new ExtractionObserver(async token => {

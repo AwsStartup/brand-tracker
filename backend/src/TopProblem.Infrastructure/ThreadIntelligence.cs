@@ -40,7 +40,7 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         var post = rows.SingleOrDefault(c => c.Id == postId && c.Kind == "Post" && Intelligence.Available(c, now)) ?? throw new AnalysisException("ThreadUnavailable");
         var live = rows.Where(c => Intelligence.Available(c, now)).ToArray();
         var eligible = live.Where(c => c.Source == post.Source && Intelligence.Eligible(c)).ToArray();
-        var quality = CommentQuality.Assess(post, eligible, now);
+        var quality = CommentQuality.Assess(post, eligible, now, options.Quality);
         var ranked = CommentQuality.Select(quality, request.MaxUnits);
         var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
         var selected = eligible.Where(c => c.Id == post.Id).Concat(ranked.Select(id => map[id])).Take(request.MaxUnits).ToArray();
@@ -211,9 +211,13 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         }
     }
 
-    private string Pipeline() => $"{Intelligence.Version}/{Intelligence.PromptVersion}/{options.Extraction.Revision}/{options.MaxContextChars}/{options.MaxOutputTokens}/{CommentQuality.Version}" +
+    private string Pipeline()
+    {
+        var version = $"{Intelligence.Version}/{Intelligence.PromptVersion}/{options.Extraction.Revision}/{options.MaxContextChars}/{options.MaxOutputTokens}/{options.Quality.Method()}" +
         (options.Jev.Enabled ? "/jev-choice-v1/" + Intelligence.Hash(JsonSerializer.Serialize(new
         { options.Jev.Model, options.Jev.MinConfidence }, Intelligence.Json)) : "");
+        return version.Length <= 200 ? version : $"{Intelligence.Version}/{Intelligence.PromptVersion}/config:" + Intelligence.Hash(version);
+    }
     public static string EmbeddingText(ProblemMention p) => string.Join("\n", p.Industry, p.Audience, p.Job, p.Pain, p.Category);
     private async Task FinishAsync(Guid id, string state, string? error, CancellationToken token) =>
         await db.AnalysisRuns.IgnoreQueryFilters().Where(r => r.Id == id && r.State == "Running").ExecuteUpdateAsync(p =>
