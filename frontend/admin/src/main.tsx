@@ -4,6 +4,8 @@ import {flushSync} from 'react-dom';
 import 'twenty-ui/style.css';
 import {AdminShell} from './AdminShell';
 import {RecordTable} from './RecordTable';
+import {ConfigurationCenter} from './ConfigurationCenter';
+import type {ConfigurationCenterProps} from './configuration-contracts';
 import {RecoveryOperations} from './RecoveryOperations';
 import type {RecoveryOperationsProps} from './recovery-contracts';
 import type {AdminShellProps,RecordTableProps} from './contracts';
@@ -15,7 +17,12 @@ class AdminBoundary extends Component<{children:ReactNode,onExit:()=>void},{fail
   render(){return this.state.failed?<section role="alert"><p>Chưa mở được giao diện quản trị. Hãy tải lại trang để thử lại.</p><button onClick={this.props.onExit}>Về không gian thương hiệu</button></section>:this.props.children;}
 }
 const api=Object.freeze({
-  version:'20261109-recoverypolicy1',
+  version:'20261109-analyticsconfig1',
+  createConfigurationCenter(host:HTMLElement,props:ConfigurationCenterProps){
+    const root=createRoot(host);let disposed=false;
+    const update=(next:ConfigurationCenterProps)=>{if(!disposed)flushSync(()=>root.render(<ConfigurationCenter {...next}/>));};
+    update(props);return {update,dispose(){if(disposed)return;disposed=true;flushSync(()=>root.unmount());}};
+  },
   createRecoveryOperations(host:HTMLElement,props:RecoveryOperationsProps){
     const root=createRoot(host);let disposed=false;
     const update=(next:RecoveryOperationsProps)=>{if(!disposed)flushSync(()=>root.render(<RecoveryOperations {...next}/>));};

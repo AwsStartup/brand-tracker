@@ -1,6 +1,6 @@
 /* Authenticated integration bridge. The React island owns its shell; native modules own their bound controls. */
 (() => {
-  const version='20261109-recoverypolicy1';
+  const version='20261109-analyticsconfig1';
   const descriptions={overview:'Dữ liệu, chất lượng phân tích và vận hành kinh doanh trong cùng một góc nhìn.',customers:'Quản lý tài khoản, quyền truy cập và khôi phục tài khoản đã xác minh.',plans:'Thiết lập gói dịch vụ, hạn mức và ưu đãi có kiểm soát.',orders:'Theo dõi vòng đời đơn hàng, thời hạn sử dụng và quyền đã cấp.',payments:'Kiểm tra bằng chứng giao dịch trước khi khớp tiền và cấp quyền.',audit:'Truy vết thay đổi quản trị và căn cứ xử lý.',operations:'Ước tính cấu trúc chi phí từ giả định do bạn nhập.','system-config':'Quản lý bản nháp, kiểm tra và xuất bản cấu hình theo phiên bản.',measurement:'Theo dõi đánh giá, phạm vi mẫu và chi phí đã ghi nhận.','ai-calls':'Kiểm tra từng lượt gọi AI, token và chi phí đã biết.',email:'Theo dõi trạng thái gửi và xử lý thông báo email.'};
   const modules={'business-operations':'operations','research-measurement':'measurement','provider-calls':'ai-calls','admin-email-outbox':'email','system-config':'system-config'};
   let root=null,handle=null,mount=null,stash=null,bundle=null,actor=null,epoch=0,signature='',busy=false,error='',message='',refreshing=null,queued=false,lastPage=null;

@@ -1,24 +1,96 @@
+/* A settings screen owns its requests and password buffers only while its actor is present. */
 (() => {
-  let host,view,loading=false,sequence=0;
-  async function sync(){
-    if(document.body.dataset.workspaceRoute!=='admin/system-config'||window.businessSession?.user?.role!=='Admin')return;
-    const root=document.querySelector('[data-page="admin"]');if(!root)return;
-    if(!host){
-      host=document.createElement('section');host.id='system-config';host.dataset.adminPanel='system-config';
-      const status=document.createElement('p');status.setAttribute('role','status');
-      async function act(kind,action,input){
-        if(loading)return;loading=true;view.setBusy(true);view.setError('');const version=++sequence;
-        try{await api('/api/admin/system-config/'+encodeURIComponent(kind)+'/'+action,'POST',input);
-          if(version!==sequence)return;status.textContent={draft:'Bản nháp đã lưu, chưa áp dụng.',validate:'Server đã xác nhận các giá trị hợp lệ.',publish:'Đã xuất bản. Áp dụng ở lần mở / xử lý tiếp theo.',rollback:'Đã xuất bản phiên bản hoàn tác.'}[action];
-          if(action!=='validate'){const model=await api('/api/admin/system-config');if(version===sequence)view.update({...model,selectedKind:kind});}
-        }catch(e){if(version===sequence)view.setError(e.message);}finally{loading=false;view.setBusy(false);}
-      }
-      view=SystemConfigView.create({onDraft:(k,p)=>act(k,'draft',p),onValidate:(k,p)=>act(k,'validate',{expectedRevision:0,...p}),onPublish:(k,p)=>act(k,'publish',p),onRollback:(k,p)=>act(k,'rollback',p),onReload:()=>load()});
-      host.append(status,view.element);root.append(host);
-    }
-    if(!loading)await load();
+  let host = null, view = null, actor = null, active = false, sequence = 0;
+  let busy = false, groups = [], error = '', message = '', selectedKind, scheduled = false;
+  const user = () => window.businessSession?.user;
+  const eligible = () => user()?.role === 'Admin' && !!user()?.id &&
+    document.body.dataset.workspaceRoute === 'admin/system-config' && !document.querySelector('[data-page="admin"]')?.hidden;
+  const current = (ticket, owner) => ticket === sequence && owner === actor && user()?.id === owner && eligible();
+
+  function paint() {
+    if (view && eligible()) view.update({ groups, selectedKind, busy, error, message,
+      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', onAction: act, onRefresh: load });
   }
-  async function load(){loading=true;view.setBusy(true);view.setError('');try{view.update(await api('/api/admin/system-config'));}catch(e){view.setError(e.message);}finally{loading=false;view.setBusy(false);}}
-  window.addEventListener('brandtracker:page',sync);
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();
+
+  function clear() {
+    sequence++; active = false; busy = false; groups = []; error = ''; message = ''; selectedKind = undefined;
+    view?.dispose(); view = null; host?.remove(); host = null;
+  }
+
+  function readGroups(model) {
+    if (!model || !Array.isArray(model.groups)) throw Error('Chưa đọc được danh mục cấu hình. Hãy tải lại.');
+    return model.groups;
+  }
+
+  async function load() {
+    if (!eligible() || busy) return;
+    const ticket = ++sequence, owner = actor;
+    busy = true; error = ''; message = ''; paint();
+    try {
+      const model = await api('/api/admin/system-config');
+      if (current(ticket, owner)) groups = readGroups(model);
+    } catch (e) {
+      if (current(ticket, owner)) error = e?.message || 'Chưa tải được cấu hình. Hãy thử lại.';
+    } finally {
+      if (current(ticket, owner)) { busy = false; paint(); }
+    }
+  }
+
+  async function act(kind, action, input) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const ticket = ++sequence, owner = actor;
+    busy = true; error = ''; message = ''; paint();
+    // Any server error is kept generic for provider commands to avoid reflecting submitted credentials.
+    const failure = kind === 'providers' ? 'Chưa áp dụng được cấu hình AI. Kiểm tra trường nhập hoặc tải lại khi phiên bản đã thay đổi.' : null;
+    try {
+      const path = kind === 'providers' ? '/api/admin/intelligence-config/' : '/api/admin/system-config/' + encodeURIComponent(kind) + '/';
+      await api(path + action, 'POST', input);
+      if (!current(ticket, owner)) return;
+      message = { validate: 'Cấu hình hợp lệ về định dạng và ngân sách.', draft: 'Đã lưu bản nháp.',
+        publish: 'Đã xuất bản. Áp dụng cho tác vụ mới.', rollback: 'Đã xuất bản phiên bản hoàn tác.' }[action];
+      if (action !== 'validate') {
+        try {
+          const model = await api('/api/admin/system-config');
+          if (current(ticket, owner)) { groups = readGroups(model); selectedKind = kind; }
+        } catch {
+          if (current(ticket, owner)) error = 'Thay đổi đã được lưu. Hãy làm mới để đọc phiên bản hiện tại.';
+        }
+      }
+    } catch (e) {
+      if (current(ticket, owner)) {
+        error = failure || e?.message || 'Chưa lưu được cấu hình. Hãy thử lại.';
+        throw Error(error);
+      }
+    } finally {
+      if (current(ticket, owner)) { busy = false; paint(); }
+    }
+  }
+
+  function sync() {
+    const owner = user()?.id || null;
+    if (actor !== owner || !eligible()) {
+      if (view || active || groups.length) clear();
+      actor = owner;
+    }
+    if (!eligible() || active) return;
+    const factory = window.BrandTrackerAdminUi?.createConfigurationCenter;
+    const root = document.querySelector('[data-page="admin"]');
+    if (!factory || !root) return;
+    host = document.createElement('section'); host.id = 'system-config'; host.dataset.adminPanel = 'system-config'; root.append(host);
+    view = factory(host, { groups: [], theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+      busy: false, error: '', message: '', onAction: act, onRefresh: load });
+    active = true;
+    load();
+  }
+
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => { scheduled = false; sync(); });
+  }
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true,
+    attributes: true, attributeFilter: ['hidden', 'data-workspace-route'] });
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('brandtracker:page', schedule);
+  schedule();
 })();
