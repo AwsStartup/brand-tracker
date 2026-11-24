@@ -1,0 +1,29 @@
+{
+  "verifiedAt": "2026-11-17",
+  "providers": {
+    "facebook-gql": {
+      "repo": "XD-MHLOO/facebook-gql-scraper",
+      "sha": "53aea6b4c1c7f364d005090eb512915332ffc25c",
+      "license": "MIT",
+      "archiveSha256": "1380242747ba36f6a072d409cd9883aaa8ec4ceac414ef2a6adade7142cb01cf"
+    },
+    "tiktok-api": {
+      "repo": "davidteather/TikTok-Api",
+      "sha": "c5600f9ca8a411e93638e984407d41cca4209cb4",
+      "license": "MIT",
+      "archiveSha256": "2a42ffe87b2e2a1ffb28b59174e33c8c2abdb7253d1c4bda26fe0bdba83cefb0"
+    },
+    "asyncpraw": {
+      "repo": "praw-dev/asyncpraw",
+      "sha": "c1c7ecdd67e408ffb7ef3931dfc0a288f048249f",
+      "license": "BSD-2-Clause",
+      "archiveSha256": "ab5105b8a3e6cf38f029b70f610bda3922594e7d2b9a0dba8dc12f948e98a567",
+      "version": "8.0.3"
+    },
+    "evil0ctal": {
+      "repo": "Evil0ctal/Douyin_TikTok_Download_API",
+      "sha": "3c045e11aecd58ab076562f1246931b9dd5d909b",
+      "license": "Apache-2.0"
+    }
+  }
+}

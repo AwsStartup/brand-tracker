@@ -1,0 +1,12 @@
+{
+  "facebook-gql": { "cookiesFile": "", "stateFile": "" },
+  "tiktok-api": { "msToken": "", "cookiesFile": "" },
+  "evil0ctal": { "baseUrl": "", "apiKey": "" },
+  "asyncpraw": {
+    "accessApproved": false,
+    "clientId": "",
+    "clientSecret": "",
+    "refreshToken": "",
+    "userAgent": "BrandTracker/1.0 (public brand feedback; contact operator)"
+  }
+}

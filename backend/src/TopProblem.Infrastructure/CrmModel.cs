@@ -44,6 +44,7 @@ internal static class CrmModel
 
         var evidence = b.Entity<CrmEvidence>();
         Own(evidence, "CrmEvidence");
+        evidence.HasAlternateKey(x => new { x.Id, x.CaseId, x.UserId });
         evidence.Property(x => x.Title).HasMaxLength(160);
         evidence.Property(x => x.Url).HasMaxLength(2048);
         evidence.Property(x => x.Note).HasMaxLength(4000);

@@ -2,6 +2,12 @@
 
 **Theo dõi vấn đề. Cải thiện thương hiệu.**
 
+**Windows không Docker:** [cấu hình SQL Server local và lệnh setup/start/stop](docs/operations/local-windows.vi.md). Stack đã kiểm chứng trên SQL Server 2019 tại `http://127.0.0.1:5188`.
+
+**Crawl đa cổng (17/11):** đã thêm gateway dự phòng process/HTTP và bridge Agent Reach pin commit, giữ checkpoint/budget/quyền dữ liệu hiện có. [Phân tích toàn project và phạm vi tích hợp](docs/architecture/brandtracker-agent-reach-audit-2026-11-17.vi.md) · [Cài đặt và vận hành](docs/operations/crawl-gateways.vi.md). Module mặc định tắt; Agent Reach bổ sung discovery/metadata, chưa thay crawler bình luận Facebook/TikTok/Threads.
+
+**Tool từ research:** đã bổ sung adapter Facebook GraphQL, TikTok-Api, AsyncPRAW và connector Evil0ctal v5, có nhập cookie và venv riêng không Docker. [Quyết định tích hợp từng repo](docs/architecture/crawl-research-integration-2026-11-17.vi.md) · [Cấu hình, bật/tắt và kiểm thử](docs/operations/crawl-tools.vi.md). Chỉ bật provider sau khi có cookie/API phù hợp; chưa xác minh dữ liệu live khi thiếu credential.
+
 BrandTracker thu gom bài viết, bình luận và phản hồi về **thương hiệu, doanh nghiệp và cá nhân có thương hiệu**; liên kết vấn đề với bằng chứng gốc và đề xuất cách cải thiện có thể kiểm chứng. Sản phẩm tập trung vào phản hồi về sản phẩm, dịch vụ, vận hành, truyền thông và hoạt động nghề nghiệp công khai.
 
 Luồng chính: **chọn đối tượng → thu gom hội thoại → xác định vấn đề → đối chiếu bằng chứng/phản chứng → đề xuất giải pháp → theo dõi tiếp**. Tìm ý tưởng startup và nghiên cứu thị trường tổng quát đã ra khỏi phạm vi sản phẩm.

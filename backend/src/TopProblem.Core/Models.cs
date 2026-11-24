@@ -76,7 +76,12 @@ public sealed class MetricSnapshot
 }
 
 public sealed record PendingItem(string Id, string Kind = "more");
-public sealed record RedditPage(IReadOnlyList<Content> Contents, IReadOnlyList<PendingItem> Pending);
+public sealed record RedditPage(IReadOnlyList<Content> Contents, IReadOnlyList<PendingItem> Pending)
+{
+    // A tool page must replay through the same provider when a comment budget splits it.
+    public PendingItem? Replay { get; init; }
+    public string? Warning { get; init; }
+}
 public sealed record FilterResult(string Decision, string[] Reasons, string[] Signals);
 public sealed record CommentView(string Id, string? ParentId, int? Depth, string ParentState, string? Body,
     string? Author, int? Score, DateTime? CreatedUtc, string? Permalink, string FilterDecision, string[] Signals,
@@ -92,6 +97,7 @@ public sealed record ThreadMetrics(int Comments, int KnownParticipants, int Unkn
 public sealed class RequestBudget(int maximum, Func<CancellationToken, Task>? authorize = null, Func<CancellationToken, Task>? validate = null)
 {
     public int Used { get; private set; }
+    public int Remaining => Math.Max(0, maximum - Used);
     public void Take()
     {
         if (Used >= maximum) throw new BudgetExceededException();

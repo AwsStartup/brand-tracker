@@ -82,7 +82,7 @@ public sealed class RedditClient(HttpClient http, RedditOptions options, IReddit
     {
         if(string.IsNullOrWhiteSpace(query)||query.Length>650||limit is <1 or >20||!NativeSearchSpec.Supports("reddit",sort)||!NativeSearchSpec.SupportsTime("reddit",timeRange))throw new ArgumentException("Invalid Reddit search.");
         query=query.Trim();var nativeSort=sort=="recent"?"new":sort;
-        using var json=await FetchJsonAsync("search?q="+Uri.EscapeDataString(query)+"&type=link&sort="+nativeSort+"&t="+timeRange+"&limit="+limit+"&raw_json=1",new RequestBudget(3),token);
+        using var json=await FetchJsonAsync("search?q="+Uri.EscapeDataString(query)+"&type=link&sort="+nativeSort+"&t="+timeRange+"&limit="+limit+"&raw_json=1",new RequestBudget(3),token,maximumAttempts:3);
         if(!json.RootElement.TryGetObjectProperty("data",out var data)||!data.TryGetObjectProperty("children",out var children)||children.ValueKind!=JsonValueKind.Array)
             throw new SourceException("UnexpectedSourcePayload");
         var hits=new List<NativeSearchHit>();var seen=new HashSet<string>();
@@ -122,13 +122,13 @@ public sealed class RedditClient(HttpClient http, RedditOptions options, IReddit
         return RedditParser.Parse(json.RootElement, postId, DateTime.UtcNow, options.RetentionHours);
     }
 
-    private async Task<JsonDocument> FetchJsonAsync(string path, RequestBudget budget, CancellationToken token)
+    private async Task<JsonDocument> FetchJsonAsync(string path, RequestBudget budget, CancellationToken token, int maximumAttempts = 4)
     {
         if (!options.IsConfigured) throw new SourceException("RedditAccessNotConfigured");
         await gate.WaitAsync(token);
         try
         {
-            for (var attempt = 0; attempt < 4; attempt++)
+            for (var attempt = 0; attempt < maximumAttempts; attempt++)
             {
                 token.ThrowIfCancellationRequested();
                 if (nextAllowed > DateTime.UtcNow) await delay.WaitAsync(nextAllowed - DateTime.UtcNow, token);
@@ -145,10 +145,12 @@ public sealed class RedditClient(HttpClient http, RedditOptions options, IReddit
                 // Space failed attempts as well as successful requests.
                 nextAllowed = DateTime.UtcNow.AddSeconds(60d / options.EffectiveRequestsPerMinute);
                 try { response = await http.SendAsync(request, token); }
-                catch (HttpRequestException) when (attempt < 3)
+                catch (HttpRequestException) when (attempt < maximumAttempts - 1)
                 { await delay.WaitAsync(TimeSpan.FromSeconds(Math.Pow(2, attempt)), token); continue; }
-                catch (TaskCanceledException) when (!token.IsCancellationRequested && attempt < 3)
+                catch (TaskCanceledException) when (!token.IsCancellationRequested && attempt < maximumAttempts - 1)
                 { await delay.WaitAsync(TimeSpan.FromSeconds(Math.Pow(2, attempt)), token); continue; }
+                catch (TaskCanceledException) when (!token.IsCancellationRequested)
+                { throw new SourceException("SourceTransportFailure"); }
                 using (response)
                 {
                     nextAllowed = DateTime.UtcNow.AddSeconds(60d / options.EffectiveRequestsPerMinute);
@@ -160,12 +162,14 @@ public sealed class RedditClient(HttpClient http, RedditOptions options, IReddit
                     { accessToken = null; continue; }
                     if (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500)
                     {
-                        if (attempt == 3) throw new SourceException("SourceRetryExhausted");
                         var wait = response.Headers.RetryAfter?.Delta ??
                             (response.Headers.RetryAfter?.Date is { } date ? date - DateTimeOffset.UtcNow :
                             TimeSpan.FromSeconds(Header(response, "X-Ratelimit-Reset") ?? Math.Pow(2, attempt) + Random.Shared.NextDouble()));
                         var until = DateTime.UtcNow.Add(wait > TimeSpan.Zero ? wait : TimeSpan.FromSeconds(1));
                         if (until > nextAllowed) nextAllowed = until;
+                        if (attempt == maximumAttempts - 1)
+                            throw new SourceException(response.StatusCode == HttpStatusCode.TooManyRequests ? "SourceRateLimited" : "SourceUnavailable")
+                            { RetryAfterUtc = response.StatusCode == HttpStatusCode.TooManyRequests || response.Headers.RetryAfter != null ? nextAllowed : null };
                         continue;
                     }
                     if (options.IsPublic && response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)

@@ -317,6 +317,12 @@
     bulkReviewBtn.disabled = true;
     bulkControls.appendChild(bulkReviewBtn);
 
+    var intakeBtn = el('button', 'bt-btn bt-btn-secondary bt-btn-sm', 'Chuyển thành vấn đề');
+    intakeBtn.type = 'button'; intakeBtn.hidden = typeof callbacks.onCreateCase !== 'function'; intakeBtn.disabled = true;
+    intakeBtn.title = 'Chọn tối đa 20 phản hồi đã lưu nhãn Bao gồm và Phù hợp; lưu thay đổi trước khi chuyển.';
+    bulkControls.appendChild(intakeBtn);
+    intakeBtn.addEventListener('click', function () { if (!intakeBtn.disabled) callbacks.onCreateCase(Array.from(state.selectedIds)); });
+
     bulkBar.appendChild(bulkControls);
     container.appendChild(bulkBar);
 
@@ -355,6 +361,10 @@
       bulkIncludeBtn.disabled = !hasSelection;
       bulkExcludeBtn.disabled = !hasSelection;
       bulkReviewBtn.disabled = !hasSelection;
+      intakeBtn.disabled = !hasSelection || count > 20 || Array.from(state.selectedIds).some(function (id) {
+        var row = (state.model.rows || []).find(function (item) { return item.id === id; });
+        return !row || row.stale || row.decision !== 'Include' || row.relevance !== 'Relevant' || !row.revision || rowViewMap?.get(id)?.card.dataset.intakeDirty === 'true';
+      });
     }
 
     // Filter note
@@ -708,6 +718,8 @@
       formGrid.appendChild(fieldActions);
 
       card.appendChild(formGrid);
+      formGrid.addEventListener('input', function () { card.dataset.intakeDirty = 'true'; updateBulkBar(); });
+      formGrid.addEventListener('change', function () { card.dataset.intakeDirty = 'true'; updateBulkBar(); });
 
       // Event listeners for character counters (no repaint on keystroke)
       inputAspect.addEventListener('input', function () {
@@ -766,6 +778,7 @@
         checkbox: checkbox,
         saveBtn: saveBtn,
         update: function (newRow) {
+          if (newRow.revision !== row.revision || newRow.sourceRevision !== row.sourceRevision) delete card.dataset.intakeDirty;
           row = newRow;
           checkbox.checked = state.selectedIds.has(row.id);
           staleBadge.hidden = !row.stale;

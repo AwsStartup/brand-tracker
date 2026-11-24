@@ -24,6 +24,7 @@ const {chromium}=require('../../tools/native-search/node_modules/playwright');co
   await route.fulfill({json});
  });
  await page.goto(process.env.BRANDTRACKER_TEST_BASE||'http://127.0.0.1:5190');await page.waitForFunction(()=>window.ThreadEvidenceWorkspace&&window.FeedbackReviewView);
+ await page.waitForFunction(()=>window.businessSession?.enabled===false);
  await page.evaluate(()=>{window.businessSession={enabled:true,user:{role:'Member'}};return openThread('p');});
  const thread=page.locator('#thread');await thread.getByRole('tab',{name:'Phân tích',exact:true}).click();assert.equal(await thread.getByRole('button',{name:'Tổng hợp bài này',exact:true}).isDisabled(),true);assert.equal(answers.length,0);
  await thread.getByRole('tab',{name:'Sàng lọc',exact:true}).click();await page.getByRole('combobox',{name:'Quyết định kiểm duyệt cho hàng c',exact:true}).selectOption('Include');await page.locator('#bt-row-rel-c').selectOption('Relevant');await page.getByRole('button',{name:'Lưu thay đổi cho phản hồi mã c',exact:true}).click();

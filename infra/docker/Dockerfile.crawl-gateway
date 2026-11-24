@@ -1,0 +1,14 @@
+FROM node:24-bookworm-slim AS gateway-node
+FROM python:3.12-slim-bookworm
+WORKDIR /app
+COPY --from=gateway-node /usr/local/bin/node /usr/local/bin/node
+COPY tools/agent-reach/requirements.txt tools/agent-reach/constraints.txt ./
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && pip install --no-cache-dir -r requirements.txt && \
+    useradd --create-home --uid 10001 crawler
+COPY tools/agent-reach/bridge.py ./bridge.py
+ENV PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8 CRAWL_GATEWAY_STATE_DIR=/home/crawler/state
+USER crawler
+EXPOSE 8091
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health/live',timeout=2)"]
+ENTRYPOINT ["python", "/app/bridge.py", "--serve", "--host", "0.0.0.0", "--port", "8091"]

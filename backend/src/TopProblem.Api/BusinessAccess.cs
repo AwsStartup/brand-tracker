@@ -17,6 +17,8 @@ public static class BusinessAccess
         method is "GET" or "PUT" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity$") ||
         method=="GET" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity/history$") ||
         method=="POST" && Regex.IsMatch(path,@"^/api/crm/brands/[0-9a-fA-F-]{36}/identity/(?:preview|queries)$") ||
+        method=="POST" && path=="/api/crm/intakes/preview" ||
+        method=="PUT" && Regex.IsMatch(path,@"^/api/crm/intakes/[0-9a-fA-F-]{36}$") ||
         method=="GET"&&Regex.IsMatch(path,@"^/api/crm/(?:brands|cases(?:/[0-9a-fA-F-]{36})?)$") ||
         method=="PUT"&&Regex.IsMatch(path,@"^/api/crm/(?:brands/[0-9a-fA-F-]{36}|cases/[0-9a-fA-F-]{36}(?:/(?:actions|evidence|notes)/[0-9a-fA-F-]{36})?)$") ||
         (method=="GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" or "/api/research/live/capabilities" or "/api/research/history" or "/api/research/progress" ||

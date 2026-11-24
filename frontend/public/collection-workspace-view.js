@@ -91,6 +91,10 @@
       header.appendChild(subtext);
       root.appendChild(header);
 
+      var actionsSlotEl = document.createElement('div');
+      actionsSlotEl.className = 'bt-collection-actions';
+      root.appendChild(actionsSlotEl);
+
       var layout = document.createElement('div');
       layout.className = 'bt-workspace-layout';
 
@@ -193,6 +197,7 @@
       root.appendChild(layout);
 
       var slots = {
+        actions: actionsSlotEl,
         scope: scopeSlotDef.slot,
         query: querySlotDef.slot,
         sources: sourcesSlotDef.slot,

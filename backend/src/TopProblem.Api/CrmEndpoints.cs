@@ -13,6 +13,8 @@ public static class CrmEndpoints
     public static void MapCrmEndpoints(this WebApplication app)
     {
         const string root = "/api/crm";
+        app.MapPost(root + "/intakes/preview", (CrmIntakeSelection input, HttpContext c, BusinessOptions options, CrmIntakeService s, CancellationToken ct) => s.Preview(Actor(c, options), input, ct));
+        app.MapPut(root + "/intakes/{id:guid}", (Guid id, CrmIntakeInput input, HttpContext c, BusinessOptions options, CrmIntakeService s, CancellationToken ct) => s.Commit(Actor(c, options), id, input, ct));
         app.MapGet(root + "/brands", (HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.Brands(Actor(c, options), ct));
         app.MapPut(root + "/brands/{id:guid}", (Guid id, CrmBrandInput input, HttpContext c, BusinessOptions options, CrmService s, CancellationToken ct) => s.SaveBrand(id, Actor(c, options), input, ct));
         app.MapGet(root + "/brands/{id:guid}/identity", (Guid id, HttpContext c, BusinessOptions options, BrandIdentityService s, CancellationToken ct) => s.Read(id, Actor(c, options), ct));

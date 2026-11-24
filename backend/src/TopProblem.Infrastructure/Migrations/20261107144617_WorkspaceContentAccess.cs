@@ -117,7 +117,11 @@ namespace TopProblem.Infrastructure.Migrations
                 INSERT INTO [WorkspaceCollectionItems] ([WorkspaceId],[RunId],[ContentId],[UserId],[OwnerKey],[CrawlRunId],[Basis],[ObservationHash],[AdmittedUtc])
                 SELECT DISTINCT w.Id,r.Id,c.Id,r.UserId,r.OwnerKey,NULL,N''LegacyOwnedRun'',N'''',r.UpdatedUtc
                 FROM [LiveResearchRuns] r JOIN [Workspaces] w ON w.OwnerUserId=r.UserId
-                CROSS APPLY OPENJSON(CASE WHEN ISJSON(r.PostIdsJson, ARRAY)=1 THEN r.PostIdsJson ELSE N''[]'' END) j
+                -- The ISJSON ARRAY argument requires SQL 2022. On SQL 2019 validate the
+                -- document and its first non-JSON-whitespace character separately.
+                CROSS APPLY OPENJSON(CASE WHEN ISJSON(r.PostIdsJson)=1 AND
+                    LEFT(LTRIM(REPLACE(REPLACE(REPLACE(r.PostIdsJson,CHAR(9),N'' ''),CHAR(10),N'' ''),CHAR(13),N'' '')),1)=N''[''
+                    THEN r.PostIdsJson ELSE N''[]'' END) j
                 JOIN [Contents] c ON c.Id=j.value COLLATE Latin1_General_100_BIN2
                 WHERE r.OwnerKey=LOWER(REPLACE(CONVERT(nvarchar(36),r.UserId),''-'','''')) AND j.type=1 AND c.Kind=N''Post''
                   AND c.Source IN (''reddit'',''reddit-archive'',''youtube'',''tiktok'',''facebook'',''threads'',''hackernews'');

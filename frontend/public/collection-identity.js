@@ -23,9 +23,9 @@
     reload.textContent = 'Tải lại hồ sơ';
     root.append(status, reload);
     host.append(root);
-    let actor = null, generation = 0, profile = null, ownerBrands = [], ready = false, manualFocus = '', phase = 'Manual';
+    let actor = null, generation = 0, profile = null, ownerBrands = [], ready = false, manualFocus = '', phase = 'Manual',collectionMode=null;
     const actorId = () => window.businessSession?.user?.id || null;
-    const notify = () => onChange(profile?.definition?.canonicalName || ownerBrands.find(brand => brand.id === brands.value)?.name || 'Nhập tên thương hiệu', phase);
+    const notify = () => onChange(profile?.definition?.canonicalName || ownerBrands.find(brand => brand.id === brands.value)?.name || 'Nhập tên thương hiệu', phase, status.textContent);
 
     function clear() {
       profile = null;
@@ -52,7 +52,7 @@
       focus.value = ownerBrands.find(brand => brand.id === id)?.name || '';
       focus.readOnly = true;
       keyword.disabled = true;
-      urls.disabled = true;
+      urls.disabled = collectionMode !== 'urls';
       status.textContent = 'Đang tải phiên bản hồ sơ và truy vấn…';
       notify();
       try {
@@ -121,10 +121,17 @@
     window.addEventListener('brandtracker:page', () => refresh());
     refresh();
     return {
+      setCollectionMode(mode) { collectionMode=mode; urls.disabled=!!brands.value&&mode!=='urls'; },
+      useManual() {
+        if (actor !== actorId()) { refresh(); return; }
+        manualFocus = focus.value.trim();
+        brands.value = '';
+        return choose(); // Advances generation so a pending profile cannot undo this explicit choice.
+      },
       selection() {
         if (actor !== actorId()) { refresh(); throw Error('Tài khoản đã thay đổi. Chọn lại hồ sơ thương hiệu.'); }
         if (!brands.value) return null;
-        if (!ready || !profile || profile.brandId !== brands.value) throw Error('Chọn hồ sơ đã duyệt và đợi truy vấn tải xong.');
+        if (!ready || !profile || profile.brandId !== brands.value) throw Error(status.textContent || 'Chọn hồ sơ đã duyệt và đợi truy vấn tải xong.');
         return {brandId: profile.brandId, profileRevision: profile.revision, queryIndex: Number(query.value)};
       }
     };

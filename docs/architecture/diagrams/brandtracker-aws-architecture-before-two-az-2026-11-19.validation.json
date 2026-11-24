@@ -1,0 +1,30 @@
+{
+  "file": "brandtracker-aws-architecture.drawio",
+  "pages": 1,
+  "service_nodes": 25,
+  "connectors": 25,
+  "architecture_boundaries": 5,
+  "number_markers": 6,
+  "explanatory_cards": 0,
+  "external_image_dependencies": 0,
+  "bedrock_inside_aws": true,
+  "external_ai_removed": true,
+  "external_services_outside_aws": [
+    "github",
+    "google-login",
+    "github-login",
+    "gmail-smtp",
+    "external"
+  ],
+  "edge_icon_or_label_collisions": [],
+  "labelled_connectors": 6,
+  "api_workers_cohosted": true,
+  "ports_displayed": false,
+  "short_io_labels": true,
+  "agent_transport": "Request / Data",
+  "agent_discovery": "AWS Cloud Map",
+  "bedrock_response_to_application": true,
+  "ai_results_persisted_by_application_to_sql": true,
+  "sha256": "c44a7a17bccdb8329c4db3e95e77c2d596b4fc299b657fe4d053c31c003119bd",
+  "warnings": []
+}

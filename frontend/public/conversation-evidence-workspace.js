@@ -41,6 +41,10 @@
       const params=new URLSearchParams({brandId,offset});selectionIds?.forEach(contentId=>params.append('contentId',contentId));
       const data=await api('/api/threads/'+encodeURIComponent(id)+'/review?'+params);
       if(!alive()||current.brandId!==brandId||current.scopeVersion!==scopeVersion)return;
+      if(!data||!Array.isArray(data.rows)||!Number.isInteger(data.total)||data.total<0||!data.counts||
+        ['included','needsReview','stale','excluded'].some(key=>!Number.isInteger(data.counts[key])||data.counts[key]<0)||
+        data.rows.some(row=>!row||typeof row.id!=='string'||typeof row.text!=='string'))
+        throw Error('Dữ liệu duyệt phản hồi chưa hợp lệ. Hãy thử tải lại.');
       if(selectionIds&&(!EvidenceSelectionModel.sameIds(data.selectionIds,selectionIds)||data.total!==selectionIds.length||data.rows.some(row=>!selectionIds.includes(row.id))))throw Error('Dữ liệu trả về chưa khớp tập đã chọn. Hãy tải lại, không mở rộng phạm vi tự động.');
       current.rows=append?current.rows.concat(data.rows):data.rows;current.total=data.total;current.counts=data.counts;current.availableComments=data.availableComments??data.total;
       stale.replaceChildren();
@@ -77,6 +81,7 @@
       });confirmation.append(freeze,cancel);
     }
     review=FeedbackReviewView.create({onSave:(contentId,change)=>run(()=>save([{id:contentId,...change}])),
+      onCreateCase:contentIds=>{const brandId=current.brandId,scopeVersion=current.scopeVersion;window.BrandTrackerCrmIntake?.open({brandId,postId:id,contentIds,scopeValid:()=>alive()&&current.brandId===brandId&&current.scopeVersion===scopeVersion});},
       onBulk:(ids,change)=>run(()=>save(current.rows.filter(r=>ids.includes(r.id)).map(r=>({...r,...change,relevance:change.decision==='Include'?'Relevant':r.relevance})))),
       onSnapshot:()=>run(preview),onReload:()=>run(async()=>{invalidate();await load();}),onSelectBrand:brandId=>run(async()=>{invalidate();current.brandId=brandId;resetRows();await load();})});
     selectionView=window.EvidenceSelectionView?.create({onClear:()=>run(async()=>{invalidate();current.selectionIds=null;resetRows();await load();status.textContent='Đang xem toàn bộ phản hồi trong bài. Bản chốt trước đã được bỏ.';}),onRetry:()=>run(async()=>{invalidate();resetRows();await load();})});

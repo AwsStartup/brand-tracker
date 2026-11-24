@@ -51,7 +51,11 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 // Some sources return the post and its comments on separate pages; continue
                 // within the request budget until an unseen comment actually exceeds the cap.
                 if (!seenCursors.Add(run.CursorJson ?? "initial")) throw new SourceException("SourceCursorRepeated");
-                var page = source is PostDetailsSource details && run.Source == "facebook"
+                if (source is not GatewayConversationSource && run.CursorJson?.StartsWith("bt-gateway-v1:", StringComparison.Ordinal) == true)
+                    throw new SourceException("GatewayUnavailable");
+                var page = source is GatewayConversationSource gateway
+                    ? await gateway.FetchWithUrlAsync(run.PostExternalId, run.CursorJson, run.SourceUrl, budget, token)
+                    : source is PostDetailsSource details && run.Source == "facebook"
                     ? await details.FetchWithUrlAsync(run.PostExternalId, run.CursorJson, run.SourceUrl, budget, token)
                     : await source.FetchAsync(run.PostExternalId, run.CursorJson, budget, token);
                 if (page.Contents.Any(c => c.Source != run.Source || c.PostId != postKey || c.Kind == "Post" && c.Id != postKey))
@@ -74,6 +78,7 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                 run.ObservedComments = known.Count;
                 // A partly consumed page is re-fetched on resume and deduplicated. Never skip its remaining comments.
                 if (!overflow) run.CursorJson = page.NextCursor;
+                else if (source is GatewayConversationSource replay) run.CursorJson = replay.ReplayCursor(page, run.PostExternalId, run.CursorJson);
                 run.PendingJson = overflow || page.NextCursor != null ? "[{\"Id\":\"page\",\"Kind\":\"cursor\"}]" : "[]";
                 run.RequestCount = Math.Max(reservedRequests, previousRequests + budget.Used);
                 run.UpdatedUtc = DateTime.UtcNow;

@@ -6,6 +6,7 @@ namespace TopProblem.Infrastructure;
 
 public sealed class LiveResearchOptions
 {
+    public int MaxParallelSources { get; set; } = 2;
     public bool Enabled { get; set; } = true;
     public string NodeExecutable { get; set; } = "node";
     public string BrowserScript { get; set; } = "../../../tools/native-search/search.cjs";
@@ -19,7 +20,7 @@ public sealed class LiveResearchOptions
 public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddit, RedditOptions redditOptions, ISourceGovernor? governor = null) : ISocialSearch
 {
     public static readonly string[] Platforms = ["facebook","threads","tiktok","youtube","reddit"];
-    private readonly SemaphoreSlim gate=new(1,1);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string,SemaphoreSlim> gates=new();
     public bool CanSearch(string source) => Platforms.Contains(source) && options.Enabled;
     public async Task<SocialSearchResult> SearchAsync(string source,string question,int limit,CancellationToken ct,string sort="relevance",string timeRange="all")
     {
@@ -27,6 +28,7 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
         question=question.Trim();
         if(source=="reddit"&&redditOptions.IsConfigured)return await reddit.SearchNativePostsAsync(question,limit,ct,sort,timeRange);
         if(!File.Exists(options.BrowserScript))return new([],"NativeBrowserNotInstalled");
+        var gate=gates.GetOrAdd(source,_=>new(1,1));
         await gate.WaitAsync(ct);
         try {
         // Reddit retains its own API limiter. The public browser adapters share the SQL source gate.

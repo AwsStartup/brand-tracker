@@ -52,6 +52,7 @@ async function audit(page){return page.evaluate(()=>{
    else if(p==='/api/crm/brands')json=[brand];
    else if(p==='/api/crm/cases')json={items:[],total:0,offset:0,limit:25,summary:{openCases:0,overdueActions:0,resolvedCases:0,totalBrands:1,asOfDate:'2026-11-07',timeZone:'Asia/Ho_Chi_Minh'}};
    else if(p==='/api/research/live/capabilities')json={enabled:true,platforms:['facebook','threads','tiktok','youtube','reddit'].map(id=>({id,enabled:id!=='reddit',sorts:id==='youtube'?['relevance','popular']:['relevance'],timeRanges:id==='youtube'?['all','week']:['all'],setup:id==='youtube'?'AnonymousUnverified':'SessionMissing'}))};
+   else if(p.endsWith('/review'))json={rows:[],total:0,counts:{included:0,needsReview:0,stale:0,excluded:0},availableComments:1};
    else if(p.endsWith('/comments'))json={post,comments:[{comment:{id:'youtube:c_demo',postId,parentId:postId,kind:'Comment',source:'youtube',body:'[MÔ PHỎNG] Cần thêm thông tin về quy trình hỗ trợ.',author:'Tác giả mô phỏng',score:0,depth:1}}],offset:0,totalComments:1,nextOffset:null,metrics:{comments:1,rootComments:1,replyComments:0,knownParticipants:1,unknownParentComments:0,unknownAuthorComments:0}};
    else if(p.endsWith('/intelligence'))json={status:'NotAnalyzed',problems:[],run:null};
    else if(p.endsWith('/problem-graph'))json={nodes:[],edges:[]};

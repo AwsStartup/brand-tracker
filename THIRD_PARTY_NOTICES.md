@@ -1,5 +1,15 @@
 # Third-party notices
 
+## Agent Reach (optional gateway)
+
+The optional Python crawl gateway installs Agent Reach 1.6.1 at commit
+`c70ae6da5d39bc90e09ad2ae0575ccc89f31e284` from
+https://github.com/Panniantong/Agent-Reach under the MIT license.
+Copyright (c) 2025 Agent Eyes. Full license and provenance are in
+`third-party/agent-reach/LICENSE` and `third-party/agent-reach/README.md`.
+The installed package also includes its upstream license. Its downstream dependencies
+retain their respective licenses; this does not grant rights to underlying platform data.
+
 ## Geist and Inter fonts
 
 The website serves Geist and Inter fonts locally, distributed under the SIL Open Font License 1.1. Font files were retrieved from Google Fonts. The corresponding copyright statements and complete licenses are in `frontend/public/fonts/geist-OFL.txt` and `frontend/public/fonts/inter-OFL.txt`.
@@ -66,6 +76,10 @@ The system analytics dashboard uses the pinned npm package `echarts@6.1.0` (Apac
 The Admin interface bundles `twenty-ui@2.56.0` (MIT, copyright 2023-present Twenty.com, PBC) with React/React DOM19.3.1 (MIT). Source reference: https://github.com/twentyhq/twenty/tree/f46eb8d9a44d3b461f0b5843073ef1303e5fbd76/packages/twenty-ui. The published dependency is pinned separately in `frontend/admin/package-lock.json`; the package's own MIT license applies. No AGPL/commercial Twenty frontend or server source is copied into this interface. Existing SQL-backed analytics use Apache ECharts, independently themed for BrandTracker.
 
 Bundled dependency license texts are retained in `frontend/public/admin/THIRD_PARTY_LICENSES.txt`, generated from the installed packages included by the bundle. Source/output hashes are recorded in `frontend/admin/build-manifest.json`. The build lifts the package's named CSS layer via PostCSS to integrate with this app's existing unlayered CSS; it does not modify component logic. Minia/IBM Plex sample assets are no longer bundled in the product. The originally supplied local template is outside the deployed build.
+
+## Public anonymous crawl adapters — 2026-11-18
+
+Optional isolated workers use DDGS (MIT), youtube-comment-downloader (MIT), and the yt-dlp base package (Unlicense). Immutable source commits/archive hashes are recorded in `tools/public-crawl/upstream-pins.json`; full upstream license texts and scope are retained in `third-party/public-crawl/NOTICE.md` and `third-party/public-crawl/licenses/`. The workers do not bundle optional player runtimes or download media. Transitive packages retain their distribution licenses in the installed venvs.
 
 ## 3d-force-graph — 1.80.2
 

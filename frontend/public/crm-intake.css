@@ -1,0 +1,12 @@
+.crm-intake-dialog{width:min(720px,calc(100vw - 32px));max-height:90vh;padding:24px;overflow:auto;color:var(--bt-text-primary,#172b4d);background:var(--bt-bg-surface,#fff);border:1px solid var(--bt-border,#d9e0eb);border-radius:12px}
+.crm-intake-dialog::backdrop{background:#10182880}
+.crm-intake-dialog form{display:flex;flex-wrap:wrap;gap:12px}
+.crm-intake-dialog .crm-intake-field{display:flex;flex-direction:column;gap:6px;width:100%;margin:0}
+.crm-intake-dialog input:not([type=checkbox]),.crm-intake-dialog select,.crm-intake-dialog textarea{width:100%;box-sizing:border-box;padding:10px;color:inherit;background:var(--bt-bg-base,#fff);border:1px solid var(--bt-border,#d9e0eb);border-radius:6px}
+.crm-intake-dialog textarea{min-height:72px;resize:vertical}
+.crm-intake-dialog input[type=checkbox]{align-self:flex-start;width:20px;height:20px}
+.crm-intake-dialog [hidden]{display:none!important}
+.crm-intake-dialog .crm-intake-sources{width:100%;max-height:260px;overflow:auto;overflow-wrap:anywhere}
+.crm-intake-dialog blockquote,.crm-page .crm-source-quote{margin:8px 0;padding:10px;border-left:3px solid #367cff;white-space:pre-wrap;overflow-wrap:anywhere}
+.crm-intake-dialog p{width:100%;overflow-wrap:anywhere}
+.crm-intake-dialog button:disabled{opacity:.55;cursor:default}

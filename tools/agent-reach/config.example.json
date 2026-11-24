@@ -1,0 +1,17 @@
+{
+  "CrawlGateways": {
+    "Enabled": true,
+    "FailureThreshold": 2,
+    "CooldownSeconds": 120,
+    "Providers": [
+      {
+        "Id": "agent-reach-local",
+        "Executable": "D:/AWS/brand-tracker/.local/agent-reach/Scripts/python.exe",
+        "Arguments": ["D:/AWS/brand-tracker/tools/agent-reach/bridge.py"],
+        "SearchSources": ["youtube", "reddit", "facebook", "tiktok", "threads"],
+        "FetchSources": ["youtube"],
+        "TimeoutSeconds": 40
+      }
+    ]
+  }
+}

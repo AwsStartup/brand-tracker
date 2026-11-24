@@ -269,7 +269,7 @@
   flex-shrink: 0;
 }
 
-.bt-admin-workspace-switch {
+.bt-admin-shell .bt-admin-workspace-switch {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -278,7 +278,8 @@
   padding: 5px 6px;
   border: 1px solid transparent;
   border-radius: var(--bt-radius-md);
-  background: transparent;
+  /* The legacy dark theme targets unclassified buttons with a long :not() selector. */
+  background: var(--bt-surface-panel) !important;
   color: var(--bt-text-primary);
   text-align: left;
   cursor: pointer;
@@ -286,7 +287,7 @@
   transition: background-color var(--bt-duration-fast) ease, border-color var(--bt-duration-fast) ease;
 }
 
-.bt-admin-workspace-switch:hover {
+.bt-admin-shell .bt-admin-workspace-switch:hover {
   background-color: var(--bt-surface-hover);
   border-color: var(--bt-surface-border);
 }

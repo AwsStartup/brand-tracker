@@ -5,7 +5,7 @@
       return value && Number.isFinite(parsed.getTime()) ? parsed.toLocaleString('vi-VN') : '';
     };
     const rankings = {'platform-relevance': 'Liên quan', 'platform-top': 'Top của nền tảng',
-      'platform-recent': 'Mới nhất', 'platform-popular': 'Phổ biến · YouTube'};
+      'platform-recent': 'Mới nhất', 'platform-popular': 'Phổ biến · YouTube', 'gateway-discovery': 'Kết quả tìm kiếm bổ sung','provided-urls':'URL công khai đã chọn'};
     return {
       id: result.id, state: result.state, stateLabel: labels[result.state] || result.state,
       coverage: result.coverage || '', error: result.errorCode ? reason(result.errorCode) : '',
@@ -21,7 +21,8 @@
             rankingLabel: rankings[search.ranking] || 'Thứ tự trong phần kết quả đã nhận',
             timeLabel: timeLabels[search.timeRange || 'all'] || 'Chưa rõ',
             observedLabel: date(search.observedUtc),
-            authLabel: {anonymous: 'Phiên ẩn danh', 'saved-session': 'Phiên truy cập đã lưu trên server'}[search.contextMode] || 'Chưa ghi ngữ cảnh phiên',
+            authLabel: search.contextMode==='url-only'?'Đọc URL · không tìm kiếm':typeof search.contextMode==='string'&&search.contextMode.startsWith('public-web:')?'Chỉ mục công khai':typeof search.contextMode === 'string' && search.contextMode.startsWith('gateway:') ? 'Qua nguồn tìm kiếm bổ sung' :
+              {anonymous: 'Phiên ẩn danh', 'saved-session': 'Phiên truy cập đã lưu trên server'}[search.contextMode] || 'Chưa ghi ngữ cảnh phiên',
             limitation: [search.limitation ? reason(search.limitation) : '',date(search.retryAfterUtc) ? 'Có thể thử lại sau ' + date(search.retryAfterUtc) : ''].filter(Boolean).join(' · '),
             hits: (search.urls || []).map((url, index) => {
               const hit = search.hits?.find(item => item.url === url);

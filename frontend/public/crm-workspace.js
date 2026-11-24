@@ -1999,6 +1999,18 @@
       );
 
       list.appendChild(item);
+      if (ev.source) {
+        const source = ev.source;
+        const labels = { Fresh: 'Nguồn còn hiệu lực', Stale: 'Nguồn hoặc ngữ cảnh đã thay đổi', ReviewChanged: 'Cần duyệt lại nguồn', Unavailable: 'Nguồn không còn khả dụng hoặc mất quyền đọc' };
+        item.appendChild(el('p', { className: 'crm-evidence-note' }, `${labels[source.status] || labels.Unavailable} · Bản nguồn ${source.contentVersion} · Lần duyệt ${source.reviewRevision}`));
+        if (source.status === 'Fresh' && source.quote) {
+          item.appendChild(el('blockquote', { className: 'crm-source-quote' }, source.quote));
+          const url = sanitizeUrl(source.url);
+          if (url) item.appendChild(el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Mở nguồn ↗'));
+          if (source.contentId && source.postId) item.appendChild(el('button', { type: 'button', className: 'crm-btn crm-btn-secondary crm-btn-sm', onClick: () => window.ThreadEvidenceWorkspace?.openSelection(source.postId, [source.contentId], caseRecord.brandId) }, 'Mở phản hồi đã duyệt'));
+        }
+        if (source.contextIncomplete) item.appendChild(el('p', { className: 'crm-evidence-note' }, 'Có phần ngữ cảnh còn thiếu.'));
+      }
     }
 
     container.appendChild(list);

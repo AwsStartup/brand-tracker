@@ -87,7 +87,8 @@ async function auditNavigation(page){
   await page.evaluate(()=>showPage('problems'));
   assert.equal(await page.locator('#discovery-title').innerText(),'Phân tích phản hồi đã thu thập','Empty analysis heading resets after visiting collection');
   await page.evaluate(()=>showPage('collect'));
-  await page.waitForFunction(()=>document.querySelector('#live-search-start')&&!document.querySelector('#live-search-start').disabled);
+  await page.locator('#live-search-start').waitFor();
+  assert.equal(await page.locator('#live-search-start').isDisabled(),true,'An empty collection scope cannot start a search');
   await page.locator('#research-focus').fill('Demo Brand · mô phỏng');
   await page.locator('#discovery-query').fill('Ghi nhận phản hồi mô phỏng về dịch vụ');
   assert.ok((await page.locator('#discovery-query').boundingBox()).width>100);

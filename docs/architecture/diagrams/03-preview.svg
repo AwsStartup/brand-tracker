@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2600" height="1660" viewBox="0 0 2600 1660"><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="160" width="470" height="1140" rx="0" fill="#f5f9ff" stroke="#2474c4" stroke-width="1"/>
+<text x="54" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#2474c4">CLIENT / PRESENTATION</text>
+<rect x="550" y="160" width="1085" height="1140" rx="0" fill="#fffaf3" stroke="#ed8106" stroke-width="1"/>
+<text x="564" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#ed8106">FARGATE API TASK • TopProblem.Api + Infrastructure + Core</text>
+<rect x="1675" y="160" width="445" height="765" rx="0" fill="#fffaf3" stroke="#ed8106" stroke-width="1"/>
+<text x="1689" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#ed8106">PRIVATE CRAWL GATEWAY SERVICES</text>
+<rect x="2160" y="160" width="400" height="1140" rx="0" fill="#f4f9ed" stroke="#5b8f20" stroke-width="1"/>
+<text x="2174" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#5b8f20">RDS SQL SERVER • SYSTEM OF RECORD</text>
+<rect x="40" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="54" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">COVERAGE &amp; FAILOVER</text>
+<rect x="890" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="904" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">DỪNG CHUỖI KHI CẦN</text>
+<rect x="1740" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="1754" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">DATA PROTECTION</text>
+<polyline points="475,307.5 532.5,307.5 532.5,302.5 590,302.5" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="590,302.5 580.7893900599712,306.39418342308653 580.7893900599712,298.60581657691347" fill="#73869b"/>
+<polyline points="475,535.0 525,535 525,205 1090,205 1090.0,235" fill="none" stroke="#2474c4" stroke-width="1.7" stroke-dasharray="7 5"/><polygon points="1090.0,235 1086.1058165769134,225.78939005997114 1093.8941834230866,225.78939005997114" fill="#2474c4"/>
+<polyline points="1090.0,370 1090,395 822.5,395 822.5,425" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="822.5,425 818.6058165769135,415.78939005997114 826.3941834230865,415.78939005997114" fill="#73869b"/>
+<polyline points="1055,497.5 1125,497.5" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1125,497.5 1115.789390059971,501.39418342308653 1115.789390059971,493.60581657691347" fill="#73869b"/>
+<polyline points="822.5,570 822.5,625" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="822.5,625 818.6058165769135,615.7893900599712 826.3941834230865,615.7893900599712" fill="#73869b"/>
+<polyline points="1357.5,570 1357.5,625" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1357.5,625 1353.6058165769134,615.7893900599712 1361.3941834230866,615.7893900599712" fill="#73869b"/>
+<polyline points="1055,697.5 1125,697.5" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1125,697.5 1115.789390059971,701.3941834230865 1115.789390059971,693.6058165769135" fill="#73869b"/>
+<polyline points="1590,697.5 1652,697 1652,210 1897,210 1897.5,235" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1897.5,235 1893.422419812615,225.8690997259062 1901.209229452565,225.7133635331072" fill="#73869b"/>
+<polyline points="1590,697.5 1650,697 1650,532 1710,532.5" fill="none" stroke="#ed8106" stroke-width="1.7" stroke-dasharray="7 5"/><polygon points="1710,532.5 1700.757259454365,536.317295797561 1700.8221602579556,528.5291993667083" fill="#ed8106"/>
+<polyline points="2085,312.5 2105,312 2105,790 2085,790.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="2085,790.0 2094.210609940029,786.1058165769135 2094.210609940029,793.8941834230865" fill="#73869b"/>
+<polyline points="1897.5,610 1897.5,715" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1897.5,715 1893.6058165769134,705.7893900599712 1901.3941834230866,705.7893900599712" fill="#73869b"/>
+<polyline points="822.5,770 822.5,795 1090,795 1090.0,830" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1090.0,830 1086.1058165769134,820.7893900599712 1093.8941834230866,820.7893900599712" fill="#73869b"/>
+<polyline points="1590,897.5 2140,897 2140,210 2360,210 2360.0,235" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="2360.0,235 2356.1058165769136,225.78939005997114 2363.8941834230864,225.78939005997114" fill="#73869b"/>
+<polyline points="1590,897.5 2148,897 2148,655 2360,655 2360.0,690" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="2360.0,690 2356.1058165769136,680.7893900599712 2363.8941834230864,680.7893900599712" fill="#73869b"/>
+<polyline points="1055,497.5 1075,497 1075,405 2360,405 2360.0,460" fill="none" stroke="#5b8f20" stroke-width="1.7" stroke-dasharray="7 5"/><polygon points="2360.0,460 2356.1058165769136,450.78939005997114 2363.8941834230864,450.78939005997114" fill="#5b8f20"/>
+<polyline points="1090.0,965 1090.0,1025" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1090.0,1025 1086.1058165769134,1015.7893900599712 1093.8941834230866,1015.7893900599712" fill="#73869b"/>
+<polyline points="1590,1100.0 2130,1100 2130,1005 2190,1005.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="2190,1005.0 2180.789390059971,1008.8941834230865 2180.789390059971,1001.1058165769135" fill="#73869b"/>
+<polyline points="475,857.5 530,857 530,1210 1090,1210 1090.0,1175" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1090.0,1175 1093.8941834230866,1184.210609940029 1086.1058165769134,1184.210609940029" fill="#73869b"/>
+<polyline points="475,1152.5 540,1152.5 540,302.5 590,302.5" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="590,302.5 580.7893900599712,306.39418342308653 580.7893900599712,298.60581657691347" fill="#73869b"/>
+<polyline points="1590,302.5 1640,302.5 1640,1360 2360,1360 2360.0,1265" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="2360.0,1265 2363.8941834230864,1274.210609940029 2356.1058165769136,1274.210609940029" fill="#73869b"/>
+<polyline points="1590,1100.0 1645,1100 1645,940 1897.5,940 1897.5,865" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1897.5,865 1901.3941834230866,874.2106099400288 1893.6058165769134,874.2106099400288" fill="#73869b"/>
+<rect x="75" y="235" width="400" height="145" rx="6" fill="white" stroke="#2474c4" stroke-width="1"/>
+<rect x="89" y="253" width="48" height="48" rx="0" fill="#2474c4" stroke="#2474c4" stroke-width="1"/>
+<text x="99.0" y="280" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">WEB</text>
+<text x="151" y="266" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">BrandTracker Web UI</text>
+<text x="151" y="289" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Brand / Collect / Feedback / AI / CRM</text>
+<text x="151" y="308" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Vanilla JS + React/Twenty Admin</text>
+<text x="151" y="327" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Cùng origin /api; polling chỉ đọc</text>
+<rect x="75" y="465" width="400" height="140" rx="6" fill="white" stroke="#2474c4" stroke-width="1"/>
+<rect x="89" y="483" width="48" height="48" rx="0" fill="#2474c4" stroke="#2474c4" stroke-width="1"/>
+<text x="107.0" y="510" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">ID</text>
+<text x="151" y="496" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Hồ sơ đã duyệt / nhập tay</text>
+<text x="151" y="519" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">BrandIdentityProfiles + revisions</text>
+<text x="151" y="538" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Snapshot bất biến theo owner</text>
+<text x="151" y="557" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Tên trùng cần review ngữ cảnh</text>
+<rect x="75" y="785" width="400" height="145" rx="6" fill="white" stroke="#2474c4" stroke-width="1"/>
+<rect x="89" y="803" width="48" height="48" rx="0" fill="#2474c4" stroke="#2474c4" stroke-width="1"/>
+<text x="100.5" y="830" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">LAB</text>
+<text x="151" y="816" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Reader / Graph / Evidence Lab</text>
+<text x="151" y="839" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Giữ post/comment/parent/permalink</text>
+<text x="151" y="858" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Người duyệt chọn evidence anchors</text>
+<text x="151" y="877" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Missing context luôn hiện rõ</text>
+<rect x="75" y="1080" width="400" height="145" rx="6" fill="white" stroke="#2474c4" stroke-width="1"/>
+<rect x="89" y="1098" width="48" height="48" rx="0" fill="#2474c4" stroke="#2474c4" stroke-width="1"/>
+<text x="99.0" y="1125" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">CRM</text>
+<text x="151" y="1111" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">CRM native / người dùng</text>
+<text x="151" y="1134" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Brand → Case → Action → Resolution</text>
+<text x="151" y="1153" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Evidence / notes / activity timeline</text>
+<text x="151" y="1172" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Không tự gán AI finding thành case</text>
+<rect x="590" y="235" width="1000" height="135" rx="6" fill="white" stroke="#c52d53" stroke-width="1"/>
+<rect x="604" y="253" width="48" height="48" rx="0" fill="#c52d53" stroke="#c52d53" stroke-width="1"/>
+<text x="611.0" y="280" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">AUTH</text>
+<text x="666" y="266" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">1 • Request &amp; ownership boundary</text>
+<text x="666" y="289" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">BusinessAccess / cookie / CSRF / role</text>
+<text x="666" y="308" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Quota + idempotency + brand scope</text>
+<text x="666" y="327" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Workspace membership / stamp checks</text>
+<rect x="590" y="425" width="465" height="145" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="604" y="443" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="615.5" y="470" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">JOB</text>
+<text x="666" y="456" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">2 • Hangfire SQL-backed jobs</text>
+<text x="666" y="479" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">default: crawl / analysis</text>
+<text x="666" y="498" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">scheduler: TopicFollow / collection</text>
+<text x="666" y="517" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">notifications: email; maintenance recovery</text>
+<rect x="1125" y="425" width="465" height="145" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1139" y="443" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1150.0" y="470" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">SRC</text>
+<text x="1201" y="456" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">3 • Native search / source clients</text>
+<text x="1201" y="479" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SocialSearch: Node + Chromium</text>
+<text x="1201" y="498" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Reddit API; source-specific adapters</text>
+<text x="1201" y="517" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">URL validation trước khi tạo crawl</text>
+<rect x="590" y="625" width="465" height="145" rx="6" fill="white" stroke="#c52d53" stroke-width="1"/>
+<rect x="604" y="643" width="48" height="48" rx="0" fill="#c52d53" stroke="#c52d53" stroke-width="1"/>
+<text x="611.0" y="670" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">LOCK</text>
+<text x="666" y="656" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">4 • Crawl execution controls</text>
+<text x="666" y="679" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">CrawlExecutionLease: budget / fencing</text>
+<text x="666" y="698" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SQL SourceGovernor: pacing / pause</text>
+<text x="666" y="717" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Cancel + revoke trước request / commit</text>
+<rect x="1125" y="625" width="465" height="145" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1139" y="643" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1153.0" y="670" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">GW</text>
+<text x="1201" y="656" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">5 • Gateway router / decorator</text>
+<text x="1201" y="679" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Native trước; fallback lỗi phù hợp</text>
+<text x="1201" y="698" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Circuit breaker per process</text>
+<text x="1201" y="717" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Cursor pin: provider + source + post</text>
+<rect x="590" y="830" width="1000" height="135" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="604" y="848" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="620.5" y="875" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">TX</text>
+<text x="666" y="861" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">6 • Atomic page transaction</text>
+<text x="666" y="884" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">ContentStore + versions / hash / metrics</text>
+<text x="666" y="903" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Content + checkpoint + admission</text>
+<text x="666" y="922" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Suppression và workspace grant giữ nguyên</text>
+<rect x="590" y="1025" width="1000" height="150" rx="6" fill="white" stroke="#ce2585" stroke-width="1"/>
+<rect x="604" y="1043" width="48" height="48" rx="0" fill="#ce2585" stroke="#ce2585" stroke-width="1"/>
+<text x="622.0" y="1070" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">AI</text>
+<text x="666" y="1056" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">7 • Retrieval → review → synthesis</text>
+<text x="666" y="1079" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Lexical + exact SQL vectors (+ semantic tùy chọn)</text>
+<text x="666" y="1098" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Structured extraction / quote checks / counterevidence</text>
+<text x="666" y="1117" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">OpenAI hoặc Gemini opt-in; AI mặc định tắt local</text>
+<rect x="1710" y="235" width="375" height="155" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1724" y="253" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1734.5" y="280" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">GW1</text>
+<text x="1786" y="266" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Agent Reach primary</text>
+<text x="1786" y="289" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Python + yt-dlp / public web</text>
+<text x="1786" y="308" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">POST /v1/execute :8091</text>
+<text x="1786" y="327" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">API key; deadline; schema v1</text>
+<rect x="1710" y="455" width="375" height="155" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1724" y="473" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1734.5" y="500" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">GW2</text>
+<text x="1786" y="486" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Agent Reach backup</text>
+<text x="1786" y="509" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Khác process / endpoint</text>
+<text x="1786" y="528" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Chỉ dùng khi primary lỗi hợp lệ</text>
+<text x="1786" y="547" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Cùng upstream ≠ độc lập nguồn</text>
+<rect x="1710" y="715" width="375" height="150" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1724" y="733" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1734.0" y="760" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">WEB</text>
+<text x="1786" y="746" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Internet via NAT</text>
+<text x="1786" y="769" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">YouTube / Reddit / social</text>
+<text x="1786" y="788" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Exa web discovery; AI APIs</text>
+<text x="1786" y="807" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Không bypass login/429/challenge</text>
+<rect x="2190" y="235" width="340" height="165" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="2204" y="253" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="2213.5" y="280" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">RAW</text>
+<text x="2266" y="266" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Canonical content</text>
+<text x="2266" y="289" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Contents / ContentRevisions</text>
+<text x="2266" y="308" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">MetricSnapshots / signal labels</text>
+<text x="2266" y="327" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Source ID dùng chung provider</text>
+<rect x="2190" y="460" width="340" height="160" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="2204" y="478" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="2214.5" y="505" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">RUN</text>
+<text x="2266" y="491" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Durable orchestration</text>
+<text x="2266" y="514" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">CrawlRuns / LiveResearchRuns</text>
+<text x="2266" y="533" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SourceGateStates / snapshots</text>
+<text x="2266" y="552" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Hangfire schema / schedules</text>
+<rect x="2190" y="690" width="340" height="165" rx="6" fill="white" stroke="#c52d53" stroke-width="1"/>
+<rect x="2204" y="708" width="48" height="48" rx="0" fill="#c52d53" stroke="#c52d53" stroke-width="1"/>
+<text x="2215.5" y="735" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">ACL</text>
+<text x="2266" y="721" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Access &amp; audit</text>
+<text x="2266" y="744" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Users / Workspaces / Memberships</text>
+<text x="2266" y="763" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">CollectionItems / ContentGrants</text>
+<text x="2266" y="782" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">CrawlScope / AnalysisScope</text>
+<rect x="2190" y="925" width="340" height="160" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="2204" y="943" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="2211.5" y="970" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">AI DB</text>
+<text x="2266" y="956" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Derived intelligence</text>
+<text x="2266" y="979" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">AnalysisRuns / units / mentions</text>
+<text x="2266" y="998" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Embedding / extraction cache</text>
+<text x="2266" y="1017" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Answers / traces / provider usage</text>
+<rect x="2190" y="1140" width="340" height="125" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="2204" y="1158" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="2214.0" y="1185" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">CRM</text>
+<text x="2266" y="1171" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Owned CRM data</text>
+<text x="2266" y="1194" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">CrmBrands / Cases / Actions</text>
+<text x="2266" y="1213" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Evidence / Activities / revisions</text>
+<text x="2266" y="1232" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Composite owner foreign keys</text>
+<rect x="452.75" y="285.5" width="102.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="458.75" y="300.5" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">HTTPS / JSON</text>
+<rect x="742.5" y="195" width="115.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="748.5" y="210" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#2474c4">snapshot selector</text>
+<rect x="890.0" y="385" width="120.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="896.0" y="400" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">enqueue + reserve</text>
+<rect x="1048.5" y="475.5" width="83.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1054.5" y="490.5" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">native query</text>
+<rect x="790.0" y="575.5" width="65.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="796.0" y="590.5" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">run lease</text>
+<rect x="1311.0" y="575.5" width="93.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1317.0" y="590.5" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">fallback opt-in</text>
+<rect x="1036.0" y="675.5" width="108.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1042.0" y="690.5" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">authorize budget</text>
+<rect x="1706.0" y="200" width="94.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1712.0" y="215" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">JSON request</text>
+<rect x="1615.5" y="590" width="57.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1621.5" y="605" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#ed8106">fallback</text>
+<rect x="2077.5" y="640" width="55.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="2083.5" y="655" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">HTTPS</text>
+<rect x="1870.0" y="640.5" width="55.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1876.0" y="655.5" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">HTTPS</text>
+<rect x="926.0" y="785" width="76.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="932.0" y="800" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">page fence</text>
+<rect x="2236.5" y="200" width="107.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="2242.5" y="215" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">upsert + metrics</text>
+<rect x="2305.5" y="645" width="109.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="2311.5" y="660" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">grant transaction</text>
+<rect x="1792.5" y="395" width="115.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1798.5" y="410" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#5b8f20">jobs + checkpoint</text>
+<rect x="1041.5" y="973.0" width="97.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1047.5" y="988.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">fresh evidence</text>
+<rect x="1904.0" y="1090" width="92.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1910.0" y="1105" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">results / trace</text>
+<rect x="777.5" y="1200" width="115.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="783.5" y="1215" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">approved anchors</text>
+<rect x="467.5" y="1030" width="135.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="473.5" y="1045" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">CRM HTTPS / CSRF</text>
+<rect x="1757.0" y="1350" width="226.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1763.0" y="1365" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">CRM handlers · owner-scoped CRUD</text>
+<rect x="1728.5" y="930" width="123.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1734.5" y="945" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">AI HTTPS via NAT</text>
+<text x="40" y="57" font-family="Arial,sans-serif" font-size="32" font-weight="700" fill="#53677c">BrandTracker | Application, crawl failover &amp; evidence pipeline</text>
+<text x="42" y="98" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53677c">Các module dưới đây là code hiện có được đóng gói lên ECS/Fargate • Bố trí container và dịch vụ AWS là phương án deploy</text>
+<text x="1650" y="46" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#c52d53">THIẾT KẾ ĐỀ XUẤT • CHƯA TRIỂN KHAI AWS</text>
+<text x="58" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Agent Reach bổ sung discovery 5 nguồn và metadata YouTube; chưa thay crawler bình luận Facebook/TikTok/Threads.</text>
+<text x="58" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Provider khác có quyền có thể nối cùng hợp đồng HTTP. Không tự nhận đã lấy toàn bộ hội thoại.</text>
+<text x="908" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">429 / Retry-After, 401/403, login, challenge, budget, revoked workspace, not-found và cursor sai: dừng/giữ tiến độ. Không</text>
+<text x="908" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">đổi gateway để né hạn chế. Cursor đã có luôn đi đúng provider; overflow replay/dedupe.</text>
+<text x="1758" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SQL là nguồn chuẩn; vectors/graphs là dẫn xuất. Nội dung đổi/xóa/suppressed làm mất hiệu lực cache và bằng chứng liên</text>
+<text x="1758" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">quan. Query/job đều kiểm tra grant; Admin không có quyền vượt owner CRM. Không cần SQS / DynamoDB.</text>
+</svg>

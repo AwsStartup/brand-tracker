@@ -1,0 +1,46 @@
+# Merge from repository root: docker compose -f compose.yaml -f infra/docker/compose.crawl-gateways.yaml ...
+# These replicas isolate process failures; both still share the SAME upstream services/egress.
+services:
+  crawl-primary:
+    image: brandtracker-crawl-gateway:local
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.crawl-gateway
+    environment:
+      CRAWL_GATEWAY_API_KEY: ${CRAWL_GATEWAY_API_KEY:?Set a random key of at least 32 characters}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+      - /home/crawler:size=64m,uid=10001,gid=10001,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 1
+  crawl-backup:
+    extends:
+      service: crawl-primary
+  api:
+    environment:
+      CrawlGateways__Enabled: "true"
+      CrawlGateways__Providers__0__Id: agent-reach-primary
+      CrawlGateways__Providers__0__Endpoint: http://crawl-primary:8091/v1/execute
+      CrawlGateways__Providers__0__AllowInsecureInternalHttp: "true"
+      CrawlGateways__Providers__0__ApiKey: ${CRAWL_GATEWAY_API_KEY}
+      CrawlGateways__Providers__0__SearchSources__0: youtube
+      CrawlGateways__Providers__0__SearchSources__1: reddit
+      CrawlGateways__Providers__0__SearchSources__2: facebook
+      CrawlGateways__Providers__0__SearchSources__3: tiktok
+      CrawlGateways__Providers__0__SearchSources__4: threads
+      CrawlGateways__Providers__0__FetchSources__0: youtube
+      CrawlGateways__Providers__1__Id: agent-reach-backup
+      CrawlGateways__Providers__1__Endpoint: http://crawl-backup:8091/v1/execute
+      CrawlGateways__Providers__1__AllowInsecureInternalHttp: "true"
+      CrawlGateways__Providers__1__ApiKey: ${CRAWL_GATEWAY_API_KEY}
+      CrawlGateways__Providers__1__SearchSources__0: youtube
+      CrawlGateways__Providers__1__SearchSources__1: reddit
+      CrawlGateways__Providers__1__SearchSources__2: facebook
+      CrawlGateways__Providers__1__SearchSources__3: tiktok
+      CrawlGateways__Providers__1__SearchSources__4: threads
+      CrawlGateways__Providers__1__FetchSources__0: youtube

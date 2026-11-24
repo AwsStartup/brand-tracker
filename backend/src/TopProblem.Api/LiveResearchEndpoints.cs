@@ -11,17 +11,21 @@ public static class LiveResearchEndpoints
 {
     public static void MapLiveResearchEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/research/live/capabilities",async(LiveResearchOptions options,ConversationSourceOptions sources,RedditOptions reddit,ISourceGovernor governor,CancellationToken ct)=> {
+        app.MapGet("/api/research/live/capabilities",async(LiveResearchOptions options,ConversationSourceOptions sources,RedditOptions reddit,ISourceGovernor governor,CrawlGatewayRouter gateways,CancellationToken ct)=> {
             var runtime=await NativeBrowserRuntime.InspectAsync(options,ct);
             var gates = (await governor.ReadAsync(ct)).ToDictionary(x => x.Source, StringComparer.Ordinal);
-            return new { Enabled=options.Enabled&&(runtime.Ready||reddit.IsConfigured),Configured=options.Enabled,BrowserReady=runtime.Ready,RuntimeStatus=runtime.Code,
-            SearchMode="native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
-            Platforms=SocialSearch.Platforms.Select(s=>new {Id=s,Enabled=options.Enabled&&(s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s)&&runtime.Ready),
-                SearchMethod=s=="reddit"?"Reddit search API":"Native browser search",MayRequireLogin=s is "facebook" or "threads" or "tiktok",
-                Sorts=NativeSearchSpec.SortsFor(s),TimeRanges=NativeSearchSpec.TimeRangesFor(s),
+            bool Enabled(string source) => CrawlGatewayCapabilities.CanDiscover(source,options,sources,reddit,runtime.Ready,gateways);
+            bool Backup(string source) => gateways.Providers(source,"search").Any();
+            return new { Enabled=SocialSearch.Platforms.Any(Enabled),Configured=options.Enabled,BrowserReady=runtime.Ready,RuntimeStatus=runtime.Code,
+            SearchMode=SocialSearch.Platforms.Any(Backup)?"native-with-fallback":"native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
+            Platforms=SocialSearch.Platforms.Select(s=>new {Id=s,Enabled=Enabled(s),
+                FetchEnabled=options.Enabled&&(s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s)),
+                PublicSearchEnabled=options.Enabled&&(s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s))&&gateways.Providers(s,"search").Any(p=>p.PublicDiscovery),
+                SearchMethod=Backup(s)?"Native search with supplemental discovery":s=="reddit"?"Reddit search API":"Native browser search",MayRequireLogin=s is "facebook" or "threads" or "tiktok",
+                Sorts=!runtime.Ready&&Backup(s)?new[]{"relevance"}:NativeSearchSpec.SortsFor(s),TimeRanges=!runtime.Ready&&Backup(s)?new[]{"all"}:NativeSearchSpec.TimeRangesFor(s),
                 Gate = gates.TryGetValue(s, out var gate) ? new { gate.State, gate.NotBeforeUtc, gate.Reason } : null,
                 Setup=s=="reddit"?(reddit.IsConfigured?"ApiConfigured":"ApiNotConfigured"):
-                    !runtime.Ready?runtime.Code:
+                    !runtime.Ready?(Backup(s)?"GatewayConfiguredUnverified":runtime.Code):
                     File.Exists(options.SessionPath(s))?"SessionPresentUnverified":
                     s is "facebook" or "threads" or "tiktok"?"SessionMissing":"AnonymousUnverified"})
             };
@@ -51,6 +55,11 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
         foreach(var url in r.SeedUrls??[]){
             if(url==null||url.Length>2048||!r.Platforms.Any(s=>TryId(s,url)!=null))throw new ArgumentException("URL bổ sung phải là bài viết hợp lệ trên nền tảng đã chọn.");
         }
+        if(r.CollectionMode is not (null or "urls" or "public-web"))throw new ArgumentException("Chọn cách thu thập hợp lệ.");
+        if(r.CollectionMode=="urls"&&(r.SeedUrls is not {Length:>0}||r.Platforms.Any(p=>!r.SeedUrls.Any(u=>TryId(p,u)!=null))))
+            throw new ArgumentException("Mỗi nền tảng đã chọn cần ít nhất một URL bài viết hợp lệ.");
+        if(r.CollectionMode=="public-web"&&(r.Sorts?.Any(p=>p.Value!="relevance")==true||r.TimeRanges?.Any(p=>p.Value!="all")==true))
+            throw new ArgumentException("Tìm liên kết công khai chỉ hỗ trợ liên quan và không giới hạn thời gian.");
         if(r.Sorts?.Any(p=>!r.Platforms.Contains(p.Key)||!NativeSearchSpec.Supports(p.Key,p.Value))==true)
             throw new ArgumentException("Thứ tự tìm kiếm không được hỗ trợ trên nền tảng đã chọn.");
         if(r.TimeRanges?.Any(p=>!r.Platforms.Contains(p.Key)||!NativeSearchSpec.SupportsTime(p.Key,p.Value))==true)
@@ -157,12 +166,12 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
         return new {run.Id,State=expired?"Expired":run.State,run.ErrorCode,run.CreatedUtc,run.UpdatedUtc,
             Identity=identity==null?null:new {identity.BrandId,identity.ProfileRevision,identity.DefinitionHash,identity.Version,identity.CapturedUtc,identity.Queries,identity.SearchLimit,identity.PostsPerPlatform,identity.MaxCommentsPerPost,identity.MaxRequestsPerPost},
             Progress=savedProgress,Evidence=evidence,Answer=answer,
-            Coverage="Thứ tự kết quả do tìm kiếm của từng nền tảng trả về trong phiên này, không phải bảng xếp hạng toàn mạng xã hội. Tìm tối đa 20 kết quả/nguồn; tải bình luận từ 1–2 bài/nguồn, tối đa 50 bình luận/bài. Kết quả tìm kiếm chưa được xác minh nội dung nếu chưa thu thập."};
+            Coverage="Thứ tự kết quả theo nguồn tìm kiếm trong lượt này, không phải bảng xếp hạng toàn mạng xã hội. Nguồn tìm kiếm bổ sung được ghi riêng và chưa xác nhận thứ tự trên nền tảng. Tìm tối đa 20 kết quả/nguồn; thử tải 1–2 bài/nguồn, tối đa 50 bình luận/bài. Nội dung và bình luận có thể chưa thu thập được; xem giới hạn từng nguồn."};
     }
 }
 
 public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,SourceCollector collector,ThreadCollector redditCollector,
-    ConversationSourceOptions sources,RedditOptions reddit,ResearchAnswerService synthesis,BusinessService business)
+    ConversationSourceOptions sources,RedditOptions reddit,ResearchAnswerService synthesis,BusinessService business,LiveResearchOptions? liveOptions=null)
 {
     [AutomaticRetry(Attempts=0)]
     [DisableConcurrentExecution(600)]
@@ -214,20 +223,45 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
             }catch(OperationCanceledException){}catch{deadline.Cancel();}
         }
         var monitoring=Monitor();
+        using var discoveryGate=new SemaphoreSlim(Math.Clamp(liveOptions?.MaxParallelSources??2,1,3));
+        async Task<SocialSearchResult> Discover(string source)
+        {
+            if(request.CollectionMode=="urls")return new([],Ranking:"provided-urls"){ContextMode="url-only"};
+            if(source=="reddit"?!reddit.IsConfigured:!sources.IsEnabled(source))return new([],"SourceDisabled");
+            await discoveryGate.WaitAsync(ct);
+            try
+            {
+                await using var scopeCheck=new ProblemDbContext(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(connection).Options);
+                if(run.UserId is {} member&&await WorkspaceContentAccess.DefaultAsync(scopeCheck,member,ct)!=workspace)
+                {workspaceRevoked=true;deadline.Cancel();ct.ThrowIfCancellationRequested();}
+                if(await scopeCheck.LiveResearchRuns.Where(r=>r.Id==id).Select(r=>r.CancelRequested).SingleAsync(ct))
+                {userCancelled=true;deadline.Cancel();ct.ThrowIfCancellationRequested();}
+                var query=identity?.Queries.Single(q=>q.Platform==source);
+                var text=query?.Query??ResearchPlanning.BrandSearchQuery(request.Focus!,request.SearchQuery??request.Q);
+                var limit=identity?.SearchLimit??request.SearchLimit;
+                return request.CollectionMode=="public-web"?
+                    search is IPublicSocialSearch publicSearch?await publicSearch.SearchPublicAsync(source,text,limit,ct):new([],"GatewayNotInstalled"):
+                    await search.SearchAsync(source,text,limit,ct,query?.Sort??request.Sorts?.GetValueOrDefault(source)??"relevance",query?.TimeRange??request.TimeRanges?.GetValueOrDefault(source)??"all");
+            }
+            catch(Exception e) when(e is SourceException or HttpRequestException or JsonException or BudgetExceededException)
+            {return new([],e is SourceException se?se.Code:e is BudgetExceededException?"SearchRequestBudget":"NativeSearchUnavailable");}
+            catch(TaskCanceledException) when(!ct.IsCancellationRequested){return new([],"NativeSearchTimeout");}
+            finally{discoveryGate.Release();}
+        }
+        // Only discovery overlaps: collectors/checkpoints use this DbContext sequentially.
+        var searches=new Dictionary<string,Task<SocialSearchResult>>();
         async Task Save(){run.ProgressJson=JsonSerializer.Serialize(progress,Intelligence.Json);run.PostIdsJson=JsonSerializer.Serialize(posts,Intelligence.Json);run.UpdatedUtc=DateTime.UtcNow;await db.SaveChangesAsync(CancellationToken.None);}
         async Task Check(){ct.ThrowIfCancellationRequested();
             if(run.UserId is {} member&&await WorkspaceContentAccess.DefaultAsync(db,member,ct)!=workspace){workspaceRevoked=true;throw new OperationCanceledException();}
             if(await db.LiveResearchRuns.Where(r=>r.Id==id).Select(r=>r.CancelRequested).SingleAsync(ct))throw new OperationCanceledException();}
         try{
+            await Check();
+            foreach(var source in request.Platforms)searches[source]=Discover(source);
             for(var i=0;i<progress.Count;i++){
                 await Check();var source=progress[i].Source;
                 if(source=="reddit"?!reddit.IsConfigured:!sources.IsEnabled(source)){progress[i]=new(source,"Unavailable",Detail:"SourceDisabled");await Save();continue;}
                 progress[i]=new(source,"Searching");await Save();
-                SocialSearchResult found;
-                var query=identity?.Queries.Single(q=>q.Platform==source);
-                try{found=await search.SearchAsync(source,query?.Query??ResearchPlanning.BrandSearchQuery(request.Focus!,request.SearchQuery??request.Q),identity?.SearchLimit??request.SearchLimit,ct,
-                    query?.Sort??request.Sorts?.GetValueOrDefault(source)??"relevance",query?.TimeRange??request.TimeRanges?.GetValueOrDefault(source)??"all");}
-                catch(Exception e) when(e is SourceException or HttpRequestException or JsonException){found=new([],e is SourceException se?se.Code:"NativeSearchUnavailable");}
+                var found=await searches[source];
                 var urls=(request.SeedUrls??[]).Where(u=>LiveResearchService.TryId(source,u)!=null).Concat(found.Urls)
                     .DistinctBy(u=>SourceIds.Parse(source,u)).Take(identity?.PostsPerPlatform??request.PostsPerPlatform).ToArray();
                 if(urls.Length==0){progress[i]=new(source,"Unavailable",Found:found.Urls.Length,Detail:found.Limitation??"NativeSearchNoVisibleResults",Search:found);await Save();continue;}
@@ -266,6 +300,8 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
         }catch(OperationCanceledException){run.State="Cancelled";run.ErrorCode=workspaceRevoked?"WorkspaceAccessRevoked":userCancelled||!ct.IsCancellationRequested?"CancelledByUser":"LiveResearchTimeLimit";}
         catch{run.State="Failed";run.ErrorCode="LiveResearchFailed";}
         finally{
+            deadline.Cancel();
+            try{await Task.WhenAll(searches.Values);}catch(OperationCanceledException){}catch{ /* The main run already records an unexpected discovery failure. */ }
             monitorStop.Cancel();await monitoring;
             for(var i=0;i<progress.Count;i++)if(progress[i].State is "Waiting" or "Searching" or "Collecting")
                 progress[i]=progress[i] with{State="Stopped",Detail=run.ErrorCode};

@@ -77,7 +77,8 @@ public sealed class CrmService(ProblemDbContext db)
         var activity = await Owned<CrmActivity>(user).AsNoTracking().Where(x => x.CaseId == id)
             .OrderByDescending(x => x.CreatedUtc).ThenByDescending(x => x.Id).Take(200)
             .Select(x => new CrmActivityView(x.Id, x.CaseId, x.Kind, x.Summary, x.CreatedUtc, actor)).ToArrayAsync(ct);
-        return new(record, brand, actions.Select(ActionView).ToArray(), evidence.Select(EvidenceView).ToArray(), activity);
+        var sources = await new CrmSourceReader(db).Read(user, id, ct);
+        return new(record, brand, actions.Select(ActionView).ToArray(), evidence.Select(x => EvidenceView(x) with { Source = sources.GetValueOrDefault(x.Id) }).ToArray(), activity);
     }
 
     public async Task<CrmBrandView> SaveBrand(Guid id, Guid user, CrmBrandInput input, CancellationToken ct)
@@ -125,6 +126,8 @@ public sealed class CrmService(ProblemDbContext db)
                 if (row.BrandId == input.BrandId && row.Title == title && row.Description == description && row.Stage == stage && row.Priority == priority && row.DueDate == input.DueDate && row.Resolution == resolution) return;
                 Revision(row.Revision, input.Revision);
             }
+            if (!created && row.BrandId != input.BrandId && await db.Set<CrmEvidenceSource>().AnyAsync(x => x.CaseId == id && x.UserId == user, ct))
+                throw new BusinessException(409, "Vấn đề đã liên kết phản hồi phải giữ nguyên thương hiệu nguồn.");
             if (stage == "Resolved" && await Owned<CrmAction>(user).AnyAsync(x => x.CaseId == id && x.Status != "Done", ct))
                 throw new BusinessException(409, "Hoàn thành các hành động đang mở trước khi đóng vấn đề.");
             var before = row.Stage;

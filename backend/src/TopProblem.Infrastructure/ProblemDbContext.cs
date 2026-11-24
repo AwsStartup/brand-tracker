@@ -40,6 +40,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     {
         WorkspaceModel.Configure(b);
         CrmModel.Configure(b);
+        CrmIntakeModel.Configure(b);
         BrandIdentityModel.Configure(b);
         BrandCollectionModel.Configure(b);
         WorkspaceContentModel.Configure(b);

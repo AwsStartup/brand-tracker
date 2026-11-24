@@ -40,8 +40,10 @@ public sealed class ThreadCollector(ProblemDbContext db, ContentStore store, IRe
                 { run.State = unavailable.Count == 0 ? "Complete" : "Partial"; run.ErrorCode = unavailable.Count == 0 ? null : "UnresolvedSourceItems"; break; }
                 if (run.InitialFetched && run.ObservedComments >= run.MaxComments)
                 { run.State = "Partial"; run.ErrorCode = "CommentBudget"; break; }
+                if (run.InitialFetched && pending[0].Kind == GatewayRedditClient.PendingKind && reddit is not GatewayRedditClient)
+                    throw new SourceException("GatewayUnavailable");
 
-                var batch = !run.InitialFetched ? [] : pending[0].Kind == "subtree" ? new List<PendingItem> { pending[0] } :
+                var batch = !run.InitialFetched ? [] : pending[0].Kind is "subtree" or GatewayRedditClient.PendingKind ? new List<PendingItem> { pending[0] } :
                     pending.Where(i => i.Kind == "more").Take(100).ToList();
                 var page = !run.InitialFetched
                     ? await reddit.FetchThreadAsync(run.PostExternalId, budget, token)
@@ -49,6 +51,7 @@ public sealed class ThreadCollector(ProblemDbContext db, ContentStore store, IRe
                 if (!run.InitialFetched && page.Contents.All(c => c.Id != postKey)) throw new SourceException("SourcePostMissing");
                 var known = (await db.Contents.Where(c => c.PostId == postKey).Select(c => c.Id).ToListAsync(token)).ToHashSet();
                 var accepted = new HashSet<string>();
+                var overflow = false;
                 await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
                 var reservedRequests = await lease.FencePageAsync(db, token);
                 foreach (var item in batch) { pending.Remove(item); processed.Add(item); }
@@ -57,16 +60,20 @@ public sealed class ThreadCollector(ProblemDbContext db, ContentStore store, IRe
                 {
                     if (content.PostId != postKey) throw new SourceException("CrossThreadPayload");
                     if (content.Kind == "Comment" && !known.Contains(content.Id) && run.ObservedComments >= run.MaxComments)
-                    { pending.Add(new(content.ExternalId[3..])); continue; }
+                    {
+                        overflow = true;
+                        if (page.Replay == null) pending.Add(new(content.ExternalId[3..]));
+                        continue;
+                    }
                     if (content.Kind == "Comment" && known.Add(content.Id)) run.ObservedComments++;
                     content.Topic = content.Kind == "Post" ? run.Topic ?? TopicClassifier.Classify(content.Title, content.Body) : null;
                     await store.UpsertAsync(content, token);
                     accepted.Add(content.ExternalId[3..]);
                 }
-                foreach (var item in page.Pending)
+                foreach (var item in overflow && page.Replay != null ? new[] { page.Replay } : page.Pending)
                 {
                     if (item.Kind == "more" && known.Contains($"reddit:t1_{item.Id}")) continue;
-                    if (processed.Contains(item)) unavailable.Add(item.Kind == "subtree" ? $"subtree:{item.Id}" : item.Id);
+                    if (item.Kind != GatewayRedditClient.PendingKind && processed.Contains(item)) unavailable.Add(item.Kind == "subtree" ? $"subtree:{item.Id}" : item.Id);
                     else pending.Add(item);
                 }
                 foreach (var item in batch.Where(i => i.Kind == "more" && !accepted.Contains(i.Id) && !pending.Any(p => p.Id == i.Id)))
@@ -80,6 +87,8 @@ public sealed class ThreadCollector(ProblemDbContext db, ContentStore store, IRe
                 await db.SaveChangesAsync(token);
                 await WorkspaceCrawlAccess.AdmitPageAsync(db, run, token);
                 await tx.CommitAsync(token);
+                if (page.Warning != null)
+                { run.State = "Partial"; run.ErrorCode = page.Warning; break; }
             }
         }
         catch (BudgetExceededException) { run.State = "Partial"; run.ErrorCode = "RequestBudget"; }

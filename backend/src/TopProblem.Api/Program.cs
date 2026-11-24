@@ -103,12 +103,14 @@ builder.Services.AddScoped<ResearchHistory>();
 builder.Services.AddScoped<ResearchTraceExport>();
 builder.Services.AddScoped<ResearchTopicService>();
 builder.Services.AddScoped<CrmService>();
+builder.Services.AddScoped<CrmIntakeService>();
 builder.Services.AddScoped<BrandIdentityService>();
 builder.Services.AddScoped<TopicSynthesisService>();
 builder.Services.AddScoped<TopicEvaluationExport>();
 builder.Services.AddScoped<TopicWatchService>();
 builder.Services.AddScoped<TopicFollowService>();
 var liveOptions=builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>()??new();
+if(liveOptions.MaxParallelSources is <1 or >3)throw new InvalidOperationException("LiveResearch:MaxParallelSources must be 1–3.");
 liveOptions.BrowserScript=Path.GetFullPath(liveOptions.BrowserScript,builder.Environment.ContentRootPath);
 if(liveOptions.SessionDirectory!=null)liveOptions.SessionDirectory=Path.GetFullPath(liveOptions.SessionDirectory,builder.Environment.ContentRootPath);
 builder.Services.AddSingleton(liveOptions);
@@ -158,6 +160,7 @@ builder.Services.AddSingleton<RedditClient>(sp => new RedditClient(new HttpClien
     { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 }, redditOptions, sp.GetRequiredService<IRedditDelay>(), sp.GetRequiredService<ILogger<RedditClient>>()));
 builder.Services.AddSingleton<TopProblem.Core.IRedditClient>(sp => sp.GetRequiredService<RedditClient>());
 builder.Services.AddSingleton<IRedditListingClient>(sp => sp.GetRequiredService<RedditClient>());
+builder.Services.AddCrawlGateways(builder.Configuration.GetSection("CrawlGateways").Get<CrawlGatewayOptions>() ?? new());
 builder.Services.AddSingleton<HangfireLogConnection>();
 builder.Services.AddHangfire((sp, config) =>
 {
@@ -260,6 +263,7 @@ app.MapGet("/api/status", async (SemanticHealth semantic, IntelligenceOptions ef
         new { id = "threads", enabled = sourceOptions.ThreadsEnabled, label = "Threads · Public replies (best effort)" },
         new { id = "reddit", enabled = redditOptions.IsConfigured, label = "Reddit · " + redditOptions.Mode } } });
 app.MapTopProblemEndpoints();
+app.MapCrawlGatewayEndpoints();
 app.MapIntelligenceEndpoints();
 app.MapResearchEndpoints();
 app.MapResearchAnswerEndpoints();

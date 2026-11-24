@@ -66,11 +66,11 @@ impact({
 })
 
 → d=1 (WILL BREAK):
-  - loginHandler (backend/src/auth/login.ts:42) [CALLS, 100%]
-  - apiMiddleware (backend/src/api/middleware.ts:15) [CALLS, 100%]
+  - loginHandler (src/auth/login.ts:42) [CALLS, 100%]
+  - apiMiddleware (src/api/middleware.ts:15) [CALLS, 100%]
 
 → d=2 (LIKELY AFFECTED):
-  - authRouter (backend/src/routes/auth.ts:22) [CALLS, 95%]
+  - authRouter (src/routes/auth.ts:22) [CALLS, 95%]
 ```
 
 **detect_changes** — git-diff based impact analysis:

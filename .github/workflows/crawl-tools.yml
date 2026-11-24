@@ -1,0 +1,32 @@
+name: Crawl tool contracts
+on:
+  push:
+    paths: ['tools/crawl-tools/**', 'scripts/crawl-tools.ps1', '.github/workflows/crawl-tools.yml']
+  pull_request:
+    paths: ['tools/crawl-tools/**', 'scripts/crawl-tools.ps1', '.github/workflows/crawl-tools.yml']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, same pin as quality-build
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.10'
+      - name: Install pinned isolated SDKs
+        run: python tools/crawl-tools/install.py --provider all
+      - name: Protocol, normalization and HTTP contracts
+        run: ./.local/crawl-tools/evil0ctal/Scripts/python.exe -m unittest discover -s tools/crawl-tools -p 'test_*.py' -v
+      - name: Pinned Facebook iterator contract
+        run: ./.local/crawl-tools/facebook-gql/Scripts/python.exe -m unittest discover -s tools/crawl-tools -p 'test_tools.py' -v
+      - name: Installed SDK contracts
+        shell: pwsh
+        run: |
+          foreach ($provider in @('facebook-gql','tiktok-api','asyncpraw')) {
+            & "./.local/crawl-tools/$provider/Scripts/python.exe" -m unittest discover -s tools/crawl-tools -p 'test_*sdk*.py' -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

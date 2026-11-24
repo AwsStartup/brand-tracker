@@ -1,0 +1,35 @@
+name: Public anonymous crawl contracts
+on:
+  push:
+    paths: ['tools/public-crawl/**', 'tools/agent-reach/bridge.py', 'scripts/public-crawl.ps1', '.github/workflows/public-crawl.yml']
+  pull_request:
+    paths: ['tools/public-crawl/**', 'tools/agent-reach/bridge.py', 'scripts/public-crawl.ps1', '.github/workflows/public-crawl.yml']
+permissions:
+  contents: read
+jobs:
+  pinned-adapters:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Install immutable adapters
+        run: python tools/public-crawl/install.py
+      - name: Test actual SDK contracts without social network calls
+        shell: python
+        run: |
+          import pathlib, subprocess, sys
+          for provider in ['ddgs','yt-dlp','youtube-comments']:
+              exe=pathlib.Path('.local/public-crawl')/provider/('Scripts/python.exe' if sys.platform=='win32' else 'bin/python')
+              subprocess.run([str(exe),'-m','unittest','discover','-s','tools/public-crawl','-p','test_*.py','-v'],check=True)
+      - name: Verify Windows profile serialization and preservation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/tests/public-crawl-config.ps1

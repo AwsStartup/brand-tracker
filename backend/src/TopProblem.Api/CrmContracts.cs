@@ -39,7 +39,10 @@ public sealed record CrmCaseView
 }
 public sealed record CrmActionView(Guid Id, Guid CaseId, string Title, string Notes, string Status, DateOnly? DueDate,
     int Revision, DateTime CreatedUtc, DateTime UpdatedUtc, DateTime? CompletedUtc);
-public sealed record CrmEvidenceView(Guid Id, Guid CaseId, string Title, string Url, string Note, int Revision, DateTime CreatedUtc, DateTime UpdatedUtc);
+public sealed record CrmEvidenceView(Guid Id, Guid CaseId, string Title, string Url, string Note, int Revision, DateTime CreatedUtc, DateTime UpdatedUtc)
+{
+    public CrmSourceView? Source { get; init; }
+}
 public sealed record CrmActivityView(Guid Id, Guid CaseId, string Kind, string Summary, DateTime CreatedUtc, string ActorName);
 public sealed record CrmSummary(int OpenCases, int OverdueActions, int ResolvedCases, int TotalBrands, DateOnly AsOfDate, string TimeZone);
 public sealed record CrmCasePage(CrmCaseView[] Items, int Total, int Offset, int Limit, CrmSummary Summary);

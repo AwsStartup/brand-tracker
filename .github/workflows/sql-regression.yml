@@ -1,0 +1,51 @@
+name: SQL workflow regression
+on:
+  push:
+    paths: ['backend/**', 'BrandTracker.slnx', '.github/workflows/sql-regression.yml']
+  pull_request:
+    paths: ['backend/**', 'BrandTracker.slnx', '.github/workflows/sql-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sql-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      sql:
+        # Microsoft's 2022-latest manifest verified and pinned on 2026-11-18.
+        image: mcr.microsoft.com/mssql/server@sha256:e10cd49443c94dbdcb7a050987db22ff4d8c87052ac53768abe1ed848d3fcef6
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'Test-only-BrandTracker!9482'
+          MSSQL_MEMORY_LIMIT_MB: '2048'
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Test-only-BrandTracker!9482' -C -Q 'SELECT 1' -b"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+    env:
+      # Disposable CI service only; no production/repository secrets or social credentials.
+      TOPPROBLEM_TEST_SQL: 'Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Test-only-BrandTracker!9482;Encrypt=True;TrustServerCertificate=True'
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run all contracts with real disposable SQL databases
+        run: dotnet test BrandTracker.slnx -c Release -p:UseAppHost=false --logger "trx;LogFileName=sql-regression.trx" --results-directory artifacts/sql-regression
+      - name: Reject silently skipped SQL tests
+        shell: python
+        run: |
+          import pathlib, xml.etree.ElementTree as ET
+          files=list(pathlib.Path('artifacts/sql-regression').glob('*.trx'))
+          assert files, 'No SQL test evidence'
+          for path in files:
+              counters=ET.parse(path).find('.//{*}Counters').attrib
+              assert int(counters['executed']) > 900, counters
+              assert int(counters['notExecuted']) == 0 and int(counters['failed']) == 0, counters

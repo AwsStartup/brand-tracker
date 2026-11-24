@@ -3,6 +3,17 @@ let page = 1, key = '', runTimer, queueTimer, discoveryCursor = null, discoveryS
 let sourceStatus, searchVersion = 0;
 const selectedSource = () => $('crawl-source').value;
 const friendlyErrors = {
+  GatewayDiscoveryOnly: 'Kết quả tìm kiếm bổ sung; nội dung và bình luận cần được thu thập để đối chiếu.',
+  GatewayCommentsUnavailable: 'Đã lưu thông tin bài; nguồn bổ sung chưa cung cấp bình luận.',
+  GatewayCoverageUnverified: 'Đã lưu phần dữ liệu nhận được; chưa xác nhận đủ hội thoại.',
+  GatewayUnavailable: 'Nguồn bổ sung hiện chưa khả dụng. Tiến độ đã được giữ.',
+  GatewayCircuitOpen: 'Nguồn bổ sung đang tạm nghỉ sau lỗi; có thể thử lại sau.',
+  GatewayTransportFailure: 'Chưa kết nối được nguồn bổ sung.',
+  GatewayTimeout: 'Nguồn bổ sung phản hồi quá thời gian chờ.',
+  GatewayNotInstalled: 'Nguồn bổ sung chưa sẵn sàng trên server.',
+  GatewayInvalidPayload: 'Dữ liệu từ nguồn bổ sung chưa hợp lệ; đã dừng nhập để kiểm tra.',
+  GatewayPayloadTooLarge: 'Phản hồi từ nguồn bổ sung vượt giới hạn xử lý.',
+  GatewayUnsupportedScope: 'Nguồn bổ sung chưa hỗ trợ bộ lọc hoặc thao tác đã chọn.',
   NativeSessionInvalid: 'Phiên truy cập trên server không hợp lệ. Quản trị viên cần tạo lại phiên.',
   NativeSessionExpired: 'Phiên truy cập đã hết hiệu lực. Quản trị viên cần đăng nhập lại trên nền tảng.',
   NativeSessionHostMismatch: 'URL không thuộc phạm vi phiên của nền tảng; đã dừng tải.',
