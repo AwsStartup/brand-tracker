@@ -25,7 +25,12 @@ async function auditNavigation(page){
   const file=path.resolve(assets,'.'+(name==='/'?'/index.html':name));
   if(!file.startsWith(assets+path.sep)){res.writeHead(403).end();return;}
   try{res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(await fs.readFile(file));}
-  catch{res.writeHead(404).end();}
+  catch{
+   if(!path.extname(name)&&!name.startsWith('/api/')&&!name.startsWith('/health/')){
+    res.setHeader('Content-Type','text/html');res.end(await fs.readFile(path.join(assets,'index.html')));return;
+   }
+   res.writeHead(404).end();
+  }
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true});let page;
@@ -181,7 +186,7 @@ async function auditNavigation(page){
   await page.waitForFunction(()=>window.businessSession?.enabled===false && document.body.dataset.workspaceMode==='analysis');
   await page.waitForTimeout(100);
   assert.equal(await page.locator('#workspace-context-nav').isVisible(),true);
-  assert.equal(await page.locator('#workspace-context-nav [aria-current=page]').getAttribute('href'),'#explore');
+  assert.equal(await page.locator('#workspace-context-nav [aria-current=page]').getAttribute('href'),'/explore');
   await page.evaluate(()=>showPage('research'));
   assert.equal(await page.locator('#workspace-context-nav a').count(),5);
   sessionMode='Guest';await page.goto('http://127.0.0.1:'+server.address().port+'/?fixture=guest#brands');

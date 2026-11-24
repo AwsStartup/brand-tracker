@@ -7,7 +7,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
 (async()=>{
  const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(publicRoot,'.'+(name==='/'?'/index.html':name));
   if(!file.startsWith(publicRoot+path.sep)){res.writeHead(404).end();return;}
-  fs.readFile(file,(error,data)=>{if(error){res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data);});
+  fs.readFile(file,(error,data)=>{if(error){if(!path.extname(name)&&!name.startsWith('/api/')&&!name.startsWith('/health/')){fs.readFile(path.join(publicRoot,'index.html'),(e2,html)=>{if(e2){res.writeHead(404).end();return;}res.setHeader('Content-Type','text/html');res.end(html);});return;}res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data);});
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({headless:true});

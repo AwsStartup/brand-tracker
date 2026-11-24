@@ -23,7 +23,7 @@ async function refreshAccount(){
   document.querySelectorAll('[data-nav="audiences"]').forEach(node=>node.hidden=accountState.enabled&&!admin);
   if(u){const box=$('account-summary');box.replaceChildren();box.append(el('div',admin?'QUẢN TRỊ VIÊN':'TÀI KHOẢN NGHIÊN CỨU','eyebrow'),el('h2',u.name),el('p',u.email));
     const e=accountState.entitlement;box.append(el('p',admin?'Admin vận hành thư viện; không tính vào hạn mức khách hàng.':`${e.plan} · đã dùng ${e.used}/${e.limit} lượt · kỳ kết thúc ${businessDate(e.end)}`));
-    const actions=el('div',null,'business-inline');actions.append(businessButton('Xem gói dịch vụ',()=>{showPage('pricing');}),businessButton('Đăng xuất',async()=>{await api('/api/account/logout','POST',{});location.reload();}));box.append(actions);
+    const actions=el('div',null,'business-inline');actions.append(businessButton('Xem gói dịch vụ',()=>{showPage('pricing');}),businessButton('Đăng xuất',async()=>{await api('/api/account/logout','POST',{});await transitionSessionState('account');}));box.append(actions);
   }
   if(u&& !admin){subscriptionState=await api('/api/billing/subscription');renderSubscription(subscriptionState);}
   else {subscriptionState=null;$('subscription-summary').hidden=true;}
@@ -48,7 +48,7 @@ function renderSubscription(s){
 }
 async function loadPlans(){
   const result=await api('/api/billing/plans'),root=$('plan-cards');root.replaceChildren();
-  $('pricing-note').textContent=result.checkoutEnabled?'Thanh toán chuyển khoản được SePay xác nhận tự động.':'Đang chuẩn bị mở bán. Bạn có thể đăng ký và dùng hạn mức miễn phí.';
+  $('pricing-note').textContent=result.checkoutEnabled?(result.vnpayEnabled&&result.sepayEnabled?'Thanh toán tự động qua mã VietQR (SePay) hoặc cổng thanh toán trực tuyến VNPay.':result.vnpayEnabled?'Thanh toán trực tuyến tự động qua cổng VNPay Sandbox.':'Thanh toán chuyển khoản VietQR được SePay xác nhận tự động.'):'Đang chuẩn bị mở bán. Bạn có thể đăng ký và dùng hạn mức miễn phí.';
   const free=el('article',null,'plan-card');free.append(el('span','KHÁM PHÁ GIÁ TRỊ','plan-pill'),el('h2','Free'),el('div','Miễn phí','plan-price'),el('p','Thử một câu hỏi cụ thể và kiểm tra bằng chứng trước khi chọn gói.'),el('strong',`${result.freeSearchLimit} lượt nghiên cứu / tháng UTC`),businessButton(accountState?.user?'Bắt đầu nghiên cứu':'Tạo tài khoản miễn phí',()=>showPage(accountState?.user?'explore':'account')));root.append(free);
   const proposed=!result.plans.length,plans=proposed?(result.proposals||[]):result.plans;
   for(const p of plans){const recommended=p.recommended||(result.proposals||[]).some(x=>x.id===p.id&&x.recommended),card=el('article',null,'plan-card'+(recommended?' featured':''));card.append(el('span',proposed?'GIÁ ĐỀ XUẤT · CHƯA MỞ BÁN':recommended?'DÀNH CHO FOUNDER':`${p.durationDays} NGÀY SỬ DỤNG`,'plan-pill'),el('h2',p.name),el('div',money(p.priceVnd),'plan-price'),el('span',`/ ${p.durationDays} ngày · trả trước`,'hint'),el('p',p.description),el('strong',`${p.searchLimit} lượt nghiên cứu / kỳ`),el('small','Một tài khoản · dùng chung các công cụ nghiên cứu'));
@@ -74,14 +74,45 @@ async function updateCheckout(manual){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(checkoutTimer);else scheduleCheckout();});
 function renderCheckout(data){
-  clearTimeout(checkoutTimer);checkoutRequest++;checkoutOrder=data.order;const o=data.order,b=data.bank,root=$('checkout-detail');root.replaceChildren();root.hidden=false;
+  clearTimeout(checkoutTimer);checkoutRequest++;checkoutOrder=data.order;const o=data.order,b=data.bank||{},gw=data.gateways||{sepay:Boolean(b.bankAccount),vnpay:false},root=$('checkout-detail');root.replaceChildren();root.hidden=false;
   root.append(el('div',orderState[o.state]||o.state,'business-badge'),el('h2',`${o.planName} · ${money(o.amountVnd)}`));
   if(o.discountVnd>0)root.append(el('p',`Giá gốc ${money(o.listPriceVnd)} · Ưu đãi ${o.discountCode}: −${money(o.discountVnd)}`,'business-notice'));
+  if(typeof location!=='undefined'&&location.search){
+    const qp=new URLSearchParams(location.search);
+    if(qp.get('gateway')==='vnpay'){
+      const vr=qp.get('result');
+      const vMsg=vr==='paid'?'Giao dịch VNPay thành công! Gói dịch vụ đã được kích hoạt tự động.':vr==='cancelled'?'Bạn đã hủy giao dịch trên cổng VNPay. Đơn hàng vẫn còn hiệu lực để thanh toán lại.':vr==='review'?'Giao dịch VNPay đã ghi nhận và đang chờ đối soát bảo vệ.':'Giao dịch VNPay chưa hoàn tất. Bạn có thể thử lại hoặc quét mã VietQR bên dưới.';
+      root.append(el('p',vMsg,'business-notice'));
+    }
+  }
   if(o.state==='Pending'){
-    root.append(el('p','Chuyển đúng số tiền và giữ nguyên nội dung bên dưới. Gói chỉ kích hoạt khi nhận được xác nhận hợp lệ từ SePay.'),el('p',`${b.bankName} · Chủ tài khoản: ${b.bankAccountName}`),el('div',b.bankAccount,'transfer-value'),el('p','Nội dung chuyển khoản'),el('div',o.code,'transfer-value'),el('p',`Hạn thanh toán: ${businessDate(o.expiresUtc)}`,'hint'));
-    const copies=el('div',null,'business-inline');copies.append(copyTransfer('Sao chép tài khoản',b.bankAccount),copyTransfer('Sao chép số tiền',o.amountVnd),copyTransfer('Sao chép nội dung',o.code));root.append(copies);
-    const status=el('p','Đang chờ xác nhận từ SePay. Tự kiểm tra mỗi 7 giây.','hint');status.id='checkout-status';status.setAttribute('role','status');root.append(status);
-    root.append(businessButton('Kiểm tra thanh toán',()=>updateCheckout(true)),businessButton('Hủy đơn',async()=>{checkoutRequest++;await api('/api/billing/orders/'+o.id+'/cancel','POST',{});renderCheckout(await api('/api/billing/orders/'+o.id));await refreshAccount();await loadPlans();await loadMyOrders();}));
+    const grid=el('div',null,'bt-payment-gateways');
+    if(gw.sepay||b.bankAccount){
+      const sepayCard=el('div',null,'bt-gateway-card is-recommended');
+      sepayCard.append(el('span','TỰ ĐỘNG · VIETQR & SEPAY','eyebrow'),el('h3','Chuyển khoản Ngân hàng 24/7'),el('p','Quét mã VietQR động hoặc chuyển đúng số tiền và giữ nguyên nội dung bên dưới để kích hoạt tức thì.'));
+      if(b.vietQrUrl){
+        const qrFrame=el('div',null,'bt-vietqr-frame'),qrImg=document.createElement('img');
+        qrImg.src=b.vietQrUrl;qrImg.width=180;qrImg.height=180;qrImg.alt=`Mã VietQR thanh toán đơn ${o.code}`;qrImg.loading='lazy';
+        qrFrame.append(qrImg);sepayCard.append(qrFrame);
+      }
+      sepayCard.append(el('p',`${b.bankName||''} · Chủ tài khoản: ${b.bankAccountName||''}`),el('div',b.bankAccount||'','transfer-value'),el('p','Nội dung chuyển khoản'),el('div',o.code,'transfer-value'));
+      const copies=el('div',null,'business-inline');copies.append(copyTransfer('Sao chép tài khoản',b.bankAccount),copyTransfer('Sao chép số tiền',o.amountVnd),copyTransfer('Sao chép nội dung',o.code));sepayCard.append(copies);
+      grid.append(sepayCard);
+    }
+    if(gw.vnpay){
+      const vnpCard=el('div',null,'bt-gateway-card');
+      vnpCard.append(el('span','CỔNG THANH TOÁN · VNPAY SANDBOX','eyebrow'),el('h3','Thẻ ATM Nội địa / Quốc tế / VNPay-QR'),el('p','Chuyển hướng an toàn sang cổng VNPay v2.1.0 (ký số HMAC-SHA512). Tự động kích hoạt gói ngay khi hoàn tất.'),
+        businessButton('Thanh toán qua VNPay →',async()=>{
+          const res=await api('/api/billing/orders/'+o.id+'/vnpay','POST',{});
+          if(res?.paymentUrl&&typeof location!=='undefined')location.assign(res.paymentUrl);
+        },'primary'));
+      grid.append(vnpCard);
+    }
+    root.append(grid,el('p',`Hạn thanh toán: ${businessDate(o.expiresUtc)}`,'hint'));
+    const status=el('p','Đang chờ xác nhận thanh toán tự động (SePay / VNPay). Tự kiểm tra mỗi 7 giây.','hint');status.id='checkout-status';status.setAttribute('role','status');root.append(status);
+    const actions=el('div',null,'business-inline');
+    actions.append(businessButton('Kiểm tra thanh toán',()=>updateCheckout(true)),businessButton('Hủy đơn',async()=>{checkoutRequest++;await api('/api/billing/orders/'+o.id+'/cancel','POST',{});renderCheckout(await api('/api/billing/orders/'+o.id));await refreshAccount();await loadPlans();await loadMyOrders();}));
+    root.append(actions);
   }else root.append(el('p',o.state==='Paid'?`Quyền sử dụng từ ${businessDate(o.startsUtc)} đến ${businessDate(o.endsUtc)}.`:'Đơn không còn nhận thanh toán tự động. Nếu đã chuyển tiền, hãy liên hệ quản trị viên kèm mã đơn.'));
   if(activePage!=='pricing')showPage('pricing');
   scheduleCheckout();
@@ -93,7 +124,7 @@ async function loadMyOrders(){if(!accountState?.user)return;const orders=await a
 function adminPanel(name){if(window.BrandTrackerAdmin?.navigate(name))return;document.querySelectorAll('[data-admin-panel]').forEach(n=>n.hidden=n.dataset.adminPanel!==name);document.querySelectorAll('[data-admin-tab]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.adminTab===name)));}
 async function loadAdmin(){if(accountState?.user?.role!=='Admin')return;const d=await api('/api/admin/overview'),root=$('business-kpis');root.replaceChildren();
   for(const [label,value] of [['Khách hàng',d.customers],['Gói đang hiệu lực',d.activeSubscriptions],['Tiền đơn đã nhận',money(d.collectedVnd)],['Đơn chờ thanh toán',d.pendingOrders],['Thu trong tháng UTC',money(d.collectedThisMonthVnd)],['Giao dịch cần đối soát',d.paymentsToReview],['Lượt tìm trong tháng UTC',d.searchesThisMonth],['Crawl đang chạy / chờ',d.crawlBacklog]]){const card=el('article',null,'business-kpi');card.append(el('span',label),el('strong',String(value)));root.append(card);}
-  $('admin-readiness').textContent=`SePay: ${d.paymentConfigured?'đã cấu hình':'chưa cấu hình'} · Checkout: ${d.checkoutEnabled?'đã bật':'chưa mở bán'} · Đăng ký: ${d.registrationEnabled?'đang mở':'đang đóng'}. Tiền đã nhận là tổng đơn thanh toán, chưa trừ khoản hoàn tiền xử lý ngoài hệ thống.`;
+  $('admin-readiness').textContent=`SePay: ${d.sepayConfigured??d.paymentConfigured?'đã cấu hình':'chưa cấu hình'} · VNPay: ${d.vnpayConfigured?'đã cấu hình':'chưa cấu hình'} · Checkout: ${d.checkoutEnabled?'đã bật':'chưa mở bán'} · Đăng ký: ${d.registrationEnabled?'đang mở':'đang đóng'}. Tiền đã nhận là tổng đơn thanh toán, chưa trừ khoản hoàn tiền xử lý ngoài hệ thống.`;
   await Promise.all([loadAdminUsers(),loadAdminPlans(),loadAdminOrders(),loadPayments(),loadAudit(),loadDiscounts()]);
 }
 function clearAdminRecordTable(root){window.BrandTrackerAdminUi?.clearTable(root);root.replaceChildren();}
@@ -172,11 +203,27 @@ function renderPaymentActions(row,p){
   row.append(preview,businessButton('Ghi nhận đã xử lý bên ngoài (không cấp quyền)',async()=>{await api('/api/admin/payments/'+p.id+'/review','POST',{note:note.value});await loadAdmin();}));
 }
 async function loadAudit(){const rows=await api('/api/admin/audit?page='+adminAuditPage),root=$('admin-audit');clearAdminRecordTable(root);for(const a of rows){const row=el('article',null,'business-row');row.append(el('strong',a.action),el('p',a.note||a.target),el('small',`${businessDate(a.createdUtc)} · ${a.actorId||'Hệ thống'} · ${a.target}`));root.append(row);}showAdminRecordTable(root,'audit',rows);$('audit-page').textContent='Trang '+adminAuditPage;$('audit-prev').disabled=adminAuditPage<=1;$('audit-next').disabled=rows.length<50;}
+async function transitionSessionState(targetRoute){
+  csrfToken=null;checkoutOrder=null;clearTimeout(checkoutTimer);
+  await refreshAccount();await loadPlans();
+  if(accountState.user){
+    await Promise.all([status(),search(),loadResearch(),loadMyOrders()]);
+    if(accountState.user.role==='Admin')await Promise.all([refreshRuns(),loadSchedules(),loadAdmin()]);
+  }else{
+    $('status').textContent='Đăng nhập để khám phá thư viện nghiên cứu';
+    $('results')?.replaceChildren();$('home-recent')?.replaceChildren();
+  }
+  window.dispatchEvent(new CustomEvent('brandtracker:session-changed',{detail:accountState}));
+  showPage(targetRoute||(accountState.user?'brands':'account'));
+}
 async function startBusiness(){
+  const entryPathname=location.pathname,entryHash=location.hash;
+  const hasExplicitEntry=(entryPathname&&entryPathname!=='/'&&entryPathname!=='/index.html')||(entryHash&&!entryHash.startsWith('#comment-')&&entryHash!=='#main');
+  const entryResolved=hasExplicitEntry?BrandTrackerRoutes.resolveLocation({pathname:entryPathname,hash:entryHash}):null;
   const fragment=await fetch('/business-fragment.html?v=20261107-ui5r1',{cache:'no-cache'});if(!fragment.ok)throw Error('Chưa tải được giao diện tài khoản.');const wrapper=el('div');wrapper.innerHTML=await fragment.text();$('main').append(...wrapper.children);
-  bindForm('login-form',async data=>{await api('/api/account/login','POST',data);location.reload();});
-  bindForm('register-form',async data=>{await api('/api/account/register','POST',data);location.reload();});
-  bindForm('password-form',async data=>{await api('/api/account/password','POST',data);location.reload();});
+  bindForm('login-form',async(data,form)=>{await api('/api/account/login','POST',data);form.reset();await transitionSessionState('brands');});
+  bindForm('register-form',async(data,form)=>{await api('/api/account/register','POST',data);form.reset();await transitionSessionState('brands');});
+  bindForm('password-form',async(data,form)=>{await api('/api/account/password','POST',data);form.reset();$('message').textContent='Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.';await transitionSessionState('account');});
   bindForm('reset-form',async(data,form)=>{await api('/api/account/reset','POST',data);form.reset();$('message').textContent='Đã đổi mật khẩu. Bạn có thể đăng nhập.';});
   $('orders-refresh').onclick=()=>perform(async()=>{await refreshAccount();await loadMyOrders();});$('admin-refresh').onclick=()=>perform(loadAdmin);
   document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminPanel(b.dataset.adminTab));adminPanel('customers');
@@ -189,10 +236,16 @@ async function startBusiness(){
   bindForm('plan-form',async(data,form)=>{const input={name:data.name,description:data.description,priceVnd:Number(data.priceVnd),durationDays:Number(data.durationDays),searchLimit:Number(data.searchLimit),published:form.elements.published.checked};await api('/api/admin/plans'+(data.id?'/'+data.id:''),data.id?'PUT':'POST',input);form.reset();form.elements.id.value='';$('plan-form-title').textContent='Tạo gói mới';await loadAdminPlans();await loadPlans();});
   $('plan-new').onclick=()=>{$('plan-form').reset();$('plan-form').elements.id.value='';$('plan-form-title').textContent='Tạo gói mới';};
   setupCommercial();
-  const me=await fetch('/api/account/me');if(me.status===503){accountState={enabled:false,user:null};window.businessSession=accountState;await status();await search();await refreshRuns();await loadResearch();await loadSchedules();showPage(location.hash.slice(1)||'explore',false);return;}
+  const me=await fetch('/api/account/me');if(me.status===503){accountState={enabled:false,user:null};window.businessSession=accountState;await status();await search();await refreshRuns();await loadResearch();await loadSchedules();const target=entryResolved?(entryResolved.path||entryResolved.route):'explore';if(entryResolved?.threadId){await openThread(entryResolved.threadId);}else showPage(target,false);return;}
   await refreshAccount();await loadPlans();
   if(accountState.user){await status();await search();await loadResearch();await loadMyOrders();if(accountState.user.role==='Admin'){await refreshRuns();await loadSchedules();await loadAdmin();}}
   else $('status').textContent='Đăng nhập để khám phá thư viện nghiên cứu';
-  businessReady=true;const requested=location.hash.slice(1)||(accountState.enabled?'brands':'explore');showPage(accountState.enabled&&!accountState.user&&!['pricing','account'].includes(requested)?'account':requested==='admin'&&accountState.user?.role!=='Admin'?'account':requested,false);
+  businessReady=true;
+  window.BrandTrackerReactive?.syncRealtimeStream();
+  const requested=entryResolved?entryResolved.route:(accountState.enabled?'brands':'explore');
+  const resolvedTarget=accountState.enabled&&!accountState.user&&!['pricing','account'].includes(requested)?'account':requested.startsWith('admin')&&accountState.user?.role!=='Admin'?'account':(entryResolved?.path||requested);
+  if(entryResolved?.threadId&&accountState.user){await openThread(entryResolved.threadId);}
+  else if(entryResolved?.orderId&&accountState.user){showPage(resolvedTarget,false);try{renderCheckout(await api('/api/billing/orders/'+entryResolved.orderId));}catch{}}
+  else showPage(resolvedTarget,false);
 }
 perform(startBusiness);

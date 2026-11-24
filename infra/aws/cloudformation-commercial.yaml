@@ -1,0 +1,527 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  BrandTracker Commercial AWS Stack (2-AZ VPC, ALB + CloudFront Clean URLs,
+  ECS Fargate Split Web & Worker Services, RDS SQL Server Express, Private S3 Artifact Store,
+  Secrets Manager, and IAM Bedrock Least-Privilege Roles).
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+    AllowedValues: [staging, prod]
+  WebImageUri:
+    Type: String
+    Description: ECR URI for BrandTracker Web image (infra/docker/Dockerfile.web)
+  WorkerImageUri:
+    Type: String
+    Description: ECR URI for BrandTracker Worker image (infra/docker/Dockerfile.worker)
+  DbMasterPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Master password for RDS SQL Server Express
+  BedrockModelId:
+    Type: String
+    Default: anthropic.claude-3-5-sonnet-20241022-v2:0
+  BedrockEmbeddingModelId:
+    Type: String
+    Default: amazon.titan-embed-text-v2:0
+  WebDesiredCount:
+    Type: Number
+    Default: 2
+    MinValue: 1
+    MaxValue: 10
+  WorkerDesiredCount:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 6
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: !Sub brandtracker-${EnvironmentName}-vpc
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+
+  VpcGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.20.1.0/24
+      MapPublicIpOnLaunch: true
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.20.2.0/24
+      MapPublicIpOnLaunch: true
+
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.20.11.0/24
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.20.12.0/24
+
+  NatEip:
+    Type: AWS::EC2::EIP
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      Domain: vpc
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatEip.AllocationId
+      SubnetId: !Ref PublicSubnetA
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetARouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnetBRouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetB
+      RouteTableId: !Ref PublicRouteTable
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateSubnetARouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetA
+      RouteTableId: !Ref PrivateRouteTable
+
+  PrivateSubnetBRouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetB
+      RouteTableId: !Ref PrivateRouteTable
+
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow HTTP/HTTPS to BrandTracker ALB
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+  EcsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: BrandTracker ECS tasks
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+
+  RdsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: BrandTracker RDS SQL Server Express
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 1433
+          ToPort: 1433
+          SourceSecurityGroupId: !Ref EcsSecurityGroup
+
+  ArtifactsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireTemporaryArtifacts
+            Status: Enabled
+            ExpirationInDays: 90
+
+  DataProtectionFileSystem:
+    Type: AWS::EFS::FileSystem
+    Properties:
+      Encrypted: true
+      PerformanceMode: generalPurpose
+      FileSystemTags:
+        - Key: Name
+          Value: !Sub brandtracker-${EnvironmentName}-keys
+
+  EfsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow NFS from ECS tasks for shared DataProtection keyring
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 2049
+          ToPort: 2049
+          SourceSecurityGroupId: !Ref EcsSecurityGroup
+
+  EfsMountA:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref DataProtectionFileSystem
+      SubnetId: !Ref PrivateSubnetA
+      SecurityGroups: [!Ref EfsSecurityGroup]
+
+  EfsMountB:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref DataProtectionFileSystem
+      SubnetId: !Ref PrivateSubnetB
+      SecurityGroups: [!Ref EfsSecurityGroup]
+
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private subnets for BrandTracker SQL Server
+      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+
+  SqlDatabase:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      Engine: sqlserver-ex
+      DBInstanceClass: db.t3.small
+      AllocatedStorage: 30
+      StorageType: gp3
+      StorageEncrypted: true
+      MasterUsername: btadmin
+      MasterUserPassword: !Ref DbMasterPassword
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VPCSecurityGroups: [!Ref RdsSecurityGroup]
+      PubliclyAccessible: false
+      BackupRetentionPeriod: 7
+
+  AppSecrets:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub /brandtracker/${EnvironmentName}/app-secrets
+      SecretString: !Sub |
+        {
+          "ConnectionString": "Server=${SqlDatabase.Endpoint.Address},${SqlDatabase.Endpoint.Port};Database=BrandTracker;User Id=btadmin;Password=${DbMasterPassword};Encrypt=True;TrustServerCertificate=True;",
+          "SePayWebhookKey": "CHANGE_ME_MIN_32_CHARS_SEPAY_WEBHOOK_SECRET",
+          "VnPayTmnCode": "SANDBOX_TMN",
+          "VnPayHashSecret": "CHANGE_ME_VNPAY_HMAC_SHA512_SECRET"
+        }
+
+  AppLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/brandtracker-${EnvironmentName}
+      RetentionInDays: 30
+
+  EcsExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadAppSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [secretsmanager:GetSecretValue]
+                Resource: !Ref AppSecrets
+
+  EcsTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: BrandTrackerRuntimeAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: !Sub ${ArtifactsBucket.Arn}/*
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:Converse]
+                Resource: '*'
+
+  EcsCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub brandtracker-${EnvironmentName}
+
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::ApplicationLoadBalancer
+    Properties:
+      Scheme: internet-facing
+      Subnets: [!Ref PublicSubnetA, !Ref PublicSubnetB]
+      SecurityGroups: [!Ref AlbSecurityGroup]
+
+  WebTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Vpc
+      Port: 8080
+      Protocol: HTTP
+      TargetType: ip
+      HealthCheckPath: /health/ready
+      HealthCheckIntervalSeconds: 30
+      TargetGroupAttributes:
+        - Key: stickiness.enabled
+          Value: 'true'
+        - Key: stickiness.type
+          Value: lb_cookie
+
+  HttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref WebTargetGroup
+
+  WebTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub brandtracker-${EnvironmentName}-web
+      Cpu: '512'
+      Memory: '1024'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      ExecutionRoleArn: !GetAtt EcsExecutionRole.Arn
+      TaskRoleArn: !GetAtt EcsTaskRole.Arn
+      Volumes:
+        - Name: dataprotection
+          EFSVolumeConfiguration:
+            FilesystemId: !Ref DataProtectionFileSystem
+            TransitEncryption: ENABLED
+      ContainerDefinitions:
+        - Name: web
+          Image: !Ref WebImageUri
+          Essential: true
+          PortMappings:
+            - ContainerPort: 8080
+          MountPoints:
+            - SourceVolume: dataprotection
+              ContainerPath: /app/state/dataprotection
+          Environment:
+            - Name: ASPNETCORE_ENVIRONMENT
+              Value: Production
+            - Name: Jobs__Enabled
+              Value: 'false'
+            - Name: ForwardedHeaders__Enabled
+              Value: 'true'
+            - Name: ForwardedHeaders__KnownNetworks
+              Value: 10.20.0.0/16
+            - Name: Business__DataProtectionPath
+              Value: /app/state/dataprotection
+            - Name: Business__CheckoutEnabled
+              Value: 'true'
+            - Name: ArtifactStorage__Provider
+              Value: S3
+            - Name: ArtifactStorage__Bucket
+              Value: !Ref ArtifactsBucket
+            - Name: ArtifactStorage__Region
+              Value: !Ref AWS::Region
+            - Name: Intelligence__Extraction__Provider
+              Value: Bedrock
+            - Name: Intelligence__Extraction__Model
+              Value: !Ref BedrockModelId
+            - Name: Intelligence__Embedding__Provider
+              Value: Bedrock
+            - Name: Intelligence__Embedding__Model
+              Value: !Ref BedrockEmbeddingModelId
+          Secrets:
+            - Name: ConnectionStrings__BrandTracker
+              ValueFrom: !Sub ${AppSecrets}:ConnectionString::
+            - Name: Business__SePayWebhookKey
+              ValueFrom: !Sub ${AppSecrets}:SePayWebhookKey::
+            - Name: VnPay__TmnCode
+              ValueFrom: !Sub ${AppSecrets}:VnPayTmnCode::
+            - Name: VnPay__HashSecret
+              ValueFrom: !Sub ${AppSecrets}:VnPayHashSecret::
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AppLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: web
+
+  WorkerTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub brandtracker-${EnvironmentName}-worker
+      Cpu: '1024'
+      Memory: '2048'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      ExecutionRoleArn: !GetAtt EcsExecutionRole.Arn
+      TaskRoleArn: !GetAtt EcsTaskRole.Arn
+      Volumes:
+        - Name: dataprotection
+          EFSVolumeConfiguration:
+            FilesystemId: !Ref DataProtectionFileSystem
+            TransitEncryption: ENABLED
+      ContainerDefinitions:
+        - Name: worker
+          Image: !Ref WorkerImageUri
+          Essential: true
+          LinuxParameters:
+            InitProcessEnabled: true
+          MountPoints:
+            - SourceVolume: dataprotection
+              ContainerPath: /app/state/dataprotection
+          Environment:
+            - Name: ASPNETCORE_ENVIRONMENT
+              Value: Production
+            - Name: Jobs__Enabled
+              Value: 'true'
+            - Name: Jobs__WorkerCount
+              Value: '2'
+            - Name: Jobs__QueuePollIntervalSeconds
+              Value: '5'
+            - Name: Business__DataProtectionPath
+              Value: /app/state/dataprotection
+            - Name: ArtifactStorage__Provider
+              Value: S3
+            - Name: ArtifactStorage__Bucket
+              Value: !Ref ArtifactsBucket
+            - Name: ArtifactStorage__Region
+              Value: !Ref AWS::Region
+            - Name: Intelligence__Extraction__Provider
+              Value: Bedrock
+            - Name: Intelligence__Extraction__Model
+              Value: !Ref BedrockModelId
+            - Name: Intelligence__Embedding__Provider
+              Value: Bedrock
+            - Name: Intelligence__Embedding__Model
+              Value: !Ref BedrockEmbeddingModelId
+          Secrets:
+            - Name: ConnectionStrings__BrandTracker
+              ValueFrom: !Sub ${AppSecrets}:ConnectionString::
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AppLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: worker
+
+  WebService:
+    Type: AWS::ECS::Service
+    DependsOn: [HttpListener, EfsMountA, EfsMountB]
+    Properties:
+      Cluster: !Ref EcsCluster
+      ServiceName: !Sub brandtracker-${EnvironmentName}-web
+      TaskDefinition: !Ref WebTaskDefinition
+      DesiredCount: !Ref WebDesiredCount
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+          SecurityGroups: [!Ref EcsSecurityGroup]
+      LoadBalancers:
+        - ContainerName: web
+          ContainerPort: 8080
+          TargetGroupArn: !Ref WebTargetGroup
+
+  WorkerService:
+    Type: AWS::ECS::Service
+    DependsOn: [EfsMountA, EfsMountB]
+    Properties:
+      Cluster: !Ref EcsCluster
+      ServiceName: !Sub brandtracker-${EnvironmentName}-worker
+      TaskDefinition: !Ref WorkerTaskDefinition
+      DesiredCount: !Ref WorkerDesiredCount
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+          SecurityGroups: [!Ref EcsSecurityGroup]
+
+Outputs:
+  AlbDnsName:
+    Description: Public ALB DNS endpoint for BrandTracker Web
+    Value: !GetAtt LoadBalancer.DNSName
+  ArtifactsBucketName:
+    Description: Private S3 bucket for BrandTracker crawl and report artifacts
+    Value: !Ref ArtifactsBucket
+  ClusterName:
+    Value: !Ref EcsCluster

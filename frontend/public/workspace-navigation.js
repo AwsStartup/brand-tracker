@@ -127,7 +127,7 @@
       inner.replaceChildren();
       for (const tab of tabs) {
         const link = document.createElement('a');
-        link.href = '#' + tab.route;
+        link.href = '/' + tab.route;
         if (tab.isPrimary) {
           link.dataset.contextRoute = tab.route;
         } else {
@@ -339,7 +339,7 @@
           <strong>Đã hoàn thành phân tích từ các phản hồi vừa thu thập</strong>
           <p>Bản đánh giá vấn đề và bằng chứng trích dẫn đã sẵn sàng để đối chiếu.</p>
         </div>
-        <a href="#problems" data-route="problems" class="workspace-live-answer-btn">Xem kết quả phân tích →</a>
+        <a href="/problems" data-route="problems" class="workspace-live-answer-btn">Xem kết quả phân tích →</a>
       `;
       const btn = banner.querySelector('.workspace-live-answer-btn');
       if (btn) {
@@ -390,7 +390,7 @@
           emptyPlaceholder.innerHTML = `
             <h3>Chưa có dữ liệu thu thập trực tiếp</h3>
             <p>Chưa có lượt tìm kiếm trực tiếp nào được chạy trong phiên này. Mở Thu thập mới để tìm bài viết và bình luận trên mạng xã hội.</p>
-            <a href="#collect" data-route="collect" class="workspace-empty-action">Mở Thu thập mới →</a>
+            <a href="/collect" data-route="collect" class="workspace-empty-action">Mở Thu thập mới →</a>
           `;
           const actionBtn = emptyPlaceholder.querySelector('.workspace-empty-action');
           if (actionBtn) {

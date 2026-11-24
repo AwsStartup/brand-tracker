@@ -7,9 +7,9 @@ using TopProblem.Infrastructure;
 namespace TopProblem.Api;
 public static class BusinessAccess
 {
-    private static readonly HashSet<string> Public = ["/api/account/me","/api/account/csrf","/api/account/login","/api/account/register","/api/account/reset","/api/billing/plans","/api/billing/sepay/webhook"];
+    private static readonly HashSet<string> Public = ["/api/account/me","/api/account/csrf","/api/account/login","/api/account/register","/api/account/reset","/api/billing/plans","/api/billing/sepay/webhook","/api/billing/vnpay/ipn","/api/billing/vnpay/return"];
     public static bool MemberRoute(string method,string path) =>
-        method == "GET" && path == "/api/config/evidence" ||
+        method == "GET" && path is "/api/config/evidence" or "/api/events/stream" ||
         method is "GET" or "PUT" && Regex.IsMatch(path,@"^/api/threads/[^/]+/review$") ||
         method == "GET" && Regex.IsMatch(path,@"^/api/threads/[^/]+/review/preview$") ||
         method == "POST" && Regex.IsMatch(path,@"^/api/threads/[^/]+/review/snapshots$") ||
@@ -27,7 +27,7 @@ public static class BusinessAccess
             Regex.IsMatch(path,@"^/api/threads/[^/]+(?:/(?:comments|statistics|engagement|intelligence|comment-quality|graph|problem-graph|export))?$"))) ||
         method=="POST"&&Regex.IsMatch(path,@"^/api/research/live/[0-9a-fA-F-]{36}/cancel$") ||
         method=="POST"&&path is ("/api/research/live" or "/api/discovery/search" or "/api/discovery/network" or "/api/research/plan" or "/api/research/answers") || path.StartsWith("/api/account/",StringComparison.Ordinal)||
-        path.StartsWith("/api/billing/",StringComparison.Ordinal)&&path!="/api/billing/sepay/webhook";
+        path.StartsWith("/api/billing/",StringComparison.Ordinal)&&path is not ("/api/billing/sepay/webhook" or "/api/billing/vnpay/ipn" or "/api/billing/vnpay/return");
     public static async Task Invoke(HttpContext c,RequestDelegate next,BusinessOptions options,ProblemDbContext db,IAntiforgery antiforgery)
     {
         var path=c.Request.Path.Value??"";
@@ -47,7 +47,7 @@ public static class BusinessAccess
             if(user==null)throw new BusinessException(401,"Vui lòng đăng nhập để tiếp tục.");
             if(user.Role!="Admin"&&!MemberRoute(c.Request.Method,path))throw new BusinessException(403,"Chức năng này dành cho quản trị viên.");
         }
-        if(c.Request.Method is not("GET" or "HEAD" or "OPTIONS")&&path!="/api/billing/sepay/webhook")
+        if(c.Request.Method is not("GET" or "HEAD" or "OPTIONS")&&path is not ("/api/billing/sepay/webhook" or "/api/billing/vnpay/ipn"))
         {
             try{await antiforgery.ValidateRequestAsync(c);}catch(AntiforgeryValidationException){throw new BusinessException(400,"Phiên xác nhận đã hết hạn. Hãy tải lại trang.");}
         }

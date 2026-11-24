@@ -1,12 +1,22 @@
-/* Navigation and presentation; data operations live in app.js / intelligence.js. */
+/* Navigation and presentation; clean History API URLs + legacy #hash compatibility. */
 let activePage = 'explore', returnPage = 'conversations';
 const validPages = new Set(BrandTrackerRoutes.routes);
-function showPage(name, updateHash = true) {
-  let route = BrandTrackerRoutes.resolve(validPages.has(name) ? name : 'brands');
+
+function formatTargetUrl(route) {
+  if (location.protocol === 'file:') return '#' + route.route;
+  if (route.page === 'thread' && currentThreadId) return '/threads/' + encodeURIComponent(currentThreadId);
+  return route.path || ('/' + route.route);
+}
+
+function showPage(name, updateUrl = true) {
+  let route = BrandTrackerRoutes.resolve(name);
+  if (route.threadId && !currentThreadId) currentThreadId = route.threadId;
   name = route.page;
-  const session=window.businessSession;
-  if(session?.enabled && ((!session.user && !['account','pricing'].includes(name)) || (session.user?.role!=='Admin' && ['admin','sources','audiences'].includes(name))))route=BrandTrackerRoutes.resolve('account');
-  if (route.page === 'thread' && !currentThreadId) route=BrandTrackerRoutes.resolve('conversations');
+  const session = window.businessSession;
+  if (session?.enabled && ((!session.user && !['account', 'pricing'].includes(name)) || (session.user?.role !== 'Admin' && ['admin', 'sources', 'audiences'].includes(name)))) {
+    route = BrandTrackerRoutes.resolve('account');
+  }
+  if (route.page === 'thread' && !currentThreadId) route = BrandTrackerRoutes.resolve('conversations');
   name = route.page;
   if (activePage !== 'thread' && name === 'thread') returnPage = document.body.dataset.workspaceRoute || activePage;
   activePage = name;
@@ -26,21 +36,47 @@ function showPage(name, updateHash = true) {
     if (link.closest('#workspace-primary-nav') ? target.section === route.section : link.dataset.route === route.route) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  if (updateHash && location.hash !== '#' + route.route) history.pushState(null, '', '#' + route.route);
+
+  const targetUrl = formatTargetUrl(route);
+  if (location.protocol === 'file:') {
+    if (updateUrl && location.hash !== targetUrl) history.pushState(null, '', targetUrl);
+  } else {
+    const currentUrl = location.pathname + (location.hash && !location.hash.startsWith('#comment-') && location.hash !== '#main' ? location.hash : '');
+    if (updateUrl && currentUrl !== targetUrl) {
+      history.pushState({ route: route.route, path: targetUrl }, '', targetUrl);
+    } else if (!updateUrl && location.hash && !location.hash.startsWith('#comment-') && location.hash !== '#main') {
+      // Transparently upgrade legacy /#route URLs to clean /route URLs without adding duplicate history entry
+      history.replaceState({ route: route.route, path: targetUrl }, '', targetUrl + location.search);
+    }
+  }
+
   document.title = `BrandTracker · ${route.title}`;
   window.scrollTo({top: 0, behavior: 'instant'});
-  if(typeof businessPageChanged==='function')businessPageChanged(name);
-  window.dispatchEvent(new CustomEvent('brandtracker:page', {detail: {name,...route}}));
+  if (typeof businessPageChanged === 'function') businessPageChanged(name);
+  window.dispatchEvent(new CustomEvent('brandtracker:page', {detail: {name, ...route}}));
   if (route.crmTab) window.BrandTrackerCrm?.setSection(route.crmTab);
 }
+
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-nav]');
-  if (button) showPage(button.dataset.nav);
+  if (button) {
+    event.preventDefault();
+    showPage(button.dataset.nav);
+  }
 });
-function syncRoute() { if (!location.hash.startsWith('#comment-') && location.hash !== '#main') showPage(location.hash.slice(1) || 'brands', false); }
+
+function syncRoute() {
+  if (location.hash.startsWith('#comment-') || location.hash === '#main') return;
+  const resolved = BrandTrackerRoutes.resolveLocation(location);
+  if (resolved.threadId && typeof openThread === 'function' && currentThreadId !== resolved.threadId) {
+    perform(() => openThread(resolved.threadId));
+    return;
+  }
+  showPage(resolved.path || resolved.route, false);
+}
 window.addEventListener('hashchange', syncRoute);
 window.addEventListener('popstate', syncRoute);
-$('close-thread').onclick = () => { clearTimeout(analysisTimer); showPage(returnPage === 'thread' ? 'conversations' : returnPage); };
+$('close-thread').onclick = () => { clearTimeout(analysisTimer); currentThreadId = null; showPage(returnPage === 'thread' ? 'conversations' : returnPage); };
 function focusDiscovery() { showPage('explore'); $('discovery-query').focus(); }
 $('quick-search').onclick = focusDiscovery;
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); focusDiscovery(); } });
@@ -91,4 +127,6 @@ function renderDiscoveryOverview(overview) {
   }
   if (!overview.stances.some(s => s.value === 'Contradicts')) section.append(el('p', 'Chưa thấy ý kiến phản biện trong các kết quả này; điều đó không có nghĩa mọi người đều đồng ý.', 'hint'));
 }
-showPage(location.hash.slice(1) || 'brands', false);
+const initialResolved = BrandTrackerRoutes.resolveLocation(location);
+if (initialResolved.threadId) currentThreadId = initialResolved.threadId;
+showPage(initialResolved.path || initialResolved.route, false);

@@ -110,6 +110,15 @@ public sealed class RequestBudget(int maximum, Func<CancellationToken, Task>? au
         if (authorize != null) await authorize(token);
         Take();
     }
+    public async Task<bool> TryTakeAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (Used >= maximum) return false;
+        if (authorize != null) await authorize(token);
+        if (Used >= maximum) return false;
+        Used++;
+        return true;
+    }
     public Task ValidateAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

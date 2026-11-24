@@ -10,8 +10,18 @@ public sealed class AiModelOptions
     public string Provider { get; set; } = "OpenAI";
     public string Model { get; set; } = "";
     public string ApiKey { get; set; } = "";
+    public string Region { get; set; } = "";
     public string Revision { get; set; } = "1";
-    public bool Configured => Provider is "OpenAI" or "Gemini" && !string.IsNullOrWhiteSpace(Model) && !string.IsNullOrWhiteSpace(ApiKey);
+    public string EffectiveRegion =>
+        !string.IsNullOrWhiteSpace(Region) ? Region.Trim()
+        : Environment.GetEnvironmentVariable("AWS_REGION")
+          ?? Environment.GetEnvironmentVariable("AWS_DEFAULT_REGION")
+          ?? "ap-southeast-1";
+    public bool Configured =>
+        !string.IsNullOrWhiteSpace(Model) &&
+        (Provider is "OpenAI" or "Gemini"
+            ? !string.IsNullOrWhiteSpace(ApiKey)
+            : Provider == "Bedrock" && (!string.IsNullOrWhiteSpace(ApiKey) || AwsSigV4.ResolveCredentials(null) != null));
     public string Space => $"{Provider}/{Model}/{Revision}/problem-v1";
 }
 public sealed class IntelligenceOptions
@@ -33,9 +43,10 @@ public sealed class IntelligenceOptions
         if (MaxContextChars is < 2000 or > 24000 || MaxOutputTokens is < 500 or > 8000 || TimeoutSeconds is < 5 or > 180)
             throw new InvalidOperationException("Intelligence budgets exceed allowed bounds.");
         foreach (var o in new[] { Extraction, Embedding })
-            if (o.Provider is not ("OpenAI" or "Gemini") || o.Model.Length > 160 || o.Revision.Length is < 1 or > 32 ||
+            if (o.Provider is not ("OpenAI" or "Gemini" or "Bedrock") || o.Model.Length > 160 || o.Revision.Length is < 1 or > 32 ||
+                o.Region.Length > 40 || o.Region.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '-')) ||
                 o.Model.Any(c => !(char.IsLetterOrDigit(c) || c is '-' or '_' or '.' or ':')))
-                throw new InvalidOperationException("Use OpenAI or Gemini and a model ID without a URL/path.");
+                throw new InvalidOperationException("Use OpenAI, Gemini, or Bedrock and a model ID without a URL/path.");
     }
 }
 
@@ -117,14 +128,27 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
     private async Task<StructuredResponse> StructuredAsync(string prompt, string input, object schema, string name,
         CancellationToken token, ExtractionObserver? observer = null)
     {
-        var cfg = options.Extraction; var openAi = cfg.Provider == "OpenAI";
-        object body = openAi ? new { model = cfg.Model, store = false, instructions = prompt, input,
-            max_output_tokens = options.MaxOutputTokens, text = new { format = new { type = "json_schema", name, strict = true, schema } } }
-            : new { systemInstruction = new { parts = new[] { new { text = prompt } } },
-                contents = new[] { new { role = "user", parts = new[] { new { text = input } } } },
-                generationConfig = new { maxOutputTokens = options.MaxOutputTokens, responseMimeType = "application/json", responseJsonSchema = schema } };
+        var cfg = options.Extraction;
+        var openAi = cfg.Provider == "OpenAI";
+        var bedrock = cfg.Provider == "Bedrock";
+        object body = openAi
+            ? new { model = cfg.Model, store = false, instructions = prompt, input,
+                max_output_tokens = options.MaxOutputTokens, text = new { format = new { type = "json_schema", name, strict = true, schema } } }
+            : bedrock
+                ? new {
+                    system = new[] { new { text = prompt } },
+                    messages = new[] { new { role = "user", content = new[] { new { text = input } } } },
+                    inferenceConfig = new { maxTokens = options.MaxOutputTokens, temperature = 0 },
+                    toolConfig = new {
+                        tools = new[] { new { toolSpec = new { name, description = "Emit JSON matching the schema.", inputSchema = new { json = schema } } } },
+                        toolChoice = new { tool = new { name } }
+                    }
+                }
+                : new { systemInstruction = new { parts = new[] { new { text = prompt } } },
+                    contents = new[] { new { role = "user", parts = new[] { new { text = input } } } },
+                    generationConfig = new { maxOutputTokens = options.MaxOutputTokens, responseMimeType = "application/json", responseJsonSchema = schema } };
         if (observer != null) await observer.BeforeRequest(token);
-        using var result = await SendAsync(cfg, openAi ? "responses" : ":generateContent", body, token, name);
+        using var result = await SendAsync(cfg, openAi ? "responses" : bedrock ? "converse" : ":generateContent", body, token, name);
         try
         {
             var root = result.RootElement; string json; long? inputTokens; long? outputTokens;
@@ -136,6 +160,19 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
                 if (parts.Any(x => x.GetProperty("type").GetString() == "refusal")) throw new AnalysisException("AiRefused");
                 json = string.Concat(parts.Where(x => x.GetProperty("type").GetString() == "output_text").Select(x => x.GetProperty("text").GetString()));
                 inputTokens = Number(root, "usage", "input_tokens"); outputTokens = Number(root, "usage", "output_tokens");
+            }
+            else if (bedrock)
+            {
+                var stopReason = root.GetProperty("stopReason").GetString();
+                if (stopReason is "guardrail_intervened" or "content_filtered") throw new AnalysisException("AiRefused");
+                if (stopReason is not ("tool_use" or "end_turn")) throw new AnalysisException("AiIncompleteOutput");
+                var contentBlocks = root.GetProperty("output").GetProperty("message").GetProperty("content").EnumerateArray().ToArray();
+                var toolInput = contentBlocks
+                    .Where(b => b.TryGetProperty("toolUse", out _))
+                    .Select(b => b.GetProperty("toolUse").GetProperty("input").GetRawText())
+                    .FirstOrDefault();
+                json = toolInput ?? string.Concat(contentBlocks.Where(b => b.TryGetProperty("text", out _)).Select(b => b.GetProperty("text").GetString()));
+                inputTokens = Number(root, "usage", "inputTokens"); outputTokens = Number(root, "usage", "outputTokens");
             }
             else
             {
@@ -156,13 +193,31 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
     public async Task<float[]> EmbedAsync(string text, bool query, CancellationToken token)
     {
         if (!options.VectorReady) throw new AnalysisException("EmbeddingUnavailable");
-        var cfg = options.Embedding; var openAi = cfg.Provider == "OpenAI";
-        object body = openAi ? new { model = cfg.Model, input = text, encoding_format = "float" }
-            : new { model = "models/" + cfg.Model, content = new { parts = new[] { new { text } } }, taskType = query ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT" };
-        using var result = await SendAsync(cfg, openAi ? "embeddings" : ":embedContent", body, token);
+        var cfg = options.Embedding;
+        var openAi = cfg.Provider == "OpenAI";
+        var bedrock = cfg.Provider == "Bedrock";
+        var cohere = bedrock && cfg.Model.StartsWith("cohere.", StringComparison.OrdinalIgnoreCase);
+        object body = openAi
+            ? new { model = cfg.Model, input = text, encoding_format = "float" }
+            : bedrock
+                ? (cohere
+                    ? new { texts = new[] { text }, input_type = query ? "search_query" : "search_document" }
+                    : new { inputText = text, normalize = true })
+                : new { model = "models/" + cfg.Model, content = new { parts = new[] { new { text } } }, taskType = query ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT" };
+        using var result = await SendAsync(cfg, openAi ? "embeddings" : bedrock ? "invoke" : ":embedContent", body, token);
         try
         {
-            var values = openAi ? result.RootElement.GetProperty("data")[0].GetProperty("embedding") : result.RootElement.GetProperty("embedding").GetProperty("values");
+            JsonElement values;
+            if (openAi) values = result.RootElement.GetProperty("data")[0].GetProperty("embedding");
+            else if (bedrock)
+            {
+                values = cohere
+                    ? (result.RootElement.GetProperty("embeddings").ValueKind == JsonValueKind.Object
+                        ? result.RootElement.GetProperty("embeddings").GetProperty("float")[0]
+                        : result.RootElement.GetProperty("embeddings")[0])
+                    : result.RootElement.GetProperty("embedding");
+            }
+            else values = result.RootElement.GetProperty("embedding").GetProperty("values");
             var vector = values.EnumerateArray().Select(x => x.GetSingle()).ToArray();
             return VectorMath.Normalize(vector);
         }
@@ -173,11 +228,27 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
     private async Task<JsonDocument> SendAsync(AiModelOptions cfg, string operation, object body, CancellationToken token,string? purpose=null)
     {
         var url = cfg.Provider == "OpenAI" ? "https://api.openai.com/v1/" + operation
+            : cfg.Provider == "Bedrock" ? $"https://bedrock-runtime.{cfg.EffectiveRegion}.amazonaws.com/model/{Uri.EscapeDataString(cfg.Model)}/{operation}"
             : "https://generativelanguage.googleapis.com/v1beta/models/" + Uri.EscapeDataString(cfg.Model) + operation;
-        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        HttpContent content;
+        byte[]? bedrockBytes = null;
+        if (cfg.Provider == "Bedrock")
+        {
+            bedrockBytes = JsonSerializer.SerializeToUtf8Bytes(body);
+            content = new ByteArrayContent(bedrockBytes);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        }
+        else content = JsonContent.Create(body);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
         if (cfg.Provider == "OpenAI") request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cfg.ApiKey);
+        else if (cfg.Provider == "Bedrock")
+        {
+            var creds = AwsSigV4.ResolveCredentials(cfg.ApiKey);
+            if (creds != null) AwsSigV4.SignRequest(request, bedrockBytes!, creds, cfg.EffectiveRegion, "bedrock");
+            else request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cfg.ApiKey);
+        }
         else request.Headers.Add("x-goog-api-key", cfg.ApiKey);
-        var tracking=ProviderCallScope.Current;var embedding=operation is "embeddings" or ":embedContent";
+        var tracking=ProviderCallScope.Current;var embedding=operation is "embeddings" or ":embedContent" or "invoke";
         Guid? callId=tracking==null?null:await tracking.Journal.StartAsync(tracking.RunId,cfg.Provider,cfg.Model,purpose??operation,embedding?"Embedding":"Generation",token);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
         var watch=System.Diagnostics.Stopwatch.StartNew();int? status=null;string? requestId=null;

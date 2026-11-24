@@ -29,8 +29,9 @@ public sealed record PendingPurchase(Guid Id, Guid PlanId, string Code, string P
 public sealed record SubscriptionOverview(Entitlement Current, int Remaining, Guid? ReservedPlanId, DateTime? PaidUntilUtc,
     int UpcomingCount, SubscriptionPeriod[] Upcoming, PendingPurchase? PendingOrder);
 
-public sealed class BusinessService(ProblemDbContext db, BusinessOptions options)
+public sealed class BusinessService(ProblemDbContext db, BusinessOptions options, VnPayOptions? vnpay = null, AppEventBus? events = null)
 {
+    public bool CheckoutReady => options.CheckoutEnabled && (options.PaymentReady || vnpay?.Ready == true);
     public static bool CheckWebhookKey(string supplied, string expected) => expected.Length>=32 &&
         CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(supplied)),SHA256.HashData(Encoding.UTF8.GetBytes("Apikey "+expected)));
     public static void ValidatePlan(PlanInput p)
@@ -46,7 +47,7 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
     }
     public async Task<BusinessOrder> CreateOrder(Guid userId,Guid planId,CancellationToken ct,string? discountCode=null)
     {
-        if(!options.CheckoutEnabled||!options.PaymentReady)throw new BusinessException(503,"Thanh toán chưa mở. Vui lòng quay lại sau.");
+        if(!CheckoutReady)throw new BusinessException(503,"Thanh toán chưa mở. Vui lòng quay lại sau.");
         await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);await Lock("business-billing",ct);
         var user=await db.BusinessUsers.SingleAsync(x=>x.Id==userId,ct);
         if(user.Disabled)throw new BusinessException(403,"Tài khoản đã bị khóa.");
@@ -99,7 +100,9 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
             }
         }
         if(payment.State!="Applied")Audit(null,"PaymentNeedsReview",input.Id.ToString(),payment.Reason);
-        await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return payment.State;
+        await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
+        if(payment.State=="Applied"&&order!=null)events?.Publish(order.UserId,"account","plans","orders");
+        return payment.State;
     }
     private static void Activate(BusinessOrder order,BusinessPayment payment,IEnumerable<BusinessOrder> existing,DateTime now)
     {

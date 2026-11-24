@@ -1,4 +1,4 @@
-/* One navigation home for each workflow; legacy page names remain data-module contracts. */
+/* One navigation home for each workflow; clean pathname URLs with full legacy #hash compatibility. */
 ((root, factory) => {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -32,18 +32,123 @@
     'admin/ai-calls': ['admin', 'admin', 'Nhật ký AI', 'admin-ai-calls'],
     'admin/email': ['admin', 'admin', 'Email thông báo', 'admin-email']
   };
+
+  const aliases = {
+    'cases': 'crm',
+    'crm/cases': 'crm',
+    'crm/brands': 'brands',
+    'feedback': 'conversations',
+    'collection': 'research',
+    'collect/results': 'collected',
+    'collect/sources': 'sources',
+    'collect/groups': 'audiences',
+    'analysis': 'explore',
+    'analysis/results': 'problems',
+    'analysis/graph': 'graph',
+    'threads': 'thread'
+  };
+
   const primary = Object.freeze([
-    {route:'brands', section:'brands', title:'Thương hiệu'},
-    {route:'research', section:'collection', title:'Theo dõi & thu thập'},
-    {route:'conversations', section:'feedback', title:'Phản hồi'},
-    {route:'explore', section:'analysis', title:'Phân tích'},
-    {route:'crm', section:'cases', title:'Vấn đề & hành động'}
+    {route:'brands', path:'/brands', section:'brands', title:'Thương hiệu'},
+    {route:'research', path:'/research', section:'collection', title:'Theo dõi & thu thập'},
+    {route:'conversations', path:'/conversations', section:'feedback', title:'Phản hồi'},
+    {route:'explore', path:'/explore', section:'analysis', title:'Phân tích'},
+    {route:'crm', path:'/crm', section:'cases', title:'Vấn đề & hành động'}
   ].map(Object.freeze));
-  function resolve(value) {
-    const requested = String(value || '').replace(/^#/, '');
-    const route = Object.hasOwn(definitions, requested) ? requested : 'brands';
-    const [page,section,title,mode,crmTab] = definitions[route];
-    return {route,page,section,title,mode,...(crmTab ? {crmTab} : {}),...(page === 'admin' ? {adminPage:route.split('/')[1] || 'overview'} : {})};
+
+  function buildInfo(route, extra = {}) {
+    const [page, section, title, mode, crmTab] = definitions[route];
+    const path = extra.path || ('/' + route);
+    return {
+      route,
+      path,
+      page,
+      section,
+      title,
+      mode,
+      ...(crmTab ? {crmTab} : {}),
+      ...(page === 'admin' ? {adminPage: route.split('/')[1] || 'overview'} : {}),
+      ...extra
+    };
   }
-  return Object.freeze({resolve, primary, routes:Object.freeze(Object.keys(definitions))});
+
+  function safeParam(raw, maxLen = 180) {
+    if (!raw || typeof raw !== 'string') return null;
+    try {
+      const decoded = decodeURIComponent(raw);
+      if (!decoded || decoded.length > maxLen || /[<>"'\r\n\0]/.test(decoded) || decoded === '__proto__' || decoded === 'constructor') return null;
+      return decoded;
+    } catch {
+      return null;
+    }
+  }
+
+  function resolve(value) {
+    const raw = String(value || '');
+    if (!raw || raw.includes('?') || /[<>"'\s]/.test(raw)) return buildInfo('brands');
+    const cleaned = raw.replace(/^(?:#\/?|\/+)/, '').replace(/\/+$/, '');
+    if (!cleaned || cleaned === 'index.html') return buildInfo('brands');
+
+    if (Object.hasOwn(definitions, cleaned)) return buildInfo(cleaned);
+    if (Object.hasOwn(aliases, cleaned)) return buildInfo(aliases[cleaned]);
+
+    // Parameterized entity routes: /threads/:threadId, /feedback/threads/:threadId
+    let m = /^(?:feedback\/)?threads\/([^/]+)$/.exec(cleaned);
+    if (m) {
+      const threadId = safeParam(m[1], 180);
+      if (threadId && /^[a-z0-9-]+:[A-Za-z0-9_.-]+$/i.test(threadId)) {
+        return buildInfo('thread', { threadId, path: '/threads/' + encodeURIComponent(threadId) });
+      }
+      return buildInfo('conversations');
+    }
+
+    // Parameterized CRM case route: /crm/cases/:caseId or /cases/:caseId
+    m = /^(?:crm\/)?cases\/([0-9a-fA-F-]{36})$/.exec(cleaned);
+    if (m) {
+      return buildInfo('crm', { caseId: m[1].toLowerCase(), path: '/crm/cases/' + m[1].toLowerCase() });
+    }
+
+    // Parameterized Checkout route: /checkout/:orderId
+    m = /^checkout\/([0-9a-fA-F-]{36})$/.exec(cleaned);
+    if (m) {
+      return buildInfo('pricing', { orderId: m[1].toLowerCase(), path: '/checkout/' + m[1].toLowerCase() });
+    }
+
+    return buildInfo('brands');
+  }
+
+  function resolveLocation(loc) {
+    if (!loc) return buildInfo('brands');
+    const pathname = String(loc.pathname || '/');
+    const hash = String(loc.hash || '');
+    if (pathname && pathname !== '/' && pathname !== '/index.html') {
+      return resolve(pathname);
+    }
+    if (hash && !hash.startsWith('#comment-') && hash !== '#main') {
+      return resolve(hash);
+    }
+    return buildInfo('brands');
+  }
+
+  function href(routeOrPath, params) {
+    if (routeOrPath === 'thread' && params?.threadId) {
+      return '/threads/' + encodeURIComponent(params.threadId);
+    }
+    if (routeOrPath === 'crm' && params?.caseId) {
+      return '/crm/cases/' + encodeURIComponent(params.caseId);
+    }
+    if (routeOrPath === 'pricing' && params?.orderId) {
+      return '/checkout/' + encodeURIComponent(params.orderId);
+    }
+    const resolved = resolve(routeOrPath);
+    return resolved.path;
+  }
+
+  return Object.freeze({
+    resolve,
+    resolveLocation,
+    href,
+    primary,
+    routes: Object.freeze(Object.keys(definitions))
+  });
 });

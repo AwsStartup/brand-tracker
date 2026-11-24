@@ -8,6 +8,7 @@ import {ConfigurationCenter} from './ConfigurationCenter';
 import type {ConfigurationCenterProps} from './configuration-contracts';
 import {RecoveryOperations} from './RecoveryOperations';
 import type {RecoveryOperationsProps} from './recovery-contracts';
+import {CrawlVaultCenter,type CrawlVaultCenterProps} from './CrawlVaultCenter';
 import type {AdminShellProps,RecordTableProps} from './contracts';
 
 const tables=new Map<HTMLElement,Root>();
@@ -17,7 +18,7 @@ class AdminBoundary extends Component<{children:ReactNode,onExit:()=>void},{fail
   render(){return this.state.failed?<section role="alert"><p>Chưa mở được giao diện quản trị. Hãy tải lại trang để thử lại.</p><button onClick={this.props.onExit}>Về không gian thương hiệu</button></section>:this.props.children;}
 }
 const api=Object.freeze({
-  version:'20261109-qualitypolicy1',
+  version:'20261125-crawlvault2',
   createConfigurationCenter(host:HTMLElement,props:ConfigurationCenterProps){
     const root=createRoot(host);let disposed=false;
     const update=(next:ConfigurationCenterProps)=>{if(!disposed)flushSync(()=>root.render(<ConfigurationCenter {...next}/>));};
@@ -26,6 +27,11 @@ const api=Object.freeze({
   createRecoveryOperations(host:HTMLElement,props:RecoveryOperationsProps){
     const root=createRoot(host);let disposed=false;
     const update=(next:RecoveryOperationsProps)=>{if(!disposed)flushSync(()=>root.render(<RecoveryOperations {...next}/>));};
+    update(props);return {update,dispose(){if(disposed)return;disposed=true;flushSync(()=>root.unmount());}};
+  },
+  createCrawlVaultCenter(host:HTMLElement,props:CrawlVaultCenterProps){
+    const root=createRoot(host);let disposed=false;
+    const update=(next:CrawlVaultCenterProps)=>{if(!disposed)flushSync(()=>root.render(<CrawlVaultCenter {...next}/>));};
     update(props);return {update,dispose(){if(disposed)return;disposed=true;flushSync(()=>root.unmount());}};
   },
   createShell(host:HTMLElement,props:AdminShellProps){

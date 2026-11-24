@@ -28,7 +28,7 @@ public sealed class IntelligenceConfigurationService(ProblemDbContext db, Intell
         var history = await db.Set<SystemConfigRevision>().AsNoTracking().Where(r => r.Kind == IntelligenceConfiguration.Kind)
             .OrderByDescending(r => r.Revision).Take(100)
             .Select(r => new { r.Revision, r.State, r.CreatedUtc, r.Hash, r.RestoredFrom }).ToArrayAsync(ct);
-        object[] providers = [new { value = "OpenAI", label = "OpenAI" }, new { value = "Gemini", label = "Gemini" }];
+        object[] providers = [new { value = "OpenAI", label = "OpenAI" }, new { value = "Gemini", label = "Gemini" }, new { value = "Bedrock", label = "AWS Bedrock" }];
         return new("providers", "Kết nối & xử lý AI", "Cấu hình áp dụng cho yêu cầu hoặc tác vụ xử lý mới. Kiểm tra xác nhận định dạng và ngân sách. Khóa API được mã hóa trong kho dữ liệu.",
             "NextOperation", "Available", revision?.Revision ?? 0, revision?.Hash ?? "", [
             new("enabled", "Bật phân tích bằng AI", "boolean", options.Enabled),

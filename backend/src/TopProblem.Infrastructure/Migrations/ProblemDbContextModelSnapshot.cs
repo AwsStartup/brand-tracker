@@ -913,6 +913,93 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("Contents");
                 });
 
+            modelBuilder.Entity("TopProblem.Core.CrawlApiProviderRow", b =>
+                {
+                    b.Property<string>("ProviderId")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("CutoffPercent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DailyQuotaLimit")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("EncryptedSecretsJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KeyHint")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("LastProbeMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LastProbeState")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("LastProbeUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MonthlyQuotaLimit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WarningPercent")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProviderId");
+
+                    b.ToTable("CrawlApiProviders", (string)null);
+                });
+
+            modelBuilder.Entity("TopProblem.Core.CrawlApiQuotaBucket", b =>
+                {
+                    b.Property<string>("ProviderId")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PeriodKind")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("PeriodKey")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<long>("BlockedCalls")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CallsCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("UnitsUsed")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ProviderId", "PeriodKind", "PeriodKey");
+
+                    b.HasIndex("PeriodKind", "PeriodKey");
+
+                    b.ToTable("CrawlApiQuotaBuckets", (string)null);
+                });
+
             modelBuilder.Entity("TopProblem.Core.CrawlRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1032,6 +1119,68 @@ namespace TopProblem.Infrastructure.Migrations
                     b.HasIndex("State", "NextAttemptUtc", "ExecutionLeaseUntilUtc");
 
                     b.ToTable("CrawlRuns");
+                });
+
+            modelBuilder.Entity("TopProblem.Core.CrawlSourceSessionRow", b =>
+                {
+                    b.Property<string>("Source")
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("AccountHint")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("CookieCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EarliestExpiryUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("EncryptedPayload")
+                        .HasMaxLength(160000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FreezeReason")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime?>("FrozenUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("HasMsToken")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasProxy")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastVerifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.HasKey("Source");
+
+                    b.ToTable("CrawlSourceSessions", (string)null);
                 });
 
             modelBuilder.Entity("TopProblem.Core.CrmAction", b =>
@@ -2414,6 +2563,70 @@ namespace TopProblem.Infrastructure.Migrations
                     b.ToTable("SourceGateStates", (string)null);
                 });
 
+            modelBuilder.Entity("TopProblem.Core.StoredArtifact", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("ByteLength")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContentId")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpiresUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PurgedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("StorageBackend")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid?>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjectKey")
+                        .IsUnique();
+
+                    b.HasIndex("WorkspaceId", "Kind", "CreatedUtc");
+
+                    b.ToTable("StoredArtifacts", (string)null);
+                });
+
             modelBuilder.Entity("TopProblem.Core.SystemConfigPointer", b =>
                 {
                     b.Property<string>("Kind")
@@ -2610,6 +2823,72 @@ namespace TopProblem.Infrastructure.Migrations
                     b.HasKey("TopicId");
 
                     b.ToTable("TopicWatchDraft");
+                });
+
+            modelBuilder.Entity("TopProblem.Core.VnPayTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("AmountVnd")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("BankCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("CardType")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ClientIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("CompletedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PayDate")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ResponseCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("TransactionStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("TxnRef")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("VnpTransactionNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TxnRef")
+                        .IsUnique();
+
+                    b.HasIndex("OrderId", "State");
+
+                    b.ToTable("VnPayTransactions", (string)null);
                 });
 
             modelBuilder.Entity("TopProblem.Core.Workspace", b =>
@@ -3423,6 +3702,15 @@ namespace TopProblem.Infrastructure.Migrations
                     b.HasOne("TopProblem.Core.ResearchTopic", null)
                         .WithOne()
                         .HasForeignKey("TopProblem.Core.TopicWatchDraft", "TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Core.VnPayTransaction", b =>
+                {
+                    b.HasOne("TopProblem.Core.BusinessOrder", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

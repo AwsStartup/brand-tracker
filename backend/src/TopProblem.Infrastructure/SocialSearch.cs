@@ -17,7 +17,7 @@ public sealed class LiveResearchOptions
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(BrowserScript))!, "../../.secrets/native-search")), source+".json");
 }
 // Every result comes from the platform's own search page (or Reddit's own API).
-public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddit, RedditOptions redditOptions, ISourceGovernor? governor = null) : ISocialSearch
+public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddit, RedditOptions redditOptions, ISourceGovernor? governor = null, EncryptedSessionVault? sessionVault = null) : ISocialSearch
 {
     public static readonly string[] Platforms = ["facebook","threads","tiktok","youtube","reddit"];
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string,SemaphoreSlim> gates=new();
@@ -39,6 +39,8 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
         {
             permit?.Observe("Unavailable");
             var result = await SearchBrowserAsync(source, question, limit, ct, sort, timeRange);
+            if (sessionVault != null && result.Limitation is "NativeSearchChallenge" or "NativeSearchLoginRequired" or "NativeSessionExpired" or "NativeSessionInvalid")
+                await sessionVault.FreezeOnPlatformBlockAsync(source, result.Limitation, ct);
             permit?.Observe(result.Limitation switch {
                 "SearchRateLimited" => "RateLimited", "NativeSearchAccessDenied" => "AccessDenied",
                 "NativeSearchChallenge" => "Challenge", "NativeSearchLoginRequired" => "LoginRequired",

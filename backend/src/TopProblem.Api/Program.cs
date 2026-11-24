@@ -1,8 +1,10 @@
 using Hangfire;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 using TopProblem.Api;
 using TopProblem.Infrastructure;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -40,10 +42,24 @@ if (sourceOptions.RetentionHours is < 1 or > 48 || sourceOptions.RequestsPerMinu
 var apiKey = builder.Configuration["Security:ApiKey"];
 var businessOptions=builder.Configuration.GetSection("Business").Get<BusinessOptions>()??new();
 if(businessOptions.FreeSearchLimit is < 0 or > 1000)throw new InvalidOperationException("Business:FreeSearchLimit must be 0–1000.");
+var vnpayOptions=builder.Configuration.GetSection("VnPay").Get<VnPayOptions>()??new();
 if (!builder.Environment.IsDevelopment() && !businessOptions.Enabled && string.IsNullOrWhiteSpace(apiKey) && !args.Contains("--migrate"))
     throw new InvalidOperationException("Set Security__ApiKey outside local Development.");
 builder.Services.AddSingleton(businessOptions);
-builder.Services.AddScoped<BusinessService>();builder.Services.AddScoped<AccountService>();
+builder.Services.AddSingleton(vnpayOptions);
+builder.Services.AddSingleton<AppEventBus>();
+builder.Services.AddScoped<BillingGatewayConfiguration>();
+builder.Services.AddScoped<BusinessService>(sp =>
+{
+    var (b, v) = sp.GetRequiredService<BillingGatewayConfiguration>().Resolve();
+    return new BusinessService(sp.GetRequiredService<ProblemDbContext>(), b, v, sp.GetRequiredService<AppEventBus>());
+});
+builder.Services.AddScoped<VnPayService>(sp =>
+{
+    var (_, v) = sp.GetRequiredService<BillingGatewayConfiguration>().Resolve();
+    return new VnPayService(sp.GetRequiredService<ProblemDbContext>(), v, sp.GetRequiredService<AppEventBus>());
+});
+builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<WorkspaceService>();
 builder.Services.AddScoped<LegacyContentReviewService>();
 builder.Services.AddScoped<EvidencePolicies>();
@@ -69,6 +85,21 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 });
 builder.Services.AddAntiforgery(o=>{o.HeaderName="X-CSRF-Token";o.Cookie.SameSite=SameSiteMode.Strict;o.Cookie.HttpOnly=true;
     o.Cookie.SecurePolicy=builder.Environment.IsDevelopment()?CookieSecurePolicy.SameAsRequest:CookieSecurePolicy.Always;});
+var proxyEnabled = builder.Configuration.GetValue("ForwardedHeaders:Enabled", false);
+if (proxyEnabled)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = Math.Clamp(builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 2), 1, 5);
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+        foreach (var cidr in (builder.Configuration["ForwardedHeaders:KnownNetworks"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
+        foreach (var ip in (builder.Configuration["ForwardedHeaders:KnownProxies"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            o.KnownProxies.Add(IPAddress.Parse(ip));
+    });
+}
 builder.Services.AddRateLimiter(o=>{o.RejectionStatusCode=429;o.AddPolicy("accounts",c=>RateLimitPartition.GetFixedWindowLimiter(
     c.Connection.RemoteIpAddress?.ToString()??"unknown",_=>new FixedWindowRateLimiterOptions{PermitLimit=10,Window=TimeSpan.FromMinutes(1),QueueLimit=0}));});
 // Persist outside wwwroot; the host account must be the only writer to this directory.
@@ -126,6 +157,13 @@ builder.Services.AddScoped<ContentStore>();
 var contentStorageOptions=builder.Configuration.GetSection("ContentStorage").Get<ContentStorageOptions>()??new();
 if(contentStorageOptions.MetricRetentionHours is <0 or >87600)throw new InvalidOperationException("ContentStorage:MetricRetentionHours must be 0 (unlimited) or 1–87600.");
 builder.Services.AddSingleton(contentStorageOptions);
+var artifactStorageOptions=builder.Configuration.GetSection("ArtifactStorage").Get<ArtifactStorageOptions>()??new();
+artifactStorageOptions.Validate();
+builder.Services.AddSingleton(artifactStorageOptions);
+builder.Services.AddSingleton(_ => new ArtifactStorageHttpClient());
+builder.Services.AddScoped<IArtifactStore>(sp => artifactStorageOptions.IsS3
+    ? new S3CompatibleArtifactStore(sp.GetRequiredService<ProblemDbContext>(), sp.GetRequiredService<ArtifactStorageHttpClient>().Client, artifactStorageOptions)
+    : new LocalArtifactStore(sp.GetRequiredService<ProblemDbContext>(), artifactStorageOptions, builder.Environment.ContentRootPath));
 builder.Services.AddScoped<Queries>();
 builder.Services.AddScoped<ThreadCollector>();
 builder.Services.AddScoped<SourceCollector>();
@@ -160,19 +198,22 @@ builder.Services.AddSingleton<RedditClient>(sp => new RedditClient(new HttpClien
     { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8_000_000 }, redditOptions, sp.GetRequiredService<IRedditDelay>(), sp.GetRequiredService<ILogger<RedditClient>>()));
 builder.Services.AddSingleton<TopProblem.Core.IRedditClient>(sp => sp.GetRequiredService<RedditClient>());
 builder.Services.AddSingleton<IRedditListingClient>(sp => sp.GetRequiredService<RedditClient>());
-builder.Services.AddCrawlGateways(builder.Configuration.GetSection("CrawlGateways").Get<CrawlGatewayOptions>() ?? new());
+builder.Services.AddManagedCrawlPlatform(
+    builder.Configuration.GetSection("CrawlGateways").Get<CrawlGatewayOptions>() ?? new(),
+    cs,
+    builder.Configuration.GetValue("ManagedCrawl:Enabled", true));
 builder.Services.AddSingleton<HangfireLogConnection>();
+var pollSeconds = Math.Clamp(builder.Configuration.GetValue("Jobs:QueuePollIntervalSeconds", 5), 1, 60);
 builder.Services.AddHangfire((sp, config) =>
 {
     _ = sp.GetRequiredService<HangfireLogConnection>();
     config.UseLogProvider(HangfireLogRouter.Shared).UseSimpleAssemblyNameTypeSerializer().UseRecommendedSerializerSettings()
-        .UseSqlServerStorage(cs, new SqlServerStorageOptions { PrepareSchemaIfNecessary = true, QueuePollInterval = TimeSpan.FromSeconds(2) });
+        .UseSqlServerStorage(cs, new SqlServerStorageOptions { PrepareSchemaIfNecessary = true, QueuePollInterval = TimeSpan.FromSeconds(pollSeconds) });
 });
 if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled",true))
 {
-    builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["default"]; });
-    builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["scheduler"]; });
-    builder.Services.AddHangfireServer(o => { o.WorkerCount=1;o.Queues=["notifications"]; });
+    var workers = Math.Clamp(builder.Configuration.GetValue("Jobs:WorkerCount", 2), 1, 16);
+    builder.Services.AddHangfireServer(o => { o.WorkerCount = workers; o.Queues = ["notifications", "default", "scheduler"]; });
 }
 builder.Services.AddProblemDetails();
 var app = builder.Build();
@@ -211,9 +252,30 @@ if(args.Contains("--bootstrap-admin"))
 // Apply storage policy before accepting reads or starting background cleanup.
 using(var storageScope=app.Services.CreateScope())
 {
-    await ContentStoragePolicy.PreserveAvailableAsync(storageScope.ServiceProvider.GetRequiredService<ProblemDbContext>(),contentStorageOptions,CancellationToken.None);
-    await EvidenceRevisionUpgrade.RunAsync(storageScope.ServiceProvider.GetRequiredService<ProblemDbContext>(), intelligenceOptions.MaxContextChars, CancellationToken.None);
+    var startupDb = storageScope.ServiceProvider.GetRequiredService<ProblemDbContext>();
+    await ContentStoragePolicy.PreserveAvailableAsync(startupDb,contentStorageOptions,CancellationToken.None);
+    await EvidenceRevisionUpgrade.RunAsync(startupDb, intelligenceOptions.MaxContextChars, CancellationToken.None);
+    try
+    {
+        if (!await startupDb.CrawlApiProviders.AnyAsync(x => x.ProviderId == "hn-algolia"))
+        {
+            startupDb.CrawlApiProviders.Add(new TopProblem.Core.CrawlApiProviderRow
+            {
+                ProviderId = "hn-algolia",
+                Enabled = true,
+                DailyQuotaLimit = 5000,
+                MonthlyQuotaLimit = 100000,
+                WarningPercent = 80,
+                CutoffPercent = 95
+            });
+            await startupDb.SaveChangesAsync();
+            storageScope.ServiceProvider.GetService<CrawlApiVault>()?.InvalidateCache();
+        }
+        await storageScope.ServiceProvider.GetRequiredService<EncryptedSessionVault>().SyncAllToRuntimeAsync(CancellationToken.None);
+    }
+    catch { /* Table may not exist if AutoMigrate=false on legacy un-migrated test DB */ }
 }
+if (proxyEnabled) app.UseForwardedHeaders();
 app.UseExceptionHandler(handler => handler.Run(async context =>
 {
     var ex = context.Features.Get<IExceptionHandlerFeature>()?.Error;
@@ -264,6 +326,7 @@ app.MapGet("/api/status", async (SemanticHealth semantic, IntelligenceOptions ef
         new { id = "reddit", enabled = redditOptions.IsConfigured, label = "Reddit · " + redditOptions.Mode } } });
 app.MapTopProblemEndpoints();
 app.MapCrawlGatewayEndpoints();
+app.MapCrawlVaultEndpoints();
 app.MapIntelligenceEndpoints();
 app.MapResearchEndpoints();
 app.MapResearchAnswerEndpoints();
@@ -287,19 +350,30 @@ app.MapAdminTemplateEndpoints();
 app.MapDataRecoveryEndpoints();
 app.MapResearchTopicEndpoints();
 app.MapCrmEndpoints();
+app.MapRealtimeEvents();
 ResearchTraceExport.Map(app);
+app.Map("/api/{**unmatched}", () => Results.Problem(statusCode: 404, title: "API endpoint not found."));
+app.Map("/health/{**unmatched}", () => Results.StatusCode(404));
+app.MapFallbackToFile("index.html");
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     if(!builder.Configuration.GetValue("Jobs:Enabled",true))return;
     using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<MaintenanceJob>("content-lifecycle",
-        j => j.RunAsync(CancellationToken.None), Cron.Minutely());
-    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ScheduledCollectionJob>("scheduled-collection-no-ai", "scheduler",
-        j => j.RunAsync(CancellationToken.None), Cron.Minutely());
-    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<EmailNotificationJob>("email-notifications", "notifications",
-        j => j.RunAsync(CancellationToken.None), Cron.Minutely());
-    scope.ServiceProvider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<TopicFollowJob>("topic-follow", "scheduler",
-        j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+    var recurring = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+    recurring.AddOrUpdate<MaintenanceJob>("content-lifecycle",
+        j => j.RunAsync(CancellationToken.None), builder.Configuration["Jobs:MaintenanceCron"] ?? "*/2 * * * *");
+    recurring.AddOrUpdate<ScheduledCollectionJob>("scheduled-collection-no-ai", "scheduler",
+        j => j.RunAsync(CancellationToken.None), builder.Configuration["Jobs:ScheduledCollectionCron"] ?? "*/5 * * * *");
+    recurring.AddOrUpdate<EmailNotificationJob>("email-notifications", "notifications",
+        j => j.RunAsync(CancellationToken.None), builder.Configuration["Jobs:EmailCron"] ?? "*/2 * * * *");
+    recurring.AddOrUpdate<TopicFollowJob>("topic-follow", "scheduler",
+        j => j.RunAsync(CancellationToken.None), builder.Configuration["Jobs:TopicFollowCron"] ?? "*/5 * * * *");
 });
 app.Run();
 public partial class Program;
+internal sealed class ArtifactStorageHttpClient : IDisposable
+{
+    public HttpClient Client { get; } = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+    { Timeout = TimeSpan.FromSeconds(60) };
+    public void Dispose() => Client.Dispose();
+}

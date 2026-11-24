@@ -1,3 +1,9 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+Dockerfile* text eol=lf
 # Preserve the supplied distribution's formatting and keep generated diffs identifiable.
 frontend/public/minia/assets/** linguist-vendored -whitespace
 frontend/public/minia/documentation/** linguist-vendored -whitespace

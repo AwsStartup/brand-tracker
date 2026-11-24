@@ -1,0 +1,110 @@
+name: Build, Verify & Deploy BrandTracker to AWS ECS
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target AWS environment
+        required: true
+        default: staging
+        type: choice
+        options: [staging, prod]
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-1
+  WEB_REPO: brandtracker-web
+  WORKER_REPO: brandtracker-worker
+
+jobs:
+  verify:
+    name: Backend & Frontend Quality Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check & Verify Twenty UI Admin Bundle
+        run: |
+          npm --prefix frontend/admin ci
+          npm --prefix frontend/admin run check
+          node --test frontend/tests/*.test.cjs
+
+      - name: Build & Run Non-SQL Unit Tests
+        run: |
+          dotnet build BrandTracker.slnx -c Release
+          dotnet test BrandTracker.slnx -c Release --no-build
+
+  deploy:
+    name: Build Split Images, Migrate DB & Deploy ECS
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & Push Web + Worker Images
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -f infra/docker/Dockerfile.web -t "$REGISTRY/$WEB_REPO:$IMAGE_TAG" -t "$REGISTRY/$WEB_REPO:latest" .
+          docker push "$REGISTRY/$WEB_REPO:$IMAGE_TAG"
+          docker push "$REGISTRY/$WEB_REPO:latest"
+
+          docker build -f infra/docker/Dockerfile.worker -t "$REGISTRY/$WORKER_REPO:$IMAGE_TAG" -t "$REGISTRY/$WORKER_REPO:latest" .
+          docker push "$REGISTRY/$WORKER_REPO:$IMAGE_TAG"
+          docker push "$REGISTRY/$WORKER_REPO:latest"
+
+      - name: Run One-Off EF Core Migration Task on ECS
+        env:
+          ENV_NAME: ${{ inputs.environment || 'staging' }}
+        run: |
+          CLUSTER="brandtracker-$ENV_NAME"
+          TASK_ARN=$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "brandtracker-$ENV_NAME-web" \
+            --network-configuration "${{ secrets.ECS_PRIVATE_NETWORK_JSON }}" \
+            --overrides '{"containerOverrides":[{"name":"web","command":["dotnet","TopProblem.Api.dll","--migrate"]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
+          EXIT_CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" --query 'tasks[0].containers[0].exitCode' --output text)
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "Database migration task failed with exit code $EXIT_CODE"
+            exit 1
+          fi
+
+      - name: Update ECS Web & Worker Services
+        env:
+          ENV_NAME: ${{ inputs.environment || 'staging' }}
+        run: |
+          CLUSTER="brandtracker-$ENV_NAME"
+          aws ecs update-service --cluster "$CLUSTER" --service "brandtracker-$ENV_NAME-web" --force-new-deployment
+          aws ecs update-service --cluster "$CLUSTER" --service "brandtracker-$ENV_NAME-worker" --force-new-deployment
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "brandtracker-$ENV_NAME-web" "brandtracker-$ENV_NAME-worker"

@@ -96,7 +96,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'overview',
         label: 'Tổng quan',
-        href: '/#admin',
+        href: '/admin',
         groupId: 'overview',
         groupLabel: 'Tổng quan',
         keywords: 'tong quan overview dashboard kpi chi so he thong',
@@ -111,7 +111,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'customers',
         label: 'Khách hàng',
-        href: '/#admin/customers',
+        href: '/admin/customers',
         groupId: 'commercial',
         groupLabel: 'Kinh doanh',
         keywords: 'khach hang tai khoan user customers quyen truy cap',
@@ -120,7 +120,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'plans',
         label: 'Gói dịch vụ & ưu đãi',
-        href: '/#admin/plans',
+        href: '/admin/plans',
         groupId: 'commercial',
         groupLabel: 'Kinh doanh',
         keywords: 'goi dich vu uu dai plans pricing discount ma giam gia han muc',
@@ -129,7 +129,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'orders',
         label: 'Đơn hàng',
-        href: '/#admin/orders',
+        href: '/admin/orders',
         groupId: 'commercial',
         groupLabel: 'Kinh doanh',
         keywords: 'don hang orders thoi han su dung mua goi',
@@ -138,10 +138,10 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'payments',
         label: 'Đối soát thanh toán',
-        href: '/#admin/payments',
+        href: '/admin/payments',
         groupId: 'commercial',
         groupLabel: 'Kinh doanh',
-        keywords: 'doi soat thanh toan payments sepay giao dich chuyen khoan',
+        keywords: 'doi soat thanh toan payments sepay vnpay giao dich chuyen khoan',
         icon: IconCreditCard,
       },
     ],
@@ -153,16 +153,16 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'system-config',
         label: 'Cấu hình dữ liệu & AI',
-        href: '/#admin/system-config',
+        href: '/admin/system-config',
         groupId: 'operations',
         groupLabel: 'Vận hành',
-        keywords: 'cau hinh du lieu ai system config chinh sach policy model',
+        keywords: 'cau hinh du lieu ai system config chinh sach policy model crawl api cookie',
         icon: IconSettings,
       },
       {
         id: 'ai-calls',
         label: 'Nhật ký AI',
-        href: '/#admin/ai-calls',
+        href: '/admin/ai-calls',
         groupId: 'operations',
         groupLabel: 'Vận hành',
         keywords: 'nhat ky ai provider calls llm token latency',
@@ -171,7 +171,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'measurement',
         label: 'Đánh giá & chi phí',
-        href: '/#admin/measurement',
+        href: '/admin/measurement',
         groupId: 'operations',
         groupLabel: 'Vận hành',
         keywords: 'danh gia chi phi measurement evaluation cost chat luong',
@@ -180,7 +180,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'email',
         label: 'Email thông báo',
-        href: '/#admin/email',
+        href: '/admin/email',
         groupId: 'operations',
         groupLabel: 'Vận hành',
         keywords: 'email thong bao outbox gui thu hang doi',
@@ -195,7 +195,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'audit',
         label: 'Nhật ký quản trị',
-        href: '/#admin/audit',
+        href: '/admin/audit',
         groupId: 'governance',
         groupLabel: 'Quản trị',
         keywords: 'nhat ky quan tri audit log lich su thao tac bao mat',
@@ -204,7 +204,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
       {
         id: 'operations',
         label: 'Mô phỏng giá gói',
-        href: '/#admin/operations',
+        href: '/admin/operations',
         groupId: 'governance',
         groupLabel: 'Quản trị',
         keywords: 'mo phong gia goi operations unit economics chi phi biên',

@@ -18,7 +18,7 @@ public sealed class CrawlGatewayOptions
     public List<CrawlGatewayDefinition> Providers { get; set; } = [];
     public void Validate()
     {
-        if (FailureThreshold is < 1 or > 10 || CooldownSeconds is < 10 or > 3600 || Providers.Count > 8)
+        if (FailureThreshold is < 1 or > 10 || CooldownSeconds is < 10 or > 3600 || Providers.Count > 32)
             throw new InvalidOperationException("Invalid CrawlGateways limits.");
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var p in Providers)
@@ -138,6 +138,11 @@ public sealed class CrawlGatewayTransport : ICrawlGatewayTransport, IDisposable
     public void Dispose() => http.Dispose();
 }
 
+public interface IManagedCrawlProviderSource
+{
+    IReadOnlyList<CrawlGatewayDefinition> ActiveProviders();
+}
+
 public static class CrawlGatewayErrors
 {
     // Explicitly exclude permission, budget, lease, cancellation, rate limit, not-found and cursor errors.
@@ -146,10 +151,10 @@ public static class CrawlGatewayErrors
         "SourceTransportFailure" or "SourceUnavailable" or "UnexpectedSourcePayload" or "SourceHttp500" or "SourceHttp502" or "SourceHttp503" or "SourceHttp504" or
         "FacebookLayoutChanged" or "FacebookQueryFailed" or "TikTokLayoutChanged" or "TikTokCommentsUnavailable" or
         "ThreadsLayoutChanged" or "ThreadsQueryFailed" or "ThreadsCommentsUnavailable" or "YouTubeLayoutChanged" or "YouTubeSourceError" or
-        "GatewayUnsupportedScope" or "GatewayCircuitOpen" or "GatewayUnavailable" or "GatewayTransportFailure" or "GatewayTimeout" or "GatewayNotInstalled" or "GatewayInvalidPayload" or "GatewayPayloadTooLarge";
+        "GatewayUnsupportedScope" or "GatewayCircuitOpen" or "GatewayUnavailable" or "GatewayTransportFailure" or "GatewayTimeout" or "GatewayNotInstalled" or "GatewayInvalidPayload" or "GatewayPayloadTooLarge" or "GatewayQuotaExhausted";
 }
 
-public sealed class CrawlGatewayRouter(CrawlGatewayOptions options, ICrawlGatewayTransport transport, ISourceGovernor? governor = null, TimeProvider? clock = null, ConversationSourceOptions? sourceOptions = null)
+public sealed class CrawlGatewayRouter(CrawlGatewayOptions options, ICrawlGatewayTransport transport, ISourceGovernor? governor = null, TimeProvider? clock = null, ConversationSourceOptions? sourceOptions = null, IManagedCrawlProviderSource? dynamicProviders = null)
 {
     private sealed class State
     {
@@ -161,8 +166,14 @@ public sealed class CrawlGatewayRouter(CrawlGatewayOptions options, ICrawlGatewa
     }
     private readonly ConcurrentDictionary<(string Provider, string Source, string Operation), State> states = new();
     private DateTime Now => (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
-    public IEnumerable<CrawlGatewayDefinition> Providers(string source, string operation) => !options.Enabled ? [] : options.Providers.Where(p =>
-        (operation == "search" ? p.SearchSources : p.FetchSources).Contains(source, StringComparer.Ordinal)).OrderBy(p=>operation=="search"?p.SearchPriority:p.FetchPriority);
+    public IEnumerable<CrawlGatewayDefinition> Providers(string source, string operation)
+    {
+        var managed = dynamicProviders?.ActiveProviders() ?? [];
+        var configured = options.Enabled ? options.Providers : [];
+        return managed.Concat(configured)
+            .Where(p => (operation == "search" ? p.SearchSources : p.FetchSources).Contains(source, StringComparer.Ordinal))
+            .OrderBy(p => operation == "search" ? p.SearchPriority : p.FetchPriority);
+    }
     public CrawlGatewayHealth[] Health() => states.Select(x => new CrawlGatewayHealth(x.Key.Provider, x.Key.Source, x.Key.Operation,
         x.Value.Until > Now ? "CoolingDown" : x.Value.Successes + x.Value.Failures == 0 ? "Unobserved" : x.Value.Error != null ? "Degraded" : "Ready",
         Interlocked.Read(ref x.Value.Successes), Interlocked.Read(ref x.Value.Failures), x.Value.Error, x.Value.Until,
@@ -196,7 +207,7 @@ public sealed class CrawlGatewayRouter(CrawlGatewayOptions options, ICrawlGatewa
                 {
                     if(usage.UpstreamRequests<0||usage.Limit is <1 or >64||usage.UpstreamRequests>usage.Limit||usage.UpstreamRequests>allowance||usage.Unit!="upstream-http-attempt")throw new SourceException("GatewayInvalidPayload");
                     Interlocked.Add(ref state.UpstreamRequests,usage.UpstreamRequests);
-                    if(budget!=null)for(var i=1;i<usage.UpstreamRequests;i++)await budget.TakeAsync(ct);
+                    if(budget!=null)for(var i=1;i<usage.UpstreamRequests;i++)if(!await budget.TryTakeAsync(ct))break;
                 }
                 else Interlocked.Increment(ref state.UnmeteredCalls);
                 if (result.ErrorCode != null)
@@ -226,11 +237,11 @@ public sealed class CrawlGatewayRouter(CrawlGatewayOptions options, ICrawlGatewa
     }
     private static string NormalizeError(string error) => error switch {
         "RATE_LIMITED" => "SourceRateLimited", "AUTH_REQUIRED" or "NEED_LOGIN" => "NativeSearchLoginRequired", "PLATFORM_BLOCKED" => "NativeSearchChallenge",
-        "NOT_FOUND" => "SourceNotFound", "NEED_SETUP" => "GatewayNotInstalled", "TIMEOUT" => "GatewayTimeout",
+        "NOT_FOUND" => "SourceNotFound", "NEED_SETUP" => "GatewayNotInstalled", "TIMEOUT" => "GatewayTimeout", "QUOTA_EXHAUSTED" => "GatewayQuotaExhausted",
         "REQUEST_BUDGET" => "GatewayRequestBudget", "CURSOR_INVALID" => "InvalidSourceCursor", "CURSOR_CAPACITY" => "GatewayCursorCapacity",
         "UPSTREAM_BROKEN" => "GatewayUnavailable", _ => error is "SourceRateLimited" or "SourceAccessDenied" or "SourceNotFound" or
             "NativeSearchLoginRequired" or "NativeSearchChallenge" or "GatewayInvalidPayload" or "GatewayUnsupportedScope" or "GatewayUnavailable" or
-            "GatewayRequestBudget" or "InvalidSourceCursor" or "GatewayCursorCapacity" or "GatewayUnresolvedItems" or "SourceDisabled" ? error : "GatewayUnavailable"
+            "GatewayRequestBudget" or "GatewayQuotaExhausted" or "InvalidSourceCursor" or "GatewayCursorCapacity" or "GatewayUnresolvedItems" or "SourceDisabled" ? error : "GatewayUnavailable"
     };
     private static void ValidateSearch(SocialSearchResult? search, CrawlGatewayRequest request)
     {

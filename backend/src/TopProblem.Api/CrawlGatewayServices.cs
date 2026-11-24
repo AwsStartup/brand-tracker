@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TopProblem.Core;
 using TopProblem.Infrastructure;
@@ -13,6 +15,34 @@ public static class CrawlGatewayServices
         services.AddSingleton<ICrawlGatewayTransport, CrawlGatewayTransport>();
         services.AddSingleton<CrawlGatewayRouter>();
         if (!options.Enabled) return;
+        DecorateCrawlSources(services);
+    }
+
+    private sealed class DataProtectionSecretCipher(IDataProtectionProvider provider) : ISecretCipher
+    {
+        public string Protect(string purpose, string plaintext) => provider.CreateProtector(purpose).Protect(plaintext);
+        public string Unprotect(string purpose, string ciphertext) => provider.CreateProtector(purpose).Unprotect(ciphertext);
+    }
+
+    public static void AddManagedCrawlPlatform(this IServiceCollection services, CrawlGatewayOptions options, string connectionString, bool enableDynamicGateways = true)
+    {
+        options.Validate();
+        Func<ProblemDbContext> dbFactory = () => new ProblemDbContext(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(connectionString).Options);
+        services.AddSingleton(options);
+        services.AddSingleton<ISecretCipher, DataProtectionSecretCipher>();
+        services.AddSingleton(sp => new CrawlApiVault(dbFactory, sp.GetRequiredService<ISecretCipher>()));
+        services.AddSingleton<IManagedCrawlProviderSource>(sp => sp.GetRequiredService<CrawlApiVault>());
+        services.AddSingleton(sp => new EncryptedSessionVault(dbFactory, sp.GetRequiredService<ISecretCipher>(), sp.GetRequiredService<LiveResearchOptions>()));
+        services.AddSingleton<CrawlGatewayTransport>();
+        services.AddSingleton<ICrawlGatewayTransport>(sp => new ManagedApiGatewayTransport(
+            sp.GetRequiredService<CrawlGatewayTransport>(), sp.GetRequiredService<CrawlApiVault>()));
+        services.AddSingleton<CrawlGatewayRouter>();
+        if (options.Enabled || enableDynamicGateways)
+            DecorateCrawlSources(services);
+    }
+
+    private static void DecorateCrawlSources(IServiceCollection services)
+    {
         if (services.LastOrDefault(s => s.ServiceType == typeof(IRedditClient)) is {} reddit)
         {
             services.RemoveAll<IRedditClient>();

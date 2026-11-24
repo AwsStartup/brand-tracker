@@ -5,8 +5,9 @@
     "twenty-ui": "2.56.0"
   },
   "inputs": {
-    "src/AdminShell.tsx": "be9038107f7044812f790c34a7dcae750ba24ab49211fd90c167b1ebbb53e95d",
+    "src/AdminShell.tsx": "f1e688595b12a617a8cf21aa7666803831b44dbdd3e676ed9bf25214d99aa182",
     "src/ConfigurationCenter.tsx": "6d1162d55bc531c652882ead72826cdcfafe84838924bcafdfaec7b2c062d0bd",
+    "src/CrawlVaultCenter.tsx": "9a42dddef5bc10683d03489bc9a1c27c859756c7e82746b4b97d71033e3ef490",
     "src/QualityComparison.tsx": "e9bf7b3354727e666e1a1fd048ba4dedffa6f278aae39ca5c49c0357b046bf5e",
     "src/RecordTable.tsx": "27e3a6ece7077e4b40160b76f38ba53b1b1ab974c4fd303ca1761ded70f15784",
     "src/RecoveryOperations.tsx": "c1c0994918b87901be2dc5527ecb6ae1bfaa70984854b276ce47a6510b9427e1",
@@ -15,7 +16,8 @@
     "src/configuration-center.css": "e7c7b3aad2852d1efec29a2edf8d1f69271789f562c31949c0e6bd511b334d79",
     "src/configuration-contracts.ts": "38339837430b5e9810e5e160440cd386d9e3296b8026481a3e23bd0566e9106a",
     "src/contracts.ts": "92a694c67d5fc04e56b783e5ec1df6ca43b3a6f442687f4ba9c002469a9cdca2",
-    "src/main.tsx": "c6467735ecab376b1304c28dd06ad815c0944bc448b322cd50ad1555762a4160",
+    "src/crawl-vault.css": "b15faa0430d4924cb7dd84a7c4e4ce697a85d75508d8d90bb8b2c087578a0a40",
+    "src/main.tsx": "5b44c1d2727b61ec87f36a52173bc2e1e072de057223f6b271a888f5460861e0",
     "src/quality-comparison.css": "fc26abba2ac9ccd97e609bd1f3a2f9710113d090ec7429c5d9c80b3d78cc9c78",
     "src/quality-contracts.ts": "3c589c77ab6d97f15a23c2ad89766623f1c9aff05fdcf0409ab5b4cdbd8276e2",
     "src/recovery-contracts.ts": "ac04a5a03c880a45bfa718eafe9f126fc95e123375146b92874c59de825f9c6e",
@@ -26,7 +28,7 @@
     "build.mjs": "99d0b724474dc59ad1b22b17e590617dbae7bbcd74448046df61c0ac80f271f8"
   },
   "outputs": {
-    "admin.js": "c517ed3639390d745d9b8e5ef343a231bbefa8acfa32f5988f49f68db0b1533f",
-    "admin.css": "f9b8d37a4023550819ce28d95e5f2d80d3b007562b3ef78ee4ff2ef1df039147"
+    "admin.js": "a320753c101a55f00faaebd544fb6405b1668755665767e6c7e4adf2c24b2f1c",
+    "admin.css": "dd353d461de294ddac68edf604864e23cced34a9be2124c708784304c4c37fa1"
   }
 }
