@@ -100,11 +100,11 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         if(reviewed!=null)hash=Intelligence.Hash(hash+":reviewed-evidence-v1:"+reviewed.Snapshot.Fingerprint);
         if (prepared != null) hash = Intelligence.Hash(hash + ":topic-synthesis-v1:" + prepared.Fingerprint);
         ResearchAnswerRun run;
+        var lockResource = await business.GetUsageLockResource(userId, ct);
         await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
         {
             // Same lock namespace as ReserveSearch: legacy discovery and answers share the purchased allowance.
-            var resource = "business-usage:" + (userId?.ToString() ?? owner);
-            await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research request busy',1;", ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={lockResource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research request busy',1;", ct);
             if(reviewed!=null){
                 var reviewLock="workspace-content:"+reviewed.Snapshot.WorkspaceId.ToString("N");
                 await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={reviewLock},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Review busy',1;",ct);
@@ -156,10 +156,8 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
             {
                 if (!await db.BusinessUsers.AnyAsync(u => u.Id == userId && !u.Disabled, ct))
                     throw new BusinessException(401, "Tài khoản không còn khả dụng.");
-                var e = await business.Entitlements(userId!.Value, ct);
-                if (e.Used >= e.Limit) throw new BusinessException(402, "Bạn đã dùng hết lượt nghiên cứu/tìm kiếm của kỳ này.");
-                var usage = new BusinessUsage { UserId = userId.Value, OrderId = e.OrderId, PeriodStartUtc = e.Start };
-                db.BusinessUsage.Add(usage); run.UsageId = usage.Id;
+                var usage = await business.ReserveWorkspaceUsageInCurrentTx(userId!.Value, ct);
+                run.UsageId = usage.Id;
             }
             db.ResearchAnswerRuns.Add(run);
             db.Add(ResearchCosting.Capture(run,intelligence.Extraction,researchCosts));

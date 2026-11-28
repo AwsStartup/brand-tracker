@@ -1,16 +1,7 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import {
-  Badge,
-  Button,
-  IconAlertTriangle,
-  IconColumns,
-  IconInfoCircle,
-  IconRefresh,
-  IconSettings,
-  IconButton,
-  ThemeProvider,
-  Tooltip,
-} from 'twenty-ui';
+import {Badge, Button, IconButton, Tooltip} from './AdminModuleControls';
+import {Columns3 as IconColumns, Info as IconInfoCircle, RefreshCw as IconRefresh, Settings as IconSettings, TriangleAlert as IconAlertTriangle} from 'lucide-react';
+import {Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import type {
   RecoveryCounts,
   RecoveryOperationsProps,
@@ -382,7 +373,6 @@ export function RecoveryOperations(
     : { text: 'Chưa ghi nhận', isMissing: true, numericValue: null };
 
   return (
-    <ThemeProvider applyToRoot={false} colorScheme={theme}>
       <section
         ref={panelRef}
         className={`bt-recovery-operations bt-recovery-operations--${theme}`}
@@ -797,30 +787,30 @@ export function RecoveryOperations(
                 aria-labelledby={tableHeadingId}
                 tabIndex={0}
               >
-                <table className="bt-recovery-operations__table">
-                  <caption className="bt-recovery-operations__table-caption">
+                <Table className="bt-recovery-operations__table">
+                  <TableCaption className="bt-recovery-operations__table-caption">
                     Số phiên theo nguồn — {timestampInfo.text}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Nguồn thu thập</th>
+                  </TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Nguồn thu thập</TableHead>
                       {visibleColumns.map((col) => (
-                        <th key={col.key} scope="col" title={col.shortHint}>
+                        <TableHead key={col.key} scope="col" title={col.shortHint}>
                           {col.label}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {sourcesList.length === 0 ? (
-                      <tr>
-                        <td
+                      <TableRow>
+                        <TableCell
                           colSpan={visibleColumns.length + 1}
                           className="bt-recovery-operations__table-empty-cell"
                         >
                           {isZeroSnapshot ? 'Không có phiên nào được ghi nhận theo nguồn.' : 'Chưa có dữ liệu phân bổ theo nguồn.'}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ) : (
                       sourcesList.map((entry, idx) => {
                         const rawSource = entry?.source;
@@ -831,8 +821,8 @@ export function RecoveryOperations(
                         }-${idx}`;
 
                         return (
-                          <tr key={rowKey}>
-                            <th scope="row">
+                          <TableRow key={rowKey}>
+                            <TableHead scope="row">
                               <span>{displayName}</span>
                               {rawSlug &&
                               rawSlug !== displayName.toLowerCase() ? (
@@ -840,13 +830,13 @@ export function RecoveryOperations(
                                   {rawSlug}
                                 </span>
                               ) : null}
-                            </th>
+                            </TableHead>
                             {visibleColumns.map((col) => {
                               const cell = formatCountValue(
                                 entry?.counts?.[col.key],
                               );
                               return (
-                                <td
+                                <TableCell
                                   key={col.key}
                                   className={
                                     cell.isMissing
@@ -855,23 +845,23 @@ export function RecoveryOperations(
                                   }
                                 >
                                   {cell.text}
-                                </td>
+                                </TableCell>
                               );
                             })}
-                          </tr>
+                          </TableRow>
                         );
                       })
                     )}
-                  </tbody>
+                  </TableBody>
                   <tfoot>
-                    <tr>
-                      <th scope="row">Tổng cộng toàn hệ thống</th>
+                    <TableRow>
+                      <TableHead scope="row">Tổng cộng toàn hệ thống</TableHead>
                       {visibleColumns.map((col) => {
                         const totalCell = formatCountValue(
                           snapshot.totals?.[col.key],
                         );
                         return (
-                          <td
+                          <TableCell
                             key={col.key}
                             className={
                               totalCell.isMissing
@@ -880,12 +870,12 @@ export function RecoveryOperations(
                             }
                           >
                             {totalCell.text}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                    </tr>
+                    </TableRow>
                   </tfoot>
-                </table>
+                </Table>
               </div>
             </section>
           </>
@@ -902,6 +892,5 @@ export function RecoveryOperations(
           </ul>
         </details>
       </section>
-    </ThemeProvider>
   );
 }

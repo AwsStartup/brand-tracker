@@ -300,7 +300,13 @@
   align-items: center;
   font-size: 12px;
   font-weight: 500;
-  color: var(--bt-status-warning-text, var(--bt-text-secondary, #525252));
+  color: var(--bt-status-warning-text, #9a3412);
+}
+
+:root[data-theme="dark"] #system-config .bt-quality-comparison .bt-qc-context-missing,
+.bt-admin-shell[data-theme="dark"] #system-config .bt-quality-comparison .bt-qc-context-missing,
+#system-config .bt-configuration-center[data-theme="dark"] .bt-quality-comparison .bt-qc-context-missing {
+  color: #fde68a;
 }
 
 #system-config .bt-quality-comparison .bt-qc-roles-list {

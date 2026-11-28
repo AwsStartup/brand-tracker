@@ -8,7 +8,16 @@ const post={id:postId,postId,kind:'Post',source:'youtube',title:'[MÔ PHỎNG] P
 const topic={id:topicId,name:'[MÔ PHỎNG] Theo dõi phản hồi dịch vụ',focus:'Thương hiệu mô phỏng',question:'Phản hồi công khai về trải nghiệm dịch vụ?',mode:'feedback',revision:1,savedAnswers:0,createdUtc:stamp,updatedUtc:stamp};
 const brand={id:brandId,name:'[MÔ PHỎNG] Thương hiệu dịch vụ',kind:'Business',website:'https://example.test',description:'Hồ sơ mô phỏng phục vụ kiểm tra UI.',revision:1,openCases:0};
 async function audit(page){return page.evaluate(()=>{
- const rgb=s=>(s.match(/[\d.]+/g)||[]).map(Number),luminance=c=>c.slice(0,3).map(v=>v/255<=.04045?v/255/12.92:((v/255+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+ const canvas=document.createElement('canvas');
+ const context=canvas.getContext('2d',{willReadFrequently:true});
+ const rgb=s=>{
+  if (s.startsWith('rgb')) return (s.match(/[\d.]+/g)||[]).map(Number);
+  context.clearRect(0,0,1,1);
+  context.fillStyle=s;
+  context.fillRect(0,0,1,1);
+  const [r,g,b,a]=context.getImageData(0,0,1,1).data;
+  return [r,g,b,a/255];
+ },luminance=c=>c.slice(0,3).map(v=>v/255<=.04045?v/255/12.92:((v/255+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
  const contrast=[],targets=[],small=[];
  for(const e of document.querySelectorAll('#main .page-view:not([hidden]) *,#workspace-context-nav a')){
   const box=e.getBoundingClientRect(),style=getComputedStyle(e);
@@ -52,6 +61,7 @@ async function audit(page){return page.evaluate(()=>{
    else if(p==='/api/crm/brands')json=[brand];
    else if(p==='/api/crm/cases')json={items:[],total:0,offset:0,limit:25,summary:{openCases:0,overdueActions:0,resolvedCases:0,totalBrands:1,asOfDate:'2026-11-07',timeZone:'Asia/Ho_Chi_Minh'}};
    else if(p==='/api/research/live/capabilities')json={enabled:true,platforms:['facebook','threads','tiktok','youtube','reddit'].map(id=>({id,enabled:id!=='reddit',sorts:id==='youtube'?['relevance','popular']:['relevance'],timeRanges:id==='youtube'?['all','week']:['all'],setup:id==='youtube'?'AnonymousUnverified':'SessionMissing'}))};
+   else if(p.endsWith('/review'))json={rows:[],total:0,counts:{included:0,needsReview:0,stale:0,excluded:0},availableComments:1};
    else if(p.endsWith('/comments'))json={post,comments:[{comment:{id:'youtube:c_demo',postId,parentId:postId,kind:'Comment',source:'youtube',body:'[MÔ PHỎNG] Cần thêm thông tin về quy trình hỗ trợ.',author:'Tác giả mô phỏng',score:0,depth:1}}],offset:0,totalComments:1,nextOffset:null,metrics:{comments:1,rootComments:1,replyComments:0,knownParticipants:1,unknownParentComments:0,unknownAuthorComments:0}};
    else if(p.endsWith('/intelligence'))json={status:'NotAnalyzed',problems:[],run:null};
    else if(p.endsWith('/problem-graph'))json={nodes:[],edges:[]};

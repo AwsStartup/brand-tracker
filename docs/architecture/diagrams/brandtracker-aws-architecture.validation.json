@@ -1,0 +1,68 @@
+{
+  "file": "brandtracker-aws-architecture.drawio",
+  "pages": 1,
+  "canvas": [
+    2850,
+    1790
+  ],
+  "diagram_nodes": 23,
+  "service_nodes": 22,
+  "actors": [
+    "User"
+  ],
+  "connectors": 20,
+  "labelled_connectors": 0,
+  "availability_zones": 2,
+  "external_services": [
+    "GitHub Actions"
+  ],
+  "ports_displayed": false,
+  "number_markers": 16,
+  "relationship_families": 8,
+  "numbered_edges": {
+    "1": [
+      "alb-a",
+      "alb-b"
+    ],
+    "2": [
+      "api-crawl-a",
+      "api-crawl-b"
+    ],
+    "3": [
+      "sql-app-a",
+      "sql-app-b"
+    ],
+    "4": [
+      "ai-a",
+      "ai-b"
+    ],
+    "5": [
+      "files-a",
+      "files-b"
+    ],
+    "6": [
+      "egress-a",
+      "egress-b"
+    ],
+    "7": [
+      "watch-a",
+      "watch-b"
+    ],
+    "8": [
+      "deploy-a",
+      "deploy-b"
+    ]
+  },
+  "all_arrows_black": true,
+  "arrow_stroke_width": 1.0,
+  "az_background": "#e7f3fb",
+  "security_region": true,
+  "monitoring_region": true,
+  "ai_processing_region": true,
+  "s3_post_images_files": true,
+  "edge_icon_or_label_collisions": [],
+  "edge_group_header_collisions": [],
+  "external_image_dependencies": 0,
+  "proposal_only": true,
+  "sha256": "e8f6659c8c8b0d6c5c7db08efb2c5a349b689413ff14067a0cc0987c47c2eb36"
+}

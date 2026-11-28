@@ -1,8 +1,23 @@
-const $ = id => document.getElementById(id);
+const $ = (id, ...rest) => (typeof id === 'string' && (rest.length === 0 || (typeof rest[0] === 'number' && Array.isArray(rest[1]))) && !/^[.#\[<]/.test(id)) ? document.getElementById(id) : (window.jQuery ? window.jQuery(id, ...rest) : null);
+if (typeof window !== 'undefined' && window.jQuery) Object.assign($, window.jQuery);
 let page = 1, key = '', runTimer, queueTimer, discoveryCursor = null, discoveryScope = '', currentThreadId;
 let sourceStatus, searchVersion = 0;
 const selectedSource = () => $('crawl-source').value;
 const friendlyErrors = {
+  GatewayDiscoveryOnly: 'Kết quả tìm kiếm bổ sung; nội dung và bình luận cần được thu thập để đối chiếu.',
+  GatewayQuotaExhausted: 'Đã chạm ngưỡng bảo vệ hạn mức API Free Trial (95%); hệ thống đã tự chuyển sang cổng dự phòng để không phát sinh phí.',
+  NativeSearchChallenge: 'Nền tảng yêu cầu xác minh (CAPTCHA); hệ thống đã tự ngắt và đóng băng phiên an toàn để bảo vệ tài khoản.',
+  NativeSearchLoginRequired: 'Nền tảng yêu cầu đăng nhập; quản trị viên có thể cấu hình API Free Trial hoặc nhập phiên Cookie mới.',
+  GatewayCommentsUnavailable: 'Đã lưu thông tin bài; nguồn bổ sung chưa cung cấp bình luận.',
+  GatewayCoverageUnverified: 'Đã lưu phần dữ liệu nhận được; chưa xác nhận đủ hội thoại.',
+  GatewayUnavailable: 'Nguồn bổ sung hiện chưa khả dụng. Tiến độ đã được giữ.',
+  GatewayCircuitOpen: 'Nguồn bổ sung đang tạm nghỉ sau lỗi; có thể thử lại sau.',
+  GatewayTransportFailure: 'Chưa kết nối được nguồn bổ sung.',
+  GatewayTimeout: 'Nguồn bổ sung phản hồi quá thời gian chờ.',
+  GatewayNotInstalled: 'Nguồn bổ sung chưa sẵn sàng trên server.',
+  GatewayInvalidPayload: 'Dữ liệu từ nguồn bổ sung chưa hợp lệ; đã dừng nhập để kiểm tra.',
+  GatewayPayloadTooLarge: 'Phản hồi từ nguồn bổ sung vượt giới hạn xử lý.',
+  GatewayUnsupportedScope: 'Nguồn bổ sung chưa hỗ trợ bộ lọc hoặc thao tác đã chọn.',
   NativeSessionInvalid: 'Phiên truy cập trên server không hợp lệ. Quản trị viên cần tạo lại phiên.',
   NativeSessionExpired: 'Phiên truy cập đã hết hiệu lực. Quản trị viên cần đăng nhập lại trên nền tảng.',
   NativeSessionHostMismatch: 'URL không thuộc phạm vi phiên của nền tảng; đã dừng tải.',
@@ -51,7 +66,9 @@ async function api(path, method = 'GET', body) {
   const csrf = !['GET','HEAD'].includes(method) && typeof businessCsrf === 'function' ? await businessCsrf() : null;
   const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...(csrf ? {'X-CSRF-Token':csrf} : {}), ...(key ? { 'X-Api-Key': key } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!response.ok) { const problem = await response.json().catch(() => ({})); const reason = problem.title || problem.error; throw Error(friendlyErrors[reason] || reason || `HTTP ${response.status}`); }
-  return response.status === 204 ? null : response.json();
+  const data = response.status === 204 ? null : await response.json();
+  window.BrandTrackerReactive?.invalidateForMutation(path, method);
+  return data;
 }
 async function perform(work) { $('message').textContent = ''; try { await work(); } catch (e) { $('message').textContent = e.message; } }
 async function status() {
@@ -91,8 +108,37 @@ function updateSource() {
 }
 $('crawl-source').onchange = updateSource;
 function sourceLink(url, label) { const a = el('a', label); if (url && /^https:\/\/(www\.(reddit|youtube|tiktok|threads|facebook)\.com\/|news\.ycombinator\.com\/item\?id=[0-9]+$)/.test(url)) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
+function syncConversationUrlFromControls() {
+  if (typeof history === 'undefined' || typeof location === 'undefined' || location.protocol === 'file:') return;
+  if (document.body.dataset.workspaceRoute !== 'conversations') return;
+  const qp = new URLSearchParams();
+  if ($('query')?.value) qp.set('q', $('query').value);
+  if ($('source')?.value) qp.set('source', $('source').value);
+  if ($('kind')?.value) qp.set('kind', $('kind').value);
+  if ($('community')?.value) qp.set('community', $('community').value);
+  if ($('topic-filter')?.value) qp.set('topic', $('topic-filter').value);
+  if ($('conversation-sort')?.value && $('conversation-sort').value !== 'newest') qp.set('sort', $('conversation-sort').value);
+  if (page > 1) qp.set('page', String(page));
+  const nextUrl = '/conversations' + (qp.toString() ? '?' + qp.toString() : '');
+  if (location.pathname + location.search !== nextUrl) {
+    try { history.replaceState(history.state, '', nextUrl); } catch { }
+  }
+}
+window.addEventListener('brandtracker:page', (e) => {
+  if (e.detail?.route === 'conversations' && typeof location !== 'undefined' && location.search) {
+    const qp = new URLSearchParams(location.search);
+    let changed = false;
+    for (const [param, id] of [['q', 'query'], ['source', 'source'], ['kind', 'kind'], ['community', 'community'], ['topic', 'topic-filter'], ['sort', 'conversation-sort']]) {
+      if (qp.has(param) && $(id) && $(id).value !== qp.get(param)) { $(id).value = qp.get(param); changed = true; }
+    }
+    const urlPage = Number(qp.get('page') || 1);
+    if (Number.isInteger(urlPage) && urlPage >= 1 && urlPage !== page) { page = urlPage; changed = true; }
+    if (changed) perform(search);
+  }
+});
 async function search() {
   const version=++searchVersion;
+  syncConversationUrlFromControls();
   const motion=document.body.dataset.workspaceRoute==='conversations'?
     window.BrandTrackerMotion?.begin($('feedback-search-motion'),{title:'Đang tìm phản hồi',description:'Tìm trong bài viết và bình luận đã thu thập.',kind:'search'}):null;
   const params=new URLSearchParams({q:$('query').value,page,pageSize:20,groupThreads:true,sort:$('conversation-sort').value});
@@ -100,7 +146,7 @@ async function search() {
   try{
     const data=await api('/api/search?'+params);if(version!==searchVersion)return;
     renderHomeRecent(data.items);renderConversationResults(data.items);
-    $('result-count').textContent=`${data.total} bài viết · bấm để xem thông số`;
+    $('result-count').textContent=`${data.total} bài viết`;
     $('prev').disabled=page<=1;$('next').disabled=page*20>=data.total;$('page-label').textContent=`Trang ${page}`;
     motion?.finish({state:'complete'});
     if(document.body.dataset.workspaceRoute==='conversations')window.BrandTrackerMotion?.reveal($('results'));
@@ -111,7 +157,7 @@ let threadOpenVersion=0, threadReader;
 async function openThread(id, focus) {
   const version=++threadOpenVersion;currentThreadId=id;threadReader?.dispose();
   clearTimeout(analysisTimer);analysisVersion++;
-  showPage('thread');$('thread-title').textContent='Đang tải bài viết…';$('thread-body').textContent='';
+  showPage('/threads/' + encodeURIComponent(id));$('thread-title').textContent='Đang tải bài viết…';$('thread-body').textContent='';
   window.ThreadEvidenceWorkspace?.begin(id);
   $('thread-coverage').textContent='';$('metrics').replaceChildren();$('thread-comments').replaceChildren();
   $('analysis-results').replaceChildren();$('analysis-status').textContent='';
@@ -147,7 +193,7 @@ $('demo').onclick = () => perform(async () => { const d = await api('/api/demo/s
 $('crawl-form').onsubmit = e => { e.preventDefault(); perform(()=>SourceCollection.submit('single')); };
 async function importFile(save) { const file = $('import-file').files[0]; if (!file) throw Error('Chọn file NDJSON trước.'); if (file.size > 5_000_000) throw Error('File tối đa 5 MB.'); const result = await api('/api/imports/legacy' + (save ? '' : '/preview'),'POST',{ndjson:await file.text(),rightsConfirmed:$('rights').checked}); $('import-result').textContent = JSON.stringify(result,null,2); if(save) { page=1; await search(); } }
 $('import-preview').onclick = () => perform(() => importFile(false)); $('import-save').onclick = () => perform(() => importFile(true));
-$('close-thread').onclick = () => { $('thread').hidden=true; currentThreadId = null; clearTimeout(analysisTimer); };
+$('close-thread').onclick = () => { clearTimeout(analysisTimer); currentThreadId = null; showPage(returnPage === 'thread' ? 'conversations' : returnPage); };
 $('connect').onclick = () => perform(async () => { key=$('api-key').value; await status(); await search(); await refreshRuns(); await loadResearch(); await loadSchedules(); });
 function batchUrls() { return $('batch-urls').value.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')); }
 $('batch-button').onclick = () => perform(()=>SourceCollection.submit('batch'));

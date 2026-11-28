@@ -1,50 +1,34 @@
-# BrandTracker — project scope
+# BrandTracker — project scope & design system rules
 
 Read `docs/product/brandtracker-product-scope.vi.md` and `docs/architecture/brandtracker-project-audit-2026-11-07.vi.md` first. New work serves brand issue tracking and actionable, evidence-linked improvement proposals for brands, businesses and public personal brands. Startup discovery and broad market research are out of scope. Internal `TopProblem.*` assemblies, SQL migration identifiers, protection purposes and browser receipt keys are compatibility contracts; do not rename them without a data/job migration plan.
 
 Native CRM extends this scope: brand → case → actions/evidence → resolution/activity. Read `docs/architecture/brandtracker-crm-api.v1.md` and `docs/design/brandtracker-crm-design-research-2026-11-07.vi.md`. CRM records are private to the signed-in BusinessUser, with composite ownership foreign keys; Admin has no CRM ownership bypass. Keep BrandTracker as the primary app and selectively apply Twenty patterns. Do not advertise team/workspace collaboration, shared views or verified evidence before their backend exists. Scope CRM styles to its workspace/dialogs; do not add global CSS patches.
 
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
+## Mandatory UI/UX & Enterprise Design System Rules (Strict Dual-Template Separation + Template-First Reuse + Apple HIG + Enterprise SaaS)
 
-This project is indexed by GitNexus as **brand-tracker**. Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+For any UI, CSS, layout, widget, form, dashboard, or modal task, load `.agents/skills/apple-enterprise-design/SKILL.md` and consult `docs/design/brandtracker-enterprise-design-system.vi.md`:
 
-> Index stale? Run `node .gitnexus/run.cjs analyze` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? `npx gitnexus analyze` (npm 11 crash → `npm i -g gitnexus`; #1939).
+### A. Strict Dual-Template Architecture Rule (Web Product vs. Admin Portal — NEVER Mix Templates)
+BrandTracker strictly separates **Web Product** and **Admin Portal** into **2 completely independent, non-shared Metronic templates**. Never share shells, mix styles, or reuse Web Product templates inside Admin (or vice versa):
+1. **Web Product UI (`/`, `/landing`, `/sign-in`, `/sign-up`, `/pricing`, `/dashboard`, `/brands`, `/crm`, `/research`, `/collect`, `/collected`, `/conversations`, `/explore`, `/problems`, `/graph`, `/account`, `/sources`, `/audiences`):**
+   - Exclusively uses **`template-dashboard/demo10/dist/*`** (**Metronic v8.2.0 Bootstrap 5 HTML Demo 10**, 193 HTML pages + `tools/design/metronic/widgets.json` `M001..M175` + `/assets/*` + selective Twenty CRM patterns in `/crm`).
+2. **Admin Portal UI (`/admin`, `/#admin`, `/admin/*` — all Admin screens & future Admin UI changes):**
+   - Exclusively uses **`template-dashboard/Metronic v9.5.0/Metronic v9.5.0/metronic-tailwind-html-demos/dist/html/demo10/*`** (**Metronic v9.5.0 Tailwind CSS v4 HTML Demo 10**, 74 HTML pages + dedicated self-contained assets under `/admin-v95/*` + `frontend/admin/src/*` compiled via `node frontend/admin/build.mjs` into `/admin/*`).
+   - **Mandatory Admin Visual DNA (`demo10/index.html`, `account/home/settings-enterprise.html`, `account/billing/plans.html`, `account/members/team-members-datatable.html`, `network/user-table/saas-users.html`):** Obsidian/Mono `#13141c` (`bg-mono`) outer frame + fixed `270px` dark sidebar (`#bt-admin-sidebar` with `#sidebar_header` brand/module switcher + quick CTA + search, `#sidebar_menu` grouped links with `ki-filled` Keenicons, `#sidebar_footer` Admin profile dropdown + theme switch + exit action) framing an **inset rounded viewport** (`rounded-l-xl bg-background border border-input`), `#toolbar` (`H1` + `/` breadcrumb + `kt-btn-outline` actions), `kt-card` (`kt-card-header`, `kt-card-title`, `kt-card-content`, `kt-card-table`, `kt-card-footer`), `upgrade-bg` callouts with `50px` Hexagon SVG icon badges (`viewBox="0 0 44 48"`), `kt-table`, `kt-badge kt-badge-outline`, `kt-tabs-line`, `kt-switch`, and `<footer class="footer">`. Every future UI change on `/admin/*` MUST follow this template exclusively and leverage its full widget/component catalog.
 
-## Always Do
-
-- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
-- **MUST run `detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows. For regression review, compare against the default branch: `detect_changes({scope: "compare", base_ref: "main"})`.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- When exploring unfamiliar code, use `query({search_query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `context({name: "symbolName"})`.
-- For security review, `explain({target: "fileOrSymbol"})` lists taint findings (source→sink flows; needs `analyze --pdg`).
-
-## Never Do
-
-- NEVER edit a function, class, or method without first running `impact` on it.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
-- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
-- NEVER commit changes without running `detect_changes()` to check affected scope.
-
-## Resources
-
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/brand-tracker/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/brand-tracker/clusters` | All functional areas |
-| `gitnexus://repo/brand-tracker/processes` | All execution flows |
-| `gitnexus://repo/brand-tracker/process/{name}` | Step-by-step execution trace |
-
-## CLI
-
-| Task | Read this skill file |
-|------|---------------------|
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md` |
-
-<!-- gitnexus:end -->
+### B. Universal Enterprise Design System Invariants
+0. **Template-First Research & Visual Icon/Asset Reuse Gate (Zero AI-Improvised Plain-Text UI):**
+   - **Research existing templates BEFORE building or adding anything to the UI:** Always search and inspect the ready-made templates in `template-dashboard/demo10/dist/*` (for Web Product) OR `template-dashboard/Metronic v9.5.0/Metronic v9.5.0/metronic-tailwind-html-demos/dist/html/demo10/*` (for Admin Portal) **before** writing any UI markup or CSS. Never hand-craft raw, unstyled, or generic "AI-looking" boxes when an existing template widget or component can be reused or adapted.
+   - **Mandatory Visual Icon / SVG / Illustration Reference on Widgets:** Functional widgets, card headers, KPI tiles, list rows, and empty states **must include visual anchors taken from their respective template's assets**—on Web Product: Metronic v8 `.symbol.symbol-35px`/`.symbol-40px` + `ki-duotone`, `/assets/media/svg/social-logos/*.svg`, `/assets/media/svg/brand-logos/*.svg`, `/assets/media/svg/illustrations/easy/*.svg`; on Admin Portal: Metronic v9.5 `50px` Hexagon SVG badges, soft-tinted `ki-filled` / `ki-duotone` icon chips (`/admin-v95/keenicons/*`), `/admin-v95/media/illustrations/*.svg`, and `upgrade-bg` (`/admin-v95/media/images/bg-5*.png`)—rather than bare text-only boxes. *(Respect explicit DOM test contracts where required, e.g., zero `<img>` inside `.bt-source-health` and `#admin-users`.)*
+1. **Above-the-Fold Spatial Density & De-duplication (`1440x1000`):** Optimize display density so users do not scroll vertically while side/horizontal space remains unused. Use multi-column grids, sticky summary/launch sidebars, compact inline controls, and bounded inner scroll containers (`max-height` + `overflow-y: auto`). Move secondary utilities or 1-click preset pickers (`Mẫu sẵn`) into accessible `<dialog>` modals or `<details>` disclosures, and merge or remove redundant/conflicting widgets across routes.
+2. **3-Layer Tonal Surface Separation & Zero Border Soup (Apple HIG + Fluent 2 + SLDS 2):** Never place pure white cards flat on a pure white background, and never nest 3–4 bordered boxes inside one another. Separate layers via tonal shade steps: **Level 0 App Canvas** (`#F4F6FA` Light / `#12131D` Dark) → **Level 1 Functional Widget Surface** (`#FFFFFF` Light / `#1B1D2B` Dark with crisp `1px solid` border `#DCE3EE` / `#2C3047` and subtle shadow) → **Level 2 Inner Well** (`#F6F8FC` Light / `#151724` Dark or `1px dashed` dividers).
+3. **5-Tier Optical Typographic Scale & Highlighted Widget Headings (Apple Display + AWS Cloudscape):** Never let a widget/section heading be smaller or dimmer than the labels inside it. Enforce clear hierarchy:
+   - **Tier 1 — Single Page Title (`H1` in `#kt_toolbar` / Admin header):** `24px` ExtraBold (`800`), tight optical tracking `-0.022em`, `#071437` / `#F8FAFC` (never duplicate page titles below `#kt_toolbar`).
+   - **Tier 2 — Primary Focal Zone & Macro Section Title (`H2`):** `17px–18px` ExtraBold (`800`), `-0.016em`, paired with a Metronic `.symbol` icon chip (`bg-light-primary` + `ki-duotone`).
+   - **Tier 3 — Functional Widget / Card Header (`H2`/`H3`):** `15.5px–16px` Bold (`700`), `-0.014em`, `#071437` / `#F8FAFC`, anchored on a distinct tinted Card Header strip (`#F8FAFD` Light / `#212436` Dark + `1px` bottom border) with a leading Metronic `.symbol` icon chip (or `3.5px` accent bar where compact) and right-aligned scoped utility actions/badges.
+   - **Tier 4 — Sub-block Headers (`13.5px–14px` SemiBold) & Short Keyword Field Labels (`12.5px–13px` SemiBold `#1E293B` / `#E2E8F0`):** Use short 1–3 word keyword labels (`"Thương hiệu"`, `"Vấn đề"`, `"Chu kỳ"`, `"Nguồn"`) instead of long explanatory sentences.
+   - **Tier 5 — Body (`13.5px–14px` Regular), Metadata/Table Headers (`12px` Medium/Bold `#475569` / `#B4BCD0`), & KPI Numerals (`20px–28px` ExtraBold `font-variant-numeric: tabular-nums`):** Maintain WCAG AA contrast (`>= 4.5:1`) in Light & Dark modes, text floor `>= 12px`, and mobile hit targets `>= 44x44px` (`<= 640px`).
+4. **3-Tier Functional Widget Clarity & Silent Primary Focal Zone:**
+   - **Tier A (1 Primary Focal Zone per route):** Highlighted purely via signature Metronic/Apple blue gradient surface, `2px solid #2563EB` (`#3B82F6` Dark) border, soft blue elevation, Tier-2 bold heading + `.symbol` icon, and primary solid CTA—**never render self-referential meta-badges or text labels** (`"VÙNG CHÍNH"`, `"CHỨC NĂNG CHÍNH"`, `"THU THẬP TỰ ĐỘNG"`).
+   - **Tier B (Workhorse Widgets):** Crisp elevated Metronic cards with tinted header bands, `.symbol` `ki-duotone` icon badges, and clear visual boundaries per function.
+   - **Tier C (Segmented Navigation & Sparse Native Metronic Popovers):** Highlight active `#workspace-context-nav` tabs with solid primary fill; **never reinvent custom info `(i)` badges or tooltip widgets**—always use Metronic Demo 10's native `ki-duotone ki-information-5 text-gray-500 fs-6` + Bootstrap `data-bs-toggle="popover"` (`window.bootstrap.Popover`), attached **sparingly ONLY on genuinely technical parameters, quota mechanics, or strict file/format constraints**, never on everyday fields or card headings.

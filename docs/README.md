@@ -2,6 +2,22 @@
 
 Đọc theo thứ tự:
 
+- [Vì sao hiện lưu SQL và cách bổ sung S3](architecture/brandtracker-storage-sql-s3.vi.md): hiện trạng code, phân chia dữ liệu, quyền, retention và kế hoạch object storage; S3 chưa triển khai.
+- [Phản hồi đã duyệt → CRM ngày 19/11/2026](architecture/brandtracker-reviewed-crm-qc-2026-11-19.vi.md): 961 .NET/SQL tests, source lineage và retry; [runbook](operations/reviewed-feedback-crm.vi.md), còn chờ backup/migration local.
+
+- [Crawler public đã triển khai ngày 18/11/2026](research/public-crawl-integration-2026-11-18.vi.md): ba repo đã clone/pin, URL-only/public-web, discovery song song và fallback có budget; [runbook chạy không cookie/key và Docker local](operations/public-crawl.vi.md).
+
+- [QC toàn project ngày 18/11/2026](architecture/brandtracker-project-qc-2026-11-18.vi.md): 934 .NET/SQL tests, browser CRM thật, crawl AWS ẩn danh, lỗi đã tái hiện và giới hạn nguồn; [kế hoạch hoàn thiện](plans/2026-11-18-brandtracker-completion-plan.vi.md) và [backlog](plans/2026-11-18-brandtracker-qc-backlog.json), ưu tiên không cookie/API key.
+
+- [Audit tool trong research crawler](architecture/crawl-research-integration-2026-11-17.vi.md) và [runbook cài/nhập cookie/bật provider không Docker](operations/crawl-tools.vi.md): Facebook GraphQL, TikTok-Api, AsyncPRAW, Evil0ctal v5; giới hạn coverage và trạng thái kiểm thử.
+
+- [Sơ đồ kiến trúc triển khai AWS — file draw.io 4 trang](architecture/diagrams/README.md): tổng thể 2 AZ, network/security, crawl/AI/dữ liệu, CI/CD–monitoring–backup; thiết kế đề xuất theo code hiện có.
+
+- [Chạy Windows với SQL Server local, không Docker](operations/local-windows.vi.md): cấu hình riêng, setup/start/stop, tài khoản Admin và SQL 2019.
+
+- [Audit project và tích hợp Agent Reach ngày 17/11/2026](architecture/brandtracker-agent-reach-audit-2026-11-17.vi.md): kiến trúc hiện tại, ma trận nguồn, gateway dự phòng, kết quả kiểm thử và giới hạn.
+- [Vận hành cổng crawl dự phòng](operations/crawl-gateways.vi.md): cài đặt, Docker hai cổng, hợp đồng JSON, health, checkpoint và rollback.
+
 - [Chạy ngay trên Mac M1 với Docker và SQL Server](operations/local-macos.vi.md).
 - [Cấu trúc repo và lệnh phát triển](../README.md).
 - [Workspace mặc định — C01](architecture/brandtracker-workspace-api.v1.md): migration owner legacy, API, quyền và ranh giới trước C02.

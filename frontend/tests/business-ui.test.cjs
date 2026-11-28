@@ -6,8 +6,12 @@ const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../public/business.js'),'utf8');
 function setup(){
   const status={textContent:''},timers=new Map();let next=0;
+  const window={BrandTrackerAccountUi:{publish(update){
+    assert.deepEqual(Object.keys(update),['checkoutStatus'],'Polling may only update the current checkout status');
+    status.textContent=update.checkoutStatus;
+  }}};
   const context=vm.createContext({Intl,URLSearchParams,Date,Math,document:{hidden:false,addEventListener(){}},
-    activePage:'pricing',perform(){},$:()=>status,setTimeout(fn){timers.set(++next,fn);return next;},clearTimeout(id){timers.delete(id);}});
+    activePage:'pricing',perform(){},window,setTimeout(fn){timers.set(++next,fn);return next;},clearTimeout(id){timers.delete(id);}});
   vm.runInContext(source,context);
   vm.runInContext("checkoutOrder={id:'one',state:'Pending'};",context);
   return {context,status,timers,run:code=>vm.runInContext(code,context)};

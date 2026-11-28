@@ -1,0 +1,29 @@
+.crm-dialog:has(.bt-crm-metronic-form) {
+  border-color: var(--border);
+  background: var(--background);
+  border-radius: calc(var(--radius) + 4px);
+}
+
+.crm-dialog .bt-crm-metronic-form :is(.crm-dialog-header, .crm-dialog-footer) {
+  gap: 12px;
+  border-color: var(--border);
+  background: var(--background);
+  border-radius: 0;
+}
+
+.crm-dialog .bt-crm-metronic-form .crm-dialog-body {
+  max-height: min(70vh, calc(100dvh - 145px));
+}
+
+.crm-dialog .bt-crm-metronic-form :is(input, textarea, select) {
+  min-height: 40px;
+  border-color: var(--input);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@media (max-width: 760px) {
+  .crm-dialog .bt-crm-metronic-form :is(input, textarea, select, button) {
+    min-height: 44px;
+  }
+}

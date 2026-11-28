@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-11-19",
+  "scope": "Phase0, prioritized anonymous crawl and reviewed-feedback CRM intake implemented in source; local intake migration/real-browser-SQL rollout and remaining operational/AI phases pending",
+  "baseCommit": "9c8fa56e92864813f5580516bff7dfe90ce96607",
+  "snapshotIncludesExistingUncommittedChanges": true,
+  "report": "../architecture/brandtracker-project-qc-2026-11-18.vi.md",
+  "plan": "2026-11-18-brandtracker-completion-plan.vi.md",
+  "findings": [
+    {
+      "id": "QC-01",
+      "priority": "P1",
+      "classification": "reproduced-defect",
+      "title": "Gateway refresh làm stale answer dù content không đổi",
+      "status": "closed",
+      "firstTask": "F0-02",
+      "acceptance": [
+        "Không còn timestamp trong semantic observation",
+        "SQL regression giữ Complete/Running khi refresh giống nhau",
+        "Thay đổi thật vẫn invalidate"
+      ],
+      "implementationNote": "Fixed stable gateway provenance; SQL regression preserves Complete/Running on identical refresh."
+    },
+    {
+      "id": "QC-02",
+      "priority": "P1",
+      "classification": "reproduced-defect",
+      "title": "Reddit retry vượt request budget và làm văng exception",
+      "status": "closed",
+      "firstTask": "F0-01",
+      "acceptance": [
+        "Retry không vượt budget",
+        "Error code đúng contract và giữ RetryAfter",
+        "Nguồn tiếp theo vẫn chạy"
+      ],
+      "implementationNote": "Retry limit matches search budget; rate/timeout errors normalized and per-source isolation tested."
+    },
+    {
+      "id": "QC-03",
+      "priority": "P1",
+      "classification": "test-fixture-defect",
+      "title": "Enterprise surface fixture thiếu review DTO",
+      "status": "closed",
+      "firstTask": "F0-03",
+      "acceptance": [
+        "Fixture đúng DTO",
+        "Không pageerror",
+        "Không bỏ assertion"
+      ],
+      "implementationNote": "Review fixture updated; full enterprise surfaces pass."
+    },
+    {
+      "id": "QC-04",
+      "priority": "P2",
+      "classification": "reproduced-contract-resilience-defect",
+      "title": "Review workspace không chịu payload 200 sai shape",
+      "status": "closed",
+      "firstTask": "F0-04",
+      "acceptance": [
+        "Validate DTO",
+        "Hiện lỗi có retry",
+        "Không mất draft/selection đúng"
+      ],
+      "implementationNote": "DTO validated before state mutation; malformed response retry reaches full reviewed snapshot flow."
+    },
+    {
+      "id": "QC-05",
+      "priority": "P2",
+      "classification": "reproduced-accessibility-defect",
+      "title": "Admin dark theme contrast thấp",
+      "status": "closed",
+      "firstTask": "F0-05",
+      "acceptance": [
+        "Contrast đạt ngưỡng",
+        "Build từ source",
+        "Rerun surface states"
+      ],
+      "implementationNote": "Scoped Admin workspace switch cascade fixed; 132 measured states pass."
+    },
+    {
+      "id": "QC-06",
+      "priority": "P1",
+      "classification": "confirmed-workflow-gap",
+      "title": "Search trước seed URL kích hoạt cooldown khi đã có URL công khai",
+      "status": "closed",
+      "firstTask": "F1-02",
+      "acceptance": [
+        "URL-only dùng owned collector sẵn có",
+        "Không search không cần thiết",
+        "Không vô hiệu source gate"
+      ],
+      "implementationNote": "URL-only and public-web modes shipped with approved identity, scope hash and real API/Hangfire/SQL canary."
+    },
+    {
+      "id": "QC-07",
+      "priority": "P2",
+      "classification": "capability-observability-gap",
+      "title": "Configured chưa phân biệt discovery/post/comment/reply và empty",
+      "status": "partial",
+      "firstTask": "F1-01",
+      "acceptance": [
+        "Capability theo operation",
+        "Health có timestamp/error",
+        "Không tính snippet là comment"
+      ],
+      "implementationNote": "Added explicit modes, fetch/public capabilities, metered health and sampling reasons; durable per-operation health remains."
+    },
+    {
+      "id": "QC-08",
+      "priority": "P1",
+      "classification": "operational-gap",
+      "title": "Gateway invocation khác upstream request, rate chưa đồng nhất nhiều replica",
+      "status": "partial",
+      "firstTask": "F1-05",
+      "acceptance": [
+        "Budget units rõ",
+        "Unknown không thành zero",
+        "Shared rate hoặc giới hạn replica đã nghiệm thu"
+      ],
+      "implementationNote": "New public workers enforce remaining request cap and report actual attempts charged through lease. Legacy SDK/process-loss/multi-replica accounting remains."
+    },
+    {
+      "id": "QC-09",
+      "priority": "P1",
+      "classification": "release-gap",
+      "title": "Stock publish chưa đóng gói Python adapters mới",
+      "status": "partial",
+      "firstTask": "F3-05",
+      "acceptance": [
+        "Anonymous profile sạch",
+        "Pin/hash/runtime paths đúng",
+        "Linux chỉ bật sau smoke riêng"
+      ],
+      "implementationNote": "Public runtime scripts/pins/constraints included in publish and local venv verified. Stock Docker Python runtime/Linux live acceptance remains."
+    },
+    {
+      "id": "QC-10",
+      "priority": "P1",
+      "classification": "ci-gap",
+      "title": "CI chưa có gate SQL không skip và Admin source build",
+      "status": "partial",
+      "firstTask": "F3-01",
+      "acceptance": [
+        "SQL integration bắt buộc",
+        "Admin source rebuild/hash",
+        "Browser/SDK gates"
+      ],
+      "implementationNote": "Added SQL CI gate rejecting skips, Admin source build and SDK matrix. GitHub Actions not executed in this session."
+    },
+    {
+      "id": "QC-11",
+      "priority": "P1",
+      "classification": "product-gap",
+      "title": "Thiếu intake reviewed feedback/finding sang CRM có lineage",
+      "status": "partial",
+      "firstTask": "F2-02",
+      "acceptance": [
+        "Human preview/confirm",
+        "Owner/brand/revision validation",
+        "Idempotency và source version lineage"
+      ],
+      "implementationNote": "Reviewed-feedback preview/confirm/create/merge, source-version references, first action, duplicate confirmation, retention invalidation and retry implemented. 13 intake SQL/HTTP tests and browser fixture pass; full .NET/SQL 961 pass/0 skip. Local migration awaits verified backup after approval-tool usage-limit failure; browser+real SQL and stable AI finding intake remain. See ../architecture/brandtracker-reviewed-crm-qc-2026-11-19.vi.md"
+    },
+    {
+      "id": "QC-12",
+      "priority": "P1-before-AI",
+      "classification": "unverified-quality",
+      "title": "Chưa có gold/live AI quality acceptance",
+      "status": "deferred",
+      "firstTask": "F5-01",
+      "acceptance": [
+        "Gold dev/test",
+        "Human review",
+        "Precision/grounding/cost được đo"
+      ],
+      "implementationNote": "Deferred: no AI provider credentials; no model accuracy claim."
+    },
+    {
+      "id": "QC-13",
+      "priority": "P2-deferred",
+      "classification": "unimplemented-integrations",
+      "title": "Bedrock và Google/GitHub login chưa có backend integration",
+      "status": "deferred",
+      "firstTask": "F5-02",
+      "acceptance": [
+        "Provider contract/IAM",
+        "OAuth security và account linking riêng",
+        "AI/SSO không chặn crawl keyless"
+      ],
+      "implementationNote": "Deferred: Bedrock, AWS IAM/staging and SSO not implemented in this crawl-focused increment."
+    },
+    {
+      "id": "QC-14",
+      "priority": "P1-before-production",
+      "classification": "unverified-operations",
+      "title": "Chưa soak/load/multi-instance/restore/AWS acceptance",
+      "status": "open",
+      "firstTask": "F4-03",
+      "acceptance": [
+        "Fault/soak",
+        "Restore/rollback",
+        "Secrets/keys/SQL permissions được xác minh"
+      ],
+      "implementationNote": "Fault injection and local publish/start tested; long soak, restore and multi-replica/AWS acceptance remain."
+    }
+  ],
+  "implementationReport": "../research/public-crawl-integration-2026-11-18.vi.md"
+}

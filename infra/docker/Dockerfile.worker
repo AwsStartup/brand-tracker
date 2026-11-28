@@ -1,0 +1,51 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS dotnet-build
+WORKDIR /source
+COPY global.json BrandTracker.slnx Directory.Build.props ./
+COPY backend/src/TopProblem.Core/TopProblem.Core.csproj backend/src/TopProblem.Core/
+COPY backend/src/TopProblem.Infrastructure/TopProblem.Infrastructure.csproj backend/src/TopProblem.Infrastructure/
+COPY backend/src/TopProblem.Api/TopProblem.Api.csproj backend/src/TopProblem.Api/
+RUN dotnet restore backend/src/TopProblem.Api/TopProblem.Api.csproj
+COPY backend/src/ backend/src/
+COPY frontend/public/ frontend/public/
+COPY tools/public-crawl/ tools/public-crawl/
+COPY tools/agent-reach/bridge.py tools/agent-reach/bridge.py
+COPY THIRD_PARTY_NOTICES.md ./
+RUN dotnet publish backend/src/TopProblem.Api/TopProblem.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
+
+FROM node:24-bookworm-slim AS native-node
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=native-node /usr/local/ /usr/local/
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip python3-venv ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/brandtracker-browsers \
+    LiveResearch__BrowserScript=/app/tools/native-search/search.cjs \
+    LiveResearch__SessionDirectory=/app/state/native-search \
+    ASPNETCORE_HTTP_PORTS=8080 \
+    Jobs__Enabled=true \
+    LocalSettings__Enabled=false \
+    PYTHONUNBUFFERED=1 \
+    PYTHONIOENCODING=utf-8
+
+COPY tools/native-search/package.json tools/native-search/package-lock.json /app/tools/native-search/
+RUN npm ci --omit=dev --prefix /app/tools/native-search && \
+    /app/tools/native-search/node_modules/.bin/playwright install --with-deps --only-shell chromium && \
+    rm -rf /var/lib/apt/lists/* /root/.npm
+
+COPY tools/native-search/*.cjs /app/tools/native-search/
+COPY tools/agent-reach/ /app/tools/agent-reach/
+COPY tools/crawl-tools/ /app/tools/crawl-tools/
+COPY tools/public-crawl/ /app/tools/public-crawl/
+RUN python3 -m venv /opt/crawl-venv && \
+    /opt/crawl-venv/bin/pip install --no-cache-dir -r /app/tools/agent-reach/requirements.txt
+
+COPY --from=dotnet-build /app/publish .
+RUN mkdir -p /app/state/native-search /app/state/dataprotection /app/artifacts/object-store && \
+    chown -R "$APP_UID" /app/state /app/artifacts
+USER $APP_UID
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["dotnet", "TopProblem.Api.dll", "--healthcheck"]
+ENTRYPOINT ["dotnet", "TopProblem.Api.dll"]

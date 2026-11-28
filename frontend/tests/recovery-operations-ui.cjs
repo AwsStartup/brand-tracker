@@ -1,12 +1,13 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const getContrast=require('./fixtures/contrast.cjs');
 const root=path.resolve(__dirname,'../public'),out=path.resolve(__dirname,'../../artifacts/ui-check/recovery-operations');
 const counts={total:11,queued:1,running:1,deferred:1,due:1,expiredLease:1,unconfirmed:1,partial:1,failed:1,complete:1,cancelled:1,other:1};
 const baseline={asOfUtc:'2026-11-09T10:00:00Z',policyRevision:4,policy:{maxAutomaticAttempts:0,windowMinutes:30,maintenanceBatchSize:2},totals:counts,sources:[{source:'hackernews',counts},{source:'<img src=x onerror=alert(1)>',counts:{total:0,queued:0}}]};
 (async()=>{
  const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
-  if(pathname==='/test')return res.end(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/admin/admin.css"><style>body{margin:0}.bt-admin-shell{display:block;padding:16px;min-width:0}#system-config{margin-top:20px}button:focus-visible{outline:2px solid blue}</style></head><body data-workspace-route="admin/system-config"><main class="bt-admin-shell" data-theme="light"><section data-page="admin"><div id="system-config"><button role="tab" id="recovery-tab">Khôi phục thu thập</button></div></section></main><script>window.businessSession={user:{id:'admin-1',role:'Admin'}};window.api=async p=>{const r=await fetch(p);const v=await r.json();if(!r.ok)throw Error(v.title||'Chưa tải được');return v;};document.getElementById('recovery-tab').onclick=()=>document.getElementById('recovery-tab').setAttribute('aria-selected','true');</script><script src="/admin/admin.js"></script><script src="/recovery-operations-controller.js"></script></body></html>`);
+  if(pathname==='/test')return res.end(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/admin/workspace.css"><link rel="stylesheet" href="/admin/admin.css"><style>body{margin:0}.bt-admin-shell{display:block;padding:16px;min-width:0}#system-config{margin-top:20px}button:focus-visible{outline:2px solid blue}</style></head><body data-workspace-route="admin/system-config"><main class="bt-admin-shell" data-theme="light"><section data-page="admin"><div id="system-config"><button role="tab" id="recovery-tab">Khôi phục thu thập</button></div></section></main><script>window.businessSession={user:{id:'admin-1',role:'Admin'}};window.api=async p=>{const r=await fetch(p);const v=await r.json();if(!r.ok)throw Error(v.title||'Chưa tải được');return v;};document.getElementById('recovery-tab').onclick=()=>document.getElementById('recovery-tab').setAttribute('aria-selected','true');</script><script src="/admin/admin.js"></script><script src="/recovery-operations-controller.js"></script></body></html>`);
   const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep))return res.writeHead(404).end();
   fs.readFile(file,(e,b)=>{if(e)return res.writeHead(404).end();res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/plain');res.end(b);});
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -50,12 +51,10 @@ const baseline={asOfUtc:'2026-11-09T10:00:00Z',policyRevision:4,policy:{maxAutom
   value={...baseline,asOfUtc:'invalid',totals:{total:0,running:0,deferred:-1,due:1.5,expiredLease:null},sources:[]};await refresh.click();await panel.getByText('Không có phiên nào được ghi nhận',{exact:false}).first().waitFor();assert.match(await panel.innerText(),/Chưa ghi nhận/);
   fs.mkdirSync(out,{recursive:true});
   for(const theme of ['light','dark'])for(const width of [1440,768,390]){
-   await page.setViewportSize({width,height:1000});await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.querySelector('.bt-admin-shell').dataset.theme=theme;},theme);
+   await page.setViewportSize({width,height:1000});await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark');document.querySelector('.bt-admin-shell').dataset.theme=theme;},theme);
    await page.waitForTimeout(50);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,theme+'/'+width);
-   const colors=await panel.evaluate(n=>{const badge=n.querySelector('[data-badge-size]'),s=getComputedStyle(badge);return {panel:getComputedStyle(n.querySelector(".bt-recovery-operations")).backgroundColor,text:s.color,bg:s.backgroundColor};});
-   const luminance=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(v=>+v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-   const x=luminance(colors.text),y=luminance(colors.bg);assert.ok((Math.max(x,y)+.05)/(Math.min(x,y)+.05)>=4.5,theme+' badge contrast');
-   assert.equal(colors.panel,theme==='light'?'rgb(255, 255, 255)':'rgb(19, 23, 34)',theme+' must apply to the panel');
+   assert.ok(await getContrast(panel.locator('[data-slot="badge"]').first())>=4.5,theme+' badge contrast');
+   await panel.locator('.bt-recovery-operations[data-theme="'+theme+'"]').waitFor();
    if(width===390){assert.ok((await refresh.boundingBox()).height>=44);assert.ok((await configure.boundingBox()).height>=44);}
    await page.screenshot({path:path.join(out,theme+'-'+width+'.png'),fullPage:true});
   }

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using TopProblem.Core;
@@ -18,6 +18,8 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<WorkspaceLegacyReview> WorkspaceLegacyReviews => Set<WorkspaceLegacyReview>();
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
+    public DbSet<WorkspaceMemberBrand> WorkspaceMemberBrands => Set<WorkspaceMemberBrand>();
+    public DbSet<WorkspaceInvite> WorkspaceInvites => Set<WorkspaceInvite>();
     public DbSet<BusinessUser> BusinessUsers => Set<BusinessUser>();
     public DbSet<BusinessPlan> BusinessPlans => Set<BusinessPlan>();
     public DbSet<BusinessOrder> BusinessOrders => Set<BusinessOrder>();
@@ -36,10 +38,17 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<CollectionCheck> CollectionChecks => Set<CollectionCheck>();
     public DbSet<LiveResearchRun> LiveResearchRuns => Set<LiveResearchRun>();
     public DbSet<ResearchAnswerRun> ResearchAnswerRuns => Set<ResearchAnswerRun>();
+    public DbSet<CrawlApiProviderRow> CrawlApiProviders => Set<CrawlApiProviderRow>();
+    public DbSet<CrawlApiQuotaBucket> CrawlApiQuotaBuckets => Set<CrawlApiQuotaBucket>();
+    public DbSet<CrawlSourceSessionRow> CrawlSourceSessions => Set<CrawlSourceSessionRow>();
+    public DbSet<VnPayTransaction> VnPayTransactions => Set<VnPayTransaction>();
+    public DbSet<StoredArtifact> StoredArtifacts => Set<StoredArtifact>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         WorkspaceModel.Configure(b);
         CrmModel.Configure(b);
+        CrmIntakeModel.Configure(b);
+        CommercialPlatformModel.Configure(b);
         BrandIdentityModel.Configure(b);
         BrandCollectionModel.Configure(b);
         WorkspaceContentModel.Configure(b);

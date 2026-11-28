@@ -1,0 +1,25 @@
+{
+  "file": "brandtracker-aws-architecture.drawio",
+  "pages": 1,
+  "canvas": [
+    2690,
+    1790
+  ],
+  "service_nodes": 23,
+  "connectors": 25,
+  "labelled_connectors": 0,
+  "availability_zones": 2,
+  "external_services": [
+    "GitHub Actions"
+  ],
+  "ports_displayed": false,
+  "security_region": true,
+  "monitoring_region": true,
+  "ai_processing_region": true,
+  "s3_post_images_files": true,
+  "edge_icon_or_label_collisions": [],
+  "edge_group_header_collisions": [],
+  "external_image_dependencies": 0,
+  "proposal_only": true,
+  "sha256": "49dff497da0fdbd781013dc1b1c28cf750a51820fee1749c293f01b7c614742b"
+}

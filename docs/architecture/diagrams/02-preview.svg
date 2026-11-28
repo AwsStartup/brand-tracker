@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2600" height="1660" viewBox="0 0 2600 1660"><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="160" width="1760" height="1035" rx="0" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+<text x="54" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#7c3aed">VPC 10.20.0.0/16 • DNS hostnames / DNS resolution enabled</text>
+<rect x="70" y="220" width="825" height="930" rx="0" fill="#ffffff" stroke="#00a7ad" stroke-width="1"/>
+<text x="84" y="248" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#00a7ad">AZ A</text>
+<rect x="95" y="280" width="775" height="190" rx="0" fill="#f4f8ec" stroke="#5b8f20" stroke-width="1"/>
+<text x="109" y="308" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#5b8f20">PUBLIC • 10.20.0.0/24</text>
+<rect x="95" y="515" width="775" height="330" rx="0" fill="#edf8fc" stroke="#00a7ad" stroke-width="1"/>
+<text x="109" y="543" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#00a7ad">PRIVATE APP • 10.20.10.0/24</text>
+<rect x="95" y="885" width="775" height="225" rx="0" fill="#f3f8eb" stroke="#5b8f20" stroke-width="1"/>
+<text x="109" y="913" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#5b8f20">PRIVATE DB • 10.20.20.0/24</text>
+<rect x="945" y="220" width="825" height="930" rx="0" fill="#ffffff" stroke="#00a7ad" stroke-width="1"/>
+<text x="959" y="248" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#00a7ad">AZ B</text>
+<rect x="970" y="280" width="775" height="190" rx="0" fill="#f4f8ec" stroke="#5b8f20" stroke-width="1"/>
+<text x="984" y="308" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#5b8f20">PUBLIC • 10.20.1.0/24</text>
+<rect x="970" y="515" width="775" height="330" rx="0" fill="#edf8fc" stroke="#00a7ad" stroke-width="1"/>
+<text x="984" y="543" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#00a7ad">PRIVATE APP • 10.20.11.0/24</text>
+<rect x="970" y="885" width="775" height="225" rx="0" fill="#f3f8eb" stroke="#5b8f20" stroke-width="1"/>
+<text x="984" y="913" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#5b8f20">PRIVATE DB • 10.20.21.0/24</text>
+<rect x="1840" y="160" width="720" height="1035" rx="0" fill="#fffafb" stroke="#c52d53" stroke-width="1"/>
+<text x="1854" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#c52d53">REGIONAL / GLOBAL SECURITY SERVICES</text>
+<rect x="40" y="1240" width="2520" height="140" rx="0" fill="#f8fafc" stroke="#9aa9b9" stroke-width="1"/>
+<text x="54" y="1268" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#9aa9b9">SECURITY GROUP / ROUTE CHECKLIST</text>
+<rect x="40" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="54" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">VÌ SAO KHÔNG THÊM COGNITO?</text>
+<rect x="890" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="904" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">SESSIONS &amp; KEYRING</text>
+<rect x="1740" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="1754" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">ĐIỀU KIỆN ĐỂ MỞ PRODUCTION</text>
+<polyline points="267.5,435 267.5,502.5 282.5,502.5 282.5,570" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="282.5,570 278.60581657691347,560.7893900599712 286.39418342308653,560.7893900599712" fill="#73869b"/>
+<polyline points="450,625.0 490,625.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="490,625.0 480.78939005997114,628.8941834230865 480.78939005997114,621.1058165769135" fill="#73869b"/>
+<polyline points="115,625.0 105,625 105,1080 475,1080 475.0,1060" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="475.0,1060 478.89418342308653,1069.210609940029 471.10581657691347,1069.210609940029" fill="#73869b"/>
+<polyline points="662.5,570 662,490 857,490 857,315 652,315 652.5,335" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="652.5,335 648.3768396147699,325.889591203592 656.1627737365836,325.6949428505466" fill="#73869b"/>
+<polyline points="1142.5,435 1142.5,502.5 1157.5,502.5 1157.5,570" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1157.5,570 1153.6058165769134,560.7893900599712 1161.3941834230866,560.7893900599712" fill="#73869b"/>
+<polyline points="1325,625.0 1365,625.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1365,625.0 1355.789390059971,628.8941834230865 1355.789390059971,621.1058165769135" fill="#73869b"/>
+<polyline points="1537.5,570 1537,490 1732,490 1732,315 1527,315 1527.5,335" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1527.5,335 1523.3768396147698,325.889591203592 1531.1627737365836,325.6949428505466" fill="#73869b"/>
+<polyline points="990,625.0 930,625 930,1180 475,1180 475.0,1060" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="475.0,1060 478.89418342308653,1069.210609940029 471.10581657691347,1069.210609940029" fill="#73869b"/>
+<polyline points="475.0,1060 475,1128 1350,1128 1350.0,1060" fill="none" stroke="#5b8f20" stroke-width="1.7" stroke-dasharray="7 5"/><polygon points="1350.0,1060 1353.8941834230866,1069.210609940029 1346.1058165769134,1069.210609940029" fill="#5b8f20"/>
+<rect x="470" y="335" width="365" height="100" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="484" y="353" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="495.5" y="380" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">NAT</text>
+<text x="546" y="366" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">NAT Gateway A</text>
+<text x="546" y="389" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Elastic IP; route → IGW</text>
+<text x="546" y="408" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Public RT: 0.0.0.0/0 → IGW</text>
+<rect x="115" y="335" width="305" height="100" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="129" y="353" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="140.5" y="380" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">ALB</text>
+<text x="191" y="366" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">ALB subnet attachment</text>
+<text x="191" y="389" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Một ALB trải cả AZ A + B</text>
+<text x="191" y="408" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-ALB: TLS 443 từ CloudFront</text>
+<rect x="115" y="570" width="335" height="110" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="129" y="588" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="140.5" y="615" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">APP</text>
+<text x="191" y="601" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">API + Hangfire task A</text>
+<text x="191" y="624" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-APP · ingress 8080 từ ALB</text>
+<text x="191" y="643" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Private RT: default → NAT A</text>
+<rect x="490" y="570" width="345" height="110" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="504" y="588" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="518.0" y="615" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">GW</text>
+<text x="566" y="601" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Crawl gateway task A</text>
+<text x="566" y="624" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-CRAWL · 8091 chỉ từ SG-APP</text>
+<text x="566" y="643" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">AWS Cloud Map: private DNS</text>
+<rect x="115" y="725" width="720" height="90" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="129" y="743" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="137.0" y="770" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">VPCe</text>
+<text x="191" y="756" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Interface endpoint ENIs</text>
+<text x="191" y="779" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">ECR API / ECR DKR / Logs / Secrets</text>
+<text x="191" y="798" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-VPCE: 443 từ APP/CRAWL</text>
+<rect x="115" y="945" width="720" height="115" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="129" y="963" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="141.0" y="990" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">SQL</text>
+<text x="191" y="976" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">RDS SQL Server • primary</text>
+<text x="191" y="999" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-DB · 1433 chỉ từ SG-APP</text>
+<text x="191" y="1018" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">DB subnet RT: local; không default Internet</text>
+<rect x="1345" y="335" width="365" height="100" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1359" y="353" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1370.5" y="380" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">NAT</text>
+<text x="1421" y="366" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">NAT Gateway B</text>
+<text x="1421" y="389" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Elastic IP; route → IGW</text>
+<text x="1421" y="408" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Public RT: 0.0.0.0/0 → IGW</text>
+<rect x="990" y="335" width="305" height="100" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1004" y="353" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1015.5" y="380" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">ALB</text>
+<text x="1066" y="366" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">ALB subnet attachment</text>
+<text x="1066" y="389" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Một ALB trải cả AZ A + B</text>
+<text x="1066" y="408" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-ALB: TLS 443 từ CloudFront</text>
+<rect x="990" y="570" width="335" height="110" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1004" y="588" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1015.5" y="615" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">APP</text>
+<text x="1066" y="601" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">API + Hangfire task B</text>
+<text x="1066" y="624" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-APP · ingress 8080 từ ALB</text>
+<text x="1066" y="643" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Private RT: default → NAT B</text>
+<rect x="1365" y="570" width="345" height="110" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1379" y="588" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1393.0" y="615" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">GW</text>
+<text x="1441" y="601" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Crawl gateway task B</text>
+<text x="1441" y="624" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-CRAWL · 8091 chỉ từ SG-APP</text>
+<text x="1441" y="643" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">AWS Cloud Map: private DNS</text>
+<rect x="990" y="725" width="720" height="90" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1004" y="743" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1012.0" y="770" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">VPCe</text>
+<text x="1066" y="756" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Interface endpoint ENIs</text>
+<text x="1066" y="779" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">ECR API / ECR DKR / Logs / Secrets</text>
+<text x="1066" y="798" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-VPCE: 443 từ APP/CRAWL</text>
+<rect x="990" y="945" width="720" height="115" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="1004" y="963" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="1016.0" y="990" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">SQL</text>
+<text x="1066" y="976" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">RDS SQL Server • standby</text>
+<text x="1066" y="999" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Managed failover; không query standby trực tiếp</text>
+<text x="1066" y="1018" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">DB subnet RT: local; không default Internet</text>
+<rect x="1875" y="225" width="650" height="110" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1889" y="243" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1896.0" y="270" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">EDGE</text>
+<text x="1951" y="256" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">CloudFront + WAF + ACM</text>
+<text x="1951" y="279" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Origin restriction: prefix list + secret header</text>
+<text x="1951" y="298" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">/api bypass cache; forward session + CSRF</text>
+<rect x="1875" y="370" width="650" height="100" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1889" y="388" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1901.5" y="415" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">IGW</text>
+<text x="1951" y="401" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Internet Gateway</text>
+<text x="1951" y="424" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Gắn VPC; chỉ public subnet có route trực tiếp</text>
+<text x="1951" y="443" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Private tasks ra mạng qua NAT, không qua IGW trực tiếp</text>
+<rect x="1875" y="505" width="650" height="110" rx="6" fill="white" stroke="#c52d53" stroke-width="1"/>
+<rect x="1889" y="523" width="48" height="48" rx="0" fill="#c52d53" stroke="#c52d53" stroke-width="1"/>
+<text x="1902.0" y="550" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">IAM</text>
+<text x="1951" y="536" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">IAM roles / GitHub OIDC</text>
+<text x="1951" y="559" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Execution role: image pull, awslogs, secret injection</text>
+<text x="1951" y="578" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Task role: EFS access; quyền ứng dụng tối thiểu</text>
+<rect x="1875" y="650" width="650" height="100" rx="6" fill="white" stroke="#c52d53" stroke-width="1"/>
+<rect x="1889" y="668" width="48" height="48" rx="0" fill="#c52d53" stroke="#c52d53" stroke-width="1"/>
+<text x="1900.5" y="695" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">KEY</text>
+<text x="1951" y="681" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">AWS Secrets Manager + KMS</text>
+<text x="1951" y="704" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">DB credentials / gateway key / AI keys / SMTP</text>
+<text x="1951" y="723" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">ARN-scoped; rotation → rollout task mới</text>
+<rect x="1875" y="785" width="650" height="100" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="1889" y="803" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="1901.5" y="830" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">EFS</text>
+<text x="1951" y="816" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Amazon EFS access point</text>
+<text x="1951" y="839" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Data Protection dùng chung cho mọi API replica</text>
+<text x="1951" y="858" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SG-EFS: NFS 2049 chỉ SG-APP; encrypt + TLS</text>
+<rect x="1875" y="920" width="650" height="100" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1889" y="938" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1896.0" y="965" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">S3 EP</text>
+<text x="1951" y="951" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">S3 gateway endpoint</text>
+<text x="1951" y="974" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Associate private app route tables</text>
+<text x="1951" y="993" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">ECR image layers / buckets theo endpoint policy</text>
+<rect x="1875" y="1055" width="650" height="100" rx="6" fill="white" stroke="#7c3aed" stroke-width="1"/>
+<rect x="1889" y="1073" width="48" height="48" rx="0" fill="#7c3aed" stroke="#7c3aed" stroke-width="1"/>
+<text x="1900.0" y="1100" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">DNS</text>
+<text x="1951" y="1086" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">AWS Cloud Map</text>
+<text x="1951" y="1109" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Private namespace: brandtracker.internal</text>
+<text x="1951" y="1128" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">HTTP primary / backup :8091; đăng ký ECS task IP</text>
+<rect x="232.5" y="446.75" width="70.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="238.5" y="461.75" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">TCP 8080</text>
+<rect x="435.0" y="603.0" width="70.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="441.0" y="618.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">TCP 8091</text>
+<rect x="202.0" y="1070" width="106.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="208.0" y="1085" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">TCP 1433 / TLS</text>
+<rect x="747.0" y="487" width="112.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="753.0" y="502" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">HTTPS outbound</text>
+<rect x="1107.5" y="446.75" width="70.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1113.5" y="461.75" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">TCP 8080</text>
+<rect x="1310.0" y="603.0" width="70.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1316.0" y="618.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">TCP 8091</text>
+<rect x="1622.0" y="487" width="112.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1628.0" y="502" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">HTTPS outbound</text>
+<rect x="634.0" y="1170" width="232.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="640.0" y="1185" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">Cùng RDS endpoint · TCP 1433 / TLS</text>
+<rect x="1024.0" y="1118" width="212.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1030.0" y="1133" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#5b8f20">RDS Multi-AZ managed replication</text>
+<text x="40" y="57" font-family="Arial,sans-serif" font-size="32" font-weight="700" fill="#53677c">BrandTracker | Network, identity &amp; security boundaries</text>
+<text x="42" y="98" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53677c">Sơ đồ IP minh họa • Hai AZ / NAT theo AZ • Task không public IP • Security group là stateful; không mở SQL ra Internet</text>
+<text x="1650" y="46" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#c52d53">THIẾT KẾ ĐỀ XUẤT • CHƯA TRIỂN KHAI AWS</text>
+<text x="60" y="1295" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#53677c">SG-ALB ← TCP 443 từ CloudFront origin-facing prefix list; origin header + ALB listener rule. SG-APP ← TCP 8080 chỉ SG-ALB.</text>
+<text x="60" y="1315" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#53677c">SG-CRAWL ← TCP 8091 chỉ SG-APP. SG-DB ← TCP 1433 chỉ SG-APP / migration task. SG-EFS ← TCP 2049 chỉ SG-APP.</text>
+<text x="60" y="1335" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#53677c">SG-VPCE ← TCP 443 từ APP/CRAWL. Outbound tới social/AI vẫn cần NAT. Egress allowlist theo cơ chế thực thi phù hợp; SG không lọc domain.</text>
+<text x="58" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Code hiện dùng BusinessUser + cookie + CSRF + SQL ownership. Dùng IAM cho AWS service identities, không thay lớp</text>
+<text x="58" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">account bằng Cognito khi chưa có adapter/migration xác thực.</text>
+<text x="908" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">EFS chỉ dùng chung keyring ASP.NET Data Protection theo path cấu hình. Browser sessions là secret riêng được operator</text>
+<text x="908" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">cấp đúng quyền, không đồng bộ profile cá nhân hoặc mặc định chia sẻ tenant.</text>
+<text x="1758" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Kiểm tra DNS / ACM / origin restriction / SQL TLS cert. Hardening DB principals + Hangfire schema bootstrap. Canary 2 API</text>
+<text x="1758" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">replicas để kiểm chứng leases/cancel/cooldown và giới hạn nền tảng.</text>
+</svg>

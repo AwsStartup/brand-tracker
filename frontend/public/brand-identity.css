@@ -7,43 +7,147 @@
 
 #brand-identity-dialog {
   border: 1px solid var(--bt-surface-border, #e2e5ec);
-  border-radius: var(--bt-radius-lg, 8px);
+  border-radius: 16px;
   background-color: var(--bt-surface-panel, #ffffff);
   color: var(--bt-text-primary, #121620);
-  font-family: var(--bt-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  font-family: var(--bt-font-family, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   padding: 0;
   margin: auto;
-  max-width: 960px;
-  width: 92vw;
-  max-height: 90vh;
-  box-shadow: var(--bt-shadow-popover, 0 12px 32px rgba(16, 24, 40, 0.12));
+  max-width: 1140px;
+  width: 94vw;
+  max-height: 92vh;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24);
   overflow: hidden;
   box-sizing: border-box;
 }
 
 #brand-identity-dialog::backdrop {
-  background-color: rgba(11, 13, 20, 0.6);
+  background-color: rgba(11, 13, 20, 0.62);
   backdrop-filter: none;
 }
 
-/* Shell & Layout */
+/* Shell & Metronic Project Navbar (apps/projects/project.html) */
 #brand-identity-dialog .bi-shell {
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-height: 90vh;
+  max-height: 92vh;
   box-sizing: border-box;
   overflow: hidden;
 }
 
-#brand-identity-dialog .bi-header {
+#brand-identity-dialog .bi-project-navbar {
+  padding: 20px 26px 0;
+  border-bottom: 1px solid var(--bt-surface-border, #e2e5ec);
+  background-color: var(--bt-surface-panel, #ffffff);
+  flex-shrink: 0;
+}
+
+#brand-identity-dialog .bi-project-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+#brand-identity-dialog .bi-project-emblem {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  background-color: var(--bt-surface-active, #e6effd);
+  color: var(--bt-accent-text, #0b57d0);
+  border: 1px solid var(--bt-surface-border, #e2e5ec);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#brand-identity-dialog .bi-project-monogram {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#brand-identity-dialog .bi-project-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#brand-identity-dialog .bi-project-headbar {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 18px 24px 14px;
-  border-bottom: 1px solid var(--bt-surface-border-subtle, #eceff4);
-  background-color: var(--bt-surface-panel, #ffffff);
-  flex-shrink: 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#brand-identity-dialog .bi-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#brand-identity-dialog .bi-project-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#brand-identity-dialog .bi-project-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#brand-identity-dialog .bi-dashed-stat {
+  border: 1px dashed var(--bt-surface-border, #cbd5e1);
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-width: 130px;
+  background-color: var(--bt-surface-subtle, #f8fafc);
+}
+
+#brand-identity-dialog .bi-dashed-stat-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bt-text-primary, #121620);
+}
+
+#brand-identity-dialog .bi-dashed-stat-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bt-text-muted, #5e6b82);
+}
+
+#brand-identity-dialog .bi-channel-pills {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+#brand-identity-dialog .bi-channel-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  margin-left: -6px;
+  border: 2px solid var(--bt-surface-panel, #ffffff);
+  background-color: var(--bt-surface-active, #e6effd);
+  color: var(--bt-accent-text, #0b57d0);
+}
+#brand-identity-dialog .bi-channel-dot:first-child {
+  margin-left: 0;
 }
 
 #brand-identity-dialog .bi-title-group {
@@ -102,13 +206,13 @@
   box-shadow: var(--bt-focus-ring, 0 0 0 2px #fff, 0 0 0 4px #0f62fe);
 }
 
-/* Tabs Navigation */
+/* Tabs Navigation (nav-line-tabs-2x style from apps/projects/project.html) */
 #brand-identity-dialog .bi-tabs-nav {
   display: flex;
-  gap: 2px;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--bt-surface-border-subtle, #eceff4);
-  background-color: var(--bt-surface-subtle, #f3f5f8);
+  gap: 8px;
+  padding: 0;
+  border-top: 1px solid var(--bt-surface-border-subtle, #eceff4);
+  background-color: var(--bt-surface-panel, #ffffff);
   flex-shrink: 0;
   overflow-x: auto;
 }
@@ -117,17 +221,17 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 16px;
-  min-height: 40px;
-  font-size: var(--bt-font-size-sm, 12px);
-  font-weight: 500;
+  padding: 12px 14px;
+  min-height: 44px;
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--bt-text-secondary, #485265);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
   cursor: pointer;
   white-space: nowrap;
-  transition: color var(--bt-duration-fast, 0.12s), border-color var(--bt-duration-fast, 0.12s);
+  transition: color 0.12s, border-color 0.12s;
 }
 
 #brand-identity-dialog .bi-tab-btn:hover:not(:disabled) {
@@ -653,6 +757,17 @@
   margin: 0;
 }
 
+#brand-identity-dialog code {
+  font-family: var(--bt-font-mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--bt-surface-subtle, #f3f5f8);
+  color: var(--bt-text-primary, #121620);
+  border: 1px solid var(--bt-surface-border-subtle, #eceff4);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
 /* Reason & Match Lists */
 #brand-identity-dialog .bi-reason-list {
   list-style: none;
@@ -726,21 +841,225 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+  color: var(--bt-text-primary, #121620);
+  background-color: var(--bt-surface-panel, #ffffff);
+}
+
+/* Overview Readiness Summary & Seed File Cards (apps/projects/project.html & files.html) */
+#brand-identity-dialog .bi-overview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+#brand-identity-dialog .bi-readiness-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+#brand-identity-dialog .bi-readiness-ring {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#brand-identity-dialog .bi-readiness-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#brand-identity-dialog .bi-readiness-center strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--bt-text-primary, #121620);
+  line-height: 1.1;
+}
+
+#brand-identity-dialog .bi-readiness-center span {
+  font-size: 11px;
+  color: var(--bt-text-muted, #5e6b82);
+}
+
+#brand-identity-dialog .bi-readiness-legend {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#brand-identity-dialog .bi-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--bt-text-secondary, #485265);
+}
+
+#brand-identity-dialog .bi-legend-lbl {
+  flex: 1 1 auto;
+}
+
+#brand-identity-dialog .bi-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+#brand-identity-dialog .bi-dot-primary { background-color: #1d4ed8; }
+#brand-identity-dialog .bi-dot-success { background-color: #047857; }
+#brand-identity-dialog .bi-dot-warning { background-color: #b45309; }
+#brand-identity-dialog .bi-dot-info { background-color: #0369a1; }
+
+#brand-identity-dialog .bi-dashed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--bt-surface-border, #cbd5e1);
+  border-radius: 8px;
+  background-color: var(--bt-surface-subtle, #f8fafc);
+  color: var(--bt-text-secondary, #485265);
+  font-size: 12px;
+}
+
+#brand-identity-dialog .bi-seed-files-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+#brand-identity-dialog .bi-seed-file-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 8px 10px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px dashed var(--bt-surface-border, #cbd5e1);
+  background-color: var(--bt-surface-subtle, #f8fafc);
+  color: var(--bt-text-primary, #121620);
+  cursor: pointer;
+}
+
+#brand-identity-dialog .bi-seed-file-card:hover,
+#brand-identity-dialog .bi-seed-file-card.is-selected {
+  border-style: solid;
+  border-color: var(--bt-accent, #0f62fe);
+  background-color: var(--bt-surface-active, #e6effd);
+}
+
+#brand-identity-dialog .bi-seed-file-icon {
+  color: var(--bt-accent-text, #0b57d0);
+  flex-shrink: 0;
+}
+
+#brand-identity-dialog .bi-seed-file-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#brand-identity-dialog .bi-seed-file-text strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bt-text-primary, #121620);
+  overflow-wrap: anywhere;
+}
+
+#brand-identity-dialog .bi-seed-file-text small {
+  font-size: 11px;
+  color: var(--bt-text-muted, #5e6b82);
+}
+
+/* Activity Timeline (apps/projects/activity.html) & Target Query Cards (apps/projects/targets.html) */
+#brand-identity-dialog .bi-query-card {
+  border-left: 4px solid var(--bt-accent, #0f62fe);
+  border-radius: 8px;
+}
+
+#brand-identity-dialog .bi-activity-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+#brand-identity-dialog .bi-activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px dashed var(--bt-surface-border, #cbd5e1);
+  border-radius: 8px;
+  background-color: var(--bt-surface-subtle, #f8fafc);
+}
+
+#brand-identity-dialog .bi-activity-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background-color: var(--bt-surface-active, #e6effd);
+  color: var(--bt-accent-text, #0b57d0);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#brand-identity-dialog .bi-activity-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#brand-identity-dialog .bi-activity-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#brand-identity-dialog .bi-activity-meta {
+  font-size: 11.5px;
+  color: var(--bt-text-muted, #5e6b82);
+  margin-top: 2px;
 }
 
 /* Responsive Breakpoints */
+@media (max-width: 900px) {
+  #brand-identity-dialog .bi-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   #brand-identity-dialog {
     width: 96vw;
     max-height: 94vh;
   }
 
-  #brand-identity-dialog .bi-header {
-    padding: 14px 16px 12px;
+  #brand-identity-dialog .bi-project-navbar {
+    padding: 14px 16px 0;
   }
 
-  #brand-identity-dialog .bi-tabs-nav {
-    padding: 0 16px;
+  #brand-identity-dialog .bi-project-emblem {
+    width: 52px;
+    height: 52px;
+  }
+
+  #brand-identity-dialog .bi-channel-pills {
+    display: none;
   }
 
   #brand-identity-dialog .bi-content-area {
@@ -795,7 +1114,8 @@
   }
 
   #brand-identity-dialog .bi-input,
-  #brand-identity-dialog .bi-select {
+  #brand-identity-dialog .bi-select,
+  #brand-identity-dialog .bi-textarea {
     min-height: 44px;
     font-size: 16px;
   }

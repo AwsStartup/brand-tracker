@@ -25,11 +25,14 @@ ActionView: `{id,caseId,title,notes,status,dueDate,revision,createdUtc,updatedUt
 - Resolved case cannot receive unfinished actions; reopen first. Updating a Done action note to another Done value is permitted.
 
 EvidenceInput: `{title,url,note,revision}`; title1–160, URL optional absolute http(s) max2048 with no credentials, note max4000. Need URL or note≥10 characters. These are user-supplied references, NOT AI-verified claims. No server fetch of URLs.
-EvidenceView: `{id,caseId,title,url,note,revision,createdUtc,updatedUtc}`.
+EvidenceView: `{id,caseId,title,url,note,revision,createdUtc,updatedUtc,source?}`. `source` is null for manual references. Reviewed-feedback references return `{status,contentId?,postId?,contentVersion,reviewRevision,quote?,url?,contextIncomplete,spanStart,spanLength}`; quote/IDs/URL are returned only while source, review and access remain valid. Status: Fresh, Stale, ReviewChanged, Unavailable. Source text is not copied into the CRM record.
 
 ActivityView: `{id,caseId,kind,summary,createdUtc,actorName}`; newest first, last200 items. User note kind `Note`; system events BrandCaseCreated/CaseUpdated/StageChanged/CaseResolved/CaseReopened/ActionCreated/ActionUpdated/ActionDone/EvidenceAdded/EvidenceUpdated. Show localized labels rather than raw codes.
 
 ## HTTP
+
+- POST `/api/crm/intakes/preview` `{brandId,postId,contentIds,existingCaseId?}` → `{hash,brandId,brandName,postId,evidence,duplicates,target}`. 1–20 unique fresh Include/Relevant comments, owned brand/workspace, same available post. Context is a bounded post/parent preview, missing context flagged. No persistence or AI call.
+- PUT `/api/crm/intakes/{operationId}` `{selection:{brandId,postId,contentIds,existingCaseId?},previewHash,title,description,priority,actionTitle,actionNotes,actionDueDate?,confirmDuplicate,confirmContextGaps}` → `{id,caseId,addedEvidence,refreshedEvidence,actionId?,replayed}`. New case uses operationId; merge keeps the target's fields. All source/review/brand/target/duplicate fingerprints revalidated in a serializable transaction with owner/workspace locks. Identical replay acknowledges the committed receipt; changed payload or stale preview409. Duplicate links to another case and missing context need explicit confirmation. Optional first Todo action follows existing resolution guards. No cross-owner/Admin bypass. See [QC](brandtracker-reviewed-crm-qc-2026-11-19.vi.md) and [runbook](../operations/reviewed-feedback-crm.vi.md).
 
 - GET `/api/crm/brands` → BrandView[] (all owned; max200).
 - PUT `/api/crm/brands/{id}` BrandInput → BrandView.

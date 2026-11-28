@@ -1,0 +1,23 @@
+{
+  "file": "brandtracker-aws-architecture.drawio",
+  "pages": 1,
+  "service_nodes": 38,
+  "connectors": 39,
+  "architecture_boundaries": 11,
+  "number_markers": 16,
+  "explanatory_cards": 0,
+  "external_image_dependencies": 0,
+  "bedrock_inside_aws": true,
+  "external_ai_removed": true,
+  "external_services_outside_aws": [
+    "github",
+    "google-login",
+    "github-login",
+    "gmail-smtp",
+    "exa",
+    "sepay",
+    "external"
+  ],
+  "sha256": "90aa2c8340179bfdc59e68166446ae90e96fbedf5b993d81b42364d85454e6c6",
+  "warnings": []
+}

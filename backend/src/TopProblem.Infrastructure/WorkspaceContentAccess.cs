@@ -4,10 +4,25 @@ namespace TopProblem.Infrastructure;
 
 public static class WorkspaceContentAccess
 {
-    public static Task<Guid?> DefaultAsync(ProblemDbContext db, Guid user, CancellationToken ct) =>
-        db.Workspaces.Where(w => w.OwnerUserId == user &&
-            db.WorkspaceMemberships.Any(m => m.WorkspaceId == w.Id && m.UserId == user && m.Status == "Active") &&
-            db.BusinessUsers.Any(u => u.Id == user && !u.Disabled)).Select(w => (Guid?)w.Id).SingleOrDefaultAsync(ct);
+    public static async Task<Guid?> DefaultAsync(ProblemDbContext db, Guid user, CancellationToken ct)
+    {
+        var account = await db.BusinessUsers.AsNoTracking()
+            .Where(u => u.Id == user && !u.Disabled)
+            .Select(u => new { u.Id, u.ActiveWorkspaceId })
+            .SingleOrDefaultAsync(ct);
+        if (account == null) return null;
+        if (account.ActiveWorkspaceId is { } selected)
+        {
+            var validSelected = await db.WorkspaceMemberships.AsNoTracking()
+                .AnyAsync(m => m.WorkspaceId == selected && m.UserId == user && m.Status == "Active", ct);
+            if (validSelected) return selected;
+        }
+        return await db.Workspaces.AsNoTracking()
+            .Where(w => w.OwnerUserId == user &&
+                db.WorkspaceMemberships.Any(m => m.WorkspaceId == w.Id && m.UserId == user && m.Status == "Active"))
+            .Select(w => (Guid?)w.Id)
+            .SingleOrDefaultAsync(ct);
+    }
 
     public static Task<bool> CurrentAsync(ProblemDbContext db, CancellationToken ct) => !db.RequireWorkspaceContent
         ? Task.FromResult(true)

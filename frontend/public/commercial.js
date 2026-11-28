@@ -1,35 +1,75 @@
 async function reviewPurchase(plan){
-  clearTimeout(checkoutTimer);checkoutRequest++;checkoutOrder=null;
-  const root=$('checkout-detail');root.hidden=false;root.replaceChildren(el('h2','Kiểm tra gói '+plan.name),el('p',`${plan.searchLimit} lượt / ${plan.durationDays} ngày. Mã ưu đãi không làm giảm hạn mức.`));
-  const form=el('form',null,'commercial-coupon'),label=el('label','Mã ưu đãi (nếu có)'),input=el('input');input.name='discountCode';input.maxLength=32;input.autocomplete='off';input.placeholder='Nhập mã được cấp';label.append(input);
-  const apply=el('button','Áp dụng','secondary');apply.type='submit';form.append(label,apply);
-  const totals=el('div',null,'commercial-totals');totals.setAttribute('aria-live','polite');
-  let quote=null,version=0;
-  const confirm=businessButton('Tạo đơn chuyển khoản',async()=>{
-    if(!quote)throw Error('Hãy kiểm tra lại giá trước khi tạo đơn.');
-    input.disabled=true;apply.disabled=true;
-    try{
-      const data=await api('/api/billing/orders','POST',{planId:plan.id,discountCode:quote.discountCode});
-      if(root.contains(form))renderCheckout(data);
-      await refreshAccount();
-    }finally{input.disabled=false;apply.disabled=false;}
-  });confirm.disabled=true;
+  clearTimeout(checkoutTimer);
+  const selection=++checkoutRequest,owner=accountState?.user?.id;
+  checkoutOrder=null;
+  let code='',quote=null,version=0,checking=false,submitting=false;
+  let message='';
+  const isActive=()=>selection===checkoutRequest&&owner===accountState?.user?.id;
+  function renderDraft(){
+    if(!isActive())return;
+    window.BrandTrackerAccountUi.publish({checkout:null,quote:{
+      title:'Kiểm tra gói '+plan.name,
+      description:`${plan.searchLimit} lượt / ${plan.durationDays} ngày. Mã ưu đãi không làm giảm hạn mức.`,
+      code,message,checking,submitting,
+      totals:quote?{
+        list:'Giá gốc: '+money(quote.listPriceVnd),
+        discount:quote.discountCode?`Ưu đãi ${quote.discountCode}: −${money(quote.discountVnd)}`:'Chưa áp dụng ưu đãi.',
+        amount:'Cần thanh toán: '+money(quote.amountVnd)
+      }:null,
+      change(next){
+        code=next;
+        version++;
+        quote=null;
+        checking=false;
+        message='Bấm Áp dụng để kiểm tra mã mới. Để trống nếu không dùng ưu đãi.';
+        renderDraft();
+      },
+      refresh:refreshQuote,
+      confirm:{title:'Tạo đơn chuyển khoản',disabled:!quote||submitting,run:()=>perform(confirmOrder)}
+    }});
+  }
   async function refreshQuote(){
-    const current=++version,code=input.value;quote=null;confirm.disabled=true;apply.disabled=true;totals.textContent='Đang kiểm tra giá…';
+    if(!isActive())return;
+    const request=++version;
+    quote=null;
+    checking=true;
+    message='Đang kiểm tra giá…';
+    renderDraft();
     try{
       const result=await api('/api/billing/quote','POST',{planId:plan.id,discountCode:code});
-      if(current!==version||!root.contains(form))return;
-      quote=result;totals.replaceChildren(el('p','Giá gốc: '+money(result.listPriceVnd)),el('p',result.discountCode?`Ưu đãi ${result.discountCode}: −${money(result.discountVnd)}`:'Chưa áp dụng ưu đãi.'),el('strong','Cần thanh toán: '+money(result.amountVnd)));
-      confirm.disabled=false;
-    }catch(e){if(current===version)totals.textContent=e.message;}
-    finally{if(current===version)apply.disabled=false;}
+      if(request===version&&isActive())quote=result;
+    }catch(error){
+      if(request===version&&isActive())message=error.message;
+    }finally{
+      if(request===version&&isActive()){
+        checking=false;
+        renderDraft();
+      }
+    }
   }
-  input.addEventListener('input',()=>{version++;quote=null;confirm.disabled=true;apply.disabled=false;totals.textContent='Bấm Áp dụng để kiểm tra mã mới. Để trống nếu không dùng ưu đãi.';});
-  form.onsubmit=e=>{e.preventDefault();refreshQuote();};
-  root.append(form,totals,el('p','Mỗi đơn dùng một mã. Giá và điều kiện được kiểm tra lại khi tạo đơn; lượt ưu đãi chỉ được giữ trong thời hạn thanh toán.','hint'),confirm);
-  root.scrollIntoView({behavior:'smooth',block:'start'});await refreshQuote();
+  async function confirmOrder(){
+    if(!isActive()||submitting)return;
+    if(!quote)throw Error('Hãy kiểm tra lại giá trước khi tạo đơn.');
+    submitting=true;
+    renderDraft();
+    try{
+      const data=await api('/api/billing/orders','POST',{planId:plan.id,discountCode:quote.discountCode});
+      if(isActive())renderCheckout(data);
+      await refreshAccount();
+    }finally{
+      submitting=false;
+      renderDraft();
+    }
+  }
+  const loading=refreshQuote();
+  requestAnimationFrame(()=>{
+    if(isActive())$('checkout-detail').scrollIntoView({
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
+      block:'start'
+    });
+  });
+  await loading;
 }
-
 async function loadDiscounts(){
   const root=$('admin-discounts');if(!root)return;
   const items=await api('/api/admin/discounts');root.replaceChildren();

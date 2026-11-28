@@ -1,0 +1,55 @@
+#results .metronic-feedback-card .conversation-card {
+  margin: 0;
+  border: 0 !important;
+  border-radius: inherit;
+  background: var(--card) !important;
+}
+
+:is(#results, #home-recent) .metronic-feedback-card {
+  border-radius: calc(var(--radius) + 4px);
+  overflow: hidden;
+}
+
+#home-recent .metronic-recent-card {
+  gap: 0;
+  padding: 0;
+}
+
+:is(#results, #home-recent) .metronic-feedback-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:is(#results, #home-recent) .metronic-feedback-badges [data-slot="badge"] {
+  height: auto;
+  min-height: 20px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(#results, #home-recent) .metronic-feedback-source {
+  color: var(--bt-accent-text);
+  background: var(--bt-accent-subtle);
+}
+
+:is(#results, #home-recent) .metronic-feedback-action {
+  border-color: var(--input);
+  background: var(--background);
+  color: var(--accent-foreground);
+}
+
+:is(#results, #home-recent) .metronic-feedback-action:is(:hover, :active):not(:disabled) {
+  border-color: var(--input);
+  background: var(--accent);
+}
+
+@media (max-width: 760px) {
+  :is(#results, #home-recent) .metronic-feedback-action {
+    min-height: 44px;
+  }
+
+  #home-recent .metronic-recent-card [data-slot="card-footer"] {
+    flex-wrap: wrap;
+  }
+}

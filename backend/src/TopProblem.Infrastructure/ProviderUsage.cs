@@ -9,6 +9,16 @@ public static class ProviderUsage
     private static long? Number(JsonElement root,string key){var v=Field(root,key);return v.ValueKind==JsonValueKind.Number&&v.TryGetInt64(out var n)&&n is >=0 and <=1000000000000?n:null;}
     public static ProviderCallResult Read(JsonElement root,string provider,bool embedding,long ms,int status,string? requestId)
     {
+        if (provider == "Bedrock")
+        {
+            var bUsage = Field(root, "usage");
+            var bInput = Number(bUsage, "inputTokens") ?? Number(root, "inputTextTokenCount");
+            var bOutput = embedding ? (long?)0 : Number(bUsage, "outputTokens");
+            var bTotal = Number(bUsage, "totalTokens") ?? (bInput.HasValue ? bInput + (bOutput ?? 0) : null);
+            var bState = Text(root, "stopReason");
+            if (bState?.Length > 40) bState = null;
+            return new("ResponseReceived", ms, status, Identifier(requestId), null, null, bState, bInput, bOutput, null, null, bTotal);
+        }
         var open=provider=="OpenAI";var usage=Field(root,open?"usage":"usageMetadata");
         var input=Number(usage,open?(embedding?"prompt_tokens":"input_tokens"):"promptTokenCount");
         var output=embedding?(long?)0:Number(usage,open?"output_tokens":"candidatesTokenCount");

@@ -1,0 +1,50 @@
+/* Keep the Metronic variants above the legacy workspace's element defaults. */
+#crm-workspace .crm-metronic-card:is([data-slot="card"], [data-slot="kanban-item"]) {
+  border-radius: calc(var(--radius) + 4px);
+}
+
+#crm-workspace .crm-metronic-card :is([data-slot="button"], .bt-kanban-handle) {
+  border-color: var(--input);
+  background: var(--background);
+  color: var(--accent-foreground);
+}
+
+#crm-workspace .crm-metronic-card :is([data-slot="button"], .bt-kanban-handle):is(:hover, :active):not(:disabled) {
+  border-color: var(--input);
+  background: var(--accent);
+}
+
+#crm-workspace .crm-metronic-card .bt-kanban-handle {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  touch-action: none;
+}
+
+#crm-workspace .crm-metronic-card .bt-kanban-handle:is(:hover, :active):not(:disabled) {
+  border-color: transparent;
+}
+
+#crm-workspace .crm-table-wrapper [data-slot="table-wrapper"] {
+  overflow: visible;
+}
+
+#crm-workspace .crm-table-evidence {
+  color: var(--bt-text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  #crm-workspace .crm-board-columns[data-slot="kanban-board"] {
+    grid-auto-rows: auto;
+  }
+
+  #crm-workspace .crm-board-column[data-slot="kanban-column"] {
+    min-height: 0;
+  }
+
+  #crm-workspace .crm-metronic-card :is([data-slot="button"], .bt-kanban-handle, .crm-card-stage-select) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

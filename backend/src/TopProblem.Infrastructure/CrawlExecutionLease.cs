@@ -112,7 +112,8 @@ public sealed class CrawlExecutionLease : IAsyncDisposable
 
     public async Task<bool> DeferAsync(CrawlRun run, SourceException error)
     {
-        if (run.IdempotencyKey.StartsWith("live:", StringComparison.Ordinal) || error.Code is not ("SourceBusy" or "SourceCoolingDown" or "SourceRateLimited")) return false;
+        if (run.IdempotencyKey.StartsWith("live:", StringComparison.Ordinal) || error.Code is not ("SourceBusy" or "SourceCoolingDown" or "SourceRateLimited" or
+            "GatewayCircuitOpen" or "GatewayUnavailable" or "GatewayTransportFailure" or "GatewayTimeout")) return false;
         await using var db = new ProblemDbContext(options); var now = await NowAsync(db, default);
         var gate = await db.Set<SourceGateState>().AsNoTracking().SingleOrDefaultAsync(x => x.Source == run.Source);
         if (gate?.PauseUntilUtc > now && gate.PauseReason is "AccessDenied" or "Challenge" or "LoginRequired" or "SessionInvalid") return false;
@@ -121,7 +122,9 @@ public sealed class CrawlExecutionLease : IAsyncDisposable
         var spent = await db.CrawlRuns.Where(x => x.Id == runId).Select(x => x.RequestCount).SingleAsync();
         if (Math.Max(spent, run.RequestCount) >= run.MaxRequests) { run.ErrorCode = "RequestBudget"; return false; }
         if (run.RecoveryAttempts >= (run.RecoveryMaxAttempts ?? MaxRecoveryAttempts)) { run.ErrorCode = "CrawlRecoveryLimit"; return false; }
-        var until = error.RetryAfterUtc ?? (gate?.PauseUntilUtc > now ? gate.PauseUntilUtc : null) ?? now.AddSeconds(60);
+        var until = error.RetryAfterUtc ?? (gate?.PauseUntilUtc > now ? gate.PauseUntilUtc : null) ??
+            now.AddSeconds(error.Code.StartsWith("Gateway", StringComparison.Ordinal)
+                ? 60 * (1 << Math.Clamp(run.RecoveryAttempts, 0, 4)) + Random.Shared.Next(20) : 60);
         if (until < now.AddSeconds(10)) until = now.AddSeconds(10);
         if (until > run.RecoveryDeadlineUtc || run.RecoveryDeadlineUtc <= now) { run.ErrorCode = "CrawlRecoveryDeadline"; return false; }
         run.State = "Queued"; run.NextAttemptUtc = until; return true;

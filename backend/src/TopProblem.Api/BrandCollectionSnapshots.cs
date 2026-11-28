@@ -14,7 +14,7 @@ public static class BrandCollectionSnapshots
         if (request?.Identity is not {} selection) return LiveResearchService.Validate(request!);
         if (selection.BrandId == Guid.Empty || selection.ProfileRevision < 1 || selection.QueryIndex is < 0 or > 9)
             throw new ArgumentException("Chọn thương hiệu, phiên bản hồ sơ đã lưu và chỉ số truy vấn từ 0–9.");
-        if (request.Focus != null || request.SearchQuery != null || request.SeedUrls is { Length: > 0 })
+        if (request.Focus != null || request.SearchQuery != null || request.SeedUrls is { Length: > 0 } && request.CollectionMode != "urls")
             throw new ArgumentException("Lượt dùng hồ sơ nhận diện không nhận Focus, SearchQuery hoặc URL bổ sung. Phạm vi do server chụp từ hồ sơ đã duyệt.");
         // Reuse existing limits/capability normalization; the temporary focus is never persisted.
         return LiveResearchService.Validate(request with { Focus = "Brand identity" }) with { Focus = null };
@@ -79,7 +79,7 @@ public static class BrandCollectionSnapshots
             if (row == null || run.UserId != row.UserId || run.OwnerKey != row.OwnerKey || row.OwnerKey != row.UserId.ToString("N") ||
                 row.BrandId != request.Identity.BrandId || row.ProfileRevision != request.Identity.ProfileRevision ||
                 row.SnapshotHash != Intelligence.Hash(row.SnapshotJson) || run.RequestHash != InputHash(request) ||
-                request.SearchQuery != null || request.SeedUrls is { Length: > 0 }) throw Invalid();
+                request.SearchQuery != null || request.SeedUrls is { Length: > 0 } && request.CollectionMode != "urls") throw Invalid();
             var plan = JsonSerializer.Deserialize<BrandCollectionPlan>(row.SnapshotJson, Intelligence.Json) ?? throw Invalid();
             if (plan.Version != Version || plan.BrandId != row.BrandId || plan.ProfileRevision != row.ProfileRevision ||
                 plan.CapturedUtc != row.CreatedUtc || request.Focus != plan.Definition.CanonicalName) throw Invalid();

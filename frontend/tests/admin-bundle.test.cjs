@@ -7,5 +7,7 @@ test('Admin served artifacts match their source, pinned dependency lock and lice
  for(const [file,digest] of Object.entries(manifest.outputs))assert.equal(hash(path.join(output,file)),digest,'Served artifact differs: '+file);
  const pkg=JSON.parse(fs.readFileSync(path.join(directory,'package.json'),'utf8')),lock=JSON.parse(fs.readFileSync(path.join(directory,'package-lock.json'),'utf8'));
  assert.deepEqual(lock.packages[''].dependencies,pkg.dependencies);assert.deepEqual(manifest.dependencies,pkg.dependencies);
- assert.match(fs.readFileSync(path.join(output,'THIRD_PARTY_LICENSES.txt'),'utf8'),/Twenty\.com, PBC/);
+ const notices=fs.readFileSync(path.join(output,'THIRD_PARTY_LICENSES.txt'),'utf8');
+ assert.match(notices,/radix-ui/);
+ assert.doesNotMatch(notices,/twenty-ui/);
 });

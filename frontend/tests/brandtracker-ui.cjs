@@ -45,8 +45,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.sv
     await page.locator('[data-route=explore]').click();
     await focus.waitFor();
     assert.match(await page.title(), /^BrandTracker/);
-    assert.match(await page.locator('.brand').innerText(), /BrandTracker/);
-    assert.equal(await page.locator('.brand img').getAttribute('src'), '/brandtracker.svg');
+    assert.match(await page.locator('.metronic-brand').innerText(), /BrandTracker/);
+    assert.equal(await page.locator('.metronic-brand img').getAttribute('src'), '/brandtracker.svg');
     assert.equal(await focus.getAttribute('required'), '');
     assert.equal(await page.getByRole('button', {name:'Ý tưởng startup',exact:true}).count(), 0);
     await query.fill('Vấn đề dịch vụ và cách cải thiện?');

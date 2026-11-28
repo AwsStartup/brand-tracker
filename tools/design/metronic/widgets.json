@@ -1,0 +1,3547 @@
+{
+  "htmlFiles": 193,
+  "widgets": [
+    {
+      "family": "calendar",
+      "label": "Calendar Widget 1",
+      "title": "My Calendar Preview monthly events",
+      "anchors": [
+        "kt_calendar_widget_1"
+      ],
+      "target": "CRM · lịch hạn hành động",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 6850,
+          "ordinal": 8
+        }
+      ],
+      "key": "M001"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 1",
+      "title": "Facebook Campaign Active",
+      "anchors": [
+        "kt_card_widget_1_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 6205,
+          "ordinal": 4
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 5452,
+          "ordinal": 6
+        }
+      ],
+      "key": "M002"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 2",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5138,
+          "ordinal": 0
+        },
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5177,
+          "ordinal": 1
+        },
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5218,
+          "ordinal": 2
+        },
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5257,
+          "ordinal": 3
+        },
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5297,
+          "ordinal": 4
+        },
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5336,
+          "ordinal": 5
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 5308,
+          "ordinal": 2
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 5344,
+          "ordinal": 3
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 5380,
+          "ordinal": 4
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 5416,
+          "ordinal": 5
+        }
+      ],
+      "key": "M003"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 3",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 5138,
+          "ordinal": 0
+        },
+        {
+          "file": "dashboards/call-center.html",
+          "line": 5187,
+          "ordinal": 1
+        }
+      ],
+      "key": "M004"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 4",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_4_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M005"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 5",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 5222,
+          "ordinal": 1
+        },
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5177,
+          "ordinal": 1
+        }
+      ],
+      "key": "M006"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 6",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_6_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "apps/ecommerce/catalog/edit-product.html",
+          "line": 5295,
+          "ordinal": 0
+        },
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 5270,
+          "ordinal": 2
+        }
+      ],
+      "key": "M007"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 7",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 5309,
+          "ordinal": 3
+        },
+        {
+          "file": "dashboards/logistics.html",
+          "line": 5321,
+          "ordinal": 4
+        },
+        {
+          "file": "dashboards/projects.html",
+          "line": 5171,
+          "ordinal": 1
+        },
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5257,
+          "ordinal": 3
+        }
+      ],
+      "key": "M008"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 8",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_8_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5142,
+          "ordinal": 0
+        }
+      ],
+      "key": "M009"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 9",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_9_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5225,
+          "ordinal": 2
+        }
+      ],
+      "key": "M010"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 10",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_10_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 5207,
+          "ordinal": 2
+        }
+      ],
+      "key": "M011"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 11",
+      "title": "Bitcoin 36,668 USD for 1 BTC",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5142,
+          "ordinal": 0
+        }
+      ],
+      "key": "M012"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 11",
+      "title": "Dogecoin 0.12,045 USD for 1 DOGE",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5364,
+          "ordinal": 2
+        }
+      ],
+      "key": "M013"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 11",
+      "title": "Etherium 325,035 USD for 1 ETH",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5253,
+          "ordinal": 1
+        }
+      ],
+      "key": "M014"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 12",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_12_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 5179,
+          "ordinal": 1
+        }
+      ],
+      "key": "M015"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 13",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_13_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 5294,
+          "ordinal": 3
+        }
+      ],
+      "key": "M016"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 14",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/bidding.html",
+          "line": 5248,
+          "ordinal": 1
+        },
+        {
+          "file": "dashboards/bidding.html",
+          "line": 5299,
+          "ordinal": 2
+        }
+      ],
+      "key": "M017"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 15",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/bidding.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M018"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 16",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M019"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 17",
+      "title": "",
+      "anchors": [
+        "kt_card_widget_17_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 5225,
+          "ordinal": 2
+        }
+      ],
+      "key": "M020"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 18",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 7578,
+          "ordinal": 6
+        }
+      ],
+      "key": "M021"
+    },
+    {
+      "family": "card",
+      "label": "Card widget 19",
+      "title": "Performance 1,046 Inbound Calls today",
+      "anchors": [
+        "kt_card_widget_19_chart"
+      ],
+      "target": "Tổng quan · chỉ số",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 5284,
+          "ordinal": 3
+        }
+      ],
+      "key": "M022"
+    },
+    {
+      "family": "chart",
+      "label": "Chart Widget 1",
+      "title": "Instagram Subscribers 75% activity growth",
+      "anchors": [
+        "kt_charts_widget_1"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/social.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M023"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 1",
+      "title": "Recent Statistics More than 400 new members",
+      "anchors": [
+        "kt_charts_widget_1_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "pages/user-profile/overview.html",
+          "line": 6213,
+          "ordinal": 5
+        },
+        {
+          "file": "widgets/charts.html",
+          "line": 5136,
+          "ordinal": 0
+        }
+      ],
+      "key": "M024"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 2",
+      "title": "Notable Channels Social networks overview",
+      "anchors": [
+        "kt_charts_widget_2"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/social.html",
+          "line": 6690,
+          "ordinal": 10
+        }
+      ],
+      "key": "M025"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 2",
+      "title": "Recent Orders More than 500 new orders",
+      "anchors": [
+        "kt_charts_widget_2_year_btn",
+        "kt_charts_widget_2_month_btn",
+        "kt_charts_widget_2_week_btn",
+        "kt_charts_widget_2_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "widgets/charts.html",
+          "line": 5249,
+          "ordinal": 1
+        }
+      ],
+      "key": "M026"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 3",
+      "title": "Recent Transactions More than 1000 new records",
+      "anchors": [
+        "kt_charts_widget_3_year_btn",
+        "kt_charts_widget_3_month_btn",
+        "kt_charts_widget_3_week_btn",
+        "kt_charts_widget_3_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "widgets/charts.html",
+          "line": 5281,
+          "ordinal": 2
+        }
+      ],
+      "key": "M027"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 3",
+      "title": "Sales This Months Users from all channels",
+      "anchors": [
+        "kt_charts_widget_3"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 5363,
+          "ordinal": 4
+        }
+      ],
+      "key": "M028"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 4",
+      "title": "Discounted Product Sales Users from all channels",
+      "anchors": [
+        "kt_charts_widget_4"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 6088,
+          "ordinal": 6
+        }
+      ],
+      "key": "M029"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 4",
+      "title": "Recent Customers More than 500 new customers",
+      "anchors": [
+        "kt_charts_widget_4_year_btn",
+        "kt_charts_widget_4_month_btn",
+        "kt_charts_widget_4_week_btn",
+        "kt_charts_widget_4_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "widgets/charts.html",
+          "line": 5309,
+          "ordinal": 3
+        }
+      ],
+      "key": "M030"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 5",
+      "title": "Recent Customers More than 500 new customers",
+      "anchors": [
+        "kt_charts_widget_5_year_btn",
+        "kt_charts_widget_5_month_btn",
+        "kt_charts_widget_5_week_btn",
+        "kt_charts_widget_5_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "widgets/charts.html",
+          "line": 5341,
+          "ordinal": 4
+        }
+      ],
+      "key": "M031"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 5",
+      "title": "Recent Orders More than 500+ new orders",
+      "anchors": [
+        "kt_charts_widget_6_sales_btn",
+        "kt_charts_widget_6_expenses_btn",
+        "kt_charts_widget_6_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "widgets/charts.html",
+          "line": 5369,
+          "ordinal": 5
+        }
+      ],
+      "key": "M032"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 5",
+      "title": "Top Selling Categories 8k social visitors",
+      "anchors": [
+        "kt_charts_widget_5"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "account/overview.html",
+          "line": 5563,
+          "ordinal": 0
+        },
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5477,
+          "ordinal": 6
+        }
+      ],
+      "key": "M033"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 6",
+      "title": "Top Selling Categories 8k social visitors",
+      "anchors": [
+        "kt_charts_widget_6"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 6495,
+          "ordinal": 6
+        }
+      ],
+      "key": "M034"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 7",
+      "title": "Recent Users More than 500 new users",
+      "anchors": [
+        "kt_charts_widget_7_year_btn",
+        "kt_charts_widget_7_month_btn",
+        "kt_charts_widget_7_week_btn",
+        "kt_charts_widget_7_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "widgets/charts.html",
+          "line": 5400,
+          "ordinal": 6
+        }
+      ],
+      "key": "M035"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 8",
+      "title": "Performance Overview Users from all channels",
+      "anchors": [
+        "kt_chart_widget_8_tabs",
+        "kt_chart_widget_8_week_toggle",
+        "kt_chart_widget_8_month_toggle",
+        "kt_chart_widget_8_week_tab",
+        "kt_chart_widget_8_week_chart",
+        "kt_chart_widget_8_month_tab",
+        "kt_chart_widget_8_month_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 5957,
+          "ordinal": 3
+        }
+      ],
+      "key": "M036"
+    },
+    {
+      "family": "chart",
+      "label": "Charts Widget 8",
+      "title": "Recent Orders More than 500 new orders",
+      "anchors": [
+        "kt_charts_widget_8_year_btn",
+        "kt_charts_widget_8_month_btn",
+        "kt_charts_widget_8_week_btn",
+        "kt_charts_widget_8_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "widgets/charts.html",
+          "line": 5428,
+          "ordinal": 7
+        }
+      ],
+      "key": "M037"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 10",
+      "title": "Freight Tonnage 3,567,457 tons",
+      "anchors": [
+        "kt_charts_widget_10_tab_1",
+        "kt_charts_widget_10_tab_2",
+        "kt_charts_widget_10_tab_3",
+        "kt_charts_widget_10_tab_4",
+        "kt_charts_widget_10_tab_content_1",
+        "kt_charts_widget_10_chart_1",
+        "kt_charts_widget_10_tab_content_2",
+        "kt_charts_widget_10_chart_2",
+        "kt_charts_widget_10_tab_content_3",
+        "kt_charts_widget_10_chart_3",
+        "kt_charts_widget_10_tab_content_4",
+        "kt_charts_widget_10_chart_4"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 6807,
+          "ordinal": 8
+        }
+      ],
+      "key": "M038"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 11",
+      "title": "Delivery Stats Users from all channels",
+      "anchors": [
+        "kt_chart_widget_11_tabs",
+        "kt_charts_widget_11_tab_1",
+        "kt_charts_widget_11_tab_2",
+        "kt_charts_widget_11_tab_3",
+        "kt_chart_widget_11_tab_content_1",
+        "kt_charts_widget_11_chart_1",
+        "kt_chart_widget_11_tab_content_2",
+        "kt_charts_widget_11_chart_2",
+        "kt_chart_widget_11_tab_content_3",
+        "kt_charts_widget_11_chart_3"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 5172,
+          "ordinal": 1
+        }
+      ],
+      "key": "M039"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 13",
+      "title": "Sales Statistics Top Selling Products",
+      "anchors": [
+        "kt_charts_widget_13_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 6043,
+          "ordinal": 9
+        }
+      ],
+      "key": "M040"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 14",
+      "title": "Departments Performance & achievements",
+      "anchors": [
+        "kt_charts_widget_14_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 6661,
+          "ordinal": 12
+        }
+      ],
+      "key": "M041"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 15",
+      "title": "Author Sales Statistics by Countries",
+      "anchors": [
+        "kt_charts_widget_15_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 7134,
+          "ordinal": 14
+        },
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 6008,
+          "ordinal": 5
+        }
+      ],
+      "key": "M042"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 17",
+      "title": "Sales Statistics Top Selling Countries",
+      "anchors": [
+        "kt_charts_widget_16_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 7169,
+          "ordinal": 10
+        }
+      ],
+      "key": "M043"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 17",
+      "title": "Sales Statistics Top Selling Products",
+      "anchors": [
+        "kt_charts_widget_17_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 8101,
+          "ordinal": 7
+        }
+      ],
+      "key": "M044"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 18",
+      "title": "Learn Activity Hours per course",
+      "anchors": [
+        "kt_charts_widget_18_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 6414,
+          "ordinal": 7
+        }
+      ],
+      "key": "M045"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 19",
+      "title": "Leading Companies 8k social visitors",
+      "anchors": [
+        "kt_chart_widget_19_tabs",
+        "kt_chart_widget_19_tab_1",
+        "kt_chart_widget_19_tab_2",
+        "kt_chart_widget_19_tab_content_1",
+        "kt_charts_widget_19_chart_1",
+        "kt_chart_widget_19_tab_content_2",
+        "kt_charts_widget_19_chart_2"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5379,
+          "ordinal": 6
+        }
+      ],
+      "key": "M046"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 20",
+      "title": "Monthly Targets",
+      "anchors": [
+        "kt_charts_widget_20"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5978,
+          "ordinal": 8
+        }
+      ],
+      "key": "M047"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 22",
+      "title": "",
+      "anchors": [
+        "kt_chart_widgets_22_tab_1",
+        "kt_chart_widgets_22_tab_2",
+        "kt_chart_widgets_22_tab_content_1",
+        "kt_chart_widgets_22_chart_1",
+        "kt_chart_widgets_22_tab_content_2",
+        "kt_chart_widgets_22_chart_2"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/school.html",
+          "line": 5714,
+          "ordinal": 2
+        }
+      ],
+      "key": "M048"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 23",
+      "title": "Some Chart with AmCharts 83 countries in service",
+      "anchors": [
+        "kt_charts_widget_23"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 6111,
+          "ordinal": 10
+        }
+      ],
+      "key": "M049"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 24",
+      "title": "Human Resources Reports by states and ganders",
+      "anchors": [
+        "kt_charts_widget_24"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 6273,
+          "ordinal": 12
+        },
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 6300,
+          "ordinal": 8
+        }
+      ],
+      "key": "M050"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 25",
+      "title": "Warephase stats 8k social visitors",
+      "anchors": [
+        "kt_chart_widget_19_tabs",
+        "kt_chart_widget_25_tab_1",
+        "kt_chart_widget_25_tab_2",
+        "kt_chart_widget_25_tab_content_1",
+        "kt_charts_widget_25_chart_1",
+        "kt_chart_widget_25_tab_content_2",
+        "kt_charts_widget_25_chart_2"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 6220,
+          "ordinal": 11
+        }
+      ],
+      "key": "M051"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 26",
+      "title": "Transaction History",
+      "anchors": [
+        "kt_charts_widget_26"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5627,
+          "ordinal": 4
+        }
+      ],
+      "key": "M052"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 27",
+      "title": "",
+      "anchors": [
+        "kt_charts_widget_27"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M053"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 28",
+      "title": "",
+      "anchors": [
+        "kt_charts_widget_28"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 5256,
+          "ordinal": 1
+        }
+      ],
+      "key": "M054"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 29",
+      "title": "",
+      "anchors": [
+        "kt_charts_widget_29"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 6180,
+          "ordinal": 7
+        }
+      ],
+      "key": "M055"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 30",
+      "title": "Stats by Department 8k social visitors",
+      "anchors": [
+        "kt_charts_widget_30_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 6825,
+          "ordinal": 11
+        }
+      ],
+      "key": "M056"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 31",
+      "title": "Calls by Departments 8k social visitors",
+      "anchors": [
+        "kt_charts_widget_31_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 6185,
+          "ordinal": 7
+        }
+      ],
+      "key": "M057"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 31",
+      "title": "Warephase stats 8k social visitors",
+      "anchors": [
+        "kt_charts_widget_31_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 6795,
+          "ordinal": 10
+        }
+      ],
+      "key": "M058"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 32",
+      "title": "Deliveries by Category Total 424,567 deliveries",
+      "anchors": [
+        "kt_charts_widget_32_tab_1",
+        "kt_charts_widget_32_tab_2",
+        "kt_charts_widget_32_tab_3",
+        "kt_charts_widget_32_tab_content_1",
+        "kt_charts_widget_32_chart_1",
+        "kt_charts_widget_32_tab_content_2",
+        "kt_charts_widget_32_chart_2",
+        "kt_charts_widget_32_tab_content_3",
+        "kt_charts_widget_32_chart_3"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 6356,
+          "ordinal": 3
+        }
+      ],
+      "key": "M059"
+    },
+    {
+      "family": "chart",
+      "label": "Chart Widget 33",
+      "title": "$ 3,274.94 9.2% Etherium rate",
+      "anchors": [
+        "kt_charts_widget_33_tab_1",
+        "kt_charts_widget_33_tab_2",
+        "kt_charts_widget_33_tab_3",
+        "kt_charts_widget_33_tab_4",
+        "kt_charts_widget_33_tab_5",
+        "kt_charts_widget_33_tab_content_1",
+        "kt_charts_widget_33_chart_1",
+        "kt_charts_widget_33_tab_content_2",
+        "kt_charts_widget_33_chart_2",
+        "kt_charts_widget_33_tab_content_3",
+        "kt_charts_widget_33_chart_3",
+        "kt_charts_widget_33_tab_content_4",
+        "kt_charts_widget_33_chart_4",
+        "kt_charts_widget_33_tab_content_5",
+        "kt_charts_widget_33_chart_5"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/bidding.html",
+          "line": 5354,
+          "ordinal": 3
+        }
+      ],
+      "key": "M060"
+    },
+    {
+      "family": "chart",
+      "label": "Chart Widget 34",
+      "title": "$ 3,274.94 9.2% Your Earnings",
+      "anchors": [
+        "kt_charts_widget_34_tab_1",
+        "kt_charts_widget_34_tab_2",
+        "kt_charts_widget_34_tab_3",
+        "kt_charts_widget_34_tab_4",
+        "kt_charts_widget_34_tab_5",
+        "kt_charts_widget_34_tab_content_1",
+        "kt_charts_widget_34_chart_1",
+        "kt_charts_widget_34_tab_content_2",
+        "kt_charts_widget_34_chart_2",
+        "kt_charts_widget_34_tab_content_3",
+        "kt_charts_widget_34_chart_3",
+        "kt_charts_widget_34_tab_content_4",
+        "kt_charts_widget_34_chart_4",
+        "kt_charts_widget_34_tab_content_5",
+        "kt_charts_widget_34_chart_5"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/podcast.html",
+          "line": 6250,
+          "ordinal": 7
+        }
+      ],
+      "key": "M061"
+    },
+    {
+      "family": "chart",
+      "label": "Chart Widget 35",
+      "title": "$ 3,274.94 9.2% Avg. Agent Earnings",
+      "anchors": [
+        "kt_charts_widget_35_tab_1",
+        "kt_charts_widget_35_tab_2",
+        "kt_charts_widget_35_tab_3",
+        "kt_charts_widget_35_tab_4",
+        "kt_charts_widget_35_tab_5",
+        "kt_charts_widget_35_tab_content_1",
+        "kt_charts_widget_35_chart_1",
+        "kt_charts_widget_35_tab_content_2",
+        "kt_charts_widget_35_chart_2",
+        "kt_charts_widget_35_tab_content_3",
+        "kt_charts_widget_35_chart_3",
+        "kt_charts_widget_35_tab_content_4",
+        "kt_charts_widget_35_chart_4",
+        "kt_charts_widget_35_tab_content_5",
+        "kt_charts_widget_35_chart_5"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 7809,
+          "ordinal": 8
+        }
+      ],
+      "key": "M062"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 36",
+      "title": "Performance 1,046 Inbound Calls today",
+      "anchors": [
+        "kt_charts_widget_36"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 5236,
+          "ordinal": 2
+        }
+      ],
+      "key": "M063"
+    },
+    {
+      "family": "chart",
+      "label": "Chart Widget 37",
+      "title": "$ 3,274.94 9.2% Avg. Agent Earnings",
+      "anchors": [
+        "kt_charts_widget_37_tab_1",
+        "kt_charts_widget_37_tab_2",
+        "kt_charts_widget_37_tab_3",
+        "kt_charts_widget_37_tab_4",
+        "kt_charts_widget_37_tab_5",
+        "kt_charts_widget_37_tab_content_1",
+        "kt_charts_widget_37_chart_1",
+        "kt_charts_widget_37_tab_content_2",
+        "kt_charts_widget_37_chart_2",
+        "kt_charts_widget_37_tab_content_3",
+        "kt_charts_widget_37_chart_3",
+        "kt_charts_widget_37_tab_content_4",
+        "kt_charts_widget_37_chart_4",
+        "kt_charts_widget_37_tab_content_5",
+        "kt_charts_widget_37_chart_5"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 5469,
+          "ordinal": 5
+        }
+      ],
+      "key": "M064"
+    },
+    {
+      "family": "chart",
+      "label": "Chart widget 38",
+      "title": "LOI Issued by Departments Counted in Millions",
+      "anchors": [
+        "kt_charts_widget_38_chart"
+      ],
+      "target": "Phân tích · xu hướng và phân bố",
+      "uses": [
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 5938,
+          "ordinal": 7
+        }
+      ],
+      "key": "M065"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 1",
+      "title": "",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "account/overview.html",
+          "line": 5666,
+          "ordinal": 1
+        },
+        {
+          "file": "dashboards/bidding.html",
+          "line": 6626,
+          "ordinal": 7
+        },
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5692,
+          "ordinal": 5
+        },
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 6221,
+          "ordinal": 7
+        },
+        {
+          "file": "dashboards/finance-performance.html",
+          "line": 6074,
+          "ordinal": 9
+        },
+        {
+          "file": "dashboards/logistics.html",
+          "line": 5138,
+          "ordinal": 0
+        },
+        {
+          "file": "dashboards/marketing.html",
+          "line": 7171,
+          "ordinal": 7
+        },
+        {
+          "file": "dashboards/podcast.html",
+          "line": 5916,
+          "ordinal": 5
+        },
+        {
+          "file": "dashboards/projects.html",
+          "line": 8511,
+          "ordinal": 10
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 5267,
+          "ordinal": 1
+        },
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5440,
+          "ordinal": 5
+        }
+      ],
+      "key": "M066"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 3",
+      "title": "",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M067"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 4",
+      "title": "",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 5860,
+          "ordinal": 3
+        }
+      ],
+      "key": "M068"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 5",
+      "title": "",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "dashboards/school.html",
+          "line": 5677,
+          "ordinal": 1
+        }
+      ],
+      "key": "M069"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 6",
+      "title": "Utah Case",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "dashboards/podcast.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M070"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 7",
+      "title": "Recent Followers Total 424,567 deliveries",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "dashboards/podcast.html",
+          "line": 5795,
+          "ordinal": 4
+        }
+      ],
+      "key": "M071"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 8",
+      "title": "",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 7719,
+          "ordinal": 7
+        }
+      ],
+      "key": "M072"
+    },
+    {
+      "family": "engage",
+      "label": "Engage widget 9",
+      "title": "Upgrade Your Plan",
+      "anchors": [],
+      "target": "Thương hiệu · bắt đầu theo dõi",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 5375,
+          "ordinal": 4
+        }
+      ],
+      "key": "M073"
+    },
+    {
+      "family": "feed",
+      "label": "Feeds Widget 1",
+      "title": "",
+      "anchors": [
+        "kt_forms_widget_1_form",
+        "kt_forms_widget_1_editor",
+        "kt_forms_widget_1_editor_toolbar"
+      ],
+      "target": "Phản hồi · nguồn và ngữ cảnh",
+      "uses": [
+        {
+          "file": "pages/user-profile/overview.html",
+          "line": 5407,
+          "ordinal": 0
+        },
+        {
+          "file": "widgets/feeds.html",
+          "line": 5137,
+          "ordinal": 0
+        }
+      ],
+      "key": "M074"
+    },
+    {
+      "family": "feed",
+      "label": "Feeds Widget 2",
+      "title": "",
+      "anchors": [],
+      "target": "Phản hồi · nguồn và ngữ cảnh",
+      "uses": [
+        {
+          "file": "pages/user-profile/overview.html",
+          "line": 5549,
+          "ordinal": 1
+        },
+        {
+          "file": "widgets/feeds.html",
+          "line": 5279,
+          "ordinal": 1
+        }
+      ],
+      "key": "M075"
+    },
+    {
+      "family": "feed",
+      "label": "Feeds Widget 3",
+      "title": "",
+      "anchors": [],
+      "target": "Phản hồi · nguồn và ngữ cảnh",
+      "uses": [
+        {
+          "file": "pages/user-profile/overview.html",
+          "line": 5695,
+          "ordinal": 2
+        },
+        {
+          "file": "widgets/feeds.html",
+          "line": 5425,
+          "ordinal": 2
+        }
+      ],
+      "key": "M076"
+    },
+    {
+      "family": "feed",
+      "label": "Feeds Widget 4",
+      "title": "",
+      "anchors": [],
+      "target": "Phản hồi · nguồn và ngữ cảnh",
+      "uses": [
+        {
+          "file": "pages/user-profile/overview.html",
+          "line": 5891,
+          "ordinal": 3
+        },
+        {
+          "file": "widgets/feeds.html",
+          "line": 5621,
+          "ordinal": 3
+        }
+      ],
+      "key": "M077"
+    },
+    {
+      "family": "feed",
+      "label": "Feeds widget 5",
+      "title": "",
+      "anchors": [],
+      "target": "Phản hồi · nguồn và ngữ cảnh",
+      "uses": [
+        {
+          "file": "pages/user-profile/overview.html",
+          "line": 6053,
+          "ordinal": 4
+        },
+        {
+          "file": "widgets/feeds.html",
+          "line": 5783,
+          "ordinal": 4
+        },
+        {
+          "file": "widgets/feeds.html",
+          "line": 5943,
+          "ordinal": 5
+        }
+      ],
+      "key": "M078"
+    },
+    {
+      "family": "form",
+      "label": "Forms widget 1",
+      "title": "",
+      "anchors": [
+        "kt_forms_widget_1_tab_1",
+        "kt_forms_widget_1_tab_2",
+        "kt_forms_widget_1_tab_content_1",
+        "kt_forms_widget_1_select_1",
+        "kt_forms_widget_1_tab_content_2",
+        "kt_forms_widget_1_select_2"
+      ],
+      "target": "Thu thập · nhập nguồn",
+      "uses": [
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5479,
+          "ordinal": 3
+        }
+      ],
+      "key": "M079"
+    },
+    {
+      "family": "form",
+      "label": "Forms Widget 6",
+      "title": "",
+      "anchors": [],
+      "target": "Thu thập · nhập nguồn",
+      "uses": [
+        {
+          "file": "widgets/feeds.html",
+          "line": 6092,
+          "ordinal": 6
+        }
+      ],
+      "key": "M080"
+    },
+    {
+      "family": "list",
+      "label": "List widget 1",
+      "title": "Highlights Latest social statistics",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 5142,
+          "ordinal": 0
+        }
+      ],
+      "key": "M081"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 1",
+      "title": "Tasks Overview Pending 10 tasks",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "widgets/lists.html",
+          "line": 5136,
+          "ordinal": 0
+        }
+      ],
+      "key": "M082"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 2",
+      "title": "Authors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 6287,
+          "ordinal": 5
+        },
+        {
+          "file": "widgets/lists.html",
+          "line": 5346,
+          "ordinal": 1
+        }
+      ],
+      "key": "M083"
+    },
+    {
+      "family": "list",
+      "label": "List widget 2",
+      "title": "External Links Most used resources",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 5305,
+          "ordinal": 1
+        }
+      ],
+      "key": "M084"
+    },
+    {
+      "family": "list",
+      "label": "List widget 3",
+      "title": "Channels Users from all channels",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 6333,
+          "ordinal": 5
+        }
+      ],
+      "key": "M085"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 3",
+      "title": "Todo",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 5722,
+          "ordinal": 3
+        },
+        {
+          "file": "widgets/lists.html",
+          "line": 5514,
+          "ordinal": 2
+        }
+      ],
+      "key": "M086"
+    },
+    {
+      "family": "list",
+      "label": "List widget 4",
+      "title": "Key Statistics Social activities overview",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/social.html",
+          "line": 5654,
+          "ordinal": 8
+        }
+      ],
+      "key": "M087"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 4",
+      "title": "Trends Latest tech trends",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 6636,
+          "ordinal": 7
+        },
+        {
+          "file": "widgets/lists.html",
+          "line": 5741,
+          "ordinal": 3
+        }
+      ],
+      "key": "M088"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 5",
+      "title": "Activities 890,344 Sales",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 5481,
+          "ordinal": 2
+        },
+        {
+          "file": "pages/user-profile/overview.html",
+          "line": 6324,
+          "ordinal": 6
+        },
+        {
+          "file": "widgets/lists.html",
+          "line": 5973,
+          "ordinal": 4
+        }
+      ],
+      "key": "M089"
+    },
+    {
+      "family": "list",
+      "label": "List widget 5",
+      "title": "Product Delivery 1M Products Shipped so far",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "account/overview.html",
+          "line": 5707,
+          "ordinal": 2
+        },
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 6540,
+          "ordinal": 9
+        }
+      ],
+      "key": "M090"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 6",
+      "title": "Notifications",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 6457,
+          "ordinal": 6
+        },
+        {
+          "file": "widgets/lists.html",
+          "line": 6208,
+          "ordinal": 5
+        }
+      ],
+      "key": "M091"
+    },
+    {
+      "family": "list",
+      "label": "List widget 6",
+      "title": "Top Selling Products 8k social visitors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5580,
+          "ordinal": 7
+        }
+      ],
+      "key": "M092"
+    },
+    {
+      "family": "list",
+      "label": "List widget 7",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5679,
+          "ordinal": 8
+        }
+      ],
+      "key": "M093"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 7",
+      "title": "Latest Media Articles and publications",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "widgets/lists.html",
+          "line": 6389,
+          "ordinal": 6
+        }
+      ],
+      "key": "M094"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 8",
+      "title": "Latest Products Gifts and more",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "widgets/lists.html",
+          "line": 6567,
+          "ordinal": 7
+        }
+      ],
+      "key": "M095"
+    },
+    {
+      "family": "list",
+      "label": "List widget 8",
+      "title": "Visits by Country 20 countries share 97% visits",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 6523,
+          "ordinal": 7
+        },
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 6105,
+          "ordinal": 10
+        }
+      ],
+      "key": "M096"
+    },
+    {
+      "family": "list",
+      "label": "List widget 9",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 5376,
+          "ordinal": 2
+        }
+      ],
+      "key": "M097"
+    },
+    {
+      "family": "list",
+      "label": "List Widget 9",
+      "title": "My Competitors More than 400+ new members",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "widgets/lists.html",
+          "line": 6815,
+          "ordinal": 8
+        }
+      ],
+      "key": "M098"
+    },
+    {
+      "family": "list",
+      "label": "List widget 9",
+      "title": "Social Network Visits 8k social visitors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 6385,
+          "ordinal": 11
+        }
+      ],
+      "key": "M099"
+    },
+    {
+      "family": "list",
+      "label": "List widget 10",
+      "title": "Shipment History 59 Active Shipments",
+      "anchors": [
+        "kt_list_widget_10_tab_1",
+        "kt_list_widget_10_tab_2",
+        "kt_list_widget_10_tab_3"
+      ],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 5383,
+          "ordinal": 5
+        },
+        {
+          "file": "pages/social/activity.html",
+          "line": 5249,
+          "ordinal": 0
+        }
+      ],
+      "key": "M100"
+    },
+    {
+      "family": "list",
+      "label": "List widget 11",
+      "title": "Our Fleet Tonnage Total 1,247 vehicles",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/logistics.html",
+          "line": 6987,
+          "ordinal": 9
+        }
+      ],
+      "key": "M101"
+    },
+    {
+      "family": "list",
+      "label": "List widget 12",
+      "title": "Visits by Source 29.4k visitors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 6786,
+          "ordinal": 13
+        },
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 6409,
+          "ordinal": 9
+        }
+      ],
+      "key": "M102"
+    },
+    {
+      "family": "list",
+      "label": "List widget 14",
+      "title": "Timeline Latest activities",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "pages/social/feeds.html",
+          "line": 5249,
+          "ordinal": 0
+        },
+        {
+          "file": "pages/social/followers.html",
+          "line": 5249,
+          "ordinal": 0
+        },
+        {
+          "file": "pages/social/settings.html",
+          "line": 5249,
+          "ordinal": 0
+        }
+      ],
+      "key": "M103"
+    },
+    {
+      "family": "list",
+      "label": "List widget 16",
+      "title": "Delivery Tracking 56 deliveries in progress",
+      "anchors": [
+        "kt_list_widget_16_tab_1",
+        "kt_list_widget_16_tab_2",
+        "kt_list_widget_16_tab_3"
+      ],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 5268,
+          "ordinal": 2
+        }
+      ],
+      "key": "M104"
+    },
+    {
+      "family": "list",
+      "label": "List widget 17",
+      "title": "Popular Products 8k social visitors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 6505,
+          "ordinal": 4
+        }
+      ],
+      "key": "M105"
+    },
+    {
+      "family": "list",
+      "label": "List widget 18",
+      "title": "Lading Companies 8k social visitors",
+      "anchors": [
+        "kt_chart_widget_11_tabs",
+        "kt_list_widget_18_tab_1",
+        "kt_list_widget_18_tab_2",
+        "kt_list_widget_18_tab_content_1",
+        "kt_list_widget_18_tab_content_2"
+      ],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 7557,
+          "ordinal": 6
+        }
+      ],
+      "key": "M106"
+    },
+    {
+      "family": "list",
+      "label": "Lists Widget 19",
+      "title": "My Tasks You have 4 tasks to comlete",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M107"
+    },
+    {
+      "family": "list",
+      "label": "List widget 20",
+      "title": "Recommended for you 8k social visitors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 5900,
+          "ordinal": 4
+        },
+        {
+          "file": "dashboards/school.html",
+          "line": 6970,
+          "ordinal": 5
+        }
+      ],
+      "key": "M108"
+    },
+    {
+      "family": "list",
+      "label": "List widget 21",
+      "title": "Active Lessons Avg. 72% completed lessons",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 6176,
+          "ordinal": 6
+        }
+      ],
+      "key": "M109"
+    },
+    {
+      "family": "list",
+      "label": "List widget 22",
+      "title": "Mining Status 8k social visitors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5978,
+          "ordinal": 7
+        }
+      ],
+      "key": "M110"
+    },
+    {
+      "family": "list",
+      "label": "List widget 23",
+      "title": "Lading Teams 8k social visitors",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/bidding.html",
+          "line": 6051,
+          "ordinal": 5
+        }
+      ],
+      "key": "M111"
+    },
+    {
+      "family": "list",
+      "label": "List widget 24",
+      "title": "Top Podcaster 8k social visitors",
+      "anchors": [
+        "kt_list_widget_24"
+      ],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/podcast.html",
+          "line": 5619,
+          "ordinal": 3
+        }
+      ],
+      "key": "M112"
+    },
+    {
+      "family": "list",
+      "label": "List widget 25",
+      "title": "Highlights",
+      "anchors": [],
+      "target": "Tổng quan · việc cần chú ý",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 5309,
+          "ordinal": 3
+        }
+      ],
+      "key": "M113"
+    },
+    {
+      "family": "map",
+      "label": "Maps widget 1",
+      "title": "World Sales Top Selling Countries",
+      "anchors": [
+        "kt_maps_widget_1_map"
+      ],
+      "target": "Nâng cao · địa bàn có dữ liệu",
+      "uses": [
+        {
+          "file": "dashboards/store-analytics.html",
+          "line": 5315,
+          "ordinal": 4
+        }
+      ],
+      "key": "M114"
+    },
+    {
+      "family": "map",
+      "label": "Maps widget 2",
+      "title": "Calls Geography Updated 37 minutes ago",
+      "anchors": [
+        "kt_maps_widget_2_map"
+      ],
+      "target": "Nâng cao · địa bàn có dữ liệu",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 6215,
+          "ordinal": 8
+        }
+      ],
+      "key": "M115"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 1",
+      "title": "Sales Summary",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 5137,
+          "ordinal": 0
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 5400,
+          "ordinal": 1
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 5663,
+          "ordinal": 2
+        }
+      ],
+      "key": "M116"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 2",
+      "title": "Sales Statistics",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 5930,
+          "ordinal": 3
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 6094,
+          "ordinal": 4
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 6258,
+          "ordinal": 5
+        }
+      ],
+      "key": "M117"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 3",
+      "title": "Sales Overview Recent sales statistics",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 7437,
+          "ordinal": 15
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 7612,
+          "ordinal": 16
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 7787,
+          "ordinal": 17
+        }
+      ],
+      "key": "M118"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 4",
+      "title": "Action Needed Complete your profile setup",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 7966,
+          "ordinal": 18
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 8083,
+          "ordinal": 19
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 8200,
+          "ordinal": 20
+        }
+      ],
+      "key": "M119"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 5",
+      "title": "Trends Latest trends",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 5288,
+          "ordinal": 1
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 8321,
+          "ordinal": 21
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 8514,
+          "ordinal": 22
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 8707,
+          "ordinal": 23
+        }
+      ],
+      "key": "M120"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 6",
+      "title": "Sales Statistics Recent sales statistics",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 9367,
+          "ordinal": 27
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 9588,
+          "ordinal": 28
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 9809,
+          "ordinal": 29
+        }
+      ],
+      "key": "M121"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 7",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 10034,
+          "ordinal": 30
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10060,
+          "ordinal": 31
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10086,
+          "ordinal": 32
+        }
+      ],
+      "key": "M122"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 8",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 6880,
+          "ordinal": 9
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 7018,
+          "ordinal": 10
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 7156,
+          "ordinal": 11
+        }
+      ],
+      "key": "M123"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 9",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 7298,
+          "ordinal": 12
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 7343,
+          "ordinal": 13
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 7388,
+          "ordinal": 14
+        }
+      ],
+      "key": "M124"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 10",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 10116,
+          "ordinal": 33
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10139,
+          "ordinal": 34
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10162,
+          "ordinal": 35
+        }
+      ],
+      "key": "M125"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 12",
+      "title": "Sales Progress",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 5138,
+          "ordinal": 0
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 6426,
+          "ordinal": 6
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 6576,
+          "ordinal": 7
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 6726,
+          "ordinal": 8
+        }
+      ],
+      "key": "M126"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 13",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 10189,
+          "ordinal": 36
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10224,
+          "ordinal": 37
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10259,
+          "ordinal": 38
+        }
+      ],
+      "key": "M127"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 14",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 10298,
+          "ordinal": 39
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10329,
+          "ordinal": 40
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10360,
+          "ordinal": 41
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10395,
+          "ordinal": 42
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10505,
+          "ordinal": 43
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 10615,
+          "ordinal": 44
+        }
+      ],
+      "key": "M128"
+    },
+    {
+      "family": "mixed",
+      "label": "Mixed Widget 17",
+      "title": "User Base",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số kèm diễn biến",
+      "uses": [
+        {
+          "file": "widgets/mixed.html",
+          "line": 8904,
+          "ordinal": 24
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 9057,
+          "ordinal": 25
+        },
+        {
+          "file": "widgets/mixed.html",
+          "line": 9210,
+          "ordinal": 26
+        }
+      ],
+      "key": "M129"
+    },
+    {
+      "family": "player",
+      "label": "Player widget 1",
+      "title": "Recently Played Updated 37 minutes ago",
+      "anchors": [],
+      "target": "Phản hồi · nghe trích đoạn nguồn",
+      "uses": [
+        {
+          "file": "dashboards/podcast.html",
+          "line": 5352,
+          "ordinal": 2
+        }
+      ],
+      "key": "M130"
+    },
+    {
+      "family": "slider",
+      "label": "Slider Widget 1",
+      "title": "Today’s Course 4 lessons, 3 hours 45 minutes",
+      "anchors": [
+        "kt_sliders_widget_1_slider",
+        "kt_slider_widget_1_chart_1",
+        "kt_slider_widget_1_chart_2",
+        "kt_slider_widget_1_chart_3"
+      ],
+      "target": "Thương hiệu · chuyển hồ sơ",
+      "uses": [
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 5375,
+          "ordinal": 1
+        }
+      ],
+      "key": "M131"
+    },
+    {
+      "family": "slider",
+      "label": "Slider Widget 2",
+      "title": "Today’s Events 24 events on all activities",
+      "anchors": [
+        "kt_sliders_widget_2_slider"
+      ],
+      "target": "Thương hiệu · chuyển hồ sơ",
+      "uses": [
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 5610,
+          "ordinal": 2
+        }
+      ],
+      "key": "M132"
+    },
+    {
+      "family": "slider",
+      "label": "Slider Widget 3",
+      "title": "Academic Performance Avg. 72% completed lessons",
+      "anchors": [
+        "kt_sliders_widget_3_slider",
+        "kt_sliders_widget_3_chart_1",
+        "kt_sliders_widget_3_chart_2"
+      ],
+      "target": "Thương hiệu · chuyển hồ sơ",
+      "uses": [
+        {
+          "file": "dashboards/school.html",
+          "line": 6117,
+          "ordinal": 3
+        }
+      ],
+      "key": "M133"
+    },
+    {
+      "family": "social",
+      "label": "Social widget 1",
+      "title": "Suggestions for you 8k social visitors",
+      "anchors": [],
+      "target": "Phản hồi · bài và hội thoại",
+      "uses": [
+        {
+          "file": "pages/social/activity.html",
+          "line": 7983,
+          "ordinal": 1
+        },
+        {
+          "file": "pages/social/feeds.html",
+          "line": 7813,
+          "ordinal": 1
+        },
+        {
+          "file": "pages/social/followers.html",
+          "line": 6511,
+          "ordinal": 1
+        },
+        {
+          "file": "pages/social/settings.html",
+          "line": 5741,
+          "ordinal": 1
+        }
+      ],
+      "key": "M134"
+    },
+    {
+      "family": "social",
+      "label": "Social widget 2",
+      "title": "Trending Feeds 8k social visitors",
+      "anchors": [],
+      "target": "Phản hồi · bài và hội thoại",
+      "uses": [
+        {
+          "file": "pages/social/activity.html",
+          "line": 8201,
+          "ordinal": 2
+        },
+        {
+          "file": "pages/social/feeds.html",
+          "line": 8031,
+          "ordinal": 2
+        },
+        {
+          "file": "pages/social/followers.html",
+          "line": 6729,
+          "ordinal": 2
+        },
+        {
+          "file": "pages/social/settings.html",
+          "line": 5959,
+          "ordinal": 2
+        }
+      ],
+      "key": "M135"
+    },
+    {
+      "family": "statistic",
+      "label": "Statistics Widget 1",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số theo kỳ",
+      "uses": [
+        {
+          "file": "widgets/statistics.html",
+          "line": 5136,
+          "ordinal": 0
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5150,
+          "ordinal": 1
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5163,
+          "ordinal": 2
+        }
+      ],
+      "key": "M136"
+    },
+    {
+      "family": "statistic",
+      "label": "Statistics Widget 2",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số theo kỳ",
+      "uses": [
+        {
+          "file": "widgets/statistics.html",
+          "line": 5180,
+          "ordinal": 3
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5195,
+          "ordinal": 4
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5210,
+          "ordinal": 5
+        }
+      ],
+      "key": "M137"
+    },
+    {
+      "family": "statistic",
+      "label": "Statistics Widget 3",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số theo kỳ",
+      "uses": [
+        {
+          "file": "widgets/statistics.html",
+          "line": 5229,
+          "ordinal": 6
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5249,
+          "ordinal": 7
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5269,
+          "ordinal": 8
+        }
+      ],
+      "key": "M138"
+    },
+    {
+      "family": "statistic",
+      "label": "Statistics Widget 4",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số theo kỳ",
+      "uses": [
+        {
+          "file": "widgets/statistics.html",
+          "line": 5293,
+          "ordinal": 9
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5320,
+          "ordinal": 10
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5345,
+          "ordinal": 11
+        }
+      ],
+      "key": "M139"
+    },
+    {
+      "family": "statistic",
+      "label": "Statistics Widget 5",
+      "title": "",
+      "anchors": [],
+      "target": "Tổng quan · chỉ số theo kỳ",
+      "uses": [
+        {
+          "file": "widgets/statistics.html",
+          "line": 5374,
+          "ordinal": 12
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5392,
+          "ordinal": 13
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5413,
+          "ordinal": 14
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5435,
+          "ordinal": 15
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5453,
+          "ordinal": 16
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5474,
+          "ordinal": 17
+        },
+        {
+          "file": "widgets/statistics.html",
+          "line": 5490,
+          "ordinal": 18
+        }
+      ],
+      "key": "M140"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 1",
+      "title": "Featured Campaigns 75% activity growth",
+      "anchors": [
+        "kt_stats_widget_1_tab_1",
+        "kt_stats_widget_1_tab_2",
+        "kt_stats_widget_1_tab_3",
+        "kt_stats_widget_1_tab_4"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 5474,
+          "ordinal": 2
+        }
+      ],
+      "key": "M141"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 1",
+      "title": "Tasks Overview Pending 10 tasks",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 5137,
+          "ordinal": 0
+        }
+      ],
+      "key": "M142"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 2",
+      "title": "Latest Arrivals More than 100 new products",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 5422,
+          "ordinal": 1
+        }
+      ],
+      "key": "M143"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 2",
+      "title": "Recent Orders",
+      "anchors": [
+        "kt_stats_widget_2_tab_1",
+        "kt_stats_widget_2_tab_2",
+        "kt_stats_widget_2_tab_3",
+        "kt_stats_widget_2_tab_4",
+        "kt_stats_widget_2_tab_5"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 5485,
+          "ordinal": 5
+        }
+      ],
+      "key": "M144"
+    },
+    {
+      "family": "table",
+      "label": "Table Widget 3",
+      "title": "",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 6564,
+          "ordinal": 6
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 6156,
+          "ordinal": 9
+        }
+      ],
+      "key": "M145"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 3",
+      "title": "Files Over 100 pending files",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 5697,
+          "ordinal": 2
+        }
+      ],
+      "key": "M146"
+    },
+    {
+      "family": "table",
+      "label": "Table Widget 4",
+      "title": "My Sales in Details Avg. 57 orders per day",
+      "anchors": [
+        "kt_table_widget_4_table"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/bidding.html",
+          "line": 6663,
+          "ordinal": 8
+        }
+      ],
+      "key": "M147"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 4",
+      "title": "New Members More than 400 new members",
+      "anchors": [
+        "kt_table_widget_4_tab_1",
+        "kt_table_widget_4_tab_2",
+        "kt_table_widget_4_tab_3"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 5928,
+          "ordinal": 3
+        }
+      ],
+      "key": "M148"
+    },
+    {
+      "family": "table",
+      "label": "Table Widget 4",
+      "title": "Product Orders Avg. 57 orders per day",
+      "anchors": [
+        "kt_table_widget_4_table"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 6258,
+          "ordinal": 8
+        }
+      ],
+      "key": "M149"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 5",
+      "title": "Latest Products More than 400 new products",
+      "anchors": [
+        "kt_table_widget_5_tab_1",
+        "kt_table_widget_5_tab_2",
+        "kt_table_widget_5_tab_3"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 6582,
+          "ordinal": 4
+        }
+      ],
+      "key": "M150"
+    },
+    {
+      "family": "table",
+      "label": "Table Widget 5",
+      "title": "Stock Report Total 2,356 Items in the Stock",
+      "anchors": [
+        "kt_table_widget_5_table"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "account/overview.html",
+          "line": 6392,
+          "ordinal": 3
+        },
+        {
+          "file": "dashboards/ecommerce.html",
+          "line": 7225,
+          "ordinal": 10
+        }
+      ],
+      "key": "M151"
+    },
+    {
+      "family": "table",
+      "label": "Table Widget 6",
+      "title": "Authors Earnings More than 400 new authors",
+      "anchors": [
+        "kt_table_widget_6_tab_1",
+        "kt_table_widget_6_tab_2",
+        "kt_table_widget_6_tab_3"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 6995,
+          "ordinal": 5
+        }
+      ],
+      "key": "M152"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 6",
+      "title": "Leading Agents by Category Total 424,567 deliveries",
+      "anchors": [
+        "kt_stats_widget_6_tab_1",
+        "kt_stats_widget_6_tab_2",
+        "kt_stats_widget_6_tab_3"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/delivery.html",
+          "line": 6673,
+          "ordinal": 5
+        }
+      ],
+      "key": "M153"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 7",
+      "title": "Latest Activity Updated 37 minutes ago",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/crypto.html",
+          "line": 5733,
+          "ordinal": 6
+        }
+      ],
+      "key": "M154"
+    },
+    {
+      "family": "table",
+      "label": "Table Widget 7",
+      "title": "Latest Orders More than 100 new orders",
+      "anchors": [
+        "kt_table_widget_7_tab_1",
+        "kt_table_widget_7_tab_2",
+        "kt_table_widget_7_tab_3"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 7445,
+          "ordinal": 6
+        }
+      ],
+      "key": "M155"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 8",
+      "title": "",
+      "anchors": [
+        "kt_table_widget_7_tab_content_1",
+        "kt_table_widget_7_tab_content_2",
+        "kt_table_widget_7_tab_content_3",
+        "kt_table_widget_7_tab_content_4",
+        "kt_table_widget_7_tab_content_5"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/school.html",
+          "line": 5138,
+          "ordinal": 0
+        }
+      ],
+      "key": "M156"
+    },
+    {
+      "family": "table",
+      "label": "Table Widget 8",
+      "title": "Latest Products More than 100 new orders",
+      "anchors": [
+        "kt_table_widget_8_tab_1",
+        "kt_table_widget_8_tab_2",
+        "kt_table_widget_8_tab_3"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 7902,
+          "ordinal": 7
+        }
+      ],
+      "key": "M157"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 9",
+      "title": "Members Statistics Over 500 members",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboard.html",
+          "line": 5947,
+          "ordinal": 4
+        },
+        {
+          "file": "widgets/tables.html",
+          "line": 8320,
+          "ordinal": 8
+        }
+      ],
+      "key": "M158"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 9",
+      "title": "Top Referral Sources Counted in Millions",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 5704,
+          "ordinal": 3
+        }
+      ],
+      "key": "M159"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 10",
+      "title": "New Products Over 500 new products",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 8652,
+          "ordinal": 9
+        }
+      ],
+      "key": "M160"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 10",
+      "title": "Top Performing Pages Counted in Millions",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 5854,
+          "ordinal": 4
+        }
+      ],
+      "key": "M161"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 11",
+      "title": "New Arrivals Over 500 new products",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 9014,
+          "ordinal": 10
+        }
+      ],
+      "key": "M162"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 11",
+      "title": "Top Queries by Clicks Counted in Millions",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/website-analytics.html",
+          "line": 6060,
+          "ordinal": 6
+        }
+      ],
+      "key": "M163"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 12",
+      "title": "Active Auctions Updated 37 minutes ago",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/bidding.html",
+          "line": 5822,
+          "ordinal": 4
+        }
+      ],
+      "key": "M164"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 12",
+      "title": "Member Statistics Over 500 new members",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 9313,
+          "ordinal": 11
+        }
+      ],
+      "key": "M165"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 13",
+      "title": "Most Popular Sellers Total 424,567 deliveries",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/bidding.html",
+          "line": 6329,
+          "ordinal": 6
+        },
+        {
+          "file": "dashboards/podcast.html",
+          "line": 5957,
+          "ordinal": 6
+        }
+      ],
+      "key": "M166"
+    },
+    {
+      "family": "table",
+      "label": "Tables Widget 13",
+      "title": "Recent Orders Over 500 orders",
+      "anchors": [],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "widgets/tables.html",
+          "line": 9686,
+          "ordinal": 12
+        }
+      ],
+      "key": "M167"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 14",
+      "title": "Projects Stats Updated 37 minutes ago",
+      "anchors": [
+        "kt_table_widget_14_chart_1",
+        "kt_table_widget_14_chart_2",
+        "kt_table_widget_14_chart_3",
+        "kt_table_widget_14_chart_4",
+        "kt_table_widget_14_chart_5"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 8277,
+          "ordinal": 9
+        }
+      ],
+      "key": "M168"
+    },
+    {
+      "family": "table",
+      "label": "Table widget 15",
+      "title": "Projects Stats Updated 37 minutes ago",
+      "anchors": [
+        "kt_table_widget_15_chart_1",
+        "kt_table_widget_15_chart_2",
+        "kt_table_widget_15_chart_3",
+        "kt_table_widget_15_chart_4",
+        "kt_table_widget_15_chart_5"
+      ],
+      "target": "Thu thập · bảng nguồn và lượt chạy",
+      "uses": [
+        {
+          "file": "dashboards/call-center.html",
+          "line": 5937,
+          "ordinal": 6
+        }
+      ],
+      "key": "M169"
+    },
+    {
+      "family": "timeline",
+      "label": "Timeline Widget 1",
+      "title": "Team Schedule 49 Acual Tasks",
+      "anchors": [
+        "kt_timeline_widget_1_tab_day",
+        "kt_timeline_widget_1_1",
+        "kt_timeline_widget_1_tab_week",
+        "kt_timeline_widget_1_2",
+        "kt_timeline_widget_1_tab_month",
+        "kt_timeline_widget_1_3"
+      ],
+      "target": "CRM · lịch sử xử lý",
+      "uses": [
+        {
+          "file": "dashboards/marketing.html",
+          "line": 7208,
+          "ordinal": 8
+        },
+        {
+          "file": "dashboards/online-courses.html",
+          "line": 6102,
+          "ordinal": 5
+        },
+        {
+          "file": "dashboards/social.html",
+          "line": 5584,
+          "ordinal": 7
+        }
+      ],
+      "key": "M170"
+    },
+    {
+      "family": "timeline",
+      "label": "Timeline widget 2",
+      "title": "",
+      "anchors": [
+        "kt_timeline_widget_2_card",
+        "kt_timeline_widget_2_tab_1",
+        "kt_timeline_widget_2_tab_2",
+        "kt_timeline_widget_2_tab_3"
+      ],
+      "target": "CRM · lịch sử xử lý",
+      "uses": [
+        {
+          "file": "dashboards/school.html",
+          "line": 6215,
+          "ordinal": 4
+        }
+      ],
+      "key": "M171"
+    },
+    {
+      "family": "timeline",
+      "label": "Timeline widget 3",
+      "title": "What's on the road?",
+      "anchors": [],
+      "target": "CRM · lịch sử xử lý",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 6488,
+          "ordinal": 5
+        }
+      ],
+      "key": "M172"
+    },
+    {
+      "family": "timeline",
+      "label": "Timeline widget 3",
+      "title": "What’s up Today Total 424,567 deliveries",
+      "anchors": [
+        "kt_timeline_widget_3_tab_content_1",
+        "kt_timeline_widget_3_tab_content_2",
+        "kt_timeline_widget_3_tab_content_3",
+        "kt_timeline_widget_3_tab_content_4",
+        "kt_timeline_widget_3_tab_content_5",
+        "kt_timeline_widget_3_tab_content_6",
+        "kt_timeline_widget_3_tab_content_7",
+        "kt_timeline_widget_3_tab_content_8",
+        "kt_timeline_widget_3_tab_content_9",
+        "kt_timeline_widget_3_tab_content_10",
+        "kt_timeline_widget_3_tab_content_11"
+      ],
+      "target": "CRM · lịch sử xử lý",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 5408,
+          "ordinal": 4
+        }
+      ],
+      "key": "M173"
+    },
+    {
+      "family": "timeline",
+      "label": "Timeline Widget 4",
+      "title": "Active Tasks",
+      "anchors": [
+        "kt_timeline_widget_4_tab_day",
+        "kt_timeline_widget_4_1",
+        "kt_timeline_widget_4_tab_week",
+        "kt_timeline_widget_4_2",
+        "kt_timeline_widget_4_tab_month",
+        "kt_timeline_widget_4_3",
+        "kt_timeline_widget_4_tab_2022",
+        "kt_timeline_widget_4_4"
+      ],
+      "target": "CRM · lịch sử xử lý",
+      "uses": [
+        {
+          "file": "dashboards/projects.html",
+          "line": 8548,
+          "ordinal": 11
+        }
+      ],
+      "key": "M174"
+    },
+    {
+      "family": "video",
+      "label": "Video widget 2",
+      "title": "Player",
+      "anchors": [
+        "kt_player_widget_2"
+      ],
+      "target": "Phản hồi · xem ngữ cảnh nguồn",
+      "uses": [
+        {
+          "file": "dashboards/podcast.html",
+          "line": 5194,
+          "ordinal": 1
+        }
+      ],
+      "key": "M175"
+    }
+  ],
+  "extraAnchors": []
+}

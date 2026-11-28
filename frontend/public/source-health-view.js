@@ -55,12 +55,6 @@
       {t:'path',a:{d:'M16 16h5v5',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round'}}
     ]);
   }
-  function iconReady(){
-    return createSvg(14,14,'0 0 16 16',[
-      {t:'circle',a:{cx:'8',cy:'8',r:'7',stroke:'currentColor','stroke-width':'1.5'}},
-      {t:'path',a:{d:'M4.5 8.2l2.3 2.3 4.7-4.7',stroke:'currentColor','stroke-width':'1.75','stroke-linecap':'round','stroke-linejoin':'round'}}
-    ]);
-  }
   function iconCooling(){
     return createSvg(14,14,'0 0 16 16',[
       {t:'circle',a:{cx:'8',cy:'8',r:'7',stroke:'currentColor','stroke-width':'1.5'}},
@@ -74,12 +68,6 @@
       {t:'path',a:{d:'M8 4.5V8l2.5 1.5',stroke:'currentColor','stroke-width':'1.5','stroke-linecap':'round','stroke-linejoin':'round'}}
     ]);
   }
-  function iconUnobserved(){
-    return createSvg(14,14,'0 0 16 16',[
-      {t:'circle',a:{cx:'8',cy:'8',r:'7',stroke:'currentColor','stroke-width':'1.5','stroke-dasharray':'2 2'}},
-      {t:'line',a:{x1:'5',y1:'8',x2:'11',y2:'8',stroke:'currentColor','stroke-width':'1.5','stroke-linecap':'round'}}
-    ]);
-  }
   function iconInfo(){
     return createSvg(14,14,'0 0 16 16',[
       {t:'circle',a:{cx:'8',cy:'8',r:'7',stroke:'currentColor','stroke-width':'1.5'}},
@@ -91,15 +79,15 @@
   function getStatusConfig(state){
     var s=(typeof state==='string')?state.trim():'';
     if(s==='Ready'){
-      return {key:'ready',label:'Sẵn sàng theo bộ điều phối',cls:'bt-source-health__badge--ready',icon:iconReady};
+      return {key:'ready',label:'Sẵn sàng theo bộ điều phối',cls:'bt-source-health__badge--ready'};
     }
     if(s==='CoolingDown'){
-      return {key:'cooling',label:'Tạm nghỉ',cls:'bt-source-health__badge--cooling',icon:iconCooling};
+      return {key:'cooling',label:'Tạm nghỉ',cls:'bt-source-health__badge--cooling'};
     }
     if(s==='Busy'){
-      return {key:'busy',label:'Đang có tác vụ',cls:'bt-source-health__badge--busy',icon:iconBusy};
+      return {key:'busy',label:'Đang có tác vụ',cls:'bt-source-health__badge--busy'};
     }
-    return {key:'unobserved',label:'Chưa ghi nhận',cls:'bt-source-health__badge--unobserved',icon:iconUnobserved};
+    return {key:'unobserved',label:'Chưa ghi nhận',cls:'bt-source-health__badge--unobserved'};
   }
 
   function computeMetricTotal(rows,field){
@@ -131,10 +119,18 @@
     var titleGroup=document.createElement('div');
     titleGroup.className='bt-source-health__title-group';
 
+    var titleRow=document.createElement('div');
+    titleRow.className='d-flex align-items-center gap-2';
+    var hSym=document.createElement('span');
+    hSym.className='symbol symbol-35px flex-shrink-0';
+    hSym.setAttribute('aria-hidden','true');
+    hSym.innerHTML='<span class="symbol-label bg-light-success text-success"><i class="ki-duotone ki-pulse fs-3 text-success"><span class="path1"></span><span class="path2"></span></i></span>';
     var h2=document.createElement('h2');
     h2.className='bt-source-health__title';
     h2.textContent='Điều phối nguồn thu thập';
-    titleGroup.appendChild(h2);
+    titleRow.appendChild(hSym);
+    titleRow.appendChild(h2);
+    titleGroup.appendChild(titleRow);
 
     var subtext=document.createElement('p');
     subtext.className='bt-source-health__subtext';
@@ -174,8 +170,6 @@
     root.appendChild(progressBar);
 
     var errorEl=document.createElement('div');
-    errorEl.className='bt-source-health__error';
-    errorEl.setAttribute('role','alert');
     errorEl.hidden=true;
     root.appendChild(errorEl);
 
@@ -229,22 +223,6 @@
       {k:'deniedOperations',t:'Lượt bị từ chối'},
       {k:'challengeOperations',t:'Lượt cần xác minh'}
     ];
-    var summaryEls={};
-    for(var si=0;si<summaryCards.length;si++){
-      var c=summaryCards[si];
-      var sc=document.createElement('div');
-      sc.className='bt-source-health__summary-card';
-      var sct=document.createElement('div');
-      sct.className='bt-source-health__summary-title';
-      sct.textContent=c.t;
-      sc.appendChild(sct);
-      var scv=document.createElement('div');
-      scv.className='bt-source-health__summary-value';
-      scv.textContent='Chưa ghi nhận';
-      sc.appendChild(scv);
-      summaryEls[c.k]=scv;
-      summary.appendChild(sc);
-    }
     root.appendChild(summary);
 
     var explanation=document.createElement('p');
@@ -255,29 +233,9 @@
     var tableWrapper=document.createElement('div');
     tableWrapper.className='bt-source-health__table-wrapper';
 
-    var table=document.createElement('table');
-    table.className='bt-source-health__table';
-
-    var caption=document.createElement('caption');
-    caption.className='bt-source-health__sr-only';
-    caption.textContent='Danh sách trạng thái điều phối các nguồn thu thập';
-    table.appendChild(caption);
-
-    var thead=document.createElement('thead');
-    var headTr=document.createElement('tr');
-    var colTitles=['Nguồn','Trạng thái điều phối','Thời điểm kế tiếp','Ghi nhận gần nhất','Kết quả gần nhất'];
-    for(var ci=0;ci<colTitles.length;ci++){
-      var th=document.createElement('th');
-      th.scope='col';
-      th.textContent=colTitles[ci];
-      headTr.appendChild(th);
-    }
-    thead.appendChild(headTr);
-    table.appendChild(thead);
-
-    var tbody=document.createElement('tbody');
-    table.appendChild(tbody);
-    tableWrapper.appendChild(table);
+    tableWrapper.setAttribute('role','region');
+    tableWrapper.setAttribute('aria-label','Trạng thái từng nguồn');
+    tableWrapper.tabIndex=0;
     root.appendChild(tableWrapper);
 
     function setBusy(busy){
@@ -295,13 +253,10 @@
 
     function setError(text){
       if(isDisposed) return;
-      if(text&&typeof text==='string'&&text.trim().length>0){
-        errorEl.textContent=text.trim();
-        errorEl.hidden=false;
-      }else{
-        errorEl.textContent='';
-        errorEl.hidden=true;
-      }
+      var message=typeof text==='string'?text.trim():'';
+      errorEl.hidden=!message;
+      if(message) errorEl.replaceChildren(global.BrandTrackerMetronic.collectionAlert(message));
+      else errorEl.replaceChildren();
     }
 
     function onRefreshClick(){
@@ -334,92 +289,28 @@
     refreshBtn.addEventListener('click',onRefreshClick);
 
     function renderTableRows(rows){
-      while(tbody.firstChild) tbody.removeChild(tbody.firstChild);
-      if(!Array.isArray(rows)||rows.length===0){
-        var tr=document.createElement('tr');
-        tr.className='bt-source-health__empty-row';
-        var td=document.createElement('td');
-        td.className='bt-source-health__empty-cell';
-        td.setAttribute('colspan','5');
-        td.textContent='Chưa ghi nhận nguồn thu thập nào trong hệ thống.';
-        tr.appendChild(td);
-        tbody.appendChild(tr);
-        return;
+      function readText(value){
+        return typeof value==='string'?value.trim():'';
       }
-      for(var i=0;i<rows.length;i++){
-        var row=rows[i]||{};
-        var rTr=document.createElement('tr');
-        rTr.className='bt-source-health__row';
-
-        var tdSrc=document.createElement('td');
-        tdSrc.className='bt-source-health__cell bt-source-health__cell--source';
-        tdSrc.setAttribute('data-label','Nguồn');
-        var nm=(typeof row.name==='string'&&row.name.trim())?row.name.trim():'';
-        var sc=(typeof row.source==='string'&&row.source.trim())?row.source.trim():'';
-        var nmEl=document.createElement('div');
-        nmEl.className='bt-source-health__source-name';
-        nmEl.textContent=nm||sc||'Chưa ghi nhận';
-        tdSrc.appendChild(nmEl);
-        if(nm&&sc&&nm!==sc){
-          var scEl=document.createElement('div');
-          scEl.className='bt-source-health__source-id';
-          scEl.textContent=sc;
-          tdSrc.appendChild(scEl);
-        }
-        rTr.appendChild(tdSrc);
-
-        var tdSt=document.createElement('td');
-        tdSt.className='bt-source-health__cell bt-source-health__cell--state';
-        tdSt.setAttribute('data-label','Trạng thái điều phối');
-        var stConf=getStatusConfig(row.state);
-        var bdg=document.createElement('span');
-        bdg.className='bt-source-health__badge '+stConf.cls;
-        var bIcon=document.createElement('span');
-        bIcon.className='bt-source-health__badge-icon';
-        bIcon.appendChild(stConf.icon());
-        bdg.appendChild(bIcon);
-        var bLbl=document.createElement('span');
-        bLbl.className='bt-source-health__badge-text';
-        bLbl.textContent=stConf.label;
-        bdg.appendChild(bLbl);
-        tdSt.appendChild(bdg);
-        if(row.reasonLabel&&typeof row.reasonLabel==='string'&&row.reasonLabel.trim()){
-          var reEl=document.createElement('div');
-          reEl.className='bt-source-health__cell-reason';
-          reEl.textContent=row.reasonLabel.trim();
-          tdSt.appendChild(reEl);
-        }
-        rTr.appendChild(tdSt);
-
-        var tdNx=document.createElement('td');
-        tdNx.className='bt-source-health__cell bt-source-health__cell--next';
-        tdNx.setAttribute('data-label','Thời điểm kế tiếp');
-        var nxEl=document.createElement('span');
-        nxEl.className='bt-source-health__cell-value';
-        nxEl.textContent=formatUtcVi(row.notBeforeUtc);
-        tdNx.appendChild(nxEl);
-        rTr.appendChild(tdNx);
-
-        var tdOb=document.createElement('td');
-        tdOb.className='bt-source-health__cell bt-source-health__cell--observed';
-        tdOb.setAttribute('data-label','Ghi nhận gần nhất');
-        var obEl=document.createElement('span');
-        obEl.className='bt-source-health__cell-value';
-        obEl.textContent=formatUtcVi(row.lastObservedUtc);
-        tdOb.appendChild(obEl);
-        rTr.appendChild(tdOb);
-
-        var tdOt=document.createElement('td');
-        tdOt.className='bt-source-health__cell bt-source-health__cell--outcome';
-        tdOt.setAttribute('data-label','Kết quả gần nhất');
-        var otEl=document.createElement('span');
-        otEl.className='bt-source-health__cell-value';
-        otEl.textContent=(row.lastOutcomeLabel&&typeof row.lastOutcomeLabel==='string'&&row.lastOutcomeLabel.trim())?row.lastOutcomeLabel.trim():'Chưa ghi nhận';
-        tdOt.appendChild(otEl);
-        rTr.appendChild(tdOt);
-
-        tbody.appendChild(rTr);
-      }
+      var items=rows.map(function(row){
+        row=row||{};
+        var source=readText(row.source);
+        var status=getStatusConfig(row.state);
+        return {
+          source:source,
+          name:readText(row.name)||source||'Chưa ghi nhận',
+          status:{
+            state:status.key,
+            label:status.label,
+            className:'bt-source-health__badge '+status.cls
+          },
+          reason:readText(row.reasonLabel),
+          nextObservation:formatUtcVi(row.notBeforeUtc),
+          lastObserved:formatUtcVi(row.lastObservedUtc),
+          outcome:readText(row.lastOutcomeLabel)||'Chưa ghi nhận'
+        };
+      });
+      tableWrapper.replaceChildren(global.BrandTrackerMetronic.sourceHealthTable(items));
     }
 
     function update(model){
@@ -432,14 +323,12 @@
         rVal.textContent='Chưa ghi nhận';
       }
       var rows=Array.isArray(m.rows)?m.rows:[];
-      for(var i=0;i<summaryCards.length;i++){
-        var c=summaryCards[i];
-        var el=summaryEls[c.k];
-        if(el){
-          var total=computeMetricTotal(rows,c.k);
-          el.textContent=(total!==null)?total.toLocaleString('vi-VN'):'Chưa ghi nhận';
-        }
-      }
+      var metricsWidget=global.BrandTrackerMetronic.collectionMetrics(summaryCards.map(function(card){
+        var total=computeMetricTotal(rows,card.k);
+        return {label:card.t,value:total===null?'Chưa ghi nhận':total.toLocaleString('vi-VN')};
+      }));
+      metricsWidget.style.display='contents';
+      summary.replaceChildren(metricsWidget);
       renderTableRows(rows);
     }
 
@@ -450,7 +339,7 @@
       if(root.parentNode) root.parentNode.removeChild(root);
     }
 
-    renderTableRows([]);
+    update({});
 
     return {
       element:root,

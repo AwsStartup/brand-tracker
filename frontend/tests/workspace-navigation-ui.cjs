@@ -25,7 +25,12 @@ async function auditNavigation(page){
   const file=path.resolve(assets,'.'+(name==='/'?'/index.html':name));
   if(!file.startsWith(assets+path.sep)){res.writeHead(403).end();return;}
   try{res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(await fs.readFile(file));}
-  catch{res.writeHead(404).end();}
+  catch{
+   if(!path.extname(name)&&!name.startsWith('/api/')&&!name.startsWith('/health/')){
+    res.setHeader('Content-Type','text/html');res.end(await fs.readFile(path.join(assets,'index.html')));return;
+   }
+   res.writeHead(404).end();
+  }
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true});let page;
@@ -39,6 +44,8 @@ async function auditNavigation(page){
    const request=route.request(),p=new URL(request.url()).pathname;let json=[];
    if(request.method()!=='GET')writes.push({path:p,body:request.postDataJSON()});
    if(p==='/api/account/me')json={enabled:sessionMode!=='api-key',user:['api-key','Guest'].includes(sessionMode)?null:{id:'11111111-1111-1111-1111-111111111111',name:'UI fixture operator',email:'fixture@example.test',role:sessionMode},entitlement:{plan:'Fixture',used:0,limit:10,end:'2026-12-01T00:00:00Z'}};
+   else if(p==='/api/dashboard/overview')json={asOfUtc:'2026-11-27T08:00:00Z',asOfDate:'2026-11-27',days:14,timeZone:'Asia/Ho_Chi_Minh',brandsCount:1,openCases:0,inProgressCases:0,waitingCases:0,resolvedCases30d:0,totalCases:0,totalActions:0,doneActions:0,overdueActions:0,dueSoonActions:0,totalEvidence:0,storedPosts:0,storedComments:0,trackedTopics:0,savedAnswers:0,stages:[],priorities:[],daily:[],sources:[],brands:[],upcomingActions:[],recentActivities:[],recentThreads:[],alerts:[]};
+   else if(p==='/api/crm/calendar')json={asOfDate:'2026-11-27',timeZone:'Asia/Ho_Chi_Minh',events:[]};
    else if(p==='/api/account/csrf')json={token:'fixture-only'};
    else if(p==='/api/billing/subscription')json={current:{plan:'Fixture',used:0,limit:10,end:'2026-12-01T00:00:00Z'},remaining:10,upcomingCount:0,upcoming:[]};
    else if(p==='/api/billing/plans')json={plans:[],proposals:[],checkoutEnabled:false,freeSearchLimit:10};
@@ -55,7 +62,9 @@ async function auditNavigation(page){
    await route.fulfill({json});
   });
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
-  await page.waitForFunction(()=>window.businessSession?.user && document.body.dataset.workspaceSection==='brands');
+  await page.waitForFunction(()=>window.businessSession?.user && document.body.dataset.workspaceRoute==='dashboard');
+  await page.evaluate(()=>showPage('brands'));
+  await page.waitForFunction(()=>document.body.dataset.workspaceSection==='brands');
   await page.locator('.crm-brand-card').waitFor();
   await page.getByRole('heading',{name:'Danh bạ thương hiệu',exact:true}).waitFor();
   assert.equal(await page.locator('#workspace-primary-nav a').count(),5);
@@ -87,7 +96,8 @@ async function auditNavigation(page){
   await page.evaluate(()=>showPage('problems'));
   assert.equal(await page.locator('#discovery-title').innerText(),'Phân tích phản hồi đã thu thập','Empty analysis heading resets after visiting collection');
   await page.evaluate(()=>showPage('collect'));
-  await page.waitForFunction(()=>document.querySelector('#live-search-start')&&!document.querySelector('#live-search-start').disabled);
+  await page.locator('#live-search-start').waitFor();
+  assert.equal(await page.locator('#live-search-start').isDisabled(),true,'An empty collection scope cannot start a search');
   await page.locator('#research-focus').fill('Demo Brand · mô phỏng');
   await page.locator('#discovery-query').fill('Ghi nhận phản hồi mô phỏng về dịch vụ');
   assert.ok((await page.locator('#discovery-query').boundingBox()).width>100);
@@ -180,7 +190,7 @@ async function auditNavigation(page){
   await page.waitForFunction(()=>window.businessSession?.enabled===false && document.body.dataset.workspaceMode==='analysis');
   await page.waitForTimeout(100);
   assert.equal(await page.locator('#workspace-context-nav').isVisible(),true);
-  assert.equal(await page.locator('#workspace-context-nav [aria-current=page]').getAttribute('href'),'#explore');
+  assert.equal(await page.locator('#workspace-context-nav [aria-current=page]').getAttribute('href'),'/explore');
   await page.evaluate(()=>showPage('research'));
   assert.equal(await page.locator('#workspace-context-nav a').count(),5);
   sessionMode='Guest';await page.goto('http://127.0.0.1:'+server.address().port+'/?fixture=guest#brands');

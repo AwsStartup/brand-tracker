@@ -1,0 +1,23 @@
+{
+  "verifiedAt": "2026-11-18",
+  "providers": {
+    "ddgs": {
+      "repo": "deedy5/ddgs",
+      "sha": "8e74959141106702645020dcb853c6453b5e5195",
+      "license": "MIT",
+      "archiveSha256": "888d16463b1419913107903233332978a81def5342afe1e3e072db1dd0288fe3"
+    },
+    "yt-dlp": {
+      "repo": "yt-dlp/yt-dlp",
+      "sha": "2d596f4882a2d6e6414836bccd9fd3fb1e1534a2",
+      "license": "Unlicense",
+      "archiveSha256": "24de5557e9fc6c2db903ce186bb9c8f1815491673c263e791957b694f1d88653"
+    },
+    "youtube-comments": {
+      "repo": "egbertbouman/youtube-comment-downloader",
+      "sha": "3f557bc8023d9e3ab9edda93bcd516ca2b33d3c1",
+      "license": "MIT",
+      "archiveSha256": "fa6848355943a8c70e92638d977ad499e0dbc38b2f618ea6a6ea0051f5b58203"
+    }
+  }
+}

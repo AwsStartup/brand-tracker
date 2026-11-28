@@ -1,0 +1,116 @@
+{
+  "as_of": "2026-11-17",
+  "region": "ap-southeast-1",
+  "hours": 720,
+  "searches_per_day": 100,
+  "ai_workflows_per_day": 100,
+  "rates_verified_from_aws_price_list": {
+    "fargate_vcpu_hour": 0.05056,
+    "fargate_gib_hour": 0.00553,
+    "alb_hour": 0.0252,
+    "alb_lcu_hour": 0.008,
+    "public_ipv4_hour": 0.005,
+    "interface_endpoint_az_hour": 0.013,
+    "sql_express_t3_medium_single_hour": 0.104,
+    "sql_standard_m6i_large_single_hour": 1.063,
+    "sql_standard_m6i_large_multi_hour": 2.126,
+    "sql_gp3_gib_month_single": 0.138,
+    "sql_gp3_gib_month_multi": 0.276,
+    "postgres_t4g_medium_multi_hour": 0.203
+  },
+  "scenarios": {
+    "pilot_express_single": {
+      "items_usd_month": {
+        "API": 52.33,
+        "Gateway": 11.09,
+        "DB instance": 74.88,
+        "DB storage": 6.9,
+        "ALB, LCU allowance, ALB public IPv4": 31.1,
+        "NAT, NAT EIP and data allowance": 50,
+        "Interface endpoints": 0.0,
+        "Other services and low data transfer allowance": 50
+      },
+      "infrastructure_usd_month": 276.3,
+      "infrastructure_usd_day": 9.21
+    },
+    "standard_single": {
+      "items_usd_month": {
+        "API": 52.33,
+        "Gateway": 11.09,
+        "DB instance": 765.36,
+        "DB storage": 6.9,
+        "ALB, LCU allowance, ALB public IPv4": 31.1,
+        "NAT, NAT EIP and data allowance": 50,
+        "Interface endpoints": 0.0,
+        "Other services and low data transfer allowance": 50
+      },
+      "infrastructure_usd_month": 966.78,
+      "infrastructure_usd_day": 32.23
+    },
+    "standard_multi_az": {
+      "items_usd_month": {
+        "API": 104.66,
+        "Gateway": 22.18,
+        "DB instance": 1530.72,
+        "DB storage": 13.8,
+        "ALB, LCU allowance, ALB public IPv4": 31.1,
+        "NAT, NAT EIP and data allowance": 100,
+        "Interface endpoints": 93.6,
+        "Other services and low data transfer allowance": 65
+      },
+      "infrastructure_usd_month": 1961.06,
+      "infrastructure_usd_day": 65.37
+    },
+    "postgres_multi_az_after_migration": {
+      "items_usd_month": {
+        "API": 104.66,
+        "Gateway": 22.18,
+        "DB instance": 146.16,
+        "DB storage": 15,
+        "ALB, LCU allowance, ALB public IPv4": 31.1,
+        "NAT, NAT EIP and data allowance": 100,
+        "Interface endpoints": 93.6,
+        "Other services and low data transfer allowance": 65
+      },
+      "infrastructure_usd_month": 577.7,
+      "infrastructure_usd_day": 19.26
+    }
+  },
+  "ai_example_not_measured": {
+    "assumed_input_tokens_per_workflow_all_calls": 30000,
+    "assumed_billable_output_tokens_per_workflow_all_calls": 6000,
+    "workflows_per_day": 100,
+    "month_days": 30,
+    "haiku55_global_rates_per_million": [
+      0.1,
+      0.5
+    ],
+    "sonnet55_global_rates_per_million": [
+      2,
+      10
+    ],
+    "haiku55_global_month_usd": 18.0,
+    "sonnet55_global_month_usd": 360,
+    "mixed_90pct_haiku_10pct_sonnet_month_usd": 52.2
+  },
+  "allowances_are_not_aws_tariffs": [
+    "NAT, NAT EIP and data allowance",
+    "Other services and low data transfer allowance",
+    "PostgreSQL storage allowance"
+  ],
+  "excludes": [
+    "tax",
+    "paid AWS support",
+    "paid crawl/search providers and social APIs",
+    "domain registration",
+    "migration/engineering work",
+    "unknown workload growth"
+  ],
+  "sources": {
+    "ecs": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/current/ap-southeast-1/index.json",
+    "rds": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-southeast-1/index.json",
+    "alb": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/ap-southeast-1/index.json",
+    "vpc": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/current/ap-southeast-1/index.json",
+    "claude": "https://assets.claude.com/a04aca860a54b7323e33f449706e9b43680e1346.pdf"
+  }
+}

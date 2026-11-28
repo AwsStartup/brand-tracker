@@ -24,6 +24,9 @@
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
     <Content Include="../../../frontend/public/**/*" Exclude="../../../frontend/public/**/.DS_Store" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../../THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../tools/public-crawl/*.py;../../../tools/public-crawl/*.json" Exclude="../../../tools/public-crawl/test_*.py" Link="tools/public-crawl/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../tools/public-crawl/locks/*.txt" Link="tools/public-crawl/locks/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../tools/agent-reach/bridge.py" Link="tools/agent-reach/bridge.py" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

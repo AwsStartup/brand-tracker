@@ -22,6 +22,7 @@ internal static class CrmModel
 
         var issue = b.Entity<CrmCase>();
         Own(issue, "CrmCases");
+        issue.Property(x => x.IssueKey).HasMaxLength(24).HasDefaultValue("");
         issue.Property(x => x.Title).HasMaxLength(160);
         issue.Property(x => x.Description).HasMaxLength(4000);
         issue.Property(x => x.Stage).HasMaxLength(24);
@@ -29,6 +30,7 @@ internal static class CrmModel
         issue.Property(x => x.Resolution).HasMaxLength(4000);
         issue.Property(x => x.Revision).IsConcurrencyToken();
         issue.HasIndex(x => new { x.UserId, x.Stage, x.UpdatedUtc });
+        issue.HasIndex(x => new { x.UserId, x.AssigneeUserId, x.Stage });
         issue.HasOne<CrmBrand>().WithMany().HasForeignKey(x => new { x.BrandId, x.UserId })
             .HasPrincipalKey(x => new { x.Id, x.UserId }).OnDelete(DeleteBehavior.Restrict);
 
@@ -37,13 +39,17 @@ internal static class CrmModel
         action.Property(x => x.Title).HasMaxLength(160);
         action.Property(x => x.Notes).HasMaxLength(2000);
         action.Property(x => x.Status).HasMaxLength(24);
+        action.Property(x => x.Priority).HasMaxLength(24).HasDefaultValue("Normal");
+        action.Property(x => x.SortOrder).HasDefaultValue(0);
         action.Property(x => x.Revision).IsConcurrencyToken();
         action.HasIndex(x => new { x.UserId, x.Status, x.DueDate });
+        action.HasIndex(x => new { x.UserId, x.AssigneeUserId, x.Status, x.DueDate });
         action.HasOne<CrmCase>().WithMany().HasForeignKey(x => new { x.CaseId, x.UserId })
             .HasPrincipalKey(x => new { x.Id, x.UserId }).OnDelete(DeleteBehavior.Restrict);
 
         var evidence = b.Entity<CrmEvidence>();
         Own(evidence, "CrmEvidence");
+        evidence.HasAlternateKey(x => new { x.Id, x.CaseId, x.UserId });
         evidence.Property(x => x.Title).HasMaxLength(160);
         evidence.Property(x => x.Url).HasMaxLength(2048);
         evidence.Property(x => x.Note).HasMaxLength(4000);
@@ -55,6 +61,7 @@ internal static class CrmModel
         Own(activity, "CrmActivities");
         activity.Property(x => x.Kind).HasMaxLength(40);
         activity.Property(x => x.Summary).HasMaxLength(4000);
+        activity.Property(x => x.MentionsJson).HasMaxLength(2000).HasDefaultValue("");
         activity.HasIndex(x => new { x.UserId, x.CaseId, x.CreatedUtc });
         activity.HasOne<CrmCase>().WithMany().HasForeignKey(x => new { x.CaseId, x.UserId })
             .HasPrincipalKey(x => new { x.Id, x.UserId }).OnDelete(DeleteBehavior.Restrict);

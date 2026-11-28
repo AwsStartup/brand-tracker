@@ -39,7 +39,7 @@
  function table(parent,headers,rows){
   const disclosure=el('details',null,'analytics-data');disclosure.append(el('summary','Xem bảng số liệu'));const wrap=el('div',null,'analytics-table-wrap'),table=el('table'),thead=el('thead'),head=el('tr');
   for(const h of headers){const th=el('th',h);th.scope='col';head.append(th);}thead.append(head);table.append(thead);const tbody=el('tbody');
-  for(const row of rows){const tr=el('tr');for(const cell of row)tr.append(el('td',String(cell??'Chưa có')));tbody.append(tr);}table.append(tbody);wrap.append(table);disclosure.append(wrap);parent.append(disclosure);
+  for(const row of (Array.isArray(rows)?rows:[])){const cells=Array.isArray(row)?row:Object.values(row||{});const tr=el('tr');for(const cell of cells)tr.append(el('td',String(cell??'Chưa có')));tbody.append(tr);}table.append(tbody);wrap.append(table);disclosure.append(wrap);parent.append(disclosure);
  }
  function card(grid,id,title,note,headers,rows,nonempty){
   const section=el('article',null,'analytics-card');section.append(el('h3',title),el('p',note,'hint'));

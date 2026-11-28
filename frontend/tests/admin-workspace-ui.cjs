@@ -7,7 +7,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
 (async()=>{
  const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(publicRoot,'.'+(name==='/'?'/index.html':name));
   if(!file.startsWith(publicRoot+path.sep)){res.writeHead(404).end();return;}
-  fs.readFile(file,(error,data)=>{if(error){res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data);});
+  fs.readFile(file,(error,data)=>{if(error){if(!path.extname(name)&&!name.startsWith('/api/')&&!name.startsWith('/health/')){fs.readFile(path.join(publicRoot,'index.html'),(e2,html)=>{if(e2){res.writeHead(404).end();return;}res.setHeader('Content-Type','text/html');res.end(html);});return;}res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data);});
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({headless:true});
@@ -60,7 +60,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
   await page.waitForFunction(()=>document.querySelector('[data-page=admin]')?.dataset.adminReady==='true');
   const shell=page.locator('[data-admin-shell]');await shell.waitFor();
   await page.locator('#studio-analytics .analytics-chart svg').first().waitFor();
-  assert.equal(await shell.locator('[data-admin-slot]').count(),11);assert.equal(await page.locator('#studio-sidebar').isVisible(),false);
+  assert.equal(await shell.locator('[data-admin-slot]').count(),12);assert.equal(await page.locator('#studio-sidebar').isVisible(),false);
   assert.equal(await page.locator('#business-kpis>*').count(),8);assert.equal(await page.locator('#studio-analytics .analytics-kpi').count(),6);assert.equal(writes.length,0,'mount must not mutate business/config or trigger providers');
   assert.equal(requests.some(p=>p.startsWith('/minia/')||p.includes('minia-admin')||p.includes('/admin/template/')),false);
   const pages=['overview','customers','plans','orders','payments','audit','operations','system-config','measurement','ai-calls','email'];

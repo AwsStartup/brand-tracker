@@ -1,6 +1,7 @@
 name: Offline quality and Release build
 
 on:
+  workflow_call:
   push:
     branches: [main]
   pull_request:
@@ -25,8 +26,16 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+      - name: Test rollout decisions without AWS
+        run: python -m unittest discover -s scripts/tests -p test_ecs_rollout.py
+      - name: Validate commercial CloudFormation for the deployment region
+        run: |
+          python -m pip install cfn-lint==1.60.1
+          cfn-lint -r ap-southeast-1 -t infra/aws/cloudformation-commercial.yaml
       - name: Test retrieval and answer scoring contracts
         run: python -m unittest discover -s tools/research-evaluation -v
+      - name: Test Agent Reach bridge contracts without external requests
+        run: python -m unittest discover -s tools/agent-reach -p test_bridge.py -v
       - name: Exercise synthetic Vietnamese cases
         run: >-
           python tools/research-evaluation/quality.py
@@ -53,9 +62,18 @@ jobs:
         run: |
           npm ci --prefix tools/native-search
           node tools/native-search/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Build Admin from locked sources
+        run: |
+          npm ci --prefix frontend/admin --ignore-scripts
+          npm --prefix frontend/admin run check
+          npm --prefix frontend/admin run build
       - name: Verify navigation, all surfaces and observed motion
         run: |
           node frontend/tests/workspace-navigation-ui.cjs
+          node frontend/tests/collection-search-readiness-ui.cjs
+          node frontend/tests/public-collection-modes-ui.cjs
+          node frontend/tests/review-response-contract-ui.cjs
+          node frontend/tests/crm-intake-ui.cjs
           npm --prefix frontend run test:surfaces
           npm --prefix frontend run test:motion
           npm --prefix frontend run test:monitor
@@ -81,6 +99,7 @@ jobs:
       - name: Test offline .NET and JavaScript contracts
         run: |
           dotnet test BrandTracker.slnx -c Release --no-build --no-restore --nologo
+          npm ci --prefix tools/native-search --ignore-scripts
           node --test frontend/tests/*.test.cjs
       - name: Publish API and studio assets
         run: dotnet publish backend/src/TopProblem.Api -c Release --no-restore -p:UseAppHost=false -o artifacts/ci-release --nologo

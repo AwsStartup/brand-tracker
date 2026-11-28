@@ -1,0 +1,72 @@
+name: Build, verify and deploy to ECS
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target AWS environment
+        required: true
+        default: staging
+        type: choice
+        options: [staging, prod]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecs-release-${{ inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    uses: ./.github/workflows/quality-build.yml
+  sql:
+    uses: ./.github/workflows/sql-regression.yml
+  deploy:
+    needs: [quality, sql]
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment || 'staging' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-southeast-1
+      ENVIRONMENT_NAME: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Push both images and resolve their digests
+        id: images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          for component in web worker; do
+            repository="brandtracker-$component"
+            image="$REGISTRY/$repository:$tag"
+            docker build -f "infra/docker/Dockerfile.$component" -t "$image" .
+            docker push "$image"
+            digest=$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            echo "$component=$REGISTRY/$repository@$digest" >> "$GITHUB_OUTPUT"
+          done
+      - name: Migrate and roll out the verified revisions
+        env:
+          WEB_IMAGE: ${{ steps.images.outputs.web }}
+          WORKER_IMAGE: ${{ steps.images.outputs.worker }}
+        run: python scripts/ecs_rollout.py "$ENVIRONMENT_NAME" "$WEB_IMAGE" "$WORKER_IMAGE"
+      - name: Save release and rollback references
+        if: always() && hashFiles('ecs-release.json') != ''
+        shell: bash
+        run: |
+          cat ecs-release.json >> "$GITHUB_STEP_SUMMARY"

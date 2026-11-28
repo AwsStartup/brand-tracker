@@ -14,7 +14,13 @@ function loadSession(source,file){
   const authenticated=source==='facebook'?authNames.has('c_user')&&authNames.has('xs'):authNames.size>0;
   if(scoped.some(c=>authCookie(source,c))&&!authenticated)return {limitation:'NativeSessionExpired'};
   const origins=state.origins.filter(o=>{try{const u=new URL(o.origin);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&allowed(source,u.hostname);}catch{return false;}});
-  return {storageState:{cookies,origins},userAgent:typeof state.userAgent==='string'&&state.userAgent.length<=1024&&!/[\r\n]/.test(state.userAgent)?state.userAgent:undefined};
+  let proxy;
+  if(typeof state.proxyUrl==='string'&&state.proxyUrl.length<=512){
+   const pu=new URL(state.proxyUrl);
+   if(!['http:','https:','socks5:'].includes(pu.protocol)||['localhost','127.0.0.1','::1','169.254.169.254'].includes(pu.hostname))throw Error();
+   proxy={server:`${pu.protocol}//${pu.host}`,...(pu.username?{username:decodeURIComponent(pu.username)}:{}),...(pu.password?{password:decodeURIComponent(pu.password)}:{})};
+  }
+  return {storageState:{cookies,origins},userAgent:typeof state.userAgent==='string'&&state.userAgent.length<=1024&&!/[\r\n]/.test(state.userAgent)?state.userAgent:undefined,...(proxy?{proxy}:{})};
  }catch{return {limitation:'NativeSessionInvalid'};}
 }
 async function saveSession(source,context,directory){

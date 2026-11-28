@@ -26,7 +26,9 @@ public sealed record LiveResearchRequest(string Q, string[] Platforms, string Re
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     Dictionary<string,string>? TimeRanges = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    BrandIdentityRunSelection? Identity = null);
+    BrandIdentityRunSelection? Identity = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? CollectionMode = null);
 public sealed record LivePlatformProgress(string Source, string State, int Found = 0, int Collected = 0, string? Detail = null,
     SocialSearchResult? Search = null, string[]? CollectedUrls = null);
 public sealed record NativeSearchHit(string Url, int Rank, string? Title = null, string? Snippet = null,
@@ -48,4 +50,10 @@ public interface ISocialSearch
 {
     bool CanSearch(string source);
     Task<SocialSearchResult> SearchAsync(string source, string question, int limit, CancellationToken ct, string sort = "relevance", string timeRange = "all");
+}
+
+// Explicit public-index discovery is a different operation from searching an authenticated platform.
+public interface IPublicSocialSearch
+{
+    Task<SocialSearchResult> SearchPublicAsync(string source, string question, int limit, CancellationToken ct);
 }

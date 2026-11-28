@@ -20,7 +20,7 @@ const assert=require('node:assert/strict');
   await route.fulfill({json});
  });
  await page.goto('http://127.0.0.1:5188/#research');await page.locator('.topic-toolbar h2').getByText('FPT',{exact:true}).waitFor();
- await page.getByRole('tab',{name:'Theo dõi',exact:true}).click();const panel=page.locator('.topic-follow');
+ await page.getByRole('tab',{name:'Cài đặt',exact:true}).click();const panel=page.locator('.topic-follow');
  await panel.getByText(/AI · dùng lại kết quả đã lưu · 0 lượt gọi AI\/embedding · lượt gốc/).waitFor();
  assert.match(await panel.locator('.topic-follow-ai').first().textContent(),/9\/10\/2026/);
  await panel.getByText('AI · 3 lượt gọi · 1 embedding · 220 token',{exact:true}).waitFor();

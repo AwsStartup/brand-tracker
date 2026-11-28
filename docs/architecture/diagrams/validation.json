@@ -1,0 +1,30 @@
+{
+  "file": "brandtracker-aws-deployment.drawio",
+  "pages": [
+    {
+      "name": "01 • AWS Deployment",
+      "cells": 138,
+      "services": 22,
+      "edges": 15
+    },
+    {
+      "name": "02 • Network & Security",
+      "cells": 117,
+      "services": 19,
+      "edges": 9
+    },
+    {
+      "name": "03 • Runtime & Data Flow",
+      "cells": 133,
+      "services": 19,
+      "edges": 21
+    },
+    {
+      "name": "04 • CI-CD, Backup & Operations",
+      "cells": 114,
+      "services": 19,
+      "edges": 13
+    }
+  ],
+  "warnings": []
+}

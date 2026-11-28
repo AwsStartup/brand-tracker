@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2600" height="1660" viewBox="0 0 2600 1660"><rect width="100%" height="100%" fill="white"/>
+<rect x="40" y="160" width="2520" height="410" rx="0" fill="#fffaf4" stroke="#ed8106" stroke-width="1"/>
+<text x="54" y="188" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#ed8106">DELIVERY PIPELINE — GITHUB → AWS</text>
+<rect x="40" y="615" width="1225" height="660" rx="0" fill="#fff7fc" stroke="#ce2585" stroke-width="1"/>
+<text x="54" y="643" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#ce2585">OBSERVABILITY &amp; ALERTING</text>
+<rect x="1305" y="615" width="1255" height="660" rx="0" fill="#f6faef" stroke="#5b8f20" stroke-width="1"/>
+<text x="1319" y="643" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#5b8f20">DATA PROTECTION &amp; RECOVERY</text>
+<rect x="40" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="54" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">TRẠNG THÁI HIỆN TẠI / ĐỀ XUẤT</text>
+<rect x="890" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="904" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">DEPLOY GATES</text>
+<rect x="1740" y="1435" width="820" height="170" rx="0" fill="#f6f8fb" stroke="#64748b" stroke-width="1"/>
+<text x="1754" y="1463" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#64748b">NGUYÊN TẮC VẬN HÀNH</text>
+<polyline points="420,307.5 490,307.5" fill="none" stroke="#ed8106" stroke-width="1.7"/><polygon points="490,307.5 480.78939005997114,311.39418342308653 480.78939005997114,303.60581657691347" fill="#ed8106"/>
+<polyline points="835,307.5 905,307.5" fill="none" stroke="#ed8106" stroke-width="1.7"/><polygon points="905,307.5 895.7893900599712,311.39418342308653 895.7893900599712,303.60581657691347" fill="#ed8106"/>
+<polyline points="1250,307.5 1320,307.5" fill="none" stroke="#ed8106" stroke-width="1.7"/><polygon points="1320,307.5 1310.789390059971,311.39418342308653 1310.789390059971,303.60581657691347" fill="#ed8106"/>
+<polyline points="1665,307.5 1735,307.5" fill="none" stroke="#ed8106" stroke-width="1.7"/><polygon points="1735,307.5 1725.789390059971,311.39418342308653 1725.789390059971,303.60581657691347" fill="#ed8106"/>
+<polyline points="2080,307.5 2150,307.5" fill="none" stroke="#ed8106" stroke-width="1.7"/><polygon points="2150,307.5 2140.789390059971,311.39418342308653 2140.789390059971,303.60581657691347" fill="#ed8106"/>
+<polyline points="415,770.0 500,770.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="500,770.0 490.78939005997114,773.8941834230865 490.78939005997114,766.1058165769135" fill="#73869b"/>
+<polyline points="850,770.0 920,770.0" fill="none" stroke="#ce2585" stroke-width="1.7" stroke-dasharray="7 5"/><polygon points="920,770.0 910.7893900599712,773.8941834230865 910.7893900599712,766.1058165769135" fill="#ce2585"/>
+<polyline points="415,1020.0 500,1020.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="500,1020.0 490.78939005997114,1023.8941834230865 490.78939005997114,1016.1058165769135" fill="#73869b"/>
+<polyline points="1512.5,695 1512,665 2352,665 2352.5,695" fill="none" stroke="#5b8f20" stroke-width="1.7" stroke-dasharray="7 5"/><polygon points="2352.5,695 2348.452868473818,685.8555630895182 2356.240153827679,685.7257750002872" fill="#5b8f20"/>
+<polyline points="2105,770.0 2180,770.0" fill="none" stroke="#5b8f20" stroke-width="1.7" stroke-dasharray="7 5"/><polygon points="2180,770.0 2170.789390059971,773.8941834230865 2170.789390059971,766.1058165769135" fill="#5b8f20"/>
+<polyline points="1512.5,845 1512.5,955" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1512.5,955 1508.6058165769134,945.7893900599712 1516.3941834230866,945.7893900599712" fill="#73869b"/>
+<polyline points="1685,1030.0 1760,1030.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="1760,1030.0 1750.789390059971,1033.8941834230866 1750.789390059971,1026.1058165769134" fill="#73869b"/>
+<polyline points="2105,1030.0 2180,1030.0" fill="none" stroke="#73869b" stroke-width="1.7"/><polygon points="2180,1030.0 2170.789390059971,1033.8941834230866 2170.789390059971,1026.1058165769134" fill="#73869b"/>
+<rect x="75" y="240" width="345" height="135" rx="6" fill="white" stroke="#2474c4" stroke-width="1"/>
+<rect x="89" y="258" width="48" height="48" rx="0" fill="#2474c4" stroke="#2474c4" stroke-width="1"/>
+<text x="103.5" y="285" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">GIT</text>
+<text x="151" y="271" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">1 • GitHub repository</text>
+<text x="151" y="294" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Branch / PR / protected environment</text>
+<text x="151" y="313" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Không có AWS long-lived keys</text>
+<rect x="490" y="240" width="345" height="135" rx="6" fill="white" stroke="#2474c4" stroke-width="1"/>
+<rect x="504" y="258" width="48" height="48" rx="0" fill="#2474c4" stroke="#2474c4" stroke-width="1"/>
+<text x="522.0" y="285" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">CI</text>
+<text x="566" y="271" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">2 • Actions quality gates</text>
+<text x="566" y="294" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">.NET build/tests + SQL integration</text>
+<text x="566" y="313" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Browser/UI + evaluation + pin checks</text>
+<rect x="905" y="240" width="345" height="135" rx="6" fill="white" stroke="#c52d53" stroke-width="1"/>
+<rect x="919" y="258" width="48" height="48" rx="0" fill="#c52d53" stroke="#c52d53" stroke-width="1"/>
+<text x="932.0" y="285" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">IAM</text>
+<text x="981" y="271" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">3 • GitHub OIDC → IAM</text>
+<text x="981" y="294" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Trust giới hạn repo / branch / env</text>
+<text x="981" y="313" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Push/deploy roles tách production</text>
+<rect x="1320" y="240" width="345" height="135" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1334" y="258" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1345.0" y="285" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">ECR</text>
+<text x="1396" y="271" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">4 • Amazon ECR</text>
+<text x="1396" y="294" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">API+browser image; gateway image</text>
+<text x="1396" y="313" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Immutable tags/digests + scan</text>
+<rect x="1735" y="240" width="345" height="135" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="1749" y="258" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="1762.0" y="285" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">MIG</text>
+<text x="1811" y="271" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">5 • ECS one-off migration</text>
+<text x="1811" y="294" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Backup trước; chạy --migrate</text>
+<text x="1811" y="313" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Principal schema riêng; lock migration</text>
+<rect x="2150" y="240" width="345" height="135" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="2164" y="258" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="2175.5" y="285" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">ECS</text>
+<text x="2226" y="271" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">6 • ECS rolling deployment</text>
+<text x="2226" y="294" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Fargate API + primary/backup GW</text>
+<text x="2226" y="313" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Health checks + deployment rollback</text>
+<rect x="75" y="425" width="1175" height="100" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="89" y="443" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="103.5" y="470" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">IaC</text>
+<text x="151" y="456" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">AWS CloudFormation / IaC</text>
+<text x="151" y="479" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">VPC, ALB, ECS, RDS, SG, IAM, endpoints, alarms</text>
+<text x="151" y="498" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Đề xuất mới; repo chưa có stack AWS deploy hoàn chỉnh</text>
+<rect x="75" y="695" width="340" height="150" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="89" y="713" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="99.5" y="740" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">RUN</text>
+<text x="151" y="726" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">ECS / ALB / RDS</text>
+<text x="151" y="749" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">HTTP 5xx / latency / task health</text>
+<text x="151" y="768" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">DB CPU / connections / storage</text>
+<text x="151" y="787" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Browser/GW deadline và memory</text>
+<rect x="500" y="695" width="350" height="150" rx="6" fill="white" stroke="#ce2585" stroke-width="1"/>
+<rect x="514" y="713" width="48" height="48" rx="0" fill="#ce2585" stroke="#ce2585" stroke-width="1"/>
+<text x="528.0" y="740" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">CW</text>
+<text x="576" y="726" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Amazon CloudWatch</text>
+<text x="576" y="749" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">awslogs + Container Insights tùy chọn</text>
+<text x="576" y="768" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Dashboard + log retention + metric filters</text>
+<text x="576" y="787" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">App/GW metrics cần instrumentation</text>
+<rect x="920" y="695" width="310" height="150" rx="6" fill="white" stroke="#ce2585" stroke-width="1"/>
+<rect x="934" y="713" width="48" height="48" rx="0" fill="#ce2585" stroke="#ce2585" stroke-width="1"/>
+<text x="945.5" y="740" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">SNS</text>
+<text x="996" y="726" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">CloudWatch Alarms → SNS</text>
+<text x="996" y="749" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Ngưỡng theo baseline thực tế</text>
+<text x="996" y="768" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Notify operator / email webhook</text>
+<text x="996" y="787" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Không log query/cookie/key/body</text>
+<rect x="75" y="945" width="340" height="150" rx="6" fill="white" stroke="#ce2585" stroke-width="1"/>
+<rect x="89" y="963" width="48" height="48" rx="0" fill="#ce2585" stroke="#ce2585" stroke-width="1"/>
+<text x="99.5" y="990" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">AUD</text>
+<text x="151" y="976" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">AWS CloudTrail</text>
+<text x="151" y="999" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Audit AWS control plane</text>
+<text x="151" y="1018" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Tách với BusinessAudit trong SQL</text>
+<text x="151" y="1037" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">S3 bucket policy / encryption</text>
+<rect x="500" y="945" width="350" height="150" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="514" y="963" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="530.5" y="990" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">S3</text>
+<text x="576" y="976" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Amazon S3 • access/audit logs</text>
+<text x="576" y="999" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">ALB / CloudFront / CloudTrail logs</text>
+<text x="576" y="1018" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Block public access; lifecycle</text>
+<text x="576" y="1037" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Bật delivery policy cho từng nguồn</text>
+<rect x="920" y="945" width="310" height="150" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="934" y="963" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="941.5" y="990" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">COST</text>
+<text x="996" y="976" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">AWS Budgets / cost review</text>
+<text x="996" y="999" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">RDS license / ALB / NAT / egress</text>
+<text x="996" y="1018" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">CloudWatch retention / AI/provider</text>
+<text x="996" y="1037" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Budget alerts; chưa chốt sizing</text>
+<rect x="1340" y="695" width="345" height="150" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="1354" y="713" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="1369.0" y="740" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">DB</text>
+<text x="1416" y="726" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Amazon RDS SQL Server</text>
+<text x="1416" y="749" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Canonical data + CRM + grants</text>
+<text x="1416" y="768" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">RDS automated backups / PITR</text>
+<text x="1416" y="787" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Manual snapshot trước migration</text>
+<rect x="1760" y="695" width="345" height="150" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="1774" y="713" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="1785.5" y="740" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">KEY</text>
+<text x="1836" y="726" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Amazon EFS • keyring</text>
+<text x="1836" y="749" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Data Protection keys persistent</text>
+<text x="1836" y="768" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Backup độc lập với app image</text>
+<text x="1836" y="787" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Access point / encrypt / least privilege</text>
+<rect x="2180" y="695" width="345" height="150" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="2194" y="713" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="2204.5" y="740" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">BAK</text>
+<text x="2256" y="726" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">AWS Backup vault</text>
+<text x="2256" y="749" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">EFS recovery points + RDS snapshots</text>
+<text x="2256" y="768" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">KMS / retention theo chính sách</text>
+<text x="2256" y="787" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Backup role / vault policy riêng</text>
+<rect x="1340" y="955" width="345" height="150" rx="6" fill="white" stroke="#5b8f20" stroke-width="1"/>
+<rect x="1354" y="973" width="48" height="48" rx="0" fill="#5b8f20" stroke="#5b8f20" stroke-width="1"/>
+<text x="1369.0" y="1000" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">DR</text>
+<text x="1416" y="986" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Restore isolated database</text>
+<text x="1416" y="1009" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">DB mới; không ghi đè production</text>
+<text x="1416" y="1028" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Migration + integrity / grants checks</text>
+<text x="1416" y="1047" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Deletion/suppression reconciliation</text>
+<rect x="1760" y="955" width="345" height="150" rx="6" fill="white" stroke="#c52d53" stroke-width="1"/>
+<rect x="1774" y="973" width="48" height="48" rx="0" fill="#c52d53" stroke="#c52d53" stroke-width="1"/>
+<text x="1783.0" y="1000" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">TEST</text>
+<text x="1836" y="986" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Restore drill / validation</text>
+<text x="1836" y="1009" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SQL + keyring + owner scopes</text>
+<text x="1836" y="1028" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Đo RPO/RTO trước cam kết SLO</text>
+<text x="1836" y="1047" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Không tự khôi phục tombstone</text>
+<rect x="2180" y="955" width="345" height="150" rx="6" fill="white" stroke="#ed8106" stroke-width="1"/>
+<rect x="2194" y="973" width="48" height="48" rx="0" fill="#ed8106" stroke="#ed8106" stroke-width="1"/>
+<text x="2205.5" y="1000" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="white">OPS</text>
+<text x="2256" y="986" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#163047">Controlled cutover</text>
+<text x="2256" y="1009" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Dừng writers / xác nhận dữ liệu</text>
+<text x="2256" y="1028" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Đổi config → rollout → health/smoke</text>
+<text x="2256" y="1047" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Giữ đường rollback có kiểm soát</text>
+<rect x="412.0" y="748.0" width="91.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="418.0" y="763.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">logs / metrics</text>
+<rect x="863.0" y="748.0" width="44.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="869.0" y="763.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#ce2585">alarm</text>
+<rect x="416.0" y="998.0" width="83.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="422.0" y="1013.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">audit events</text>
+<rect x="1889.0" y="655" width="72.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1895.0" y="670" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#5b8f20">snapshots</text>
+<rect x="2115.5" y="748.0" width="54.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="2121.5" y="763.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#5b8f20">backup</text>
+<rect x="1437.0" y="878.0" width="151.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1443.0" y="893.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">PITR / snapshot restore</text>
+<rect x="1700.5" y="1008.0" width="44.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="1706.5" y="1023.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">verify</text>
+<rect x="2089.0" y="1008.0" width="107.0" height="24" rx="0" fill="white" stroke="white" stroke-width="1"/>
+<text x="2095.0" y="1023.0" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#73869b">approve / switch</text>
+<text x="40" y="57" font-family="Arial,sans-serif" font-size="32" font-weight="700" fill="#53677c">BrandTracker | Delivery, observability &amp; recovery</text>
+<text x="42" y="98" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53677c">GitHub Actions build/check hiện có • OIDC, ECR deploy, IAM policies, dashboards và backup plans cần triển khai qua IaC / rollout có kiểm soát</text>
+<text x="1650" y="46" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#c52d53">THIẾT KẾ ĐỀ XUẤT • CHƯA TRIỂN KHAI AWS</text>
+<text x="1335" y="447" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#53677c">Migration không rollback tự động cùng image. Dùng expand/contract; rollout canary và thử concurrency trước khi tăng replicas.</text>
+<text x="1335" y="467" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#53677c">ECS services cần ổn định private DNS và shared keyring; secrets rotation yêu cầu redeploy task.</text>
+<text x="75" y="1164" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Application metrics đề xuất: tỷ lệ Partial / source cooldown / tuổi observation / queue age / gateway errors / số request budget.</text>
+<text x="75" y="1183" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Counters gateway hiện process-local; SQL SourceGovernor, lease và checkpoint bền qua restart.</text>
+<text x="1340" y="1164" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">RDS snapshots/PITR do RDS quản lý; không vẽ app tự ghi .bak trực tiếp lên S3. Backup RDS không thay backup keyring.</text>
+<text x="1340" y="1183" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Chính sách retention, cross-region copy, vault lock và DR region cần quyết định riêng trước khi bật.</text>
+<text x="58" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Đã có: code .NET, Dockerfiles, gateway contracts, quality CI và local SQL. Cần thêm: IaC AWS, OIDC, image registry,</text>
+<text x="58" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">release workflow, metrics/export, backup plan, SG policies và production smoke.</text>
+<text x="908" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">SQL edition/version/features, app principal + Hangfire DDL, multi-replica leases, EFS keyring, session handling, upstream</text>
+<text x="908" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">access rights và provider budget. Không bật AI/email/checkout nếu chưa có cấu hình và nghiệm thu.</text>
+<text x="1758" y="1494" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">HA hạ tầng không bảo đảm crawler luôn lấy được dữ liệu social. Hai gateway cùng Exa/yt-dlp/egress vẫn có lỗi chung.</text>
+<text x="1758" y="1513" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#53677c">Muốn tăng coverage cần provider độc lập có quyền, đo freshness và giữ trạng thái thiếu dữ liệu.</text>
+</svg>
