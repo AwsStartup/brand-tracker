@@ -768,6 +768,35 @@ html body #kt_page_root #main #demo10-landing-page a.bt-landing-nav-link:hover,
   border-color: var(--bt-d10-primary) !important;
   color: var(--bt-d10-primary) !important;
 }
+.bt-oauth-btn {
+  background-color: var(--bt-d10-surface) !important;
+  color: var(--bt-d10-text) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  min-height: 44px !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.bt-oauth-btn:hover:not(:disabled) {
+  background-color: var(--bt-d10-subtle) !important;
+  border-color: var(--bt-d10-primary) !important;
+  color: var(--bt-d10-primary) !important;
+}
+.bt-oauth-btn--disabled,
+.bt-oauth-btn:disabled {
+  background-color: var(--bt-d10-subtle) !important;
+  color: var(--bt-d10-muted) !important;
+  border-color: var(--bt-d10-border) !important;
+  cursor: not-allowed !important;
+}
+html[data-theme="dark"] .bt-oauth-github-icon,
+html[data-bs-theme="dark"] .bt-oauth-github-icon,
+html.dark .bt-oauth-github-icon {
+  filter: invert(1) brightness(1.12);
+}
+.bt-oauth-provider-row {
+  background-color: var(--bt-d10-subtle);
+}
 .bt-corporate-auth .form-control {
   background-color: var(--bt-d10-surface) !important;
   color: var(--bt-d10-text) !important;
@@ -3675,42 +3704,65 @@ body:not([data-workspace-route="explore"]) #bt-explore-history-slot {
   }
 }
 
-/* --- 11C. /threads/:id (#thread) Metronic Feeds Widget, Comment Stream & Tabs --- */
+/* --- 11C. /threads/:id (#thread) Metronic v8 Demo 10 High-Density 4-Tab Workspace --- */
 #main > section#thread.bt-conversation-workspace {
   background-color: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
+  max-width: 100% !important;
 }
 #thread.bt-conversation-workspace > .bt-cw-header {
   background-color: var(--bt-d10-surface) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-bottom: 0 !important;
   border-radius: 14px 14px 0 0 !important;
-  padding: 18px 22px 12px !important;
+  padding: 12px 18px 10px !important;
   margin: 0 !important;
+  gap: 4px !important;
 }
 #thread.bt-conversation-workspace > .bt-cw-nav {
   background-color: var(--bt-d10-surface) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-top: 1px dashed var(--bt-d10-border) !important;
   border-radius: 0 0 14px 14px !important;
-  padding: 0 22px !important;
-  margin-bottom: 16px !important;
+  padding: 0 18px !important;
+  margin-bottom: 12px !important;
   box-shadow: var(--bt-d10-shadow-card) !important;
 }
+#thread .bt-cw-eyebrow-row {
+  margin-bottom: 2px !important;
+}
+#thread .bt-cw-eyebrow-row > * {
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+  color: var(--bt-d10-primary-text) !important;
+}
 #thread #thread-title {
-  font-size: 19px !important;
+  font-size: 18px !important;
   font-weight: 800 !important;
   letter-spacing: -0.018em !important;
   line-height: 1.3 !important;
   margin: 0 !important;
   color: var(--bt-d10-text) !important;
 }
+#thread .bt-cw-tab {
+  min-height: 40px !important;
+  padding: 8px 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--bt-d10-muted) !important;
+}
+#thread .bt-cw-tab.is-active,
+#thread .bt-cw-tab[aria-selected="true"] {
+  color: var(--bt-d10-primary-text) !important;
+  border-bottom-color: var(--bt-d10-primary) !important;
+  font-weight: 700 !important;
+}
 #thread .bt-cw-layout {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) 330px !important;
-  gap: 18px !important;
+  grid-template-columns: minmax(0, 1fr) 310px !important;
+  gap: 14px !important;
   align-items: start !important;
 }
 @media (max-width: 1120px) {
@@ -3718,204 +3770,739 @@ body:not([data-workspace-route="explore"]) #bt-explore-history-slot {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+#thread .bt-cw-main {
+  gap: 12px !important;
+  min-width: 0 !important;
+}
 #thread #thread-body {
   background-color: var(--bt-d10-surface) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-radius: 14px !important;
-  padding: 20px 22px !important;
+  padding: 14px 18px !important;
   box-shadow: var(--bt-d10-shadow-card) !important;
-  margin-bottom: 14px !important;
+  margin-bottom: 0 !important;
+}
+#thread .bt-thread-post-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 14px !important;
+  align-items: start !important;
+}
+@media (max-width: 900px) {
+  #thread .bt-thread-post-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+}
+#thread .bt-thread-post-body-col {
+  min-width: 0 !important;
+}
+#thread .bt-thread-post-eng-col {
+  max-width: 340px !important;
+  min-width: 0 !important;
+}
+@media (max-width: 900px) {
+  #thread .bt-thread-post-eng-col {
+    max-width: 100% !important;
+  }
 }
 #thread .thread-original-text {
   background-color: var(--bt-d10-subtle) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-left: 3.5px solid var(--bt-d10-primary) !important;
   border-radius: 10px !important;
-  padding: 14px 16px !important;
-  font-size: 14px !important;
-  line-height: 1.65 !important;
+  padding: 10px 14px !important;
+  font-size: 13.5px !important;
+  line-height: 1.58 !important;
   white-space: pre-wrap !important;
-  margin: 0 0 10px !important;
+  margin: 0 0 6px !important;
 }
-#thread .engagement-metrics {
+#thread .thread-original-text.is-clamped:not(.has-highlights) {
+  -webkit-line-clamp: 3 !important;
+}
+#thread .comment-body.is-clamped:not(.has-highlights) {
+  -webkit-line-clamp: 4 !important;
+}
+#thread .read-more {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--bt-d10-primary-text) !important;
+  padding: 2px 0 !important;
+  margin-top: 2px !important;
+}
+#thread .bt-thread-ops-row {
   display: flex !important;
   flex-wrap: wrap !important;
-  gap: 8px !important;
-  margin: 8px 0 !important;
+  align-items: flex-start !important;
+  gap: 8px 12px !important;
 }
-#thread .engagement-metrics > span {
-  display: inline-block !important;
-  padding: 4px 10px !important;
-  border-radius: 8px !important;
-  background-color: var(--bt-d10-subtle) !important;
-  border: 1px solid var(--bt-d10-border) !important;
-  font-size: 12.5px !important;
-  line-height: 1.35 !important;
-}
-#thread .engagement-details,
 #thread .thread-collection-details,
 #thread .thread-refresh {
   background-color: var(--bt-d10-subtle) !important;
   border: 1px dashed var(--bt-d10-border-strong) !important;
-  border-radius: 10px !important;
-  padding: 8px 14px !important;
+  border-radius: 9px !important;
+  padding: 5px 12px !important;
+  margin: 0 !important;
+  flex: 1 1 240px !important;
 }
-#thread .engagement-details > summary,
 #thread .thread-collection-details > summary,
 #thread .thread-refresh > summary {
   font-weight: 700 !important;
-  font-size: 13px !important;
+  font-size: 12.5px !important;
+  color: var(--bt-d10-text) !important;
   cursor: pointer !important;
+  padding: 2px 0 !important;
 }
 
-/* Sticky Right Sidebar on Thread Detail (Metronic Statistics Grid + Signal Card) */
+/* Sticky Right Sidebar on Thread Detail (Unified KPI Card + Pre-AI Quality Card) */
 #thread .bt-cw-aside {
   display: flex !important;
   flex-direction: column !important;
-  gap: 14px !important;
+  gap: 12px !important;
   position: sticky !important;
-  top: 88px !important;
+  top: 76px !important;
+  width: 100% !important;
   background: transparent !important;
   border: 0 !important;
   padding: 0 !important;
   box-shadow: none !important;
 }
-#thread #thread-coverage {
+#thread .bt-cw-aside-kpi-card {
   background-color: var(--bt-d10-surface) !important;
   border: 1px solid var(--bt-d10-border) !important;
-  border-radius: 12px !important;
-  padding: 10px 14px !important;
-  font-weight: 700 !important;
-  font-size: 13px !important;
-  color: var(--bt-d10-text) !important;
-  margin: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
   box-shadow: var(--bt-d10-shadow-card) !important;
 }
+#thread #thread-coverage {
+  background-color: var(--bt-d10-card-head) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--bt-d10-border) !important;
+  border-radius: 0 !important;
+  padding: 10px 14px !important;
+  font-weight: 700 !important;
+  font-size: 12.5px !important;
+  color: var(--bt-d10-text) !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
 #thread #metrics {
-  background-color: var(--bt-d10-surface) !important;
-  border: 1px solid var(--bt-d10-border) !important;
-  border-radius: 12px !important;
-  padding: 12px !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 10px 12px !important;
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 8px !important;
   margin: 0 !important;
-  box-shadow: var(--bt-d10-shadow-card) !important;
+  box-shadow: none !important;
 }
 #thread #metrics .bt-thread-stat-card {
   background-color: var(--bt-d10-subtle) !important;
   border-color: var(--bt-d10-border) !important;
   min-width: 0 !important;
+  padding: 8px 10px !important;
 }
 #thread #metrics .bt-thread-stat-card strong {
   font-variant-numeric: tabular-nums !important;
+  font-size: 18px !important;
+  color: var(--bt-d10-text) !important;
+}
+#thread #metrics .bt-thread-stat-card span {
+  font-size: 12px !important;
+  color: var(--bt-d10-muted) !important;
 }
 #thread #comment-quality {
   background-color: var(--bt-d10-surface) !important;
   border: 1px solid var(--bt-d10-border) !important;
-  border-radius: 12px !important;
-  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
   margin: 0 !important;
   box-shadow: var(--bt-d10-shadow-card) !important;
+}
+#thread .bt-cq-pills {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+#thread .bt-cq-pill {
+  background-color: var(--bt-d10-subtle) !important;
+  border: 1px dashed var(--bt-d10-border-strong) !important;
+  border-radius: 8px !important;
+  padding: 6px 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+#thread .bt-cq-pill strong {
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--bt-d10-text) !important;
+}
+#thread .bt-cq-pill span {
+  font-size: 12px !important;
+  color: var(--bt-d10-muted) !important;
+  line-height: 1.25 !important;
+}
+#thread .bt-cq-sentiment-strip {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+}
+#thread .bt-cq-sentiment-strip .badge {
+  font-size: 12px !important;
 }
 #thread .quality-comment {
   background-color: var(--bt-d10-subtle) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-radius: 9px !important;
-  padding: 8px 12px !important;
+  padding: 8px 10px !important;
+}
+#thread .bt-quality-details > summary {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--bt-d10-primary-text) !important;
+  cursor: pointer !important;
 }
 
-/* Metronic Feeds Reply Stream (#thread-comments .comment) */
+/* Paginated Comments Workspace Card (15/page + Search + Bounded Desktop Viewport) */
 #thread .comment-order {
-  margin: 0 0 8px !important;
+  margin: 0 !important;
   font-size: 12.5px !important;
+  color: var(--bt-d10-muted) !important;
 }
-#thread #thread-comments .comment {
+#thread .bt-comments-shell {
+  background-color: var(--bt-d10-surface) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--bt-d10-shadow-card) !important;
+  overflow: hidden !important;
+}
+#thread .bt-comments-toolbar {
+  background-color: var(--bt-d10-card-head) !important;
+  border-bottom: 1px solid var(--bt-d10-border) !important;
+  padding: 10px 14px !important;
+  margin: 0 !important;
+  max-width: none !important;
+}
+#thread .bt-comments-toolbar-inner {
+  width: 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px 12px !important;
+}
+#thread .bt-comment-search-label {
+  flex: 1 1 240px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+#thread .bt-comment-search-label input {
+  min-width: 140px !important;
+  margin: 0 !important;
+}
+#thread .comment-find-actions {
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+}
+@media (min-width: 900px) {
+  #thread .bt-comments-toolbar-inner {
+    flex-wrap: nowrap !important;
+  }
+}
+#thread .bt-page-size-select {
+  width: auto !important;
+  min-width: 92px !important;
+  min-height: 34px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+#thread .comment-match-status {
+  font-size: 12px !important;
+  color: var(--bt-d10-text) !important;
+  white-space: nowrap !important;
+}
+#thread .bt-comments-viewport {
+  max-width: none !important;
+  padding: 10px 14px !important;
+  background-color: var(--bt-d10-canvas) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+@media (min-width: 992px) {
+  #thread .bt-comments-viewport {
+    max-height: calc(100vh - 330px) !important;
+    min-height: 360px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    scrollbar-gutter: stable !important;
+  }
+}
+
+/* Horizontal 2-Zone Comment Card: Main Text (Left) + Compact KPI Widgets & Detail Modal CTA (Right) */
+#thread #thread-comments .comment.bt-comment-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 12px 16px !important;
+  align-items: start !important;
   background-color: var(--bt-d10-surface) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-radius: 12px !important;
-  padding: 14px 16px !important;
-  margin-bottom: 10px !important;
-  margin-left: calc(var(--comment-depth, 0) * 22px) !important;
-  box-shadow: var(--bt-d10-shadow-card) !important;
+  padding: 11px 14px !important;
+  margin: 0 0 0 calc(var(--comment-depth, 0) * 18px) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
 }
-@media (max-width: 640px) {
-  #thread #thread-comments .comment {
-    margin-left: calc(var(--comment-depth, 0) * 10px) !important;
-    padding: 12px !important;
+#thread #thread-comments .comment.bt-comment-row:hover {
+  border-color: var(--bt-d10-primary) !important;
+}
+#thread #thread-comments .comment.bt-comment-row:not([data-depth="0"]) {
+  border-left: 3px solid var(--bt-d10-primary) !important;
+}
+#thread .bt-comment-main {
+  min-width: 0 !important;
+}
+#thread .bt-comment-side {
+  flex-shrink: 0 !important;
+  max-width: 310px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  justify-content: flex-start !important;
+}
+@media (max-width: 820px) {
+  #thread #thread-comments .comment.bt-comment-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  #thread .bt-comment-side {
+    max-width: 100% !important;
+    align-items: flex-start !important;
+    border-top: 1px dashed var(--bt-d10-border) !important;
+    padding-top: 8px !important;
   }
 }
-#thread #thread-comments .comment:not([data-depth="0"]) {
-  border-left: 3px solid var(--bt-d10-primary) !important;
+@media (max-width: 640px) {
+  #thread #thread-comments .comment.bt-comment-row {
+    margin-left: calc(var(--comment-depth, 0) * 8px) !important;
+    padding: 10px 12px !important;
+  }
 }
 #thread .comment-meta {
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
-  gap: 8px !important;
-  margin-bottom: 8px !important;
+  gap: 6px 8px !important;
+  margin-bottom: 6px !important;
+  font-size: 12px !important;
+}
+#thread .bt-comment-author {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--bt-d10-text) !important;
+}
+#thread .bt-comment-time {
+  font-size: 12px !important;
+  color: var(--bt-d10-muted) !important;
 }
 #thread .comment-source {
   margin-left: auto !important;
   font-size: 12px !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
+  color: var(--bt-d10-primary-text) !important;
 }
 #thread .comment-parent {
   background-color: var(--bt-d10-subtle) !important;
   border: 1px dashed var(--bt-d10-border-strong) !important;
   border-radius: 6px !important;
-  padding: 3px 8px !important;
+  padding: 2px 7px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  margin-bottom: 6px !important;
+  color: var(--bt-d10-text) !important;
+  margin: 0 !important;
+  min-height: 24px !important;
 }
 #thread .comment-body {
   white-space: pre-wrap !important;
-  font-size: 13.8px !important;
-  line-height: 1.6 !important;
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
   margin: 0 !important;
+  color: var(--bt-d10-text) !important;
 }
 
-/* Thread Tabs 2, 3, 4 (Sàng lọc, Phân tích, Thông tin) Metronic Surface Polish */
-#thread .bt-feedback-review,
-#thread .thread-synthesis,
-#thread .bt-cw-guidance-card,
-#thread .bt-cw-properties {
+/* Paginator Bar */
+#thread .bt-comments-footer {
+  background-color: var(--bt-d10-card-head) !important;
+  border-top: 1px solid var(--bt-d10-border) !important;
+  padding: 10px 14px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+#thread .bt-comments-footer-left {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+#thread .bt-comments-footer .hint {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--bt-d10-muted) !important;
+}
+#thread .bt-comments-pager {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+#thread .bt-page-pills {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+#thread .bt-page-num {
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 4px 9px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  background-color: var(--bt-d10-surface) !important;
+  color: var(--bt-d10-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  cursor: pointer !important;
+}
+#thread .bt-page-num:hover {
+  border-color: var(--bt-d10-primary) !important;
+}
+#thread .bt-page-num.is-active {
+  background-color: var(--bt-d10-primary) !important;
+  border-color: var(--bt-d10-primary) !important;
+  color: #ffffff !important;
+}
+#thread .bt-page-ellipsis {
+  padding: 0 4px !important;
+  color: var(--bt-d10-muted) !important;
+  font-weight: 700 !important;
+}
+
+/* Tab 2 (Sàng lọc), Tab 3 (Phân tích), Tab 4 (Thông tin) Metronic v8 Polish */
+#thread .bt-feedback-review {
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  max-width: 100% !important;
+}
+#thread .bt-feedback-review .bt-header,
+#thread .bt-feedback-review .bt-toolbar,
+#thread .bt-feedback-review .bt-row-card,
+#thread .bt-feedback-review .bt-kpi-card {
+  background-color: var(--bt-d10-surface) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--bt-d10-shadow-card) !important;
+}
+#thread .bt-feedback-review .bt-kpi-card {
+  border-style: dashed !important;
+}
+#thread .bt-feedback-review .bt-heading {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  color: var(--bt-d10-text) !important;
+}
+#thread .bt-feedback-review .bt-intro-banner {
+  background-color: var(--bt-d10-subtle) !important;
+  border-color: var(--bt-d10-border) !important;
+  border-left: 3px solid var(--bt-d10-primary) !important;
+  padding: 6px 10px !important;
+}
+#thread .bt-feedback-review .bt-intro-badge {
+  font-size: 12px !important;
+  color: var(--bt-d10-primary-text) !important;
+}
+#thread .bt-feedback-review .bt-kpi-label,
+#thread .bt-feedback-review .bt-badge,
+#thread .bt-feedback-review .bt-row-revisions,
+#thread .bt-feedback-review .bt-expand-hint {
+  font-size: 12px !important;
+}
+
+/* Tab 3: Phân tích (Focal Synthesis + Analysis Card) */
+#thread .thread-synthesis {
+  margin-top: 0 !important;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+}
+#thread .bt-synth-head {
+  background-color: var(--bt-d10-card-head) !important;
+  border-bottom: 1px solid var(--bt-d10-border) !important;
+  padding: 12px 18px !important;
+}
+#thread .bt-synth-body {
+  padding: 14px 18px !important;
+}
+#thread .bt-synth-review-pill {
+  padding: 8px 12px !important;
+  border-radius: 9px !important;
+  background-color: var(--bt-d10-subtle) !important;
+  border: 1px dashed var(--bt-d10-border-strong) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--bt-d10-text) !important;
+}
+#thread .bt-synth-review-pill.is-ready {
+  border-style: solid !important;
+  border-color: #10b981 !important;
+}
+#thread .bt-synth-fields {
+  display: grid !important;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(300px, 1.4fr) !important;
+  gap: 12px !important;
+  margin-bottom: 10px !important;
+}
+@media (max-width: 860px) {
+  #thread .bt-synth-fields {
+    grid-template-columns: 1fr !important;
+  }
+}
+#thread .bt-synth-label {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--bt-d10-text) !important;
+  margin: 0 !important;
+}
+#thread .bt-synth-form textarea {
+  min-height: 60px !important;
+  margin: 4px 0 0 !important;
+}
+#thread .bt-synth-overview-card {
+  margin-top: 14px !important;
+  padding: 12px 14px !important;
+  border-radius: 10px !important;
+  background-color: var(--bt-d10-subtle) !important;
+  border-left: 3.5px solid var(--bt-d10-primary) !important;
+}
+#thread .bt-synth-findings-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+  margin-top: 12px !important;
+}
+#thread .bt-finding-card {
+  background-color: var(--bt-d10-surface) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+}
+#thread .bt-finding-title {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  margin: 0 0 10px !important;
+  color: var(--bt-d10-text) !important;
+}
+#thread .bt-finding-parts-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 8px !important;
+}
+@media (max-width: 760px) {
+  #thread .bt-finding-parts-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+#thread .bt-finding-part {
+  padding: 10px 12px !important;
+  border-radius: 9px !important;
+  background-color: var(--bt-d10-subtle) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+}
+#thread .bt-finding-part strong {
+  display: block !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--bt-d10-primary-text) !important;
+  margin-bottom: 4px !important;
+}
+#thread .bt-finding-part p {
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+#thread details.thread-analysis.bt-thread-analysis-card {
   background-color: var(--bt-d10-surface) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-radius: 14px !important;
-  padding: 18px 20px !important;
   box-shadow: var(--bt-d10-shadow-card) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
 }
-#thread .bt-cw-guidance-card {
-  margin-bottom: 14px !important;
+#thread .bt-analysis-card-head {
+  background-color: var(--bt-d10-card-head) !important;
+  border-bottom: 1px solid var(--bt-d10-border) !important;
+  padding: 12px 18px !important;
+  cursor: pointer !important;
+  list-style: none !important;
 }
-#thread .bt-cw-properties {
+#thread .bt-analysis-card-body {
+  padding: 16px 18px !important;
+  border-top: 0 !important;
+}
+#thread .bt-analysis-metrics-grid {
   display: grid !important;
-  grid-template-columns: minmax(130px, 180px) minmax(0, 1fr) !important;
-  gap: 10px 16px !important;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+  gap: 8px !important;
+}
+#thread .bt-analysis-metrics-grid .metric {
+  background-color: var(--bt-d10-subtle) !important;
+  border: 1px dashed var(--bt-d10-border-strong) !important;
+  border-radius: 9px !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+/* Tab 4: Thông tin (2-Column Metronic Info & Collection Stats Dashboard) */
+#thread .bt-cw-guidance-card {
+  background-color: var(--bt-d10-subtle) !important;
+  border: 1px dashed var(--bt-d10-border-strong) !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+  margin-bottom: 14px !important;
+  box-shadow: none !important;
+}
+#thread .bt-cw-guidance-title {
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  margin: 0 0 2px !important;
+}
+#thread .bt-cw-guidance-desc {
+  font-size: 12.5px !important;
   margin: 0 !important;
 }
+#thread .bt-props-grid {
+  display: grid !important;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.3fr) !important;
+  gap: 14px !important;
+  align-items: start !important;
+}
+@media (max-width: 960px) {
+  #thread .bt-props-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+#thread .bt-props-card {
+  background-color: var(--bt-d10-surface) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--bt-d10-shadow-card) !important;
+  overflow: hidden !important;
+}
+#thread .bt-props-card-head {
+  background-color: var(--bt-d10-card-head) !important;
+  border-bottom: 1px solid var(--bt-d10-border) !important;
+  padding: 12px 16px !important;
+}
+#thread .bt-props-card-body {
+  padding: 14px 16px !important;
+}
+#thread .bt-cw-properties {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(120px, 150px) minmax(0, 1fr) !important;
+  gap: 8px 14px !important;
+  margin: 0 !important;
+}
+#thread .bt-cw-properties dt {
+  color: var(--bt-d10-muted) !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+}
+#thread .bt-cw-properties dd {
+  margin: 0 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--bt-d10-text) !important;
+  overflow-wrap: anywhere !important;
+}
+#thread .bt-stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important;
+  gap: 10px !important;
+}
+#thread .bt-stats-card {
+  background-color: var(--bt-d10-subtle) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+}
+#thread .bt-stats-card h4 {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: var(--bt-d10-text) !important;
+}
+#thread .bt-stats-card dl > div {
+  border-bottom: 1px dashed var(--bt-d10-border) !important;
+  padding: 4px 0 !important;
+}
+#thread .bt-stats-card dl > div:last-child {
+  border-bottom: 0 !important;
+}
+
+/* Mobile 44px Hit Targets & Zero Overflow Guarantee (<= 640px) */
 @media (max-width: 640px) {
   #thread .bt-cw-properties {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 4px !important;
   }
-}
-#thread .bt-cw-properties dt {
-  color: var(--bt-d10-muted) !important;
-  font-weight: 600 !important;
-  font-size: 13px !important;
-}
-#thread .bt-cw-properties dd {
-  margin: 0 !important;
-  font-weight: 600 !important;
-  color: var(--bt-d10-text) !important;
-}
-#thread details.thread-analysis {
-  background-color: transparent !important;
-  border: 0 !important;
-  padding: 0 !important;
+  #thread button:not([hidden]),
+  #thread select:not([hidden]),
+  #thread input:not([type="checkbox"]):not([type="radio"]):not([hidden]),
+  #thread summary:not([hidden]),
+  #thread a[href]:not([hidden]),
+  #thread .bt-cw-tab:not([hidden]),
+  #thread .read-more:not([hidden]),
+  #thread .comment-parent:not([hidden]),
+  #thread .comment-source:not([hidden]),
+  #thread .bt-page-num:not([hidden]) {
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+  #thread [hidden] {
+    display: none !important;
+  }
+  #thread .bt-comments-toolbar-inner,
+  #thread .bt-comments-footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  #thread .bt-comment-search-label {
+    max-width: none !important;
+    width: 100% !important;
+  }
+  #thread .bt-comments-pager {
+    justify-content: space-between !important;
+  }
 }
 
 /* ==========================================================================

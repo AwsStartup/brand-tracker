@@ -1316,6 +1316,389 @@
   let emailPrefOwner = null;
   let currentAuthMode = 'signin';
 
+  // OAuth 2.0 + PKCE (Google & GitHub) Web Product state
+  const OAUTH_ERROR_MESSAGES = {
+    access_denied: 'Bạn đã hủy xác thực đăng nhập mạng xã hội.',
+    invalid_state: 'Phiên xác thực OAuth đã hết hạn. Vui lòng thử lại.',
+    unverified_email: 'Tài khoản Google/GitHub cần có địa chỉ email đã xác minh.',
+    account_disabled: 'Tài khoản này đang bị tạm khóa. Vui lòng liên hệ quản trị viên.',
+    account_unavailable: 'Tài khoản hiện không khả dụng. Vui lòng đăng nhập lại.',
+    registration_closed: 'Hệ thống hiện tạm đóng đăng ký tài khoản mới.',
+    already_linked_elsewhere: 'Tài khoản mạng xã hội này đã được liên kết với một người dùng khác.',
+    provider_conflict: 'Địa chỉ email này đã liên kết với một tài khoản mạng xã hội khác. Hãy đăng nhập bằng email để kiểm tra.',
+    provider_not_configured: 'Cổng đăng nhập chưa sẵn sàng. Vui lòng đăng nhập bằng email hoặc thử lại sau.',
+    exchange_failed: 'Cổng đăng nhập chưa sẵn sàng. Vui lòng đăng nhập bằng email hoặc thử lại sau.',
+    token_exchange_failed: 'Cổng đăng nhập chưa sẵn sàng. Vui lòng đăng nhập bằng email hoặc thử lại sau.',
+    userinfo_failed: 'Cổng đăng nhập chưa sẵn sàng. Vui lòng đăng nhập bằng email hoặc thử lại sau.',
+    email_verification_failed: 'Không thể xác minh địa chỉ email từ cổng đăng nhập. Vui lòng thử lại sau.'
+  };
+  const OAUTH_PROVIDER_META = [
+    {
+      id: 'google',
+      label: 'Google',
+      icon: '/assets/media/svg/brand-logos/google-icon.svg',
+      iconCls: 'h-18px w-18px flex-shrink-0',
+      desc: 'Đăng nhập nhanh bằng tài khoản Google có email đã xác minh.'
+    },
+    {
+      id: 'github',
+      label: 'GitHub',
+      icon: '/assets/media/svg/brand-logos/github-1.svg',
+      iconCls: 'h-18px w-18px flex-shrink-0 bt-oauth-github-icon',
+      desc: 'Đăng nhập nhanh bằng tài khoản GitHub có email chính đã xác minh.'
+    }
+  ];
+  let oauthProvidersState = {
+    loaded: false,
+    enabled: false,
+    registrationEnabled: true,
+    google: { enabled: false, label: 'Google' },
+    github: { enabled: false, label: 'GitHub' }
+  };
+  let pendingOAuthNotice = null;
+  let externalLoginsOwner = null;
+  let externalLoginsItems = [];
+  let externalLoginsLoading = false;
+  let externalLoginsError = '';
+  let externalLoginsStatus = '';
+
+  function consumeOAuthUrlNotice() {
+    if (typeof window === 'undefined' || location.protocol === 'file:') return;
+    try {
+      const url = new URL(window.location.href);
+      const errCode = url.searchParams.get('oauthError');
+      const linked = url.searchParams.get('oauthLinked');
+      if (!errCode && !linked) return;
+      if (errCode) {
+        const cleanCode = String(errCode).trim();
+        pendingOAuthNotice = {
+          tone: 'danger',
+          title: 'Xác thực mạng xã hội chưa hoàn tất',
+          message: OAUTH_ERROR_MESSAGES[cleanCode] || 'Cổng đăng nhập chưa sẵn sàng. Vui lòng đăng nhập bằng email hoặc thử lại sau.'
+        };
+      } else if (linked) {
+        const p = String(linked).trim().toLowerCase();
+        const label = p === 'google' ? 'Google' : p === 'github' ? 'GitHub' : linked;
+        pendingOAuthNotice = {
+          tone: 'success',
+          title: 'Liên kết tài khoản thành công',
+          message: `Đã liên kết tài khoản ${label} thành công.`
+        };
+      }
+      url.searchParams.delete('oauthError');
+      url.searchParams.delete('oauthLinked');
+      const nextUrl = url.pathname + (url.search || '') + (url.hash || '');
+      window.history.replaceState(window.history.state, '', nextUrl);
+    } catch {
+      // Ignore malformed URLs in synthetic harnesses.
+    }
+  }
+  consumeOAuthUrlNotice();
+
+  function renderOAuthNoticeBanners() {
+    for (const hostId of ['bt-auth-oauth-banner', 'bt-signed-oauth-banner']) {
+      const host = document.getElementById(hostId);
+      if (!host) continue;
+      host.replaceChildren();
+      if (!pendingOAuthNotice) {
+        host.hidden = true;
+        continue;
+      }
+      const isOk = pendingOAuthNotice.tone === 'success';
+      const box = el(
+        'div',
+        `notice d-flex align-items-start justify-content-between gap-3 rounded border border-dashed p-4 mb-5 ${
+          isOk ? 'bg-light-success border-success' : 'bg-light-danger border-danger'
+        }`
+      );
+      box.setAttribute('role', isOk ? 'status' : 'alert');
+      box.setAttribute('aria-live', isOk ? 'polite' : 'assertive');
+      const left = el('div', 'd-flex align-items-start gap-3 min-w-0');
+      const ic = el('span', 'd-inline-flex flex-shrink-0 mt-1');
+      ic.setAttribute('aria-hidden', 'true');
+      ic.innerHTML = kiHtml(isOk ? 'shield-tick' : 'information-5', `fs-2x ${isOk ? 'text-success' : 'text-danger'}`, isOk ? 2 : 3);
+      const copy = el('div', 'min-w-0');
+      copy.append(
+        el('div', 'fw-bolder fs-6 mb-1', pendingOAuthNotice.title),
+        el('div', 'fs-7 fw-semibold', pendingOAuthNotice.message)
+      );
+      left.append(ic, copy);
+      const closeBtn = el('button', 'btn btn-sm btn-icon btn-light flex-shrink-0', '×');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', 'Đóng thông báo');
+      closeBtn.onclick = () => {
+        pendingOAuthNotice = null;
+        renderOAuthNoticeBanners();
+      };
+      box.append(left, closeBtn);
+      host.appendChild(box);
+      host.hidden = false;
+    }
+  }
+
+  function applyOAuthProviders(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+    if (!raw.google && !raw.github) return;
+    oauthProvidersState = {
+      loaded: true,
+      enabled: Boolean(raw.enabled),
+      registrationEnabled: raw.registrationEnabled !== false,
+      google: { enabled: Boolean(raw.google?.enabled), label: raw.google?.label || 'Google' },
+      github: { enabled: Boolean(raw.github?.enabled), label: raw.github?.label || 'GitHub' }
+    };
+    renderAuthOAuthButtons();
+    renderConnectedAccountsCard();
+  }
+
+  async function hydrateOAuthProviders() {
+    try {
+      const r = await fetch('/api/account/oauth/providers', { cache: 'no-store', credentials: 'same-origin' });
+      if (!r.ok) return;
+      const data = await r.json();
+      applyOAuthProviders(data);
+    } catch {
+      // Offline or synthetic test harness without /api/account/oauth/providers.
+    }
+  }
+
+  function startOAuthRedirect(provider, mode) {
+    const returnUrl = mode === 'link' ? '/account' : '/dashboard';
+    const qs = new URLSearchParams({ returnUrl });
+    if (mode === 'link') qs.set('mode', 'link');
+    window.location.assign(`/api/account/oauth/${encodeURIComponent(provider)}/start?${qs.toString()}`);
+  }
+
+  function renderAuthOAuthButtons() {
+    const hosts = [
+      document.getElementById('bt-signin-oauth-providers'),
+      document.getElementById('bt-signup-oauth-providers')
+    ].filter(Boolean);
+    if (!hosts.length) return;
+
+    const anyEnabled = oauthProvidersState.google.enabled || oauthProvidersState.github.enabled;
+    for (const host of hosts) {
+      host.replaceChildren();
+      const row = el('div', 'row g-3');
+      for (const p of OAUTH_PROVIDER_META) {
+        const providerCfg = oauthProvidersState[p.id] || { enabled: false, label: p.label };
+        const isReady = Boolean(providerCfg.enabled);
+        const col = el('div', 'col-sm-6');
+        const labelText = `Tiếp tục với ${providerCfg.label || p.label}`;
+        const href = `/api/account/oauth/${p.id}/start?returnUrl=${encodeURIComponent('/dashboard')}`;
+        const btn = isReady
+          ? el('a', 'btn btn-flex btn-outline btn-text-gray-700 btn-active-color-primary bg-state-light flex-center text-nowrap w-100 bt-oauth-btn')
+          : el('button', 'btn btn-flex btn-outline flex-center text-nowrap w-100 bt-oauth-btn bt-oauth-btn--disabled');
+        btn.dataset.oauthProvider = p.id;
+        if (isReady) {
+          btn.href = href;
+          btn.addEventListener('click', (ev) => {
+            if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+            ev.preventDefault();
+            startOAuthRedirect(p.id, 'login');
+          });
+        } else {
+          btn.type = 'button';
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+          btn.title = `Cổng đăng nhập ${p.label} chưa được quản trị viên cấu hình. Vui lòng sử dụng email công việc.`;
+        }
+        const img = el('img', `${p.iconCls} me-3`);
+        img.src = p.icon;
+        img.alt = '';
+        img.width = 18;
+        img.height = 18;
+        btn.append(img, el('span', 'fw-semibold', labelText));
+        col.appendChild(btn);
+        row.appendChild(col);
+      }
+      host.appendChild(row);
+      if (oauthProvidersState.loaded && !anyEnabled) {
+        const hint = el(
+          'div',
+          'bt-auth-subtitle fs-8 text-center mt-2',
+          'Đăng nhập Google & GitHub chưa được bật trên máy chủ này. Quản trị viên có thể cấu hình tại Cổng OAuth.'
+        );
+        host.appendChild(hint);
+      }
+    }
+  }
+
+  function formatExternalDate(utc) {
+    if (!utc) return '—';
+    const norm = typeof utc === 'string' && !utc.endsWith('Z') ? utc + 'Z' : utc;
+    const d = new Date(norm);
+    return Number.isNaN(d.getTime()) ? String(utc) : d.toLocaleString('vi-VN');
+  }
+
+  async function loadExternalLogins(ownerId, force = false) {
+    if (!ownerId || typeof window.api !== 'function') return;
+    if (!force && externalLoginsOwner === ownerId && !externalLoginsLoading) return;
+    externalLoginsOwner = ownerId;
+    externalLoginsLoading = true;
+    externalLoginsError = '';
+    renderConnectedAccountsCard();
+    try {
+      const data = await window.api('/api/account/external-logins');
+      if (window.businessSession?.user?.id !== ownerId) return;
+      externalLoginsItems = Array.isArray(data?.items) ? data.items : [];
+    } catch (err) {
+      if (window.businessSession?.user?.id !== ownerId) return;
+      externalLoginsItems = [];
+      externalLoginsError = err?.message || 'Chưa tải được danh sách tài khoản liên kết.';
+    } finally {
+      if (window.businessSession?.user?.id === ownerId) {
+        externalLoginsLoading = false;
+        renderConnectedAccountsCard();
+      }
+    }
+  }
+
+  function renderConnectedAccountsCard() {
+    const host = document.getElementById('bt-connected-accounts-card');
+    if (!host) return;
+    const profile = acctState.profile;
+    host.replaceChildren();
+    if (!profile) return;
+
+    const linkedByProvider = new Map();
+    for (const item of externalLoginsItems) {
+      if (item && typeof item.provider === 'string') {
+        linkedByProvider.set(item.provider.toLowerCase(), item);
+      }
+    }
+    const linkedCount = linkedByProvider.size;
+
+    const head = el('div', 'card-header py-4 px-6 border-bottom d-flex align-items-center justify-content-between gap-2 flex-wrap');
+    const headLeft = el('div', 'd-flex align-items-center gap-3');
+    const sym = el('span', 'symbol symbol-35px flex-shrink-0');
+    sym.setAttribute('aria-hidden', 'true');
+    sym.innerHTML = `<span class="symbol-label bg-light-primary text-primary">${kiHtml('entrance-left', 'fs-3 text-primary', 2)}</span>`;
+    headLeft.append(sym, el('h3', 'fs-5 fw-bold mb-0', 'Tài khoản liên kết (Google & GitHub)'));
+    head.append(
+      headLeft,
+      el('span', `badge ${linkedCount > 0 ? 'badge-light-success' : 'badge-light-primary'} fw-bold`, `${linkedCount}/2 đã liên kết`)
+    );
+
+    const body = el('div', 'card-body p-6 d-grid gap-3 align-content-start');
+    body.appendChild(
+      el(
+        'p',
+        'text-muted fs-7 mb-1',
+        'Liên kết tài khoản Google hoặc GitHub có email đã xác minh để đăng nhập một chạm bằng OAuth 2.0 + PKCE.'
+      )
+    );
+
+    if (externalLoginsStatus) {
+      const statusNode = el('div', 'notice d-flex bg-light-success border-success rounded border border-dashed p-3 fs-7 fw-semibold', externalLoginsStatus);
+      statusNode.setAttribute('role', 'status');
+      body.appendChild(statusNode);
+    }
+    if (externalLoginsError) {
+      const errNode = el('div', 'alert alert-danger py-2 px-3 mb-0 fs-7', externalLoginsError);
+      errNode.setAttribute('role', 'alert');
+      body.appendChild(errNode);
+    }
+
+    if (externalLoginsLoading) {
+      const loadingNode = el('p', 'text-muted fs-7 mb-0', 'Đang đồng bộ danh sách tài khoản liên kết…');
+      loadingNode.setAttribute('role', 'status');
+      body.appendChild(loadingNode);
+    } else {
+      for (const meta of OAUTH_PROVIDER_META) {
+        const linked = linkedByProvider.get(meta.id) || null;
+        const providerEnabled = Boolean(oauthProvidersState[meta.id]?.enabled);
+        const row = el('div', 'border border-dashed rounded p-4 d-flex flex-wrap align-items-center justify-content-between gap-3 bt-oauth-provider-row');
+
+        const left = el('div', 'd-flex align-items-center gap-3 min-w-0 flex-grow-1');
+        const logoBox = el('span', 'symbol symbol-40px flex-shrink-0');
+        logoBox.setAttribute('aria-hidden', 'true');
+        const logoLabel = el('span', 'symbol-label bg-light border');
+        const img = el('img', meta.iconCls);
+        img.src = meta.icon;
+        img.alt = '';
+        img.width = 20;
+        img.height = 20;
+        logoLabel.appendChild(img);
+        logoBox.appendChild(logoLabel);
+
+        const info = el('div', 'min-w-0');
+        const titleRow = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-1');
+        titleRow.appendChild(el('strong', 'fs-6 fw-bold', meta.label));
+        titleRow.appendChild(
+          el(
+            'span',
+            `badge ${linked ? 'badge-light-success' : providerEnabled ? 'badge-light' : 'badge-light-warning'} fw-bold`,
+            linked ? 'Đã liên kết' : providerEnabled ? 'Chưa liên kết' : 'Chưa cấu hình'
+          )
+        );
+        info.appendChild(titleRow);
+
+        if (linked) {
+          const identityLine = [linked.displayName, linked.email].filter(Boolean).join(' · ');
+          info.appendChild(el('div', 'fs-7 fw-semibold text-break', identityLine || linked.email || 'Đã xác minh'));
+          info.appendChild(
+            el(
+              'div',
+              'fs-8 text-muted',
+              `Liên kết: ${formatExternalDate(linked.createdUtc)}${linked.lastLoginUtc ? ` · Đăng nhập gần nhất: ${formatExternalDate(linked.lastLoginUtc)}` : ''}`
+            )
+          );
+        } else {
+          info.appendChild(
+            el(
+              'div',
+              'fs-8 text-muted',
+              providerEnabled ? meta.desc : `Cổng ${meta.label} chưa được quản trị viên bật trên hệ thống.`
+            )
+          );
+        }
+        left.append(logoBox, info);
+
+        const actionBox = el('div', 'd-flex align-items-center gap-2 flex-shrink-0');
+        if (linked) {
+          const unlinkBtn = el('button', 'btn btn-sm btn-light-danger fw-bold', 'Gỡ liên kết');
+          unlinkBtn.type = 'button';
+          unlinkBtn.dataset.oauthUnlink = meta.id;
+          unlinkBtn.onclick = async () => {
+            const ownerId = acctState.profile?.id;
+            if (!ownerId || typeof window.api !== 'function') return;
+            unlinkBtn.disabled = true;
+            externalLoginsError = '';
+            externalLoginsStatus = '';
+            try {
+              await window.api(`/api/account/external-logins/${encodeURIComponent(meta.id)}`, 'DELETE');
+              if (window.businessSession?.user?.id !== ownerId) return;
+              externalLoginsStatus = `Đã gỡ liên kết tài khoản ${meta.label}.`;
+              await loadExternalLogins(ownerId, true);
+            } catch (err) {
+              if (window.businessSession?.user?.id !== ownerId) return;
+              externalLoginsError = err?.message || `Không thể gỡ liên kết tài khoản ${meta.label}.`;
+              unlinkBtn.disabled = false;
+              renderConnectedAccountsCard();
+            }
+          };
+          actionBox.appendChild(unlinkBtn);
+        } else {
+          const linkBtn = el('button', 'btn btn-sm btn-light-primary fw-bold', 'Liên kết thêm');
+          linkBtn.type = 'button';
+          linkBtn.dataset.oauthLink = meta.id;
+          linkBtn.disabled = !providerEnabled;
+          if (!providerEnabled) {
+            linkBtn.title = `Quản trị viên chưa cấu hình OAuth ${meta.label}.`;
+          } else {
+            linkBtn.onclick = () => startOAuthRedirect(meta.id, 'link');
+          }
+          actionBox.appendChild(linkBtn);
+        }
+
+        row.append(left, actionBox);
+        body.appendChild(row);
+      }
+    }
+
+    host.append(head, body);
+  }
+
   function makeActionBtn(action, primary = false, extraCls = '') {
     const baseCls = primary ? 'btn btn-primary fw-bold' : 'secondary';
     const btn = el('button', extraCls ? `${baseCls} ${extraCls}` : baseCls, action.title);
@@ -1693,6 +2076,7 @@
           <!--begin::Form Center Wrapper-->
           <div class="d-flex flex-center flex-column flex-lg-row-fluid">
             <div class="w-lg-500px w-100 p-3 p-lg-8 mx-auto">
+              <div id="bt-auth-oauth-banner" hidden></div>
               <div id="bt-auth-invite-banner" hidden></div>
 
               <!--begin::Corporate Sign-In Pane (corporate/sign-in.html)-->
@@ -1703,23 +2087,12 @@
                     <div class="bt-auth-subtitle fw-semibold fs-6">Truy cập không gian quản trị vấn đề thương hiệu BrandTracker</div>
                   </div>
 
-                  <div class="row g-3 mb-7">
-                    <div class="col-sm-6">
-                      <a href="/pricing" data-nav="pricing" class="btn btn-flex bt-auth-quick-btn w-100 justify-content-center gap-2">
-                        ${kiHtml('wallet', 'fs-3 text-primary', 4)}
-                        <span>Xem bảng giá</span>
-                      </a>
-                    </div>
-                    <div class="col-sm-6">
-                      <button type="button" data-auth-go="signup" class="btn btn-flex bt-auth-quick-btn w-100 justify-content-center gap-2">
-                        ${kiHtml('user-tick', 'fs-3 text-success', 3)}
-                        <span>Tạo tài khoản mới</span>
-                      </button>
-                    </div>
-                  </div>
+                  <!--begin::OAuth2 Login Options (corporate/sign-in.html)-->
+                  <div id="bt-signin-oauth-providers" class="mb-7"></div>
+                  <!--end::OAuth2 Login Options-->
 
                   <div class="separator separator-content my-7">
-                    <span class="px-3 text-nowrap bt-auth-subtitle fw-semibold fs-7">Đăng nhập bằng Email</span>
+                    <span class="px-3 text-nowrap bt-auth-subtitle fw-semibold fs-7">Hoặc dùng email công việc</span>
                   </div>
 
                   <div class="fv-row mb-6">
@@ -1762,8 +2135,12 @@
                     <div class="bt-auth-subtitle fw-semibold fs-6">Khởi tạo không gian theo dõi thương hiệu &amp; CRM riêng tư miễn phí</div>
                   </div>
 
+                  <!--begin::OAuth2 Sign-Up Options (corporate/sign-up.html)-->
+                  <div id="bt-signup-oauth-providers" class="mb-7"></div>
+                  <!--end::OAuth2 Sign-Up Options-->
+
                   <div class="separator separator-content my-6">
-                    <span class="px-3 text-nowrap bt-auth-subtitle fw-semibold fs-7">Thông tin đăng ký</span>
+                    <span class="px-3 text-nowrap bt-auth-subtitle fw-semibold fs-7">Hoặc dùng email công việc</span>
                   </div>
 
                   <div class="fv-row mb-5">
@@ -1891,6 +2268,7 @@
 
       <!--begin::Signed-In Account Workspace (demo10/dist/account/overview.html + account/settings.html)-->
       <div id="account-signed-in" class="d-grid gap-4 mb-5" hidden>
+        <div id="bt-signed-oauth-banner" hidden></div>
         <div id="bt-signed-invite-banner" hidden></div>
         <!--begin::Navbar Card (Compact Account Hero + 4 Consolidated Tabs: Tổng quan · Đội ngũ & Phân quyền · Gói & Đơn hàng · Cài đặt)-->
         <div class="card mb-0 bt-focal-primary-card" id="account-summary"></div>
@@ -1932,11 +2310,16 @@
         </div>
         <!--end::Overview Main Grid-->
 
-        <!--begin::Consolidated Settings Workspace (Team RBAC + Advanced Config + Email + Security + Billing/Orders)-->
+        <!--begin::Consolidated Settings Workspace (Team RBAC + Advanced Config + Connected OAuth Accounts + Email + Security + Billing/Orders)-->
         <div class="row g-4" id="bt-acct-consolidated-grid">
           <!-- 0. Team Members, Seats, Shared Quota & Granular RBAC (Tab: Đội ngũ & Phân quyền) -->
           <div class="col-12" data-acct-pane="team" id="bt-team-col" hidden>
             <div id="bt-account-team-hub"></div>
+          </div>
+
+          <!-- 0B. Connected OAuth Accounts (Google & GitHub — Visible on Overview & Settings) -->
+          <div class="col-12" data-acct-pane="overview,settings" id="bt-connected-accounts-col">
+            <div class="card card-flush" id="bt-connected-accounts-card"></div>
           </div>
 
           <!-- 1. Advanced Workspace & Experience Preferences (Tab: Cài đặt) -->
@@ -2112,6 +2495,8 @@
     };
     signUpPw?.addEventListener('input', updatePwMeter);
     signUpConfirm?.addEventListener('input', updatePwMeter);
+    renderAuthOAuthButtons();
+    renderOAuthNoticeBanners();
   }
 
   // --------------------------------------------------------------------------
@@ -2615,6 +3000,10 @@
       emailPrefOwner = p.id;
       loadedWorkspaceForOwner = null;
       cachedWorkspace = null;
+      externalLoginsOwner = null;
+      externalLoginsItems = [];
+      externalLoginsError = '';
+      externalLoginsStatus = '';
       activeAccountTab = 'overview';
       const details = document.getElementById('email-preferences');
       if (details) details.open = false;
@@ -2623,6 +3012,11 @@
       emailPrefOwner = null;
       loadedWorkspaceForOwner = null;
       cachedWorkspace = null;
+      externalLoginsOwner = null;
+      externalLoginsItems = [];
+      externalLoginsError = '';
+      externalLoginsStatus = '';
+      document.getElementById('bt-connected-accounts-card')?.replaceChildren();
     }
 
     summary.replaceChildren();
@@ -2838,7 +3232,15 @@
       subSec.appendChild(card);
     }
 
-    if (p) applyAccountTabFilter(activeAccountTab);
+    if (p) {
+      applyAccountTabFilter(activeAccountTab);
+      renderOAuthNoticeBanners();
+      renderConnectedAccountsCard();
+      void loadExternalLogins(p.id);
+    } else {
+      renderOAuthNoticeBanners();
+      renderAuthOAuthButtons();
+    }
   }
 
   function renderOrdersList() {
@@ -3377,16 +3779,27 @@
     if (wl && typeof wl === 'object') {
       window.__btWorkspaceLimits = wl;
     }
+
+    const oauthCfg = cfg.oauth || cfg.oAuth;
+    if (oauthCfg && typeof oauthCfg === 'object') {
+      applyOAuthProviders(oauthCfg);
+    }
   }
 
   async function hydratePublicSiteConfig() {
     try {
       const r = await fetch('/api/config/public', { cache: 'no-store', credentials: 'same-origin' });
-      if (!r.ok) return;
+      if (!r.ok) {
+        void hydrateOAuthProviders();
+        return;
+      }
       const data = await r.json();
       applyPublicSiteConfig(data);
+      if (!data || typeof data !== 'object' || (!data.oauth && !data.oAuth)) {
+        void hydrateOAuthProviders();
+      }
     } catch {
-      // Offline or synthetic test harness without /api/config/public — keep defaults cleanly.
+      void hydrateOAuthProviders();
     }
   }
 
