@@ -48,7 +48,7 @@ public static class BusinessAccess
         method == "POST" && Regex.IsMatch(path, @"^/api/workspaces/[0-9a-fA-F-]{36}/invites$") ||
         method == "DELETE" && Regex.IsMatch(path, @"^/api/workspaces/[0-9a-fA-F-]{36}/invites/[0-9a-fA-F-]{36}$") ||
         method == "PUT" && Regex.IsMatch(path, @"^/api/workspaces/[0-9a-fA-F-]{36}/members/[0-9a-fA-F-]{36}$") ||
-        (method == "GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" or "/api/research/live/capabilities" or "/api/research/history" or "/api/research/progress" ||
+        (method == "GET" && (path is "/api/status" or "/api/search" or "/api/insights/issue-radar" or "/api/research/audiences" or "/api/research/communities" or "/api/research/live/capabilities" or "/api/research/history" or "/api/research/progress" ||
             Regex.IsMatch(path, @"^/api/research/answers/[0-9a-fA-F-]{36}$") ||
             Regex.IsMatch(path, @"^/api/research/live/[0-9a-fA-F-]{36}$") ||
             Regex.IsMatch(path, @"^/api/threads/[^/]+(?:/(?:comments|statistics|engagement|intelligence|comment-quality|latest-insight|graph|problem-graph|export))?$"))) ||
@@ -72,7 +72,7 @@ public static class BusinessAccess
         if (path == "/api/crm/intakes/preview" || Regex.IsMatch(path, @"^/api/crm/intakes/[0-9a-fA-F-]{36}$") ||
             (method is "PUT" or "POST" && Regex.IsMatch(path, @"^/api/threads/[^/]+/review(?:/(?:snapshots|labels))?$")))
             return WorkspacePermissions.EvidenceCurate;
-        if (method == "GET" && (path == "/api/search" || path.StartsWith("/api/threads/", StringComparison.Ordinal)))
+        if (method == "GET" && (path is "/api/search" or "/api/insights/issue-radar" || path.StartsWith("/api/threads/", StringComparison.Ordinal)))
             return WorkspacePermissions.EvidenceRead;
         return null;
     }
@@ -107,7 +107,7 @@ public static class BusinessAccess
         var workspace = user == null ? null : await WorkspaceContentAccess.DefaultAsync(db, user.Id, c.RequestAborted);
         WorkspaceContentAccess.Bind(db, workspace, user?.Id);
         db.AuthenticatedActorStampHash = user == null ? null : Intelligence.Hash(user.SecurityStamp);
-        if (user != null && workspace == null && (path.StartsWith("/api/crm/", StringComparison.Ordinal) || path == "/api/dashboard/overview" || path.StartsWith("/api/research/", StringComparison.Ordinal) ||
+        if (user != null && workspace == null && (path.StartsWith("/api/crm/", StringComparison.Ordinal) || path == "/api/dashboard/overview" || path == "/api/insights/issue-radar" || path.StartsWith("/api/research/", StringComparison.Ordinal) ||
             path.StartsWith("/api/threads/", StringComparison.Ordinal) || path.StartsWith("/api/discovery/", StringComparison.Ordinal) || path == "/api/search" || path.StartsWith("/api/account/research-traces/", StringComparison.Ordinal) || path.StartsWith("/api/account/research-topics", StringComparison.Ordinal)))
             throw new BusinessException(403, "Quyền truy cập không gian làm việc đã bị thu hồi hoặc tạm dừng.");
 

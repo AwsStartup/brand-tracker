@@ -992,7 +992,7 @@
     return clean.slice(0, maxChars).trimEnd() + '…';
   }
 
-  function conversationCard({ id, title, source, community, topic, permalink, metrics, onOpen }) {
+  function conversationCard({ id, title, source, community, topic, permalink, metrics, onOpen, issueHint }) {
     // Styled after Metronic Demo 10 Feeds Widget + Project Stats Row (apps/projects/project.html:5262)
     // Removes verbose expanded statistics dropdown; places animated Metronic mini-widgets & truncated title inline!
     const fullTitle = String(title || 'Bài viết không còn tiêu đề').trim();
@@ -1009,6 +1009,15 @@
     if (source) badges.appendChild(el('span', 'badge badge-light-primary fw-bold metronic-feedback-source', String(source).toUpperCase()));
     if (community) badges.appendChild(el('span', 'badge badge-light fw-semibold', community));
     if (topic) badges.appendChild(el('span', 'badge badge-light-info fw-semibold', truncateText(topic, 28)));
+    if (issueHint && issueHint.painSignalCount > 0) {
+      const pTone = issueHint.suggestedPriority === 'Critical' || issueHint.suggestedPriority === 'High' ? 'danger' : 'warning';
+      const issueBadge = el('span', `badge badge-light-${pTone} fw-bold bt-conv-issue-badge`, `${issueHint.areaLabel || issueHint.primaryArea} · ${issueHint.painSignalCount} phản ánh`);
+      if (issueHint.issueTitle) issueBadge.title = issueHint.issueTitle;
+      badges.appendChild(issueBadge);
+    }
+    if (issueHint && issueHint.workaroundCount > 0) {
+      badges.appendChild(el('span', 'badge badge-light-success fw-semibold bt-conv-solution-badge', `${issueHint.workaroundCount} góp ý giải pháp`));
+    }
 
     const titleBtn = el('button', 'bt-conv-title-btn text-start p-0 border-0 bg-transparent w-100');
     titleBtn.type = 'button';

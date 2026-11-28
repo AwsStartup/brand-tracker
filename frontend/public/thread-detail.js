@@ -169,7 +169,7 @@ function renderThreadOverview(data, id) {
 }
 
 function createCommentTools(list, opts = {}) {
-  const { pageSize = 15, onSearchChange = null, onPageSizeChange = null } = opts;
+  const { pageSize = 15, onSearchChange = null, onPageSizeChange = null, onSignalFilterChange = null } = opts;
   const element = el('div', null, 'comment-tools bt-comments-toolbar');
   const bodyWrap = el('div', null, 'bt-comments-toolbar-inner d-flex flex-wrap align-items-center justify-content-between gap-2');
 
@@ -215,6 +215,38 @@ function createCommentTools(list, opts = {}) {
   bodyWrap.append(label, actions);
   element.append(bodyWrap);
 
+  const signalBar = el('div', null, 'bt-comment-signal-bar');
+  signalBar.setAttribute('role', 'group');
+  signalBar.setAttribute('aria-label', 'Lọc nhanh tín hiệu bình luận');
+  signalBar.hidden = true;
+  let activeSignal = 'all';
+  const signalButtons = new Map();
+  const SIGNAL_SPECS = [
+    ['all', 'Tất cả'],
+    ['pain', 'Nêu vấn đề'],
+    ['solution', 'Giải pháp / Góp ý'],
+    ['impact', 'Chi phí / Thời gian'],
+    ['question', 'Câu hỏi']
+  ];
+  for (const [sigKey, sigLabel] of SIGNAL_SPECS) {
+    const chip = el('button', sigLabel, 'bt-comment-sig-chip' + (sigKey === 'all' ? ' is-active' : ''));
+    chip.type = 'button';
+    chip.dataset.signalFilter = sigKey;
+    chip.setAttribute('aria-pressed', String(sigKey === 'all'));
+    chip.onclick = () => {
+      if (activeSignal === sigKey) return;
+      activeSignal = sigKey;
+      for (const [k, b] of signalButtons) {
+        b.classList.toggle('is-active', k === activeSignal);
+        b.setAttribute('aria-pressed', String(k === activeSignal));
+      }
+      if (typeof onSignalFilterChange === 'function') onSignalFilterChange(activeSignal);
+    };
+    signalButtons.set(sigKey, chip);
+    signalBar.append(chip);
+  }
+  element.append(signalBar);
+
   let matches = [], current = -1;
 
   const select = (delta) => {
@@ -256,8 +288,26 @@ function createCommentTools(list, opts = {}) {
     clear.hidden = !query;
     const loadedCount = meta.loadedCount ?? list.querySelectorAll('.comment').length;
     const matchedCount = meta.matchedCount ?? list.querySelectorAll('.comment').length;
+    if (meta.signalCounts) {
+      const sc = meta.signalCounts;
+      const totalTagged = (sc.pain || 0) + (sc.solution || 0) + (sc.impact || 0) + (sc.question || 0);
+      signalBar.hidden = totalTagged === 0 && activeSignal === 'all';
+      for (const [sigKey, sigLabel] of SIGNAL_SPECS) {
+        const b = signalButtons.get(sigKey);
+        if (!b) continue;
+        if (sigKey === 'all') {
+          b.textContent = `${sigLabel} (${loadedCount})`;
+        } else {
+          const cnt = sc[sigKey] || 0;
+          b.textContent = `${sigLabel} (${cnt})`;
+          b.hidden = cnt === 0 && activeSignal !== sigKey;
+        }
+      }
+    }
     if (query) {
       status.textContent = `${matches.length} vị trí · ${matchedCount}/${loadedCount} bình luận`;
+    } else if (activeSignal !== 'all') {
+      status.textContent = `${matchedCount}/${loadedCount} bình luận theo bộ lọc`;
     } else {
       status.textContent = `${loadedCount} bình luận đã tải`;
     }
@@ -291,7 +341,14 @@ function createCommentTools(list, opts = {}) {
   return {
     element,
     update: applyHighlights,
-    clearSearch() { input.value = ''; }
+    clearSearch() { input.value = ''; },
+    resetSignalFilter() {
+      activeSignal = 'all';
+      for (const [k, b] of signalButtons) {
+        b.classList.toggle('is-active', k === 'all');
+        b.setAttribute('aria-pressed', String(k === 'all'));
+      }
+    }
   };
 }
 

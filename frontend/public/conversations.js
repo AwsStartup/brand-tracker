@@ -10,7 +10,7 @@ window.ThreadReader = {
     let totalComments = initial.totalComments ?? initial.metrics?.comments ?? 0;
     let truncated = Boolean(initial.truncated);
     let baseOffset = initial.offset || 0;
-    let pageSize = 15, currentPage = 1, searchQuery = '';
+    let pageSize = 15, currentPage = 1, searchQuery = '', signalFilter = 'all';
     const seen = new Set(), items = [];
 
     const shell = el('div', null, 'bt-comments-shell card card-flush');
@@ -48,6 +48,11 @@ window.ThreadReader = {
         pageSize = nextSize;
         currentPage = 1;
         renderPage(true);
+      },
+      onSignalFilterChange(nextSig) {
+        signalFilter = nextSig || 'all';
+        currentPage = 1;
+        renderPage(true);
       }
     });
 
@@ -55,12 +60,42 @@ window.ThreadReader = {
     host.replaceChildren(shell);
 
     const normalize = (value) => String(value || '').toLocaleLowerCase('vi-VN');
+    const PAIN_RE = /\b(lỗi|chậm|trễ|kẹt|ngâm|bận|hỏng|hư|tệ|thất vọng|bực|khó chịu|quá tải|mất tiền|trừ tiền|chưa hoàn|sai mẫu|giao nhầm|móp méo|rớt mạng|mất mạng|lag|sập|phí ẩn|khiếu nại|không thể|không được)\b/i;
+    const SOLUTION_RE = /\b(đã thử|đổi sang|chuyển sang|khắc phục|giải quyết|cách làm|nên dùng|góp ý|đề xuất|workaround|fixed)\b/i;
+    const IMPACT_RE = /\b(\d+\s*(k|tr|triệu|nghìn|đồng|giờ|phút|ngày|tháng)|hoàn tiền|trừ tiền|chi phí)\b/i;
+
+    const extractCommentTags = (c) => {
+      const sigs = Array.isArray(c.signals) ? c.signals : [];
+      const body = String(c.body || '');
+      const isMock = body.startsWith('[MÔ PHỎNG]');
+      const pain = sigs.includes('PROBLEM_CANDIDATE') || (!isMock && PAIN_RE.test(body));
+      const solution = sigs.includes('ATTEMPT_CANDIDATE') || (!isMock && SOLUTION_RE.test(body));
+      const impact = sigs.includes('MONEY_MENTION') || sigs.includes('TIME_MENTION') || (!isMock && IMPACT_RE.test(body));
+      const question = sigs.includes('QUESTION_CANDIDATE') || (!isMock && body.includes('?'));
+      return { pain, solution, impact, question };
+    };
+
+    const computeSignalCounts = () => {
+      const counts = { pain: 0, solution: 0, impact: 0, question: 0 };
+      for (const entry of items) {
+        const t = extractCommentTags(entry.comment || entry);
+        if (t.pain) counts.pain++;
+        if (t.solution) counts.solution++;
+        if (t.impact) counts.impact++;
+        if (t.question) counts.question++;
+      }
+      return counts;
+    };
 
     const getFilteredItems = () => {
       const q = normalize(searchQuery).trim();
-      if (!q) return items;
       return items.filter((entry) => {
         const c = entry.comment || entry;
+        if (signalFilter !== 'all') {
+          const tags = extractCommentTags(c);
+          if (!tags[signalFilter]) return false;
+        }
+        if (!q) return true;
         const body = normalize(c.body);
         const author = normalize(c.engagement?.authorName || c.author);
         return body.includes(q) || author.includes(q);
@@ -112,6 +147,10 @@ window.ThreadReader = {
         link.classList.add('comment-source');
         meta.append(link);
       }
+      const tags = extractCommentTags(c);
+      if (tags.pain) meta.append(el('span', 'Nêu vấn đề', 'badge badge-light-danger fw-bold'));
+      if (tags.solution) meta.append(el('span', 'Giải pháp / Đã thử', 'badge badge-light-success fw-semibold'));
+      if (tags.impact) meta.append(el('span', 'Chi phí / Thời gian', 'badge badge-light-warning fw-semibold'));
       mainCol.append(meta);
       appendReadableText(mainCol, c.body ?? '[Nội dung không còn khả dụng]', 'comment-body', 360);
 
@@ -228,7 +267,13 @@ window.ThreadReader = {
           (truncated ? ' · phạm vi tối đa 5.000 bình luận đã tải' : '');
       }
 
-      tools.update({ loadedCount: totalLoaded, matchedCount: totalMatched, pageStart: sliceStart + 1, pageEnd: sliceEnd });
+      tools.update({
+        loadedCount: totalLoaded,
+        matchedCount: totalMatched,
+        pageStart: sliceStart + 1,
+        pageEnd: sliceEnd,
+        signalCounts: computeSignalCounts()
+      });
     };
 
     const ingest = (data, replace = false) => {
@@ -256,9 +301,11 @@ window.ThreadReader = {
       if (!targetId) return false;
       let filtered = getFilteredItems();
       let idx = filtered.findIndex((entry) => (entry.comment || entry).id === targetId);
-      if (idx < 0 && searchQuery.trim()) {
+      if (idx < 0 && (searchQuery.trim() || signalFilter !== 'all')) {
         searchQuery = '';
+        signalFilter = 'all';
         tools.clearSearch();
+        tools.resetSignalFilter?.();
         filtered = getFilteredItems();
         idx = filtered.findIndex((entry) => (entry.comment || entry).id === targetId);
       }
@@ -410,6 +457,7 @@ window.renderConversationResults = items => {
       community: item.community,
       topic: item.topic,
       permalink: item.permalink,
+      issueHint: item.issueHint || null,
       onOpen: () => perform(() => openThread(id)),
       metrics: [
         { label: 'Bình luận đã tải', value: conversationNumber(item.commentCount), rawValue: item.commentCount },

@@ -19,6 +19,7 @@ public static partial class RemediationPlaybookBuilder
 
         var combinedText = string.Join(" ", finding.Title, finding.Observation, finding.Hypothesis, finding.ValidationStep);
         var impactArea = ClassifyArea(combinedText);
+        var archetype = PostIssueDiagnostics.MatchArchetype(combinedText, impactArea);
         var priority = EstimatePriority(cited, counters, combinedText);
         var suggestedRole = DefaultRole(impactArea);
 
@@ -31,29 +32,42 @@ public static partial class RemediationPlaybookBuilder
                     ClipTitle(clause),
                     clause,
                     suggestedRole,
-                    string.IsNullOrWhiteSpace(finding.ValidationStep) ? "Theo dõi phản hồi mới cùng chủ đề sau khi áp dụng" : Clip(finding.ValidationStep, 280)));
+                    string.IsNullOrWhiteSpace(finding.ValidationStep) ? archetype.VerificationMetric : Clip(finding.ValidationStep, 280)));
             }
+        }
+        if (actions.Count == 1 && Math.Clamp(policy.MaxPlaybookActionsPerFinding, 1, 5) >= 3)
+        {
+            actions.Add(new ResearchPlaybookAction(
+                ClipTitle(archetype.SystemicActionTitle),
+                archetype.SystemicActionDetail,
+                suggestedRole,
+                string.IsNullOrWhiteSpace(finding.ValidationStep) ? archetype.VerificationMetric : Clip(finding.ValidationStep, 280)));
         }
         if (!string.IsNullOrWhiteSpace(finding.ValidationStep))
         {
             actions.Add(new ResearchPlaybookAction(
                 "Kiểm chứng & đo kết quả: " + ClipTitle(finding.ValidationStep, 110),
                 finding.ValidationStep,
-                suggestedRole,
+                "Phân tích thương hiệu & " + suggestedRole,
                 Clip(finding.ValidationStep, 280)));
         }
         if (actions.Count == 0)
         {
             actions.Add(new ResearchPlaybookAction(
-                "Rà soát ngữ cảnh & xác minh phản ánh: " + ClipTitle(finding.Title, 100),
-                finding.Observation,
-                suggestedRole,
-                "Đối chiếu thêm phản hồi gốc và dữ liệu vận hành nội bộ trước khi kết luận."));
+                ClipTitle(archetype.ImmediateActionTitle),
+                archetype.ImmediateActionDetail,
+                archetype.ImmediateRole.Role,
+                archetype.VerificationMetric));
+            actions.Add(new ResearchPlaybookAction(
+                "Kiểm chứng & đo kết quả: " + ClipTitle(archetype.VerificationActionTitle, 110),
+                archetype.VerificationMetric,
+                "Phân tích thương hiệu",
+                archetype.VerificationMetric));
         }
 
         var negCount = cited.Count(s => s.Assessment?.Sentiment is "Negative" or "NegativeCue" or "Mixed" or "MixedCue");
         var posCount = cited.Concat(counters).DistinctBy(s => s.ContentId).Count(s => s.Assessment?.Sentiment is "Positive" or "PositiveCue");
-        var rootCause = !string.IsNullOrWhiteSpace(finding.Inference) ? finding.Inference : finding.Observation;
+        var rootCause = !string.IsNullOrWhiteSpace(finding.Inference) ? finding.Inference : archetype.RootCauseTemplate;
 
         return new ResearchPlaybook(
             RootCauseHypothesis: rootCause,
@@ -94,20 +108,13 @@ public static partial class RemediationPlaybookBuilder
     {
         "Product" => "Sản phẩm & Kỹ thuật",
         "CustomerSupport" => "Chăm sóc khách hàng & Bảo hành",
-        "Pricing" => "Giá, Thanh toán & Chính sách",
+        "Pricing" => "Giá & Thanh toán · Chính sách",
         "Communication" => "Truyền thông & Minh bạch thông tin",
         _ => "Vận hành & Giao nhận dịch vụ"
     };
 
-    private static string ClassifyArea(string text)
-    {
-        var lower = text.ToLowerInvariant();
-        if (SupportCue().IsMatch(lower)) return "CustomerSupport";
-        if (PricingCue().IsMatch(lower)) return "Pricing";
-        if (ProductCue().IsMatch(lower)) return "Product";
-        if (CommsCue().IsMatch(lower)) return "Communication";
-        return "Operations";
-    }
+    private static string ClassifyArea(string text) =>
+        PostIssueDiagnostics.ClassifyImpactArea(text);
 
     private static string DefaultRole(string area) => area switch
     {
