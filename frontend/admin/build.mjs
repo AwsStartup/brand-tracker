@@ -10,7 +10,7 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const destination=path.resolve(here,'../public/admin');
 await mkdir(destination,{recursive:true});
 const result=await build({absWorkingDir:here,entryPoints:['src/main.tsx'],outfile:path.join(destination,'admin.js'),bundle:true,minify:true,
-  format:'iife',target:'es2022',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},metafile:true,legalComments:'eof'});
+  format:'iife',target:'es2022',jsx:'automatic',external:['/admin-v95/*'],define:{'process.env.NODE_ENV':'"production"'},metafile:true,legalComments:'eof'});
 const workspace=await build({absWorkingDir:here,entryPoints:['src/MetronicWorkspace.tsx'],outfile:path.join(destination,'workspace.js'),
   bundle:true,minify:true,format:'iife',target:'es2022',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},metafile:true,legalComments:'eof',
   plugins:[{name:'metronic-tailwind',setup(builder){

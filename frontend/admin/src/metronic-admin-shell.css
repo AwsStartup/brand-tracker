@@ -1,51 +1,12 @@
 /* ==========================================================================
-   BrandTracker Admin Portal — Dedicated Metronic v9.5.0 Tailwind Demo 10 Shell
-   Source Reference: template-dashboard/Metronic v9.5.0/.../dist/html/demo10/index.html
-   STRICT SEPARATION: Completely independent from Web Product (Metronic v8.2.0).
-   Scoped strictly to .bt-admin-shell.bt-v95-demo10 and .bt-admin-portal.
+   BrandTracker Admin Portal — Metronic v9.5.0 Tailwind Demo 10 Shell Layout
+   Source: template-dashboard/Metronic v9.5.0/.../dist/html/demo10/index.html
+   Works directly alongside v95-demo10-scoped.css (zero Twenty UI styles).
    ========================================================================== */
 
 .bt-admin-shell.bt-v95-demo10 {
   --bt-sidebar-width: 270px;
   --bt-sidebar-collapsed-width: 74px;
-  --v95-mono: #13141c;
-  --v95-mono-elevated: #1b1d28;
-  --v95-mono-control: #242634;
-  --v95-mono-hover: #2a2d3d;
-  --v95-mono-border: #2c3042;
-  --v95-rail-heading: #94a3b8;
-  --v95-rail-text: #dbe3f0;
-  --v95-rail-strong: #ffffff;
-  --v95-primary: #006ae6;
-  --v95-primary-hover: #0057c2;
-  --v95-success: #16a34a;
-
-  /* Light Mode Inset Viewport Tokens (3-Layer Tonal Hierarchy) */
-  --bt-surface-canvas: #f4f6fa;
-  --bt-surface-panel: #ffffff;
-  --bt-surface-card-head: #f9fafd;
-  --bt-surface-subtle: #f6f8fc;
-  --bt-surface-hover: #eef2f8;
-  --bt-surface-active: #eaf2ff;
-  --bt-surface-well: #f1f5fb;
-  --bt-surface-border: #dce3ee;
-  --bt-surface-border-subtle: #e6ecf5;
-  --bt-surface-border-strong: #c8d3e3;
-
-  --bt-text-primary: #071437;
-  --bt-text-secondary: #25324b;
-  --bt-text-muted: #4b5675;
-  --bt-text-placeholder: #5b6785;
-
-  --bt-accent: #006ae6;
-  --bt-accent-text: #0054b8;
-  --bt-accent-hover: #0057c2;
-  --bt-accent-subtle: #eef6ff;
-  --bt-accent-border: #b8d6ff;
-
-  --bt-shadow-sm: 0px 3px 4px 0px rgba(15, 23, 42, 0.035);
-  --bt-shadow-md: 0px 6px 16px -2px rgba(15, 23, 42, 0.06);
-
   display: grid;
   grid-template-columns: var(--bt-sidebar-width) minmax(0, 1fr);
   grid-template-rows: minmax(100dvh, auto);
@@ -54,35 +15,8 @@
   width: 100%;
   max-width: 100%;
   background-color: #13141c;
-  color: var(--bt-text-primary);
+  color: var(--foreground);
   overflow-x: clip;
-}
-
-.bt-admin-shell.bt-v95-demo10[data-theme="dark"] {
-  --bt-surface-canvas: #0f1014;
-  --bt-surface-panel: #15171c;
-  --bt-surface-card-head: #191b22;
-  --bt-surface-subtle: #1b1c22;
-  --bt-surface-hover: #22242c;
-  --bt-surface-active: #172542;
-  --bt-surface-well: #13151a;
-  --bt-surface-border: #26272f;
-  --bt-surface-border-subtle: #1f2128;
-  --bt-surface-border-strong: #363843;
-
-  --bt-text-primary: #f5f7fa;
-  --bt-text-secondary: #cbd5e1;
-  --bt-text-muted: #9aa6b8;
-  --bt-text-placeholder: #94a3b8;
-
-  --bt-accent: #3b82f6;
-  --bt-accent-text: #93c5fd;
-  --bt-accent-hover: #2563eb;
-  --bt-accent-subtle: #172542;
-  --bt-accent-border: #284475;
-
-  --bt-shadow-sm: 0px 3px 6px 0px rgba(0, 0, 0, 0.35);
-  --bt-shadow-md: 0px 10px 24px -4px rgba(0, 0, 0, 0.5);
 }
 
 .bt-admin-shell.bt-v95-demo10.bt-admin-shell--collapsed {
@@ -104,8 +38,127 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   display: none;
 }
 
+@keyframes bt-v95-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bt-admin-icon-spin {
+  animation: bt-v95-spin 0.9s linear infinite;
+}
+
+/* Screen-reader only helper */
+.bt-sr-only,
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Native Metronic v9.5 Modal (<dialog class="v95-modal">), Progress Bar & Alert Helpers */
+:is(#main, body) .bt-admin-shell dialog.v95-modal {
+  margin: auto;
+  padding: 0;
+  width: min(94vw, 680px);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35);
+}
+
+:is(#main, body) .bt-admin-shell dialog.v95-modal::backdrop {
+  background-color: rgba(9, 11, 17, 0.58);
+  backdrop-filter: blur(2px);
+}
+
+:is(#main, body) .bt-admin-shell .kt-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--input);
+  overflow: hidden;
+}
+
+:is(#main, body) .bt-admin-shell .kt-progress :is(.kt-progress-bar, .kt-progress-indicator) {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+:is(#main, body) .bt-admin-shell .kt-progress .kt-progress-bar {
+  background-color: var(--primary);
+}
+
+:is(#main, body) .bt-admin-shell .kt-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--muted);
+}
+
+:is(#main, body) .bt-admin-shell .kt-alert-destructive {
+  border-color: rgba(220, 38, 38, 0.38);
+  background-color: rgba(254, 242, 242, 0.85);
+}
+
+:is(#main, body) .bt-admin-shell:is(.dark, [data-theme="dark"]) .kt-alert-destructive {
+  border-color: rgba(239, 68, 68, 0.45);
+  background-color: rgba(127, 29, 29, 0.28);
+}
+
+:is(#main, body) .bt-admin-shell .kt-alert-success {
+  border-color: rgba(22, 163, 74, 0.38);
+  background-color: rgba(240, 253, 244, 0.88);
+}
+
+:is(#main, body) .bt-admin-shell:is(.dark, [data-theme="dark"]) .kt-alert-success {
+  border-color: rgba(34, 197, 94, 0.42);
+  background-color: rgba(20, 83, 45, 0.28);
+}
+
+:is(#main, body) .bt-admin-shell .kt-alert-primary {
+  border-color: rgba(37, 99, 235, 0.35);
+  background-color: rgba(239, 246, 255, 0.88);
+}
+
+:is(#main, body) .bt-admin-shell:is(.dark, [data-theme="dark"]) .kt-alert-primary {
+  border-color: rgba(59, 130, 246, 0.42);
+  background-color: rgba(30, 58, 138, 0.28);
+}
+
+/* WCAG AA >= 4.5:1 context-missing flag inside QualityComparison (.bt-panel) */
+:is(#main, body) .bt-admin-shell .bt-qc-context-missing {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #92400e;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+:is(#main, body) .bt-admin-shell:is(.dark, [data-theme="dark"]) .bt-qc-context-missing {
+  color: #fde047;
+  background-color: rgba(113, 63, 18, 0.42);
+  border-color: #854d0e;
+}
+
 /* --------------------------------------------------------------------------
-   1. Mobile Top Header (#header — visible <= 960px, solid #13141c)
+   1. Mobile Top Header (#header — demo10/index.html, visible <= 960px)
    -------------------------------------------------------------------------- */
 .bt-v95-mobile-header {
   display: none;
@@ -150,7 +203,7 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   min-height: 44px !important;
   min-width: 44px !important;
   padding: 0 12px !important;
-  border-radius: 9px !important;
+  border-radius: 8px !important;
   background-color: #222533 !important;
   border: 1px solid #353a4f !important;
   color: #ffffff !important;
@@ -160,6 +213,7 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  cursor: pointer;
 }
 
 .bt-v95-mobile-header .bt-v95-mobile-btn {
@@ -168,14 +222,13 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
 }
 
 /* --------------------------------------------------------------------------
-   2. Dark Obsidian Sidebar (#bt-admin-sidebar — 270px sticky on #13141c)
+   2. Dark Obsidian Sidebar (#bt-admin-sidebar — demo10/index.html #sidebar)
    -------------------------------------------------------------------------- */
 .bt-v95-demo10 .bt-v95-sidebar {
   width: var(--bt-sidebar-width);
   background-color: #13141c !important;
   color: #e2e8f0;
   border: 0 !important;
-  border-radius: 0 !important;
   margin: 0 !important;
   top: 0 !important;
   height: 100dvh !important;
@@ -196,7 +249,7 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 14px 10px;
+  padding: 14px 14px 12px;
   background-color: #13141c;
   border-bottom: 1px solid #222534;
   flex-shrink: 0;
@@ -206,15 +259,15 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 40px;
 }
 
 .bt-v95-logo-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   flex-shrink: 0;
 }
@@ -227,14 +280,13 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border-radius: 8px;
   border: 1px solid transparent;
   background-color: #13141c !important;
   color: #ffffff !important;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .bt-v95-portal-switcher:hover {
@@ -249,10 +301,9 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
 }
 
 .bt-v95-portal-name {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.015em;
   color: #ffffff !important;
   white-space: nowrap;
   overflow: hidden;
@@ -274,6 +325,12 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   line-height: 0.8;
 }
 
+.bt-admin-sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .bt-v95-demo10 .bt-admin-collapse-btn,
 .bt-v95-demo10 .bt-admin-mobile-close-btn {
   width: 32px !important;
@@ -284,6 +341,14 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   border: 1px solid #2b2f42 !important;
   background-color: #1b1d28 !important;
   color: #cbd5e1 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bt-v95-demo10 .bt-admin-mobile-close-btn {
+  display: none;
 }
 
 .bt-v95-demo10 .bt-admin-collapse-btn:hover,
@@ -292,13 +357,7 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   color: #ffffff !important;
 }
 
-/* Quick CTA Row (Metronic v9.5 Demo 10 "Add New" button) */
-.bt-v95-sidebar-quick-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
+/* Demo 10 Secondary Action Button ("+ Add New" in demo10/index.html) */
 .bt-v95-quick-cta {
   appearance: none;
   width: 100%;
@@ -323,12 +382,6 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   border-color: #434a68 !important;
 }
 
-/* Search Input in Dark Sidebar */
-.bt-v95-demo10 .bt-admin-sidebar-search {
-  padding: 0 !important;
-  border: 0 !important;
-}
-
 .bt-v95-demo10 .bt-metronic-admin-search {
   display: flex;
   align-items: center;
@@ -346,15 +399,16 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
 }
 
 #bt-admin-sidebar .bt-metronic-admin-search input.bt-admin-nav-search-input {
+  flex: 1 1 auto;
   min-width: 0;
   height: 34px !important;
   min-height: 34px !important;
   padding: 0 4px !important;
   border: 0 !important;
-  border-radius: 0 !important;
   background-color: #1b1d28 !important;
   color: #f8fafc !important;
   font-size: 13px;
+  outline: none !important;
   box-shadow: none !important;
 }
 
@@ -370,9 +424,13 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   background-color: #1b1d28 !important;
   color: #cbd5e1 !important;
   border: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
-/* Sidebar Navigation Menu (#sidebar_menu) */
+/* Sidebar Menu (#sidebar_menu) */
 .bt-v95-demo10 .bt-admin-nav {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -397,7 +455,6 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #94a3b8 !important;
-  background-color: #13141c;
 }
 
 .bt-v95-demo10 .bt-admin-nav-list {
@@ -436,11 +493,10 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
 #bt-admin-sidebar a.bt-admin-nav-link[aria-current="page"],
 .bt-v95-demo10 .bt-admin-nav-link.is-active,
 .bt-v95-demo10 .bt-admin-nav-link[aria-current="page"] {
-  background-color: #252838 !important;
+  background-color: #26272f !important;
   border-color: #34394f !important;
   color: #ffffff !important;
   font-weight: 600;
-  box-shadow: inset 3px 0 0 #3b82f6;
 }
 
 #bt-admin-sidebar .bt-admin-nav-text {
@@ -462,10 +518,9 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
 }
 
 .bt-v95-demo10 .bt-admin-nav-link:is(:hover, .is-active, [aria-current="page"]) .bt-admin-nav-icon {
-  color: #60a5fa;
+  color: #3b82f6;
 }
 
-/* Outline Secondary Shortcuts (demo10/index.html #sidebar_secondary_menu) */
 .bt-v95-outline-group {
   padding-top: 10px;
   border-top: 1px solid #222534;
@@ -508,20 +563,6 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   flex-shrink: 0;
 }
 
-.bt-v95-demo10 .bt-admin-nav-empty {
-  padding: 12px 10px;
-  border-radius: 8px;
-  background-color: #1b1d28;
-  color: #cbd5e1;
-  font-size: 12.5px;
-}
-
-.bt-v95-demo10 .bt-admin-nav-empty button {
-  margin-top: 6px;
-  background-color: #252838 !important;
-  color: #ffffff !important;
-}
-
 /* Sidebar Footer (#sidebar_footer) */
 .bt-v95-sidebar-footer {
   display: flex;
@@ -548,6 +589,7 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   justify-content: flex-start;
   gap: 9px;
   text-align: left;
+  cursor: pointer;
 }
 
 .bt-v95-user-btn:hover {
@@ -555,12 +597,19 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   border-color: #2d3144 !important;
 }
 
-.bt-v95-avatar [data-slot="avatar-fallback"] {
-  background-color: #16a34a !important;
-  color: #ffffff !important;
+.bt-v95-avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background-color: #16a34a;
+  color: #ffffff;
   font-weight: 700;
   font-size: 13px;
-  border: 2px solid rgba(255, 255, 255, 0.22);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .bt-v95-user-meta {
@@ -601,6 +650,10 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   border: 1px solid #282c3e !important;
   background-color: #1b1d28 !important;
   color: #cbd5e1 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 .bt-v95-rail-icon-btn:hover {
@@ -641,13 +694,13 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
 }
 
 /* --------------------------------------------------------------------------
-   3. Inset Rounded Main Frame & #toolbar (demo10/index.html:2905)
+   3. Inset Rounded Main Viewport (demo10/index.html:2905)
    -------------------------------------------------------------------------- */
 .bt-v95-demo10 .bt-v95-inset-frame {
   margin: 10px 10px 10px 0;
-  border-radius: 14px;
-  border: 1px solid var(--bt-surface-border);
-  background-color: var(--bt-surface-canvas) !important;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--muted) !important;
   min-height: calc(100dvh - 20px);
   min-width: 0;
   max-width: 100%;
@@ -661,217 +714,98 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   width: 100%;
   max-width: 1380px;
   margin: 0 auto;
-  padding: 22px 26px 20px !important;
+  padding: 20px 26px 20px !important;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-width: 0;
 }
 
-.bt-v95-toolbar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 0 0 14px !important;
-  border-bottom: 1px solid var(--bt-surface-border);
-}
-
-.bt-v95-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.bt-v95-demo10 .bt-admin-page-title {
-  font-size: 24px !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.022em !important;
-  line-height: 1.22 !important;
-  color: var(--bt-text-primary) !important;
-  margin: 0 !important;
-}
-
-.bt-v95-demo10 .bt-admin-breadcrumb-list {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12.5px;
-  color: var(--bt-text-muted) !important;
-}
-
-.bt-v95-demo10 .bt-admin-breadcrumb-root {
-  color: var(--bt-text-muted);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.bt-v95-demo10 .bt-admin-breadcrumb-root:hover {
-  color: var(--bt-accent-text);
-}
-
-.bt-v95-demo10 .bt-admin-breadcrumb-item--current strong {
-  color: var(--bt-text-primary) !important;
-  font-weight: 600;
-}
-
-.bt-v95-demo10 .bt-admin-page-description {
-  margin: 4px 0 0 !important;
-  font-size: 13px !important;
-  color: var(--bt-text-secondary) !important;
-}
-
-.bt-v95-toolbar-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.bt-v95-demo10 .bt-v95-btn-outline {
-  min-height: 36px !important;
-  padding: 0 13px !important;
-  border-radius: 8px !important;
-  border: 1px solid var(--bt-surface-border-strong) !important;
-  background-color: var(--bt-surface-panel) !important;
-  color: var(--bt-text-primary) !important;
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-shadow: var(--bt-shadow-sm);
-}
-
-.bt-v95-demo10 .bt-v95-btn-outline:hover:not(:disabled) {
-  background-color: var(--bt-surface-hover) !important;
-}
-
-.bt-v95-demo10 .bt-v95-btn-mono {
-  min-height: 36px !important;
-  padding: 0 14px !important;
-  border-radius: 8px !important;
-  border: 1px solid #13141c !important;
-  background-color: #13141c !important;
-  color: #ffffff !important;
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bt-v95-demo10[data-theme="dark"] .bt-v95-btn-mono {
-  background-color: #2563eb !important;
-  border-color: #3b82f6 !important;
-  color: #ffffff !important;
-}
-
-.bt-v95-demo10 .bt-admin-slots-container {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/* Footer (demo10/index.html footer.footer) */
-.bt-v95-footer {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--bt-surface-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  font-size: 12.5px;
-  color: var(--bt-text-muted);
-}
-
-.bt-v95-footer-copy {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.bt-v95-footer-copy strong {
-  color: var(--bt-text-primary);
-  font-weight: 600;
-}
-
-.bt-v95-footer-links {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
-.bt-v95-footer-links a {
-  color: var(--bt-text-muted);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.bt-v95-footer-links a:hover {
-  color: var(--bt-accent-text);
-}
-
-/* Dropdown Portal Menu */
+/* Radix Dropdown Portal Styling (Metronic v9.5 kt-dropdown) */
 .bt-admin-portal.bt-admin-user-menu {
-  padding: 6px;
-  border: 1px solid var(--bt-surface-border, #dce3ee);
+  z-index: 95;
+  min-width: 240px;
   border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
-  color: var(--bt-text-primary, #071437);
-  background-color: var(--bt-surface-panel, #ffffff);
-  min-width: 230px;
+  border: 1px solid var(--border);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  padding: 6px;
+  box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.22);
 }
 
-.bt-admin-user-menu [data-slot="dropdown-menu-item"] {
-  cursor: pointer;
+.bt-admin-portal .bt-admin-user-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.bt-admin-portal .bt-admin-user-menu-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.bt-admin-portal [data-slot="dropdown-menu-item"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
   border-radius: 7px;
-  min-height: 36px;
   font-size: 13px;
   font-weight: 500;
+  color: var(--foreground);
+  cursor: pointer;
+  outline: none;
 }
 
-.bt-admin-user-menu [data-slot="dropdown-menu-item"]:is(:focus, [data-highlighted]) {
-  color: var(--bt-text-primary);
-  background-color: var(--bt-surface-hover);
+.bt-admin-portal [data-slot="dropdown-menu-item"]:is(:hover, [data-highlighted]) {
+  background-color: var(--accent);
+  color: var(--primary);
 }
 
-/* --------------------------------------------------------------------------
-   4. Responsive Tablet & Mobile Drawer (<= 960px & <= 640px 44px Hit Targets)
-   -------------------------------------------------------------------------- */
+.bt-admin-portal [data-slot="dropdown-menu-separator"] {
+  height: 1px;
+  margin: 5px 4px;
+  background-color: var(--border);
+}
+
+/* Responsive Tablet & Mobile Drawer (<= 960px) */
 @media (max-width: 960px) {
   .bt-admin-shell.bt-v95-demo10,
   .bt-admin-shell.bt-v95-demo10.bt-admin-shell--collapsed {
     display: flex;
     flex-direction: column;
+    background-color: var(--muted);
   }
 
   .bt-v95-mobile-header {
     display: flex;
   }
 
+  .bt-admin-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 48;
+    background-color: rgba(9, 11, 17, 0.62);
+    backdrop-filter: blur(2px);
+  }
+
   .bt-v95-demo10 .bt-v95-sidebar {
     position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    bottom: 0 !important;
-    width: min(290px, calc(100vw - 24px)) !important;
-    z-index: 60 !important;
+    inset: 0 auto 0 0 !important;
+    width: min(286px, 88vw) !important;
+    z-index: 50 !important;
     transform: translateX(-104%);
-    transition: transform 0.18s ease;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+    visibility: hidden;
+    transition: transform 0.18s ease, visibility 0.18s ease;
   }
 
   .bt-v95-demo10.bt-admin-shell--mobile-open .bt-v95-sidebar {
     transform: translateX(0);
+    visibility: visible;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
   }
 
   .bt-v95-demo10 .bt-admin-collapse-btn {
@@ -885,15 +819,15 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   }
 
   .bt-v95-demo10 .bt-v95-inset-frame {
-    margin: 0 !important;
-    border-radius: 0 !important;
-    border-inline: 0 !important;
-    border-bottom: 0 !important;
+    margin: 0;
+    border-radius: 0;
+    border: 0;
     min-height: calc(100dvh - 60px);
   }
 
   .bt-v95-demo10 .bt-admin-main {
-    padding: 16px 14px 20px !important;
+    padding: 16px 14px 18px !important;
+    gap: 16px;
   }
 
   .bt-v95-hide-sm {
@@ -902,21 +836,181 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
 }
 
 @media (max-width: 640px) {
-  .bt-v95-demo10 :is(
-    button,
-    select,
-    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-    summary,
-    a[href]
-  ) {
-    min-height: 44px !important;
+  .bt-admin-mobile-trigger-label {
+    display: none;
   }
 
-  .bt-v95-demo10 .bt-footer-links a,
-  .bt-v95-footer-links a,
-  .bt-v95-demo10 .bt-admin-breadcrumb-root {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  #bt-admin-sidebar a.bt-admin-nav-link,
+  #bt-admin-sidebar .bt-v95-outline-link,
+  #bt-admin-sidebar .bt-v95-quick-cta,
+  #bt-admin-sidebar .bt-v95-user-btn,
+  #bt-admin-sidebar .bt-v95-rail-icon-btn {
+    min-height: 44px !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   4. Admin Collection, Source Health, Schedules & Recovery (/admin/collection)
+      Restyles migrated [data-page="sources"] panels into Metronic v9.5 Demo 10
+   -------------------------------------------------------------------------- */
+:is(#main, body) .bt-admin-shell [data-page="sources"] {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Neutralize Bootstrap v8 .row / .col-* flex widths inside Metronic v9.5 Tailwind CSS Grids */
+:is(#main, body) .bt-admin-shell [data-page="sources"] .row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  --bs-gutter-x: 0 !important;
+  --bs-gutter-y: 0 !important;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] [class*="col-"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: initial !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Give full-width breathing room to wide 6-column Crawl Recovery & Source Health tables */
+:is(#main, body) .bt-admin-shell [data-page="sources"] .bt-sources-primary-grid,
+:is(#main, body) .bt-admin-shell [data-page="sources"] .bt-sources-secondary-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 20px !important;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] .bt-crawl-recovery__table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] :is(.bt-source-health, .bt-crawl-recovery, #data-recovery) {
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04) !important;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] :is(.bt-source-health__header, .bt-crawl-recovery__header) {
+  padding: 14px 20px !important;
+  background-color: #f8fafd !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 12px 12px 0 0 !important;
+}
+
+:is(#main, body) .bt-admin-shell:is(.dark, [data-theme="dark"]) [data-page="sources"] :is(.bt-source-health__header, .bt-crawl-recovery__header) {
+  background-color: #1d212d !important;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] :is(.bt-source-health__title, .bt-crawl-recovery__title) {
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.014em !important;
+  color: var(--foreground) !important;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] :is(.bt-source-health__subtext, .bt-crawl-recovery__subtitle, .bt-source-health__summary-explanation) {
+  font-size: 12.5px !important;
+  color: var(--muted-foreground) !important;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] :is(.bt-source-health__refresh-btn, .bt-crawl-recovery__btn--secondary, .schedule-card button.secondary, #data-recovery button.secondary, #crawl-import-tools button.secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--input);
+  background-color: var(--background);
+  color: var(--secondary-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] :is(.bt-source-health__refresh-btn, .bt-crawl-recovery__btn--secondary, .schedule-card button.secondary, #data-recovery button.secondary, #crawl-import-tools button.secondary):hover:not(:disabled) {
+  background-color: var(--accent);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] .schedule-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--input);
+  background-color: var(--muted);
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] .schedule-card .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] .schedule-card h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] .schedule-card .pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--secondary-foreground);
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] .audience-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] #data-recovery {
+  padding: 16px 20px;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] #data-recovery > summary {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] #data-recovery .recovery-row {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px dashed var(--input);
+  background-color: var(--muted);
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+:is(#main, body) .bt-admin-shell [data-page="sources"] #crawl-import-tools {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px dashed var(--input);
+  background-color: var(--muted);
+  display: grid;
+  gap: 8px;
+}
+

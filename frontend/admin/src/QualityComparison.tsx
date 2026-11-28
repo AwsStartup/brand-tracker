@@ -1,8 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import {Badge, Button} from './AdminModuleControls';
-import {Input} from '@/components/ui/input';
-import {Textarea} from '@/components/ui/textarea';
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
+import { Sparkles as IconSparkles } from 'lucide-react';
 import type {
   QualityComparisonProps,
   QualityPreviewInput,
@@ -10,7 +7,6 @@ import type {
   QualityPreviewRow,
   QualitySample,
 } from './quality-contracts';
-import './quality-comparison.css';
 
 const MAX_TITLE_LENGTH = 300;
 const MAX_TOTAL_CHARS = 50000;
@@ -187,6 +183,7 @@ function getSelectionTransitionLabel(row: QualityPreviewRow): string {
   return 'Không chọn';
 }
 
+/* Metronic v9.5.0 Demo 10 Quality Comparison Panel (ZERO <img> & ZERO <details>) */
 export function QualityComparison(props: QualityComparisonProps) {
   const { revision, values, busy, onPreview } = props;
   const baseId = useId();
@@ -279,9 +276,7 @@ export function QualityComparison(props: QualityComparisonProps) {
   };
 
   const handleLoadSyntheticSample = () => {
-    if (isBusy) {
-      return;
-    }
+    if (isBusy) return;
     invalidateInFlight();
     setTitle(SYNTHETIC_SAMPLE_TITLE);
     setSamplesText(SYNTHETIC_SAMPLE_LINES);
@@ -290,9 +285,7 @@ export function QualityComparison(props: QualityComparisonProps) {
   };
 
   const executePreview = () => {
-    if (isBusy) {
-      return;
-    }
+    if (isBusy) return;
 
     const reqSignature = currentSignature;
     const validation = validateAndBuildSamples(title, samplesText, limitInput);
@@ -336,9 +329,7 @@ export function QualityComparison(props: QualityComparisonProps) {
 
     previewPromise
       .then((res) => {
-        if (!mountedRef.current) {
-          return;
-        }
+        if (!mountedRef.current) return;
         if (
           requestSeqRef.current !== reqId ||
           latestSignatureRef.current !== reqSignature
@@ -356,9 +347,7 @@ export function QualityComparison(props: QualityComparisonProps) {
         });
       })
       .catch((err: unknown) => {
-        if (!mountedRef.current) {
-          return;
-        }
+        if (!mountedRef.current) return;
         if (
           requestSeqRef.current !== reqId ||
           latestSignatureRef.current !== reqSignature
@@ -382,9 +371,7 @@ export function QualityComparison(props: QualityComparisonProps) {
         });
       })
       .finally(() => {
-        if (!mountedRef.current) {
-          return;
-        }
+        if (!mountedRef.current) return;
         if (requestSeqRef.current === reqId) {
           setPendingState(null);
         }
@@ -397,19 +384,14 @@ export function QualityComparison(props: QualityComparisonProps) {
   };
 
   const selectTab = (nextTab: 'form' | 'result', focusElement?: boolean) => {
-    if (nextTab === 'result' && !canSelectResultTab) {
-      return;
-    }
+    if (nextTab === 'result' && !canSelectResultTab) return;
     setTabState({
       signature: currentSignature,
       tab: nextTab,
     });
     if (focusElement) {
-      if (nextTab === 'form') {
-        formTabRef.current?.focus();
-      } else {
-        resultTabRef.current?.focus();
-      }
+      if (nextTab === 'form') formTabRef.current?.focus();
+      else resultTabRef.current?.focus();
     }
   };
 
@@ -427,11 +409,7 @@ export function QualityComparison(props: QualityComparisonProps) {
       selectTab('form', true);
     } else if (e.key === 'End') {
       e.preventDefault();
-      if (canSelectResultTab) {
-        selectTab('result', true);
-      } else {
-        selectTab('form', true);
-      }
+      selectTab(canSelectResultTab ? 'result' : 'form', true);
     }
   };
 
@@ -450,74 +428,110 @@ export function QualityComparison(props: QualityComparisonProps) {
   return (
     <section
       ref={handleRootRef}
-      className="bt-quality-comparison"
+      className="bt-quality-comparison kt-card-content grid gap-5"
       aria-label="So sánh cách chọn bình luận"
     >
-      <header className="bt-qc-header">
-        <div className="bt-qc-header-top">
-          <h2 className="bt-qc-title">So sánh cách chọn bình luận</h2>
-          <span className="bt-qc-revision-tag">Phiên bản cấu hình #{revision}</span>
+      <header className="rounded-xl border border-border bg-muted/40 p-4 flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="relative size-[44px] shrink-0" aria-hidden="true">
+            <svg
+              className="w-full h-full stroke-primary/30 fill-primary/10"
+              fill="none"
+              height="48"
+              viewBox="0 0 44 48"
+              width="44"
+            >
+              <path
+                d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z"
+                fill=""
+              />
+              <path
+                d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z"
+                stroke=""
+              />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center text-primary">
+              <IconSparkles size={18} />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-mono">So sánh cách chọn bình luận</h2>
+            <p className="text-xs text-secondary-foreground mt-0.5">
+              Điểm ưu tiên hỗ trợ chọn bằng chứng; kết quả đang dùng quy tắc chưa được kiểm định.
+            </p>
+          </div>
         </div>
-        <p className="bt-qc-disclaimer">
-          Điểm ưu tiên hỗ trợ chọn bằng chứng; kết quả đang dùng quy tắc chưa được kiểm định.
-        </p>
+        <span
+          data-slot="badge"
+          className="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary"
+        >
+          Phiên bản cấu hình #{revision}
+        </span>
       </header>
 
       <div
-        className="bt-qc-tabs"
+        className="kt-tabs kt-tabs-line border-b border-border gap-5"
         role="tablist"
         aria-label="Chế độ xem so sánh chất lượng"
         onKeyDown={handleTabKeyDown}
       >
-        <Button
+        <button
           ref={formTabRef}
           id={formTabId}
           type="button"
           role="tab"
-          className="bt-qc-tab"
+          className={`kt-tab-toggle py-3 text-sm font-semibold cursor-pointer ${
+            activeTab === 'form' ? 'active text-primary' : 'text-secondary-foreground'
+          }`}
           aria-selected={activeTab === 'form'}
           aria-controls={formPanelId}
           tabIndex={activeTab === 'form' ? 0 : -1}
           onClick={() => selectTab('form')}
         >
           Mẫu thử
-        </Button>
-        <Button
+        </button>
+        <button
           ref={resultTabRef}
           id={resultTabId}
           type="button"
           role="tab"
-          className="bt-qc-tab"
+          className={`kt-tab-toggle py-3 text-sm font-semibold cursor-pointer ${
+            activeTab === 'result' ? 'active text-primary' : 'text-secondary-foreground'
+          }`}
           aria-selected={activeTab === 'result'}
           aria-controls={resultPanelId}
           tabIndex={activeTab === 'result' ? 0 : -1}
           disabled={!canSelectResultTab}
           onClick={() => selectTab('result')}
         >
-          <span>Kết quả</span>
-        </Button>
+          Kết quả
+        </button>
       </div>
 
       {isBusy && (
-        <div className="bt-qc-status-live" role="status" aria-live="polite">
+        <div
+          className="rounded-lg border border-primary/30 bg-primary/5 py-2.5 px-4 text-xs font-medium text-primary"
+          role="status"
+          aria-live="polite"
+        >
           Đang xử lý so sánh bình luận với cấu hình thử nghiệm...
         </div>
       )}
 
       {activeError !== null && (
-        <div className="bt-qc-alert" role="alert">
-          <p className="bt-qc-alert-text">{activeError}</p>
-          <Button
+        <div
+          className="rounded-lg border border-destructive/40 bg-red-50/70 dark:bg-red-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3"
+          role="alert"
+        >
+          <p className="text-sm font-medium text-red-800 dark:text-red-200">{activeError}</p>
+          <button
             type="button"
-            variant="outline"
-            color="neutral"
-            size="sm"
-            className="bt-qc-secondary-btn"
+            className="kt-btn kt-btn-sm kt-btn-outline bg-background"
             disabled={isBusy}
             onClick={executePreview}
           >
             Thử lại
-          </Button>
+          </button>
         </div>
       )}
 
@@ -527,20 +541,20 @@ export function QualityComparison(props: QualityComparisonProps) {
         aria-labelledby={formTabId}
         hidden={activeTab !== 'form'}
       >
-        <form className="bt-qc-form" onSubmit={handleSubmit} noValidate>
-          <div className="bt-qc-field">
-            <div className="bt-qc-field-row">
-              <label htmlFor={titleInputId} className="bt-qc-label">
+        <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
+          <div className="grid gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor={titleInputId} className="kt-form-label font-semibold text-mono">
                 Bối cảnh bài viết
               </label>
-              <span className="bt-qc-hint">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {title.length}/{MAX_TITLE_LENGTH} ký tự
               </span>
             </div>
-            <Input
+            <input
               id={titleInputId}
               type="text"
-              className="bt-qc-input"
+              className="kt-input"
               value={title}
               maxLength={MAX_TITLE_LENGTH}
               disabled={isBusy}
@@ -549,18 +563,18 @@ export function QualityComparison(props: QualityComparisonProps) {
             />
           </div>
 
-          <div className="bt-qc-field">
-            <div className="bt-qc-field-row">
-              <label htmlFor={samplesTextareaId} className="bt-qc-label">
+          <div className="grid gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor={samplesTextareaId} className="kt-form-label font-semibold text-mono">
                 Bình luận mẫu (mỗi dòng một bình luận)
               </label>
-              <span className="bt-qc-hint">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {nonEmptyCount}/{MAX_NONEMPTY_LINES} dòng · {samplesText.length}/{MAX_TOTAL_CHARS} ký tự
               </span>
             </div>
-            <Textarea
+            <textarea
               id={samplesTextareaId}
-              className="bt-qc-textarea"
+              className="kt-textarea p-3"
               value={samplesText}
               disabled={isBusy}
               onChange={handleSamplesChange}
@@ -569,14 +583,14 @@ export function QualityComparison(props: QualityComparisonProps) {
             />
           </div>
 
-          <div className="bt-qc-field">
-            <label htmlFor={limitInputId} className="bt-qc-label">
+          <div className="grid gap-1.5 max-w-xs">
+            <label htmlFor={limitInputId} className="kt-form-label font-semibold text-mono">
               Giới hạn số bình luận được chọn (1–50)
             </label>
-            <Input
+            <input
               id={limitInputId}
               type="number"
-              className="bt-qc-input bt-qc-input-limit"
+              className="kt-input tabular-nums"
               min={MIN_LIMIT}
               max={MAX_LIMIT}
               step={1}
@@ -586,31 +600,23 @@ export function QualityComparison(props: QualityComparisonProps) {
             />
           </div>
 
-          <div className="bt-qc-actions">
-            <Button
+          <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-border">
+            <button
               type="button"
-              variant="outline"
-              color="neutral"
-              size="md"
-              className="bt-qc-secondary-btn"
+              className="kt-btn kt-btn-outline"
               disabled={isBusy}
               onClick={handleLoadSyntheticSample}
             >
               Nạp mẫu minh họa
-            </Button>
+            </button>
 
-            <div className="bt-qc-actions-right">
-              <Button
-                type="submit"
-                variant="solid"
-                color="accent"
-                size="md"
-                className="bt-qc-submit-btn"
-                disabled={isBusy}
-              >
-                Xem so sánh
-              </Button>
-            </div>
+            <button
+              type="submit"
+              className="kt-btn kt-btn-primary"
+              disabled={isBusy}
+            >
+              Xem so sánh
+            </button>
           </div>
         </form>
       </div>
@@ -622,148 +628,159 @@ export function QualityComparison(props: QualityComparisonProps) {
         hidden={activeTab !== 'result'}
       >
         {activeResult !== null ? (
-          <div className="bt-qc-result-panel">
-            <div className="bt-qc-summary-strip" aria-label="Tóm tắt số lượng so sánh">
-              <div className="bt-qc-summary-item">
-                <span className="bt-qc-summary-label">Tổng quan sát</span>
-                <span className="bt-qc-summary-value">{activeResult.observed}</span>
-              </div>
-              <div className="bt-qc-summary-item">
-                <span className="bt-qc-summary-label">Chọn trước</span>
-                <span className="bt-qc-summary-value">{activeResult.selectedBefore}</span>
-              </div>
-              <div className="bt-qc-summary-item">
-                <span className="bt-qc-summary-label">Chọn sau</span>
-                <span className="bt-qc-summary-value">{activeResult.selectedAfter}</span>
-              </div>
-              <div className="bt-qc-summary-item">
-                <span className="bt-qc-summary-label">Mới đưa vào</span>
-                <span className="bt-qc-summary-value">{activeResult.entered}</span>
-              </div>
-              <div className="bt-qc-summary-item">
-                <span className="bt-qc-summary-label">Loại ra</span>
-                <span className="bt-qc-summary-value">{activeResult.left}</span>
-              </div>
+          <div className="grid gap-4">
+            <div
+              className="grid grid-cols-2 sm:grid-cols-5 gap-3"
+              aria-label="Tóm tắt số lượng so sánh"
+            >
+              {[
+                ['Tổng quan sát', activeResult.observed],
+                ['Chọn trước', activeResult.selectedBefore],
+                ['Chọn sau', activeResult.selectedAfter],
+                ['Mới đưa vào', activeResult.entered],
+                ['Loại ra', activeResult.left],
+              ].map(([lbl, val]) => (
+                <div
+                  key={String(lbl)}
+                  className="border border-dashed border-input rounded-lg px-3.5 py-2.5 bg-muted/30"
+                >
+                  <div className="text-lg font-bold text-mono tabular-nums">{val}</div>
+                  <div className="text-xs text-secondary-foreground">{lbl}</div>
+                </div>
+              ))}
             </div>
 
-            <p className="bt-qc-meta-line">
+            <p className="text-xs text-secondary-foreground">
               Phiên bản #{activeResult.revision} · Quy tắc chưa được kiểm định · Mã hiện tại:{' '}
               {activeResult.currentHash || '—'} · Mã thử nghiệm: {activeResult.candidateHash || '—'}
             </p>
 
             {activeResult.rows.length === 0 ? (
-              <div className="bt-qc-empty">
-                <span>Không có dòng bình luận nào trong kết quả trả về.</span>
-                <Button
+              <div className="rounded-lg border border-dashed border-input p-6 text-center grid gap-2 justify-items-center">
+                <span className="text-sm text-secondary-foreground">
+                  Không có dòng bình luận nào trong kết quả trả về.
+                </span>
+                <button
                   type="button"
-                  variant="outline"
-                  color="neutral"
-                  size="sm"
-                  className="bt-qc-secondary-btn"
+                  className="kt-btn kt-btn-sm kt-btn-outline"
                   disabled={isBusy}
                   onClick={executePreview}
                 >
                   Thử lại
-                </Button>
+                </button>
               </div>
             ) : (
-              <div className="bt-qc-table-scroll">
-                <Table className="bt-qc-table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col" className="bt-qc-col-comment">
+              <div className="kt-scrollable-x-auto rounded-xl border border-border">
+                <table className="kt-table table-auto kt-table-border w-full">
+                  <thead>
+                    <tr className="bg-accent/60">
+                      <th scope="col" className="text-start text-xs font-semibold py-3 px-4">
                         Bình luận nguồn
-                      </TableHead>
-                      <TableHead scope="col">Vai trò ghi nhận</TableHead>
-                      <TableHead scope="col">Trước (Điểm / Hạng)</TableHead>
-                      <TableHead scope="col">Trạng thái trước</TableHead>
-                      <TableHead scope="col">Sau (Điểm / Hạng)</TableHead>
-                      <TableHead scope="col">Trạng thái sau</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                      </th>
+                      <th scope="col" className="text-start text-xs font-semibold py-3 px-4">
+                        Vai trò ghi nhận
+                      </th>
+                      <th scope="col" className="text-start text-xs font-semibold py-3 px-4">
+                        Trước (Điểm / Hạng)
+                      </th>
+                      <th scope="col" className="text-start text-xs font-semibold py-3 px-4">
+                        Trạng thái trước
+                      </th>
+                      <th scope="col" className="text-start text-xs font-semibold py-3 px-4">
+                        Sau (Điểm / Hạng)
+                      </th>
+                      <th scope="col" className="text-start text-xs font-semibold py-3 px-4">
+                        Trạng thái sau
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {activeResult.rows.map((row) => {
                       const transitionLabel = getSelectionTransitionLabel(row);
                       return (
-                        <TableRow key={row.id}>
-                          <TableCell className="bt-qc-col-comment">
-                            <div className="bt-qc-comment-header">
-                              <span className="bt-qc-comment-id">{row.id}</span>
+                        <tr key={row.id}>
+                          <td className="py-3 px-4 min-w-[240px]">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-mono text-xs font-semibold text-mono">
+                                {row.id}
+                              </span>
                               {!row.contextComplete && (
-                                <span className="bt-qc-context-missing">
+                                <span className="bt-qc-context-missing text-xs font-semibold text-yellow-800 dark:text-yellow-400">
                                   Thiếu bối cảnh
                                 </span>
                               )}
                             </div>
-                            <p className="bt-qc-comment-text">{row.text}</p>
-                          </TableCell>
-                          <TableCell>
-                            <div className="bt-qc-roles-list">
+                            <p className="text-sm text-foreground">{row.text}</p>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex flex-wrap gap-1.5">
                               {Array.isArray(row.roles) && row.roles.length > 0 ? (
                                 row.roles.map((role, roleIdx) => (
-                                  <Badge
+                                  <span
                                     key={`${row.id}-role-${roleIdx}-${role}`}
-                                    size="xs"
-                                    color="secondary"
-                                    shape="pill"
+                                    data-slot="badge"
+                                    className="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary"
                                   >
                                     {formatRoleLabel(String(role))}
-                                  </Badge>
+                                  </span>
                                 ))
                               ) : (
-                                <span className="bt-qc-metric-sub">Chưa gắn vai trò</span>
+                                <span className="text-xs text-muted-foreground">Chưa gắn vai trò</span>
                               )}
                             </div>
-                          </TableCell>
-                          <TableCell className="bt-qc-metric-cell">
-                            <span>Điểm: {row.beforePriority}</span>
-                            <span className="bt-qc-metric-sub">Hạng #{row.beforeRank}</span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              size="xs"
-                              color={row.beforeSelected ? 'primary' : 'tertiary'}
-                              shape="pill"
+                          </td>
+                          <td className="py-3 px-4 text-xs tabular-nums">
+                            <div className="font-semibold text-mono">Điểm: {row.beforePriority}</div>
+                            <div className="text-muted-foreground">Hạng #{row.beforeRank}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span
+                              data-slot="badge"
+                              className={`kt-badge kt-badge-sm kt-badge-outline ${
+                                row.beforeSelected ? 'kt-badge-primary' : 'kt-badge-secondary'
+                              }`}
                             >
                               {row.beforeSelected ? 'Được chọn' : 'Không chọn'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="bt-qc-metric-cell">
-                            <span>Điểm: {row.afterPriority}</span>
-                            <span className="bt-qc-metric-sub">Hạng #{row.afterRank}</span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              size="xs"
-                              color={row.afterSelected ? 'accent' : 'tertiary'}
-                              shape="pill"
-                            >
-                              {row.afterSelected ? 'Được chọn' : 'Không chọn'}
-                            </Badge>
-                            <span className="bt-qc-metric-sub">{transitionLabel}</span>
-                          </TableCell>
-                        </TableRow>
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-xs tabular-nums">
+                            <div className="font-semibold text-mono">Điểm: {row.afterPriority}</div>
+                            <div className="text-muted-foreground">Hạng #{row.afterRank}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="grid gap-1 justify-items-start">
+                              <span
+                                data-slot="badge"
+                                className={`kt-badge kt-badge-sm kt-badge-outline ${
+                                  row.afterSelected ? 'kt-badge-success' : 'kt-badge-secondary'
+                                }`}
+                              >
+                                {row.afterSelected ? 'Được chọn' : 'Không chọn'}
+                              </span>
+                              <span className="text-xs text-muted-foreground">{transitionLabel}</span>
+                            </div>
+                          </td>
+                        </tr>
                       );
                     })}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
         ) : (
-          <div className="bt-qc-empty">
-            <span>Chưa có kết quả so sánh cho mẫu thử hiện tại.</span>
-            <Button
+          <div className="rounded-lg border border-dashed border-input p-6 text-center grid gap-2 justify-items-center">
+            <span className="text-sm text-secondary-foreground">
+              Chưa có kết quả so sánh cho mẫu thử hiện tại.
+            </span>
+            <button
               type="button"
-              variant="outline"
-              color="neutral"
-              size="sm"
-              className="bt-qc-secondary-btn"
+              className="kt-btn kt-btn-sm kt-btn-outline"
               disabled={isBusy}
               onClick={executePreview}
             >
               Thử lại
-            </Button>
+            </button>
           </div>
         )}
       </div>

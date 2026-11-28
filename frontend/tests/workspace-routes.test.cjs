@@ -36,7 +36,7 @@ test('billing and account remain utilities instead of duplicate business section
 });
 
 test('admin subpages retain the protected admin entry and resolve to one explicit screen', () => {
-  const pages = ['customers','plans','orders','payments','audit','operations','measurement','ai-calls','email'];
+  const pages = ['customers','plans','orders','payments','audit','operations','system-config','collection','measurement','ai-calls','email','widgets'];
   assert.equal(routes.resolve('admin').adminPage,'overview');
   for(const name of pages) {
     const route=routes.resolve('admin/'+name);

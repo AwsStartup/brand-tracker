@@ -73,11 +73,26 @@ async function reviewPurchase(plan){
 async function loadDiscounts(){
   const root=$('admin-discounts');if(!root)return;
   const items=await api('/api/admin/discounts');root.replaceChildren();
-  if(!items.length)root.append(el('p','Chưa có mã ưu đãi. Tạo bản nháp rồi bật khi chiến dịch sẵn sàng.','hint'));
+  if(!items.length){
+    root.append(el('div','Chưa có mã ưu đãi. Tạo bản nháp rồi bật khi chiến dịch sẵn sàng.','rounded-xl border border-dashed border-input p-4 text-center text-xs text-secondary-foreground'));
+    return;
+  }
   for(const d of items){
-    const row=el('article',null,'business-row');
-    row.append(el('strong',`${d.code} · giảm ${d.percent}% · ${d.enabled?'Đã bật':'Đang tắt'}`),el('p',d.name),el('p',`${d.paid} đã thanh toán · ${d.reserved} đang giữ chỗ / ${d.maxRedemptions} lượt`),el('small',`${businessDate(d.startsUtc)} → ${businessDate(d.endsUtc)}`),el('p',`${d.firstPurchaseOnly?'Chỉ lần mua đầu':'Cho phép khách đã mua'} · 1 lần / tài khoản${d.eligibleEmail?' · Chỉ dành cho '+d.eligibleEmail:''}`));
-    row.append(businessButton(d.enabled?'Tạm tắt mã':'Bật mã',async()=>{await api('/api/admin/discounts/'+d.id+'/state','POST',{enabled:!d.enabled});await loadDiscounts();}));root.append(row);
+    const row=el('article',null,'rounded-xl border border-border bg-muted/20 p-3.5 flex flex-wrap items-center justify-between gap-3');
+    const info=el('div',null,'grid gap-1 min-w-0');
+    const top=el('div',null,'flex items-center flex-wrap gap-2');
+    top.append(
+      el('strong',d.code,'font-mono text-sm font-bold text-mono'),
+      el('span',`−${d.percent}%`,'kt-badge kt-badge-xs kt-badge-outline kt-badge-primary'),
+      el('span',d.enabled?'Đã bật':'Đang tắt',`kt-badge kt-badge-xs kt-badge-outline ${d.enabled?'kt-badge-success':'kt-badge-secondary'}`)
+    );
+    info.append(
+      top,
+      el('p',`${d.name} · ${d.paid} đã thanh toán · ${d.reserved} giữ chỗ / ${d.maxRedemptions} lượt`,'text-xs text-foreground'),
+      el('small',`${businessDate(d.startsUtc)} → ${businessDate(d.endsUtc)} · ${d.firstPurchaseOnly?'Chỉ lần mua đầu':'Cho phép khách đã mua'}${d.eligibleEmail?' · '+d.eligibleEmail:''}`,'text-xs text-muted-foreground tabular-nums')
+    );
+    row.append(info,businessButton(d.enabled?'Tạm tắt mã':'Bật mã',async()=>{await api('/api/admin/discounts/'+d.id+'/state','POST',{enabled:!d.enabled});await loadDiscounts();},`kt-btn kt-btn-sm ${d.enabled?'kt-btn-outline':'kt-btn-primary'}`));
+    root.append(row);
   }
 }
 

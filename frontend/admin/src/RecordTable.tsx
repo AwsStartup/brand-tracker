@@ -1,10 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input, InputWrapper } from '@/components/ui/input';
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { AdminRecord, RecordTableProps, RecordValue } from './contracts';
 
 function isNativeHtmlElement(value: RecordValue): value is HTMLElement {
@@ -49,23 +44,23 @@ function NativeCellHost({ element }: NativeCellHostProps): React.ReactElement {
     };
   }, [element]);
 
-  return <div ref={containerRef} className="bt-record-native-slot" />;
+  return <div ref={containerRef} className="min-w-0" />;
 }
 
 function renderRecordCellValue(value: RecordValue): React.ReactNode {
   if (value === null || value === undefined) {
-    return <span className="bt-record-null">Chưa ghi nhận</span>;
+    return <span className="text-xs text-muted-foreground">Chưa ghi nhận</span>;
   }
   if (typeof value === 'number') {
-    return <span className="bt-record-number">{String(value)}</span>;
+    return <span className="font-semibold text-sm text-mono tabular-nums">{String(value)}</span>;
   }
   if (typeof value === 'string') {
-    return <span className="bt-record-text">{value}</span>;
+    return <span className="text-sm text-foreground">{value}</span>;
   }
   if (isNativeHtmlElement(value)) {
     return <NativeCellHost element={value} />;
   }
-  return <span className="bt-record-null">Chưa ghi nhận</span>;
+  return <span className="text-xs text-muted-foreground">Chưa ghi nhận</span>;
 }
 
 function rowMatchesQuery(row: AdminRecord, normalizedQuery: string): boolean {
@@ -95,13 +90,15 @@ function resolveTableIconClass(caption: string): string {
   return 'ki-row-horizontal';
 }
 
+/* Metronic v9.5.0 Demo 10 Datatable Card (network/user-table/saas-users.html & security-log.html) */
 export function RecordTable(props: RecordTableProps): React.ReactElement {
   const { caption, columns, rows, emptyText } = props;
   const [filterText, setFilterText] = useState<string>('');
   const tableId = useId();
   const captionId = `${tableId}-caption`;
-  // Bound native cells have their own server-backed filters and editing state.
-  const canLocalFilter = rows.every((row) => row.cells.every((cell) => !isNativeHtmlElement(cell)));
+  const canLocalFilter = rows.every((row) =>
+    row.cells.every((cell) => !isNativeHtmlElement(cell)),
+  );
 
   const normalizedQuery = useMemo(
     () => normalizeSearchText(filterText),
@@ -124,125 +121,158 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
   const iconCls = resolveTableIconClass(caption);
 
   return (
-    <Card className="bt-record-table-container bt-v95-card-grid" data-record-table="true">
-      <div className="bt-record-table-toolbar bt-v95-card-header">
-        <div className="bt-record-table-heading">
-          <span className="bt-v95-card-icon" aria-hidden="true">
-            <i className={`ki-filled ${iconCls}`} />
+    <div className="kt-card kt-card-grid min-w-full" data-record-table="true">
+      <div className="kt-card-header flex-wrap gap-2 py-3.5">
+        <div className="flex items-center flex-wrap gap-2.5">
+          <span
+            className="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary shrink-0"
+            aria-hidden="true"
+          >
+            <i className={`ki-filled ${iconCls} text-base`} />
           </span>
-          <span className="bt-record-table-title" id={captionId}>
+          <h3 className="font-semibold text-sm text-mono" id={captionId}>
             {caption}
-          </span>
-          <Badge size="sm" variant="secondary" appearance="light" className="bt-v95-count-badge">
+          </h3>
+          <span
+            data-slot="badge"
+            className="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary"
+          >
             {isFiltering
               ? `${visibleRows.length}/${rows.length} bản ghi`
               : `${rows.length} bản ghi`}
-          </Badge>
+          </span>
         </div>
 
         {canLocalFilter && rows.length > 0 && (
-          <InputWrapper className="bt-record-table-filter">
-            <Search size={15} aria-hidden="true" />
-            <Input
-              value={filterText}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setFilterText(event.target.value)
-              }
-              placeholder="Lọc các bản ghi trong trang..."
-              aria-label={`Lọc dữ liệu trong bảng ${caption}`}
-              className="bt-record-search-input"
-            />
-            {filterText.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                mode="icon"
-                className="bt-record-search-clear"
-                onClick={() => setFilterText('')}
-                aria-label="Xóa bộ lọc bảng"
-              >
-                <X size={14} aria-hidden="true" />
-              </Button>
-            )}
-          </InputWrapper>
+          <div className="flex flex-wrap gap-2 lg:gap-4">
+            <label className="kt-input kt-input-sm w-60">
+              <Search size={14} aria-hidden="true" className="text-muted-foreground shrink-0" />
+              <input
+                type="text"
+                value={filterText}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  setFilterText(event.target.value)
+                }
+                placeholder="Lọc các bản ghi trong trang..."
+                aria-label={`Lọc dữ liệu trong bảng ${caption}`}
+              />
+              {filterText.length > 0 && (
+                <button
+                  type="button"
+                  className="kt-btn kt-btn-xs kt-btn-icon kt-btn-ghost -me-1.5"
+                  onClick={() => setFilterText('')}
+                  aria-label="Xóa bộ lọc bảng"
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </label>
+          </div>
         )}
       </div>
 
-      <div
-        className="bt-record-table-scroll"
-        role="region"
-        aria-label={caption}
-        tabIndex={0}
-      >
-        <Table className="bt-record-table bt-v95-table">
-          <TableCaption className="bt-record-table-caption">{caption}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              {columns.map((columnLabel, colIndex) => (
-                <TableHead key={`${columnLabel}-${colIndex}`} scope="col">
-                  {columnLabel}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visibleRows.length > 0 ? (
-              visibleRows.map((row) => (
-                <TableRow key={row.id} className="bt-record-row">
-                  {columns.map((columnLabel, colIndex) => {
-                    const cellValue = row.cells[colIndex];
-                    const isNumeric = typeof cellValue === 'number';
-                    const isNative = isNativeHtmlElement(cellValue);
-                    return (
-                      <TableCell
-                        key={`${row.id}-col-${colIndex}`}
-                        data-column={columnLabel}
-                        data-cell-type={
-                          isNative
-                            ? 'control'
-                            : isNumeric
-                              ? 'number'
-                              : cellValue === null || cellValue === undefined
-                                ? 'empty'
-                                : 'text'
-                        }
-                      >
-                        {renderRecordCellValue(cellValue)}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow className="bt-record-empty-row">
-                <TableCell colSpan={colSpan} className="bt-record-empty-cell">
-                  <div className="bt-record-empty-state" role="status">
-                    {isFiltering ? (
-                      <>
-                        <p className="bt-record-empty-text">
-                          Không có bản ghi nào khớp với bộ lọc &ldquo;
-                          {filterText.trim()}&rdquo;.
-                        </p>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setFilterText('')}
+      <div className="kt-card-content">
+        <div
+          className="kt-scrollable-x-auto"
+          role="region"
+          aria-label={caption}
+          tabIndex={0}
+        >
+          <table className="kt-table table-auto kt-table-border w-full">
+            <caption className="bt-sr-only">{caption}</caption>
+            <thead>
+              <tr className="bg-accent/60">
+                {columns.map((columnLabel, colIndex) => (
+                  <th
+                    key={`${columnLabel}-${colIndex}`}
+                    scope="col"
+                    className="text-start text-xs font-semibold text-secondary-foreground py-3 px-4"
+                  >
+                    <span className="kt-table-col">
+                      <span className="kt-table-col-label">{columnLabel}</span>
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-foreground font-normal">
+              {visibleRows.length > 0 ? (
+                visibleRows.map((row) => (
+                  <tr key={row.id} className="hover:bg-muted/50">
+                    {columns.map((columnLabel, colIndex) => {
+                      const cellValue = row.cells[colIndex];
+                      const isNumeric = typeof cellValue === 'number';
+                      const isNative = isNativeHtmlElement(cellValue);
+                      return (
+                        <td
+                          key={`${row.id}-col-${colIndex}`}
+                          className="py-3.5 px-4 align-middle"
+                          data-column={columnLabel}
+                          data-cell-type={
+                            isNative
+                              ? 'control'
+                              : isNumeric
+                                ? 'number'
+                                : cellValue === null || cellValue === undefined
+                                  ? 'empty'
+                                  : 'text'
+                          }
                         >
-                          Xóa bộ lọc
-                        </Button>
-                      </>
-                    ) : (
-                      <p className="bt-record-empty-text">{resolvedEmptyText}</p>
-                    )}
-                  </div>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+                          {renderRecordCellValue(cellValue)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={colSpan} className="py-10 px-5 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2.5" role="status">
+                      <div className="relative size-[46px] shrink-0" aria-hidden="true">
+                        <svg
+                          className="w-full h-full stroke-border fill-muted/80"
+                          fill="none"
+                          height="48"
+                          viewBox="0 0 44 48"
+                          width="44"
+                        >
+                          <path
+                            d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z"
+                            fill=""
+                          />
+                          <path
+                            d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z"
+                            stroke=""
+                          />
+                        </svg>
+                        <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
+                          <i className={`ki-filled ${iconCls} text-lg`} />
+                        </div>
+                      </div>
+                      {isFiltering ? (
+                        <>
+                          <p className="text-sm text-secondary-foreground">
+                            Không có bản ghi nào khớp với bộ lọc &ldquo;{filterText.trim()}&rdquo;.
+                          </p>
+                          <button
+                            type="button"
+                            className="kt-btn kt-btn-sm kt-btn-outline"
+                            onClick={() => setFilterText('')}
+                          >
+                            Xóa bộ lọc
+                          </button>
+                        </>
+                      ) : (
+                        <p className="text-sm text-secondary-foreground">{resolvedEmptyText}</p>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </Card>
+    </div>
   );
 }

@@ -1,12 +1,16 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import {Badge, Button, IconButton, Tooltip} from './AdminModuleControls';
-import {Columns3 as IconColumns, Info as IconInfoCircle, RefreshCw as IconRefresh, Settings as IconSettings, TriangleAlert as IconAlertTriangle} from 'lucide-react';
-import {Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
+import {
+  Columns3 as IconColumns,
+  Database as IconDatabase,
+  Info as IconInfoCircle,
+  RefreshCw as IconRefresh,
+  Settings as IconSettings,
+  TriangleAlert as IconAlertTriangle,
+} from 'lucide-react';
 import type {
   RecoveryCounts,
   RecoveryOperationsProps,
 } from './recovery-contracts';
-import './recovery-operations.css';
 
 type CountKey = keyof RecoveryCounts;
 
@@ -23,21 +27,9 @@ const SUMMARY_CARDS: ReadonlyArray<{
   note: string;
   attentionWhenPositive?: boolean;
 }> = [
-  {
-    key: 'total',
-    label: 'Tổng phiên',
-    note: 'Tổng phiên thu thập hiện đang lưu',
-  },
-  {
-    key: 'running',
-    label: 'Đang xử lý',
-    note: 'Phiên đang giữ quyền thực thi',
-  },
-  {
-    key: 'deferred',
-    label: 'Đang hẹn lại',
-    note: 'Phiên tạm hoãn chờ lượt kế tiếp',
-  },
+  { key: 'total', label: 'Tổng phiên', note: 'Tổng phiên thu thập hiện đang lưu' },
+  { key: 'running', label: 'Đang xử lý', note: 'Phiên đang giữ quyền thực thi' },
+  { key: 'deferred', label: 'Đang hẹn lại', note: 'Phiên tạm hoãn chờ lượt kế tiếp' },
   {
     key: 'due',
     label: 'Đến hạn xét lại',
@@ -59,78 +51,18 @@ const SUMMARY_CARDS: ReadonlyArray<{
 ];
 
 const ALL_STATUS_COLUMNS: ReadonlyArray<StatusColumnDef> = [
-  {
-    key: 'total',
-    label: 'Tổng phiên',
-    shortHint: 'Tổng số phiên ghi nhận của nguồn',
-    isPrimary: true,
-  },
-  {
-    key: 'queued',
-    label: 'Đang chờ',
-    shortHint: 'Phiên đang xếp hàng chờ xử lý',
-    isPrimary: false,
-  },
-  {
-    key: 'running',
-    label: 'Đang xử lý',
-    shortHint: 'Phiên đang thực thi',
-    isPrimary: true,
-  },
-  {
-    key: 'deferred',
-    label: 'Đang hẹn lại',
-    shortHint: 'Phiên đang hẹn xét lại sau',
-    isPrimary: true,
-  },
-  {
-    key: 'due',
-    label: 'Đến hạn xét lại',
-    shortHint: 'Phiên đủ điều kiện xét lại (còn phụ thuộc cấp phép/ngân sách)',
-    isPrimary: true,
-  },
-  {
-    key: 'expiredLease',
-    label: 'Mất quyền xử lý cũ',
-    shortHint: 'Phiên hết hạn giữ quyền xử lý cũ, đủ điều kiện xét lại',
-    isPrimary: true,
-  },
-  {
-    key: 'unconfirmed',
-    label: 'Chưa rõ tiến trình',
-    shortHint: 'Phiên chưa xác nhận trạng thái tiến trình',
-    isPrimary: true,
-  },
-  {
-    key: 'partial',
-    label: 'Lưu một phần',
-    shortHint: 'Đã lưu dữ liệu thu thập một phần (không phải toàn bộ bình luận)',
-    isPrimary: false,
-  },
-  {
-    key: 'failed',
-    label: 'Thất bại',
-    shortHint: 'Phiên dừng do lỗi sau các lần thử',
-    isPrimary: false,
-  },
-  {
-    key: 'complete',
-    label: 'Hoàn tất',
-    shortHint: 'Phiên đã hoàn thành chu kỳ thu thập',
-    isPrimary: false,
-  },
-  {
-    key: 'cancelled',
-    label: 'Đã hủy',
-    shortHint: 'Phiên đã bị hủy theo lệnh hoặc chính sách',
-    isPrimary: false,
-  },
-  {
-    key: 'other',
-    label: 'Khác',
-    shortHint: 'Trạng thái phân loại khác',
-    isPrimary: false,
-  },
+  { key: 'total', label: 'Tổng phiên', shortHint: 'Tổng số phiên ghi nhận của nguồn', isPrimary: true },
+  { key: 'queued', label: 'Đang chờ', shortHint: 'Phiên đang xếp hàng chờ xử lý', isPrimary: false },
+  { key: 'running', label: 'Đang xử lý', shortHint: 'Phiên đang thực thi', isPrimary: true },
+  { key: 'deferred', label: 'Đang hẹn lại', shortHint: 'Phiên đang hẹn xét lại sau', isPrimary: true },
+  { key: 'due', label: 'Đến hạn xét lại', shortHint: 'Phiên đủ điều kiện xét lại', isPrimary: true },
+  { key: 'expiredLease', label: 'Mất quyền xử lý cũ', shortHint: 'Phiên hết hạn giữ quyền xử lý cũ', isPrimary: true },
+  { key: 'unconfirmed', label: 'Chưa rõ tiến trình', shortHint: 'Phiên chưa xác nhận trạng thái tiến trình', isPrimary: true },
+  { key: 'partial', label: 'Lưu một phần', shortHint: 'Đã lưu dữ liệu thu thập một phần', isPrimary: false },
+  { key: 'failed', label: 'Thất bại', shortHint: 'Phiên dừng do lỗi sau các lần thử', isPrimary: false },
+  { key: 'complete', label: 'Hoàn tất', shortHint: 'Phiên đã hoàn thành chu kỳ thu thập', isPrimary: false },
+  { key: 'cancelled', label: 'Đã hủy', shortHint: 'Phiên đã bị hủy theo lệnh hoặc chính sách', isPrimary: false },
+  { key: 'other', label: 'Khác', shortHint: 'Trạng thái phân loại khác', isPrimary: false },
 ];
 
 const KNOWN_SOURCE_LABELS: Readonly<Record<string, string>> = {
@@ -153,11 +85,7 @@ function formatCountValue(value: unknown): {
   numericValue: number | null;
 } {
   if (!isValidSafeCount(value)) {
-    return {
-      text: 'Chưa ghi nhận',
-      isMissing: true,
-      numericValue: null,
-    };
+    return { text: 'Chưa ghi nhận', isMissing: true, numericValue: null };
   }
   return {
     text: value.toLocaleString('vi-VN'),
@@ -171,17 +99,11 @@ function formatTimestampVi(asOfUtc: unknown): {
   isoAttr?: string;
   isMissing: boolean;
 } {
-  if (typeof asOfUtc !== 'string') {
-    return { text: 'Chưa ghi nhận', isMissing: true };
-  }
+  if (typeof asOfUtc !== 'string') return { text: 'Chưa ghi nhận', isMissing: true };
   const trimmed = asOfUtc.trim();
-  if (!trimmed || /^\d+$/.test(trimmed)) {
-    return { text: 'Chưa ghi nhận', isMissing: true };
-  }
+  if (!trimmed || /^\d+$/.test(trimmed)) return { text: 'Chưa ghi nhận', isMissing: true };
   const parsedMs = Date.parse(trimmed);
-  if (!Number.isFinite(parsedMs)) {
-    return { text: 'Chưa ghi nhận', isMissing: true };
-  }
+  if (!Number.isFinite(parsedMs)) return { text: 'Chưa ghi nhận', isMissing: true };
   try {
     const date = new Date(parsedMs);
     const formatter = new Intl.DateTimeFormat('vi-VN', {
@@ -208,18 +130,14 @@ function resolveSourceLabel(rawSource: unknown): {
   displayName: string;
   rawSlug: string | null;
 } {
-  if (typeof rawSource !== 'string') {
-    return { displayName: 'Nguồn chưa xác định', rawSlug: null };
-  }
+  if (typeof rawSource !== 'string') return { displayName: 'Nguồn chưa xác định', rawSlug: null };
   const trimmed = rawSource.trim();
-  if (!trimmed) {
-    return { displayName: 'Nguồn chưa xác định', rawSlug: null };
-  }
+  if (!trimmed) return { displayName: 'Nguồn chưa xác định', rawSlug: null };
   const normalized = trimmed.toLowerCase();
-  const mapped = Object.hasOwn(KNOWN_SOURCE_LABELS, normalized) ? KNOWN_SOURCE_LABELS[normalized] : undefined;
-  if (mapped) {
-    return { displayName: mapped, rawSlug: normalized };
-  }
+  const mapped = Object.hasOwn(KNOWN_SOURCE_LABELS, normalized)
+    ? KNOWN_SOURCE_LABELS[normalized]
+    : undefined;
+  if (mapped) return { displayName: mapped, rawSlug: normalized };
   return { displayName: trimmed, rawSlug: null };
 }
 
@@ -227,6 +145,7 @@ function isTotalsAllZero(totals: RecoveryCounts | undefined | null): boolean {
   return totals?.total === 0;
 }
 
+/* Metronic v9.5.0 Demo 10 Collection Recovery Snapshot (ZERO <img> tags) */
 export function RecoveryOperations(
   props: RecoveryOperationsProps,
 ): React.JSX.Element {
@@ -251,15 +170,10 @@ export function RecoveryOperations(
 
   const prevSnapshotRef = useRef(snapshot);
   const prevPropErrorRef = useRef(error);
-  if (
-    prevSnapshotRef.current !== snapshot ||
-    prevPropErrorRef.current !== error
-  ) {
+  if (prevSnapshotRef.current !== snapshot || prevPropErrorRef.current !== error) {
     prevSnapshotRef.current = snapshot;
     prevPropErrorRef.current = error;
-    if (localRefreshError) {
-      setLocalRefreshError('');
-    }
+    if (localRefreshError) setLocalRefreshError('');
   }
 
   const isBusy = Boolean(busy) || isRefreshPending;
@@ -276,11 +190,7 @@ export function RecoveryOperations(
     }
 
     if (wasBusy && !isBusy) {
-      if (!activeError) {
-        setLiveStatusMessage('Đã cập nhật số liệu khôi phục thu thập.');
-      } else {
-        setLiveStatusMessage('');
-      }
+      setLiveStatusMessage(!activeError ? 'Đã cập nhật số liệu khôi phục thu thập.' : '');
 
       const targetType = focusReturnTargetRef.current;
       const userMovedFocus = userMovedFocusWhileBusyRef.current;
@@ -307,25 +217,16 @@ export function RecoveryOperations(
     }
   }, [isBusy, activeError]);
 
-  const handlePanelFocusCapture = (
-    event: React.FocusEvent<HTMLElement>,
-  ): void => {
-    if (!isBusy) {
-      return;
-    }
+  const handlePanelFocusCapture = (event: React.FocusEvent<HTMLElement>): void => {
+    if (!isBusy) return;
     const target = event.target;
-    if (
-      target !== refreshButtonRef.current &&
-      target !== retryButtonRef.current
-    ) {
+    if (target !== refreshButtonRef.current && target !== retryButtonRef.current) {
       userMovedFocusWhileBusyRef.current = true;
     }
   };
 
   const triggerRefresh = async (source: 'refresh' | 'retry'): Promise<void> => {
-    if (isBusy) {
-      return;
-    }
+    if (isBusy) return;
     focusReturnTargetRef.current = source;
     userMovedFocusWhileBusyRef.current = false;
     setLocalRefreshError('');
@@ -353,8 +254,7 @@ export function RecoveryOperations(
     : ALL_STATUS_COLUMNS.filter((col) => col.isPrimary);
 
   const sourcesList = Array.isArray(snapshot?.sources) ? snapshot.sources : [];
-  const isZeroSnapshot =
-    snapshot !== null && isTotalsAllZero(snapshot.totals);
+  const isZeroSnapshot = snapshot !== null && isTotalsAllZero(snapshot.totals);
 
   const policyRevisionFormatted = snapshot
     ? formatCountValue(snapshot.policyRevision)
@@ -373,112 +273,113 @@ export function RecoveryOperations(
     : { text: 'Chưa ghi nhận', isMissing: true, numericValue: null };
 
   return (
-      <section
-        ref={panelRef}
-        className={`bt-recovery-operations bt-recovery-operations--${theme}`}
-        data-theme={theme}
-        aria-labelledby={headingId}
-        onFocusCapture={handlePanelFocusCapture}
-      >
-        {/* Header */}
-        <header className="bt-recovery-operations__header">
-          <div className="bt-recovery-operations__title-group">
-            <div className="bt-recovery-operations__title-row">
-              <h2 id={headingId} className="bt-recovery-operations__heading">
+    <section
+      ref={panelRef}
+      className={`kt-card bt-recovery-operations bt-recovery-operations--${theme} ${
+        theme === 'dark' ? 'dark' : ''
+      }`}
+      data-theme={theme}
+      aria-labelledby={headingId}
+      onFocusCapture={handlePanelFocusCapture}
+    >
+      {/* Metronic v9.5.0 Enterprise Card Header */}
+      <header className="kt-card-header py-4 flex-wrap gap-3 upgrade-bg [background-position:121%_41%] bg-no-repeat bg-[length:620px_290px]">
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div className="relative size-[48px] shrink-0" aria-hidden="true">
+            <svg
+              className="w-full h-full stroke-primary/30 fill-primary/10"
+              fill="none"
+              height="48"
+              viewBox="0 0 44 48"
+              width="44"
+            >
+              <path
+                d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z"
+                fill=""
+              />
+              <path
+                d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z"
+                stroke=""
+              />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center text-primary">
+              <IconDatabase size={19} />
+            </div>
+          </div>
+
+          <div className="min-w-0 grid gap-1">
+            <div className="flex items-center flex-wrap gap-2">
+              <h2 id={headingId} className="text-base font-bold text-mono">
                 Tình trạng khôi phục thu thập
               </h2>
-              <Badge size="sm" color="secondary" shape="pill">
-                Phiên thu thập đã lưu
-              </Badge>
-              <Tooltip
-                content="Trạng thái các phiên thu thập đang lưu, không tính phiên con của Tìm trực tiếp."
-                side="bottom"
-                container={panelRef.current}
+              <span
+                data-slot="badge"
+                className="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary"
               >
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  color="neutral"
-                  aria-label="Giải thích phạm vi số liệu khôi phục"
-                  onClick={() => {
-                    const el = document.getElementById(guidelinesHeadingId);
-                    el?.closest('details')?.setAttribute('open', '');
-                    el?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
-                  }}
-                >
-                  <IconInfoCircle size={14} aria-hidden="true" />
-                  <span className="bt-recovery-operations__sr-only">
-                    Giải thích phạm vi số liệu khôi phục
-                  </span>
-                </IconButton>
-              </Tooltip>
+                Phiên thu thập đã lưu
+              </span>
+              <button
+                type="button"
+                className="kt-btn kt-btn-xs kt-btn-icon kt-btn-ghost"
+                aria-label="Giải thích phạm vi số liệu khôi phục"
+                title="Trạng thái các phiên thu thập đang lưu, không tính phiên con của Tìm trực tiếp."
+                onClick={() => {
+                  const el = document.getElementById(guidelinesHeadingId);
+                  el?.closest('details')?.setAttribute('open', '');
+                  el?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+                }}
+              >
+                <IconInfoCircle size={14} aria-hidden="true" />
+              </button>
             </div>
-            <p className="bt-recovery-operations__subtitle">
-              Theo dõi các phiên đang chạy, chờ thử lại hoặc cần kiểm tra.
+            <p className="text-xs text-secondary-foreground">
+              Theo dõi các phiên đang chạy, chờ thử lại hoặc cần kiểm tra · Thời điểm ghi nhận:{' '}
+              {timestampInfo.isoAttr ? (
+                <time dateTime={timestampInfo.isoAttr} className="font-semibold text-mono tabular-nums">
+                  {timestampInfo.text}
+                </time>
+              ) : (
+                <span className="font-medium">{timestampInfo.text}</span>
+              )}
             </p>
-            <div className="bt-recovery-operations__meta-row">
-              <span className="bt-recovery-operations__timestamp">
-                <span className="bt-recovery-operations__timestamp-label">
-                  Thời điểm ghi nhận:
-                </span>{' '}
-                {timestampInfo.isoAttr ? (
-                  <time
-                    dateTime={timestampInfo.isoAttr}
-                    className="bt-recovery-operations__timestamp-value"
-                  >
-                    {timestampInfo.text}
-                  </time>
-                ) : (
-                  <span className="bt-recovery-operations__timestamp-value bt-recovery-operations__timestamp-value--missing">
-                    {timestampInfo.text}
-                  </span>
-                )}
-              </span>
-              <span>
-                Chọn Làm mới số liệu để đọc trạng thái mới nhất.
-              </span>
-            </div>
           </div>
+        </div>
 
-          <div className="bt-recovery-operations__actions">
-            <Button
-              ref={refreshButtonRef}
-              type="button"
-              variant="outline"
-              color="neutral"
-              size="sm"
-              startIcon={<IconRefresh size={14} />}
-              disabled={isBusy}
-              onClick={() => {
-                void triggerRefresh('refresh');
-              }}
-            >
-              Làm mới số liệu
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              color="neutral"
-              size="sm"
-              startIcon={<IconSettings size={14} />}
-              onClick={() => {
-                onConfigure();
-              }}
-            >
-              Xem cấu hình khôi phục
-            </Button>
-          </div>
-        </header>
+        <div className="flex items-center flex-wrap gap-2">
+          <button
+            ref={refreshButtonRef}
+            type="button"
+            className="kt-btn kt-btn-outline bg-background"
+            disabled={isBusy}
+            onClick={() => {
+              void triggerRefresh('refresh');
+            }}
+          >
+            <IconRefresh size={14} className={isBusy ? 'bt-admin-icon-spin' : undefined} />
+            <span>Làm mới số liệu</span>
+          </button>
+          <button
+            type="button"
+            className="kt-btn kt-btn-outline bg-background"
+            onClick={() => {
+              onConfigure();
+            }}
+          >
+            <IconSettings size={14} />
+            <span>Xem cấu hình khôi phục</span>
+          </button>
+        </div>
+      </header>
 
-        {/* Polite live region for real load status transitions only */}
+      <div className="kt-card-content grid gap-6">
         <div
           role="status"
           aria-live="polite"
           aria-atomic="true"
           className={
-             isBusy
-              ? 'bt-recovery-operations__status-bar'
-              : 'bt-recovery-operations__sr-only'
+            isBusy
+              ? 'rounded-lg border border-primary/30 bg-primary/5 py-2.5 px-4 text-xs font-medium text-primary'
+              : 'bt-sr-only'
           }
         >
           {isBusy
@@ -488,92 +389,68 @@ export function RecoveryOperations(
             : liveStatusMessage}
         </div>
 
-        {/* Error Alert (role="alert") with Retry & Preserved Last Snapshot */}
         {activeError ? (
-          <div className="bt-recovery-operations__alert" role="alert">
-            <div className="bt-recovery-operations__alert-content">
-              <IconAlertTriangle
-                size={16}
-                aria-hidden="true"
-                className="bt-recovery-operations__alert-icon"
-              />
-              <div className="bt-recovery-operations__alert-text">
-                <p className="bt-recovery-operations__alert-title">
+          <div
+            className="rounded-xl border border-destructive/40 bg-red-50/70 dark:bg-red-950/30 p-4 flex flex-wrap items-center justify-between gap-3"
+            role="alert"
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <IconAlertTriangle size={16} aria-hidden="true" className="text-destructive shrink-0 mt-0.5" />
+              <div className="grid gap-1 text-xs">
+                <p className="text-sm font-semibold text-red-900 dark:text-red-200">
                   Không thể cập nhật số liệu khôi phục
                 </p>
-                <p className="bt-recovery-operations__alert-message">
-                  {activeError}
-                </p>
+                <p className="text-red-800 dark:text-red-300">{activeError}</p>
                 {snapshot ? (
-                  <p className="bt-recovery-operations__alert-preserved">
-                    Đang giữ lại số liệu từ bản ghi nhanh gần nhất (Thời điểm
-                    ghi nhận: {timestampInfo.text}).
+                  <p className="text-secondary-foreground">
+                    Đang giữ lại số liệu từ bản ghi nhanh gần nhất (Thời điểm ghi nhận: {timestampInfo.text}).
                   </p>
                 ) : null}
               </div>
             </div>
-            <Button
+            <button
               ref={retryButtonRef}
               type="button"
-              variant="outline"
-              color="danger"
-              size="sm"
-              startIcon={<IconRefresh size={14} />}
+              className="kt-btn kt-btn-sm kt-btn-outline bg-background"
               disabled={isBusy}
               onClick={() => {
                 void triggerRefresh('retry');
               }}
             >
-              Thử lại
-            </Button>
+              <IconRefresh size={13} />
+              <span>Thử lại</span>
+            </button>
           </div>
         ) : null}
 
-        {/* Null snapshot states: skeleton ONLY when busy/pending, neutral empty when idle */}
         {snapshot === null ? (
           isBusy ? (
-            <div
-              aria-hidden="true"
-              data-testid="recovery-loading-skeleton"
-            >
-              <div className="bt-recovery-operations__skeleton-grid">
+            <div aria-hidden="true" data-testid="recovery-loading-skeleton" className="grid gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
                 {SUMMARY_CARDS.map((card) => (
-                  <div
-                    key={card.key}
-                    className="bt-recovery-operations__skeleton-card"
-                  />
+                  <div key={card.key} className="h-24 rounded-xl bg-muted animate-pulse" />
                 ))}
               </div>
-              <div className="bt-recovery-operations__skeleton-block" />
-              <div className="bt-recovery-operations__skeleton-block" />
+              <div className="h-28 rounded-xl bg-muted animate-pulse" />
             </div>
           ) : (
-            <div className="bt-recovery-operations__empty-box">
+            <div className="rounded-xl border border-dashed border-input p-6 text-center text-sm text-secondary-foreground">
               Chưa có bản ghi trạng thái khôi phục nào được nạp. Nhấn{' '}
               <strong>Làm mới số liệu</strong> để truy vấn trạng thái hiện thời.
             </div>
           )
         ) : (
           <>
-            {/* R01: Six Summary Cards */}
-            <section
-              className="bt-recovery-operations__section"
-              aria-label="Tổng quan sáu chỉ số khôi phục chính"
-            >
-              <div className="bt-recovery-operations__section-header">
-                <h3 className="bt-recovery-operations__section-title">
-                  Tổng hợp trạng thái phiên hiện thời
-                </h3>
-                <p className="bt-recovery-operations__section-caption">
-                  Theo trạng thái đang lưu trong hệ thống
-                </p>
+            {/* R01: Six Summary Cards (account/billing/enterprise.html dashed stat tiles) */}
+            <section aria-label="Tổng quan sáu chỉ số khôi phục chính" className="grid gap-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-sm font-bold text-mono">Tổng hợp trạng thái phiên hiện thời</h3>
+                <span className="text-xs text-muted-foreground">Theo trạng thái đang lưu trong hệ thống</span>
               </div>
 
-              <ul className="bt-recovery-operations__cards-grid">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 list-none p-0 m-0">
                 {SUMMARY_CARDS.map((card) => {
-                  const formatted = formatCountValue(
-                    snapshot.totals?.[card.key],
-                  );
+                  const formatted = formatCountValue(snapshot.totals?.[card.key]);
                   const isAttention =
                     Boolean(card.attentionWhenPositive) &&
                     formatted.numericValue !== null &&
@@ -582,315 +459,224 @@ export function RecoveryOperations(
                   return (
                     <li
                       key={card.key}
-                      className={`bt-recovery-operations__card${
+                      className={`border border-dashed rounded-xl p-3.5 flex flex-col justify-between gap-2 ${
                         isAttention
-                          ? ' bt-recovery-operations__card--attention'
-                          : ''
+                          ? 'border-yellow-500/60 bg-yellow-50/60 dark:bg-yellow-950/25'
+                          : 'border-input bg-muted/30'
                       }`}
                     >
                       <div>
-                        <p className="bt-recovery-operations__card-label">
-                          {card.label}
-                        </p>
+                        <p className="text-xs font-semibold text-secondary-foreground">{card.label}</p>
                         <p
-                          className={`bt-recovery-operations__card-value${
-                            formatted.isMissing
-                              ? ' bt-recovery-operations__card-value--missing'
-                              : ''
+                          className={`mt-1 font-bold tabular-nums ${
+                            formatted.isMissing ? 'text-xs text-muted-foreground' : 'text-xl text-mono'
                           }`}
                         >
                           {formatted.text}
                         </p>
                       </div>
-                      <p className="bt-recovery-operations__card-note">
-                        {card.note}
-                      </p>
+                      <p className="text-2xs text-muted-foreground leading-snug">{card.note}</p>
                     </li>
                   );
                 })}
               </ul>
 
               {isZeroSnapshot ? (
-                <div className="bt-recovery-operations__empty-box">
+                <div className="rounded-lg border border-dashed border-input p-3.5 text-center text-xs text-secondary-foreground">
                   Không có phiên nào được ghi nhận trong kỳ tổng hợp hiện tại.
                 </div>
               ) : null}
             </section>
 
             {/* R02: Current Policy Summary */}
-            <section
-              className="bt-recovery-operations__section"
-              aria-labelledby={policyHeadingId}
-            >
-              <div className="bt-recovery-operations__section-header">
-                <div className="bt-recovery-operations__title-row">
-                  <h3
-                    id={policyHeadingId}
-                    className="bt-recovery-operations__section-title"
-                  >
+            <section aria-labelledby={policyHeadingId} className="kt-card bg-muted/20">
+              <div className="kt-card-header py-3 flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 id={policyHeadingId} className="text-sm font-bold text-mono">
                     Tóm tắt chính sách khôi phục hiện hành
                   </h3>
                   {!policyRevisionFormatted.isMissing ? (
-                    <Badge size="sm" color="tertiary" shape="pill">
+                    <span
+                      data-slot="badge"
+                      className="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary"
+                    >
                       {`Bản #${policyRevisionFormatted.text}`}
-                    </Badge>
+                    </span>
                   ) : null}
                 </div>
-                <p className="bt-recovery-operations__section-caption">
+                <span className="text-xs text-muted-foreground">
                   Thay đổi tại nhóm Khôi phục thu thập trên trang này.
-                </p>
+                </span>
               </div>
 
-              <div className="bt-recovery-operations__policy-box">
-                <dl className="bt-recovery-operations__policy-grid">
-                  <div className="bt-recovery-operations__policy-item">
-                    <dt className="bt-recovery-operations__policy-term">
-                      Phiên bản chính sách
-                    </dt>
-                    <dd
-                      className={`bt-recovery-operations__policy-desc${
-                        policyRevisionFormatted.isMissing
-                          ? ' bt-recovery-operations__policy-desc--missing'
-                          : ''
-                      }`}
-                    >
+              <div className="kt-card-content grid gap-4">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 m-0">
+                  <div className="border border-dashed border-input rounded-lg p-3 bg-background">
+                    <dt className="text-xs text-muted-foreground">Phiên bản chính sách</dt>
+                    <dd className="mt-1 text-sm font-bold text-mono tabular-nums">
                       {policyRevisionFormatted.text}
-                      <span className="bt-recovery-operations__policy-sub">
-                        Số hiệu cấu hình đang áp dụng
-                      </span>
                     </dd>
                   </div>
 
-                  <div className="bt-recovery-operations__policy-item">
-                    <dt className="bt-recovery-operations__policy-term">
-                      Lần tự tiếp tục tối đa
-                    </dt>
-                    <dd
-                      className={`bt-recovery-operations__policy-desc${
-                        maxAttemptsFormatted.isMissing
-                          ? ' bt-recovery-operations__policy-desc--missing'
-                          : ''
-                      }`}
-                    >
+                  <div className="border border-dashed border-input rounded-lg p-3 bg-background">
+                    <dt className="text-xs text-muted-foreground">Lần tự tiếp tục tối đa</dt>
+                    <dd className="mt-1 text-sm font-bold text-mono">
                       {maxAttemptsFormatted.isMissing ? (
                         'Chưa ghi nhận'
                       ) : maxAttemptsFormatted.numericValue === 0 ? (
                         <>
-                          <span>Tắt tự tiếp tục cho phiên mới</span>
-                          <span className="bt-recovery-operations__policy-sub">
+                          <span className="block">Tắt tự tiếp tục cho phiên mới</span>
+                          <span className="block text-xs font-normal text-secondary-foreground mt-0.5">
                             0 lần — lượt đầu vẫn được xử lý.
                           </span>
                         </>
                       ) : (
-                        <>
-                          <span>{`${maxAttemptsFormatted.text} lần`}</span>
-                          <span className="bt-recovery-operations__policy-sub">
-                            Giới hạn số lần tự động tiếp tục cho chu kỳ mới
-                          </span>
-                        </>
+                        `${maxAttemptsFormatted.text} lần`
                       )}
                     </dd>
                   </div>
 
-                  <div className="bt-recovery-operations__policy-item">
-                    <dt className="bt-recovery-operations__policy-term">
-                      Thời hạn khôi phục (phút)
-                    </dt>
-                    <dd
-                      className={`bt-recovery-operations__policy-desc${
-                        windowMinutesFormatted.isMissing
-                          ? ' bt-recovery-operations__policy-desc--missing'
-                          : ''
-                      }`}
-                    >
+                  <div className="border border-dashed border-input rounded-lg p-3 bg-background">
+                    <dt className="text-xs text-muted-foreground">Thời hạn khôi phục (phút)</dt>
+                    <dd className="mt-1 text-sm font-bold text-mono tabular-nums">
                       {windowMinutesFormatted.isMissing
                         ? 'Chưa ghi nhận'
                         : `${windowMinutesFormatted.text} phút`}
-                      <span className="bt-recovery-operations__policy-sub">
-                        Thời hạn khôi phục (phút) cho mỗi chu kỳ xét lại
-                      </span>
                     </dd>
                   </div>
 
-                  <div className="bt-recovery-operations__policy-item">
-                    <dt className="bt-recovery-operations__policy-term">
-                      Phiên xét mỗi lượt
-                    </dt>
-                    <dd
-                      className={`bt-recovery-operations__policy-desc${
-                        batchSizeFormatted.isMissing
-                          ? ' bt-recovery-operations__policy-desc--missing'
-                          : ''
-                      }`}
-                    >
+                  <div className="border border-dashed border-input rounded-lg p-3 bg-background">
+                    <dt className="text-xs text-muted-foreground">Phiên xét mỗi lượt</dt>
+                    <dd className="mt-1 text-sm font-bold text-mono tabular-nums">
                       {batchSizeFormatted.isMissing
                         ? 'Chưa ghi nhận'
                         : `${batchSizeFormatted.text} phiên`}
-                      <span className="bt-recovery-operations__policy-sub">
-                        Số phiên tối đa đưa vào mỗi đợt rà soát bảo trì
-                      </span>
                     </dd>
                   </div>
                 </dl>
 
-                <div className="bt-recovery-operations__policy-notes">
-                  <p>
-                    Áp dụng cho chu kỳ mới hoặc phiên được tiếp tục thủ công.
-                  </p>
-                  <p>
-                    Phiên đang chạy hoặc hẹn lại giữ giới hạn đã chốt. Thay đổi
-                    chính sách không hủy các phiên này.
-                  </p>
-                </div>
+                <p className="text-xs text-secondary-foreground">
+                  Áp dụng cho chu kỳ mới hoặc phiên được tiếp tục thủ công. Phiên đang chạy hoặc hẹn lại giữ giới hạn đã chốt; thay đổi chính sách không hủy các phiên này.
+                </p>
               </div>
             </section>
 
             {/* R03: Sources Status Table */}
-            <section
-              className="bt-recovery-operations__section"
-              aria-labelledby={tableHeadingId}
-            >
-              <div className="bt-recovery-operations__section-header">
+            <section aria-labelledby={tableHeadingId} className="kt-card kt-card-grid min-w-full">
+              <div className="kt-card-header py-3 flex-wrap gap-2">
                 <div>
-                  <h3
-                    id={tableHeadingId}
-                    className="bt-recovery-operations__section-title"
-                  >
+                  <h3 id={tableHeadingId} className="text-sm font-bold text-mono">
                     Phân bổ trạng thái theo nguồn thu thập
                   </h3>
-                  <p className="bt-recovery-operations__section-caption">
-                    Hiển thị đầy đủ các trạng thái ghi nhận theo từng nguồn; có
-                    thể cuộn ngang bên trong vùng bảng bằng chuột hoặc bàn phím
+                  <p className="text-xs text-secondary-foreground mt-0.5">
+                    Hiển thị đầy đủ trạng thái ghi nhận theo từng nguồn
                   </p>
                 </div>
 
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  color="neutral"
-                  size="sm"
-                  startIcon={<IconColumns size={14} />}
+                  className="kt-btn kt-btn-sm kt-btn-outline"
                   aria-expanded={showAllColumns}
                   onClick={() => {
                     setShowAllColumns((prev) => !prev);
                   }}
                 >
-                  {showAllColumns
-                    ? 'Thu gọn cột'
-                    : 'Hiện tất cả cột'}
-                </Button>
+                  <IconColumns size={14} />
+                  <span>{showAllColumns ? 'Thu gọn cột' : 'Hiện tất cả cột'}</span>
+                </button>
               </div>
 
               <div
-                className="bt-recovery-operations__table-region"
+                className="kt-scrollable-x-auto"
                 role="region"
                 aria-labelledby={tableHeadingId}
                 tabIndex={0}
               >
-                <Table className="bt-recovery-operations__table">
-                  <TableCaption className="bt-recovery-operations__table-caption">
+                <table className="kt-table table-auto kt-table-border w-full">
+                  <caption className="bt-sr-only">
                     Số phiên theo nguồn — {timestampInfo.text}
-                  </TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">Nguồn thu thập</TableHead>
+                  </caption>
+                  <thead>
+                    <tr className="bg-accent/60">
+                      <th scope="col" className="text-start text-xs font-semibold py-3 px-4">
+                        Nguồn thu thập
+                      </th>
                       {visibleColumns.map((col) => (
-                        <TableHead key={col.key} scope="col" title={col.shortHint}>
-                          {col.label}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sourcesList.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={visibleColumns.length + 1}
-                          className="bt-recovery-operations__table-empty-cell"
+                        <th
+                          key={col.key}
+                          scope="col"
+                          title={col.shortHint}
+                          className="text-end text-xs font-semibold py-3 px-3 whitespace-nowrap"
                         >
-                          {isZeroSnapshot ? 'Không có phiên nào được ghi nhận theo nguồn.' : 'Chưa có dữ liệu phân bổ theo nguồn.'}
-                        </TableCell>
-                      </TableRow>
+                          {col.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sourcesList.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={visibleColumns.length + 1}
+                          className="py-6 px-4 text-center text-xs text-secondary-foreground"
+                        >
+                          Chưa có nguồn thu thập nào ghi nhận phiên trong bản tổng hợp này.
+                        </td>
+                      </tr>
                     ) : (
-                      sourcesList.map((entry, idx) => {
-                        const rawSource = entry?.source;
-                        const { displayName, rawSlug } =
-                          resolveSourceLabel(rawSource);
-                        const rowKey = `${
-                          typeof rawSource === 'string' ? rawSource : 'source'
-                        }-${idx}`;
-
+                      sourcesList.map((row, index) => {
+                        const sourceMeta = resolveSourceLabel(row?.source);
                         return (
-                          <TableRow key={rowKey}>
-                            <TableHead scope="row">
-                              <span>{displayName}</span>
-                              {rawSlug &&
-                              rawSlug !== displayName.toLowerCase() ? (
-                                <span className="bt-recovery-operations__source-code">
-                                  {rawSlug}
+                          <tr key={`${String(row?.source ?? 'unknown')}-${index}`}>
+                            <th scope="row" className="text-start py-3 px-4 font-semibold text-sm text-mono">
+                              <span>{sourceMeta.displayName}</span>
+                              {sourceMeta.rawSlug ? (
+                                <span className="ms-1.5 text-xs font-normal text-muted-foreground">
+                                  ({sourceMeta.rawSlug})
                                 </span>
                               ) : null}
-                            </TableHead>
+                            </th>
                             {visibleColumns.map((col) => {
-                              const cell = formatCountValue(
-                                entry?.counts?.[col.key],
-                              );
+                              const cell = formatCountValue(row?.counts?.[col.key]);
                               return (
-                                <TableCell
+                                <td
                                   key={col.key}
-                                  className={
+                                  className={`text-end py-3 px-3 tabular-nums ${
                                     cell.isMissing
-                                      ? 'bt-recovery-operations__cell-missing'
-                                      : undefined
-                                  }
+                                      ? 'text-xs text-muted-foreground'
+                                      : 'text-sm font-medium text-foreground'
+                                  }`}
                                 >
                                   {cell.text}
-                                </TableCell>
+                                </td>
                               );
                             })}
-                          </TableRow>
+                          </tr>
                         );
                       })
                     )}
-                  </TableBody>
-                  <tfoot>
-                    <TableRow>
-                      <TableHead scope="row">Tổng cộng toàn hệ thống</TableHead>
-                      {visibleColumns.map((col) => {
-                        const totalCell = formatCountValue(
-                          snapshot.totals?.[col.key],
-                        );
-                        return (
-                          <TableCell
-                            key={col.key}
-                            className={
-                              totalCell.isMissing
-                                ? 'bt-recovery-operations__cell-missing'
-                                : undefined
-                            }
-                          >
-                            {totalCell.text}
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  </tfoot>
-                </Table>
+                  </tbody>
+                </table>
               </div>
             </section>
+
+            {/* R04: Operational Interpretation Notes */}
+            <details className="rounded-xl border border-border bg-muted/25 px-4 py-3">
+              <summary
+                id={guidelinesHeadingId}
+                className="cursor-pointer text-xs font-semibold text-mono"
+              >
+                Lưu ý diễn giải số liệu khôi phục
+              </summary>
+              <ul className="mt-2.5 grid gap-1.5 text-xs text-secondary-foreground list-disc ps-5">
+                <li>Chỉ thống kê các phiên thu thập đã lưu trong SQL; không tính lượt con của Tìm trực tiếp.</li>
+                <li>Phiên ở trạng thái Đến hạn xét lại sẽ được bộ điều phối bảo trì xét theo hạn mức nguồn và chính sách.</li>
+                <li>Trạng thái Lưu một phần nghĩa là đã lưu được một phần bình luận trước khi nguồn chặn hoặc chạm giới hạn.</li>
+              </ul>
+            </details>
           </>
         )}
-
-        <details className="bt-recovery-operations__guidelines">
-          <summary id={guidelinesHeadingId} className="bt-recovery-operations__section-title">
-            Phạm vi và cách đọc số liệu
-          </summary>
-          <ul className="bt-recovery-operations__guidelines-list">
-            <li>Trạng thái hiện đang lưu, không phải lưu lượng lịch sử, độ phủ dữ liệu hoặc sức khỏe tiến trình. Không tính phiên con của Tìm trực tiếp.</li>
-            <li>Đến hạn hoặc hết quyền xử lý cũ là diện được xét lại. Quyền truy cập, hạn mức và yêu cầu dừng vẫn được kiểm tra; nguồn cần đăng nhập hoặc xác minh phải được xử lý riêng.</li>
-            <li>Lưu một phần nghĩa là đã giữ được một phần dữ liệu, chưa xác nhận đã thu hết bình luận.</li>
-          </ul>
-        </details>
-      </section>
+      </div>
+    </section>
   );
 }
