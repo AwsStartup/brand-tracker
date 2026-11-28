@@ -63,6 +63,8 @@ public sealed class BillingGatewayConfiguration(
     private const string Purpose = "BrandTracker.BillingGateways.v1";
     private (BusinessOptions Business, VnPayOptions VnPay, int Revision, BillingGatewayStoredPayload? Stored)? cached;
 
+    public void InvalidateCache() => cached = null;
+
     public (BusinessOptions Business, VnPayOptions VnPay) Resolve()
     {
         var state = LoadSnapshot();
@@ -184,16 +186,36 @@ public sealed class BillingGatewayConfiguration(
         if (cached.HasValue) return cached.Value;
         try
         {
-            var rev = (
+            var revRows = (
                 from p in db.Set<SystemConfigPointer>().AsNoTracking()
                 join r in db.Set<SystemConfigRevision>().AsNoTracking()
                     on new { p.Kind, p.Revision } equals new { r.Kind, r.Revision }
-                where p.Kind == Kind
-                select r).SingleOrDefault();
+                where p.Kind == Kind || p.Kind == "commercial-policy"
+                select r).ToList();
+
+            var rev = revRows.SingleOrDefault(x => x.Kind == Kind);
+            var commRev = revRows.SingleOrDefault(x => x.Kind == "commercial-policy");
+            var comm = commRev == null ? null : JsonSerializer.Deserialize<CommercialPolicySettings>(commRev.ValuesJson, Intelligence.Json);
+
+            var regEnabled = comm?.RegistrationEnabled ?? defaultBusiness.RegistrationEnabled;
+            var freeLimit = comm?.FreeSearchLimit ?? defaultBusiness.FreeSearchLimit;
+            var orderHours = comm?.OrderExpiryHours ?? (defaultBusiness.OrderExpiryHours > 0 ? defaultBusiness.OrderExpiryHours : 24);
 
             if (rev == null)
             {
-                cached = (defaultBusiness, defaultVnPay, 0, null);
+                var baseBusiness = comm == null ? defaultBusiness : new BusinessOptions
+                {
+                    Enabled = defaultBusiness.Enabled,
+                    RegistrationEnabled = regEnabled,
+                    FreeSearchLimit = freeLimit,
+                    OrderExpiryHours = orderHours,
+                    CheckoutEnabled = defaultBusiness.CheckoutEnabled,
+                    BankName = defaultBusiness.BankName,
+                    BankAccount = defaultBusiness.BankAccount,
+                    BankAccountName = defaultBusiness.BankAccountName,
+                    SePayWebhookKey = defaultBusiness.SePayWebhookKey
+                };
+                cached = (baseBusiness, defaultVnPay, 0, null);
                 return cached.Value;
             }
 
@@ -210,8 +232,9 @@ public sealed class BillingGatewayConfiguration(
             var business = new BusinessOptions
             {
                 Enabled = defaultBusiness.Enabled,
-                RegistrationEnabled = defaultBusiness.RegistrationEnabled,
-                FreeSearchLimit = defaultBusiness.FreeSearchLimit,
+                RegistrationEnabled = regEnabled,
+                FreeSearchLimit = freeLimit,
+                OrderExpiryHours = orderHours,
                 CheckoutEnabled = stored.CheckoutEnabled,
                 BankName = stored.BankName,
                 BankAccount = stored.BankAccount,
