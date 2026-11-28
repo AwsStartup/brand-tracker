@@ -9,6 +9,7 @@
   ]);
   let host = null, view = null, actor = null, active = false, sequence = 0;
   let busy = false, groups = [], error = '', message = '', selectedKind, scheduled = false;
+  let bedrockCatalog = null, pipelineRuntime = null, oauthGateways = null;
   const user = () => window.businessSession?.user;
   const eligible = () => user()?.role === 'Admin' && !!user()?.id &&
     document.body.dataset.workspaceRoute === 'admin/system-config' && !document.querySelector('[data-page="admin"]')?.hidden;
@@ -22,12 +23,30 @@
   }
 
   function paint() {
-    if (view && eligible()) view.update({ groups, selectedKind, busy, error, message,
-      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', onAction: act, onRefresh: load, onQualityPreview: preview });
+    if (view && eligible()) {
+      view.update({
+        groups,
+        selectedKind,
+        busy,
+        error,
+        message,
+        theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+        onAction: act,
+        onRefresh: load,
+        onQualityPreview: preview,
+        bedrockCatalog,
+        onProbeIntelligence: probeIntelligence,
+        pipelineRuntime,
+        onPipelinePreview: previewPipeline,
+        oauthGateways,
+        onSaveOAuthGateways: saveOAuthGateways
+      });
+    }
   }
 
   function clear() {
     sequence++; active = false; busy = false; groups = []; error = ''; message = ''; selectedKind = undefined;
+    bedrockCatalog = null; pipelineRuntime = null; oauthGateways = null;
     view?.dispose(); view = null; host?.remove(); host = null;
   }
 
@@ -36,9 +55,32 @@
     return model.groups;
   }
 
-  function mergeGroups(sysModel, siteModel) {
+  function makeOAuthGroup(gw) {
+    return {
+      kind: 'oauth-gateways',
+      title: 'Cổng đăng nhập OAuth (Google & GitHub)',
+      description: 'Cấu hình Google OAuth 2.0 và GitHub OAuth App (PKCE S256), sao chép Callback URL và quản lý Client Secret mã hóa DataProtection.',
+      applyMode: 'Immediate',
+      status: 'Available',
+      revision: Number(gw.revision || 0),
+      hash: '',
+      fields: [],
+      history: []
+    };
+  }
+
+  function mergeAllGroups(sysModel, siteModel, pipeModel, oauthModel) {
     const base = readGroups(sysModel);
-    const extra = siteModel && !Array.isArray(siteModel) && Array.isArray(siteModel.groups) ? siteModel.groups : [];
+    const extra = [];
+    if (siteModel && !Array.isArray(siteModel) && Array.isArray(siteModel.groups)) {
+      extra.push(...siteModel.groups);
+    }
+    if (pipeModel && !Array.isArray(pipeModel) && pipeModel.group && typeof pipeModel.group.kind === 'string') {
+      extra.push(pipeModel.group);
+    }
+    if (oauthModel && !Array.isArray(oauthModel) && typeof oauthModel.googleCallbackUrl === 'string') {
+      extra.push(makeOAuthGroup(oauthModel));
+    }
     if (!extra.length) return base;
     const seen = new Set(base.map((g) => g.kind));
     const merged = [...base];
@@ -51,16 +93,41 @@
     return merged;
   }
 
-  async function fetchAllGroups() {
-    if (!window.BrandTrackerAdmin) {
+  async function fetchAllData() {
+    if (!window.BrandTrackerAdmin && !window.BrandTrackerRoutes) {
       const model = await api('/api/admin/system-config');
-      return readGroups(model);
+      return {
+        groups: readGroups(model),
+        bedrockCatalog: null,
+        pipelineRuntime: null,
+        oauthGateways: null
+      };
     }
-    const [sysModel, siteModel] = await Promise.all([
+    const [sysModel, siteModel, pipeModel, oauthModel, catalogModel] = await Promise.all([
       api('/api/admin/system-config'),
-      api('/api/admin/site-settings').catch(() => null)
+      api('/api/admin/site-settings').catch(() => null),
+      api('/api/admin/pipeline-config').catch(() => null),
+      api('/api/admin/oauth-gateways').catch(() => null),
+      api('/api/admin/bedrock/catalog').catch(() => null)
     ]);
-    return mergeGroups(sysModel, siteModel);
+    const validCatalog =
+      catalogModel && !Array.isArray(catalogModel) && Array.isArray(catalogModel.extractionModels)
+        ? catalogModel
+        : null;
+    const validRuntime =
+      pipeModel && !Array.isArray(pipeModel) && pipeModel.runtime && typeof pipeModel.runtime === 'object'
+        ? pipeModel.runtime
+        : null;
+    const validOAuth =
+      oauthModel && !Array.isArray(oauthModel) && typeof oauthModel.googleCallbackUrl === 'string'
+        ? oauthModel
+        : null;
+    return {
+      groups: mergeAllGroups(sysModel, siteModel, pipeModel, validOAuth),
+      bedrockCatalog: validCatalog,
+      pipelineRuntime: validRuntime,
+      oauthGateways: validOAuth
+    };
   }
 
   async function load() {
@@ -69,8 +136,13 @@
     const ticket = ++sequence, owner = actor;
     busy = true; error = ''; message = ''; paint();
     try {
-      const nextGroups = await fetchAllGroups();
-      if (current(ticket, owner)) groups = nextGroups;
+      const next = await fetchAllData();
+      if (current(ticket, owner)) {
+        groups = next.groups;
+        bedrockCatalog = next.bedrockCatalog;
+        pipelineRuntime = next.pipelineRuntime;
+        oauthGateways = next.oauthGateways;
+      }
     } catch (e) {
       if (current(ticket, owner)) error = e?.message || 'Chưa tải được cấu hình. Hãy thử lại.';
     } finally {
@@ -83,14 +155,17 @@
     const ticket = ++sequence, owner = actor;
     busy = true; error = ''; message = ''; paint();
     const isSiteSetting = SITE_SETTINGS_KINDS.has(kind);
+    const isPipeline = kind === 'pipeline';
     // Any server error is kept generic for provider commands to avoid reflecting submitted credentials.
     const failure = kind === 'providers' ? 'Chưa áp dụng được cấu hình AI. Kiểm tra trường nhập hoặc tải lại khi phiên bản đã thay đổi.' : null;
     try {
       const path = kind === 'providers'
         ? '/api/admin/intelligence-config/'
-        : isSiteSetting
-          ? '/api/admin/site-settings/' + encodeURIComponent(kind) + '/'
-          : '/api/admin/system-config/' + encodeURIComponent(kind) + '/';
+        : isPipeline
+          ? '/api/admin/pipeline-config/'
+          : isSiteSetting
+            ? '/api/admin/site-settings/' + encodeURIComponent(kind) + '/'
+            : '/api/admin/system-config/' + encodeURIComponent(kind) + '/';
       await api(path + action, 'POST', input);
       if (!current(ticket, owner)) return;
       message = {
@@ -104,8 +179,14 @@
       }
       if (action !== 'validate') {
         try {
-          const nextGroups = await fetchAllGroups();
-          if (current(ticket, owner)) { groups = nextGroups; selectedKind = kind; }
+          const next = await fetchAllData();
+          if (current(ticket, owner)) {
+            groups = next.groups;
+            bedrockCatalog = next.bedrockCatalog;
+            pipelineRuntime = next.pipelineRuntime;
+            oauthGateways = next.oauthGateways;
+            selectedKind = kind;
+          }
         } catch {
           if (current(ticket, owner)) error = 'Thay đổi đã được lưu. Hãy làm mới để đọc phiên bản hiện tại.';
         }
@@ -128,6 +209,35 @@
     return result;
   }
 
+  async function probeIntelligence(input) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const owner = actor, ticket = sequence;
+    const result = await api('/api/admin/intelligence-config/probe', 'POST', input);
+    if (!current(ticket, owner)) throw Error('Phiên kiểm tra kết nối đã thay đổi. Hãy thử lại.');
+    return result;
+  }
+
+  async function previewPipeline(input) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const owner = actor, ticket = sequence;
+    const result = await api('/api/admin/pipeline-config/preview', 'POST', input);
+    if (!current(ticket, owner)) throw Error('Phiên mô phỏng đã thay đổi. Hãy thử lại.');
+    return result;
+  }
+
+  async function saveOAuthGateways(input) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const owner = actor, ticket = sequence;
+    const updated = await api('/api/admin/oauth-gateways', 'PUT', input);
+    if (!current(ticket, owner)) throw Error('Phiên cấu hình OAuth đã thay đổi. Hãy thử lại.');
+    oauthGateways = updated;
+    groups = groups.map((g) => (g.kind === 'oauth-gateways' ? makeOAuthGroup(updated) : g));
+    selectedKind = 'oauth-gateways';
+    paint();
+    window.dispatchEvent(new CustomEvent('brandtracker:site-config-updated', { detail: { kind: 'oauth-gateways', action: 'publish' } }));
+    return updated;
+  }
+
   function sync() {
     const owner = user()?.id || null;
     if (actor !== owner || !eligible()) {
@@ -147,8 +257,23 @@
     if (!factory || !root) return;
     consumePendingJump();
     host = document.createElement('section'); host.id = 'system-config'; host.dataset.adminPanel = 'system-config'; root.append(host);
-    view = factory(host, { groups: [], selectedKind, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
-      busy: false, error: '', message: '', onAction: act, onRefresh: load, onQualityPreview: preview });
+    view = factory(host, {
+      groups: [],
+      selectedKind,
+      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+      busy: false,
+      error: '',
+      message: '',
+      onAction: act,
+      onRefresh: load,
+      onQualityPreview: preview,
+      bedrockCatalog,
+      onProbeIntelligence: probeIntelligence,
+      pipelineRuntime,
+      onPipelinePreview: previewPipeline,
+      oauthGateways,
+      onSaveOAuthGateways: saveOAuthGateways
+    });
     active = true;
     load();
   }

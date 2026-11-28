@@ -1,6 +1,200 @@
-import type {QualityPreviewInput,QualityPreviewResult} from './quality-contracts';
-export type ConfigAction = 'validate'|'draft'|'publish'|'rollback';
-export interface ConfigField { key:string; label:string; type:'number'|'text'|'textarea'|'secret'|'select'|'boolean'; value:unknown; help?:string; min?:number|null; max?:number|null; step?:number|null; options?:{value:string;label:string}[]|null; }
-export interface ConfigHistory { revision:number; createdUtc:string; state:string; hash:string; restoredFrom?:number|null; }
-export interface ConfigGroup { kind:string; title:string; description:string; applyMode:string; status:string; revision:number; hash:string; fields:ConfigField[]; history:ConfigHistory[]; }
-export interface ConfigurationCenterProps { groups:ConfigGroup[]; selectedKind?:string; theme:'light'|'dark'; busy:boolean; error:string; message:string; onAction:(kind:string,action:ConfigAction,input:{expectedRevision:number;values?:Record<string,unknown>;targetRevision?:number})=>Promise<void>; onRefresh:()=>Promise<void>; onQualityPreview?:(input:QualityPreviewInput)=>Promise<QualityPreviewResult>; }
+import type { QualityPreviewInput, QualityPreviewResult } from './quality-contracts';
+
+export type ConfigAction = 'validate' | 'draft' | 'publish' | 'rollback';
+
+export interface ConfigField {
+  key: string;
+  label: string;
+  type: 'number' | 'text' | 'textarea' | 'secret' | 'select' | 'boolean';
+  value: unknown;
+  help?: string;
+  min?: number | null;
+  max?: number | null;
+  step?: number | null;
+  options?: { value: string | number; label: string }[] | null;
+}
+
+export interface ConfigHistory {
+  revision: number;
+  createdUtc: string;
+  state: string;
+  hash: string;
+  restoredFrom?: number | null;
+}
+
+export interface ConfigGroup {
+  kind: string;
+  title: string;
+  description: string;
+  applyMode: string;
+  status: string;
+  revision: number;
+  hash: string;
+  fields: ConfigField[];
+  history: ConfigHistory[];
+}
+
+export interface BedrockRegionOption {
+  id: string;
+  label: string;
+}
+
+export interface BedrockAuthModeOption {
+  id: string;
+  label: string;
+  secretFormat: string;
+}
+
+export interface BedrockExtractionModel {
+  id: string;
+  family: string;
+  label: string;
+  supportsCaching: boolean;
+  structuredMode: string;
+}
+
+export interface BedrockEmbeddingModel {
+  id: string;
+  label: string;
+  dimensions: number[];
+}
+
+export interface BedrockCatalog {
+  defaultRegion: string;
+  regions: BedrockRegionOption[];
+  authModes: BedrockAuthModeOption[];
+  extractionModels: BedrockExtractionModel[];
+  embeddingModels: BedrockEmbeddingModel[];
+}
+
+export interface IntelligenceProbeInput {
+  values: Record<string, unknown> | null;
+  probeEmbedding: boolean;
+}
+
+export interface IntelligenceProbeSection {
+  ok: boolean;
+  provider?: string | null;
+  model?: string | null;
+  region?: string | null;
+  authMode?: string | null;
+  dimensions?: number | null;
+  latencyMs?: number | null;
+  selectedCount?: number | null;
+  error?: string | null;
+}
+
+export interface IntelligenceProbeResult {
+  extraction: IntelligenceProbeSection;
+  embedding?: IntelligenceProbeSection | null;
+}
+
+export interface PipelineRuntimeServiceHealth {
+  ready?: boolean;
+  configured?: boolean;
+  state?: string;
+  model?: string | null;
+  checkedUtc?: string | null;
+}
+
+export interface PipelineRuntimeHealth {
+  localSentiment?: PipelineRuntimeServiceHealth | null;
+  localSemantic?: PipelineRuntimeServiceHealth | null;
+}
+
+export interface PipelinePreviewSample {
+  id: string;
+  text: string;
+  parentId?: string | null;
+  author?: string | null;
+  likes?: number | null;
+}
+
+export interface PipelinePreviewInput {
+  values?: Record<string, unknown> | null;
+  brandFocus?: string | null;
+  postTitle: string;
+  samples: PipelinePreviewSample[];
+}
+
+export interface PipelinePreviewRow {
+  id: string;
+  preview: string;
+  layer1Decision: string;
+  layer1Reasons: string[];
+  sentiment: string;
+  binaryPolarity?: string | null;
+  confidence?: number | null;
+  clauseMixed: boolean;
+  needsReview: boolean;
+  priority: number;
+  selectedForSynthesis: boolean;
+  skippedPaidExtraction: boolean;
+}
+
+export interface PipelinePreviewResult {
+  summary: {
+    totalSamples: number;
+    passedLayer1Hygiene: number;
+    filteredNoise: number;
+    scoredByLocalOnnx: number;
+    selectedForAi: number;
+    skippedPurePraise: number;
+  };
+  items: PipelinePreviewRow[];
+}
+
+export interface OAuthGatewayStatus {
+  publicBaseUrl: string;
+  googleEnabled: boolean;
+  googleReady: boolean;
+  googleClientId: string;
+  hasGoogleClientSecret: boolean;
+  googleSecretHint?: string | null;
+  googleCallbackUrl: string;
+  gitHubEnabled: boolean;
+  gitHubReady: boolean;
+  gitHubClientId: string;
+  hasGitHubClientSecret: boolean;
+  gitHubSecretHint?: string | null;
+  gitHubCallbackUrl: string;
+  revision: number;
+}
+
+export interface OAuthGatewayUpdateInput {
+  publicBaseUrl: string;
+  googleEnabled: boolean;
+  googleClientId: string;
+  googleClientSecret: string;
+  clearGoogleClientSecret: boolean;
+  gitHubEnabled: boolean;
+  gitHubClientId: string;
+  gitHubClientSecret: string;
+  clearGitHubClientSecret: boolean;
+}
+
+export interface ConfigurationCenterProps {
+  groups: ConfigGroup[];
+  selectedKind?: string;
+  theme: 'light' | 'dark';
+  busy: boolean;
+  error: string;
+  message: string;
+  onAction: (
+    kind: string,
+    action: ConfigAction,
+    input: {
+      expectedRevision: number;
+      values?: Record<string, unknown>;
+      targetRevision?: number;
+    },
+  ) => Promise<void>;
+  onRefresh: () => Promise<void>;
+  onQualityPreview?: (input: QualityPreviewInput) => Promise<QualityPreviewResult>;
+  bedrockCatalog?: BedrockCatalog | null;
+  onProbeIntelligence?: (input: IntelligenceProbeInput) => Promise<IntelligenceProbeResult>;
+  pipelineRuntime?: PipelineRuntimeHealth | null;
+  onPipelinePreview?: (input: PipelinePreviewInput) => Promise<PipelinePreviewResult>;
+  oauthGateways?: OAuthGatewayStatus | null;
+  onSaveOAuthGateways?: (input: OAuthGatewayUpdateInput) => Promise<OAuthGatewayStatus>;
+}

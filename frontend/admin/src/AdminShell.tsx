@@ -38,7 +38,6 @@ import {
   Wallet as IconWallet,
   X as IconX,
 } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,13 +47,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import type { AdminPage, AdminShellProps } from './contracts';
-import './admin-theme.css';
-import './admin-modules.css';
-import './metronic-admin-shell.css';
+import { AdminTemplateShowcase } from './AdminTemplateShowcase';
 
 interface NavItemConfig {
   id: AdminPage;
@@ -82,6 +76,7 @@ export const ALL_ADMIN_PAGES: readonly AdminPage[] = [
   'audit',
   'operations',
   'system-config',
+  'collection',
   'measurement',
   'ai-calls',
   'email',
@@ -170,9 +165,19 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
         href: '/admin/system-config',
         groupId: 'operations',
         groupLabel: 'Cấu hình, Nội dung & AI',
-        keywords: 'cau hinh du lieu ai system config chinh sach policy model crawl api cookie noi dung cms trang chu banner',
+        keywords: 'cau hinh du lieu ai system config chinh sach policy model noi dung cms trang chu banner bedrock aws oauth google github pipeline onnx pheu 5 tang',
         kiClass: 'ki-setting-2',
         icon: IconSettings,
+      },
+      {
+        id: 'collection',
+        label: 'Thu thập, Nguồn & Cookie',
+        href: '/admin/collection',
+        groupId: 'operations',
+        groupLabel: 'Cấu hình, Nội dung & AI',
+        keywords: 'thu thap nguon cookie crawl api url batch lich quet khoi phuc sources playwright free trial',
+        kiClass: 'ki-cloud-download',
+        icon: IconDatabase,
       },
       {
         id: 'ai-calls',
@@ -236,7 +241,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
         href: '/admin/widgets',
         groupId: 'governance',
         groupLabel: 'Quản trị & Kiểm định',
-        keywords: 'thu vien widget demo 10 metronic m001 m175 giao dien',
+        keywords: 'thu vien widget demo 10 metronic v9.5 kt-card kt-table giao dien',
         kiClass: 'ki-element-11',
         icon: IconList,
       },
@@ -503,6 +508,7 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
         'bt-admin-shell',
         'bt-metronic-admin',
         'bt-v95-demo10',
+        theme === 'dark' ? 'dark' : '',
         sidebarCollapsed ? 'bt-admin-shell--collapsed' : '',
         mobileNavOpen ? 'bt-admin-shell--mobile-open' : '',
       ]
@@ -512,7 +518,6 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
       data-theme={theme}
       data-admin-active-page={page}
     >
-      {/* Mobile modal navigation backdrop */}
       {mobileNavOpen && (
         <div
           className="bt-admin-backdrop"
@@ -521,7 +526,7 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
         />
       )}
 
-      {/* Metronic v9.5.0 Demo 10 Mobile Header (#header, visible <= 960px, solid #13141c) */}
+      {/* Metronic v9.5.0 Demo 10 Mobile Header (#header) */}
       <header
         className="bt-v95-mobile-header"
         inert={mobileNavOpen ? true : undefined}
@@ -540,9 +545,7 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
 
         <div className="bt-v95-mobile-actions">
           {showGlobalRefresh && (
-            <Button
-              size="sm"
-              variant="outline"
+            <button
               type="button"
               onClick={handleRefresh}
               disabled={isBusy}
@@ -550,11 +553,10 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
               className="bt-v95-mobile-btn"
             >
               <IconRefresh size={15} className={isBusy ? 'bt-admin-icon-spin' : undefined} />
-            </Button>
+            </button>
           )}
-          <Button
+          <button
             type="button"
-            variant="outline"
             onClick={onTheme}
             aria-label={
               theme === 'dark'
@@ -564,11 +566,10 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
             className="bt-v95-mobile-btn"
           >
             {theme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
-          </Button>
-          <Button
+          </button>
+          <button
             ref={mobileMenuTriggerRef}
             type="button"
-            variant="outline"
             className="bt-admin-mobile-trigger bt-v95-mobile-drawer-btn"
             onClick={() => setMobileNavOpen((prev) => !prev)}
             aria-expanded={mobileNavOpen}
@@ -581,11 +582,11 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
           >
             <IconList size={18} aria-hidden="true" />
             <span className="bt-admin-mobile-trigger-label">Danh mục</span>
-          </Button>
+          </button>
         </div>
       </header>
 
-      {/* Metronic v9.5.0 Demo 10 Dark Obsidian Sidebar (#sidebar — fixed 270px #13141c) */}
+      {/* Metronic v9.5.0 Demo 10 Dark Obsidian Sidebar (#sidebar) */}
       <aside
         id="bt-admin-sidebar"
         ref={sidebarRef}
@@ -594,7 +595,6 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
         aria-modal={mobileNavOpen ? 'true' : undefined}
         role={mobileNavOpen ? 'dialog' : undefined}
       >
-        {/* Sidebar Header (demo10/index.html #sidebar_header) */}
         <div className="bt-v95-sidebar-header" id="sidebar_header">
           <div className="bt-v95-sidebar-brand-row">
             <a
@@ -620,7 +620,7 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                 >
                   <span className="bt-v95-portal-copy">
                     <strong className="bt-v95-portal-name">BrandTracker</strong>
-                    <span className="bt-v95-portal-tag">Admin v9.5</span>
+                    <span className="bt-v95-portal-tag">Metronic 9.5</span>
                   </span>
                   <span className="bt-v95-portal-arrows" aria-hidden="true">
                     <IconChevronUp size={11} />
@@ -628,10 +628,14 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                   </span>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="bt-admin-portal bt-admin-user-menu">
+              <DropdownMenuContent
+                align="start"
+                className={`bt-admin-portal bt-admin-user-menu ${theme === 'dark' ? 'dark' : ''}`}
+                data-theme={theme}
+              >
                 <DropdownMenuLabel className="bt-admin-user-menu-header">
                   <span className="bt-admin-user-menu-title">Phân hệ điều hành</span>
-                  <Badge variant="primary" appearance="light">Metronic 9.5</Badge>
+                  <span className="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary">Demo 10</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
@@ -647,6 +651,10 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                     <IconSettings size={15} />
                     <span>Chính sách Đăng ký &amp; Quota</span>
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onNavigate('collection')}>
+                    <IconDatabase size={15} />
+                    <span>Thu thập, Nguồn &amp; Kho Cookie</span>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={handleJumpGateways}>
                     <IconWallet size={15} />
                     <span>Cổng VietQR SePay &amp; VNPay</span>
@@ -661,11 +669,8 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
             </DropdownMenu>
 
             <div className="bt-admin-sidebar-header-actions">
-              <Button
+              <button
                 type="button"
-                size="icon"
-                mode="icon"
-                variant="ghost"
                 className="bt-admin-collapse-btn"
                 onClick={handleToggleDesktopSidebar}
                 aria-label={
@@ -681,23 +686,19 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                 ) : (
                   <IconLayoutSidebarLeftCollapse size={15} />
                 )}
-              </Button>
+              </button>
 
-              <Button
+              <button
                 type="button"
-                size="icon"
-                mode="icon"
-                variant="ghost"
                 className="bt-admin-mobile-close-btn"
                 onClick={() => closeMobileNav(true)}
                 aria-label="Đóng menu điều hướng"
               >
                 <IconX size={18} />
-              </Button>
+              </button>
             </div>
           </div>
 
-          {/* Demo 10 Secondary Quick Action CTA + Search Box */}
           <div className="bt-v95-sidebar-quick-row">
             <button
               type="button"
@@ -713,7 +714,8 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
           <div className="bt-admin-sidebar-search">
             <div className="bt-metronic-admin-search">
               <IconSearch size={15} aria-hidden="true" />
-              <Input
+              <input
+                type="text"
                 value={navQuery}
                 onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                   setNavQuery(event.target.value);
@@ -726,23 +728,19 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                 className="bt-admin-nav-search-input"
               />
               {navQuery.length > 0 && (
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="icon"
-                  mode="icon"
                   className="bt-admin-search-clear-btn"
                   onClick={() => setNavQuery('')}
                   aria-label="Xóa từ khóa tìm điều hướng"
                 >
                   <IconX size={14} aria-hidden="true" />
-                </Button>
+                </button>
               )}
             </div>
           </div>
         </div>
 
-        {/* Sidebar Menu (demo10/index.html #sidebar_menu) */}
         <nav className="bt-admin-nav" id="sidebar_menu" aria-label="Danh mục phân hệ quản trị">
           {filteredGroups.length > 0 ? (
             filteredGroups.map((group) => (
@@ -784,18 +782,18 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
               </div>
             ))
           ) : (
-            <div className="bt-admin-nav-empty" role="status">
-              <p className="bt-admin-nav-empty-text">
-                Không tìm thấy mục điều hướng khớp với &ldquo;
-                {navQuery.trim()}&rdquo;.
-              </p>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setNavQuery('')}>
+            <div className="p-3 rounded-lg bg-[#1b1d28] text-xs text-slate-300" role="status">
+              <p>Không tìm thấy mục khớp với &ldquo;{navQuery.trim()}&rdquo;.</p>
+              <button
+                type="button"
+                className="mt-2 px-2.5 py-1 rounded bg-[#262938] text-white font-medium cursor-pointer"
+                onClick={() => setNavQuery('')}
+              >
                 Xóa tìm kiếm
-              </Button>
+              </button>
             </div>
           )}
 
-          {/* Metronic v9.5.0 Demo 10 Secondary "OUTLINE" Quick Config Shortcuts */}
           {!normalizedNavQuery && (
             <div
               className="bt-admin-nav-group bt-v95-outline-group"
@@ -806,6 +804,45 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                 <span>Lối tắt cấu hình</span>
               </div>
               <ul className="bt-admin-nav-list">
+                <li className="bt-admin-nav-item">
+                  <button
+                    type="button"
+                    className="bt-v95-outline-link"
+                    title={sidebarCollapsed ? 'Amazon Bedrock & Kết nối AI' : undefined}
+                    onClick={() => handleJumpConfig('providers')}
+                  >
+                    <span className="bt-v95-outline-badge" aria-hidden="true">
+                      <IconCpu size={13} />
+                    </span>
+                    <span className="bt-admin-nav-text">Amazon Bedrock &amp; AI</span>
+                  </button>
+                </li>
+                <li className="bt-admin-nav-item">
+                  <button
+                    type="button"
+                    className="bt-v95-outline-link"
+                    title={sidebarCollapsed ? 'Phễu 5 tầng Pre-AI & ONNX' : undefined}
+                    onClick={() => handleJumpConfig('pipeline')}
+                  >
+                    <span className="bt-v95-outline-badge" aria-hidden="true">
+                      <IconSparkles size={13} />
+                    </span>
+                    <span className="bt-admin-nav-text">Phễu 5 tầng Pre-AI</span>
+                  </button>
+                </li>
+                <li className="bt-admin-nav-item">
+                  <button
+                    type="button"
+                    className="bt-v95-outline-link"
+                    title={sidebarCollapsed ? 'Cổng OAuth Google & GitHub' : undefined}
+                    onClick={() => handleJumpConfig('oauth-gateways')}
+                  >
+                    <span className="bt-v95-outline-badge" aria-hidden="true">
+                      <IconShield size={13} />
+                    </span>
+                    <span className="bt-admin-nav-text">OAuth Google &amp; GitHub</span>
+                  </button>
+                </li>
                 <li className="bt-admin-nav-item">
                   <button
                     type="button"
@@ -846,50 +883,50 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                   </button>
                 </li>
                 <li className="bt-admin-nav-item">
-                  <a
-                    href="/#sources"
+                  <button
+                    type="button"
                     className="bt-v95-outline-link"
-                    title={sidebarCollapsed ? 'Nguồn & thu thập' : undefined}
+                    title={sidebarCollapsed ? 'Thu thập, Nguồn & Cookie' : undefined}
                     onClick={() => {
                       if (mobileNavOpen) setMobileNavOpen(false);
+                      onNavigate('collection');
                     }}
                   >
                     <span className="bt-v95-outline-badge" aria-hidden="true">
                       <IconDatabase size={13} />
                     </span>
-                    <span className="bt-admin-nav-text">Nguồn &amp; thu thập</span>
-                    <IconExternalLink
-                      size={12}
-                      className="bt-admin-nav-external-icon"
-                      aria-hidden="true"
-                    />
-                  </a>
+                    <span className="bt-admin-nav-text">Thu thập &amp; Kho Cookie</span>
+                  </button>
                 </li>
               </ul>
             </div>
           )}
         </nav>
 
-        {/* Sidebar Footer (demo10/index.html #sidebar_footer) */}
         <div className="bt-admin-sidebar-footer bt-v95-sidebar-footer" id="sidebar_footer">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" className="bt-admin-user-trigger bt-v95-user-btn">
-                <Avatar className="size-8 bt-v95-avatar" aria-hidden="true">
-                  <AvatarFallback>{userMonogram}</AvatarFallback>
-                </Avatar>
+              <button type="button" className="bt-admin-user-trigger bt-v95-user-btn">
+                <span className="bt-v95-avatar-circle" aria-hidden="true">
+                  {userMonogram}
+                </span>
                 <span className="bt-v95-user-meta">
                   <span className="bt-admin-user-name">{resolvedUserName}</span>
                   <span className="bt-v95-user-role">Quản trị viên</span>
                 </span>
-              </Button>
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" side="top" className="bt-admin-portal bt-admin-user-menu">
+            <DropdownMenuContent
+              align="start"
+              side="top"
+              className={`bt-admin-portal bt-admin-user-menu ${theme === 'dark' ? 'dark' : ''}`}
+              data-theme={theme}
+            >
               <DropdownMenuLabel className="bt-admin-user-menu-header">
                 <span className="bt-admin-user-menu-title">{resolvedUserName}</span>
-                <Badge variant="primary" appearance="light">
+                <span className="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary">
                   Quản trị viên
-                </Badge>
+                </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
@@ -910,11 +947,8 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
           </DropdownMenu>
 
           <div className="bt-v95-footer-icons">
-            <Button
+            <button
               type="button"
-              size="icon"
-              mode="icon"
-              variant="ghost"
               onClick={onTheme}
               aria-label={
                 theme === 'dark'
@@ -925,191 +959,167 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
               className="bt-v95-rail-icon-btn"
             >
               {theme === 'dark' ? <IconSun size={15} /> : <IconMoon size={15} />}
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              size="icon"
-              mode="icon"
-              variant="ghost"
               onClick={onWorkspace}
               aria-label="Về Không gian Thương hiệu"
               title="Về Không gian Thương hiệu"
               className="bt-v95-rail-icon-btn"
             >
               <IconExitRight size={15} />
-            </Button>
+            </button>
           </div>
         </div>
       </aside>
 
-      {/* Metronic v9.5.0 Demo 10 Inset Rounded Main Panel (lg:rounded-l-xl bg-background border border-input) */}
+      {/* Metronic v9.5.0 Demo 10 Inset Rounded Main Panel (demo10/index.html:2905) */}
       <div
         className="bt-admin-main-wrapper bt-v95-inset-frame"
         inert={mobileNavOpen ? true : undefined}
         aria-hidden={mobileNavOpen ? 'true' : undefined}
       >
         <div className="bt-admin-main" id="bt-admin-main-content">
-          {/* Metronic v9.5.0 #toolbar */}
-          <div className="bt-admin-page-header bt-v95-toolbar" id="toolbar">
-            <div className="bt-admin-page-title-group">
-              <div className="bt-v95-title-row">
+          {/* Metronic v9.5.0 Demo 10 #toolbar */}
+          <div
+            className="flex flex-wrap items-center lg:items-end justify-between gap-4 pb-3.5 border-b border-border"
+            id="toolbar"
+          >
+            <div className="flex flex-col justify-center gap-1 min-w-0">
+              <div className="flex items-center gap-2.5">
                 {sidebarCollapsed && (
-                  <Button
+                  <button
                     type="button"
-                    size="icon"
-                    mode="icon"
-                    variant="outline"
-                    className="bt-admin-topbar-expand-btn"
+                    className="kt-btn kt-btn-sm kt-btn-icon kt-btn-outline"
                     onClick={() => setSidebarCollapsed(false)}
                     aria-label="Mở rộng thanh điều hướng"
                     aria-expanded={!sidebarCollapsed}
                     aria-controls="bt-admin-sidebar"
                   >
                     <IconLayoutSidebarLeftExpand size={15} />
-                  </Button>
+                  </button>
                 )}
                 <h1
                   id="bt-admin-page-heading"
                   ref={headingRef}
                   tabIndex={-1}
-                  className="bt-admin-page-title"
+                  className="text-2xl font-bold leading-tight tracking-tight text-mono outline-none"
                 >
                   {resolvedPageTitle}
                 </h1>
               </div>
 
-              <nav className="bt-admin-breadcrumb" aria-label="Đường dẫn phân hệ">
-                <ol className="bt-admin-breadcrumb-list">
-                  <li className="bt-admin-breadcrumb-item">
+              <nav aria-label="Đường dẫn phân hệ">
+                <ol className="flex items-center flex-wrap gap-1.5 text-xs font-normal text-muted-foreground">
+                  <li>
                     <a
                       href="/admin"
-                      className="bt-admin-breadcrumb-root"
+                      className="text-secondary-foreground hover:text-primary font-medium"
                       onClick={(e) => handleNavLinkClick(e, 'overview')}
                     >
                       Quản trị
                     </a>
                   </li>
-                  <li className="bt-admin-breadcrumb-sep" aria-hidden="true">
-                    /
-                  </li>
-                  <li className="bt-admin-breadcrumb-item">
-                    <span>{currentNavItem.groupLabel}</span>
-                  </li>
-                  <li className="bt-admin-breadcrumb-sep" aria-hidden="true">
-                    /
-                  </li>
-                  <li
-                    className="bt-admin-breadcrumb-item bt-admin-breadcrumb-item--current"
-                    aria-current="page"
-                  >
-                    <strong>{currentNavItem.label}</strong>
+                  <li aria-hidden="true">/</li>
+                  <li>{currentNavItem.groupLabel}</li>
+                  <li aria-hidden="true">/</li>
+                  <li aria-current="page" className="text-mono font-semibold">
+                    {currentNavItem.label}
                   </li>
                 </ol>
               </nav>
 
               {resolvedPageDescription && (
-                <p className="bt-admin-page-description">{resolvedPageDescription}</p>
+                <p className="text-xs text-secondary-foreground mt-0.5">{resolvedPageDescription}</p>
               )}
             </div>
 
-            <div className="bt-v95-toolbar-actions">
+            <div className="flex items-center flex-wrap gap-2.5">
               {isBusy && (
-                <Badge
-                  className="bt-admin-busy-pill"
-                  appearance="light"
-                  variant="info"
+                <span
+                  data-slot="badge"
+                  className="kt-badge kt-badge-outline kt-badge-primary"
                   role="status"
                   aria-live="polite"
                 >
-                  <span className="bt-admin-busy-dot" aria-hidden="true" />
+                  <span className="kt-badge-dot" aria-hidden="true" />
                   <span>Đang xử lý...</span>
-                </Badge>
+                </span>
               )}
 
               {showGlobalRefresh && (
-                <Button
-                  size="sm"
-                  variant="outline"
+                <button
                   type="button"
                   onClick={handleRefresh}
                   disabled={isBusy}
                   aria-label="Làm mới dữ liệu trang hiện tại"
-                  className="bt-admin-refresh-btn bt-v95-btn-outline"
+                  className="kt-btn kt-btn-outline bg-background"
                 >
                   <IconRefresh
                     size={14}
                     className={isBusy ? 'bt-admin-icon-spin' : undefined}
                   />
                   <span>{isBusy ? 'Đang tải...' : 'Làm mới'}</span>
-                </Button>
+                </button>
               )}
 
               {page !== 'system-config' && (
-                <Button
-                  size="sm"
-                  variant="outline"
+                <button
                   type="button"
                   onClick={() => onNavigate('system-config')}
-                  className="bt-v95-btn-outline bt-v95-hide-sm"
+                  className="kt-btn kt-btn-outline bg-background bt-v95-hide-sm"
                 >
                   <IconSettings size={14} />
                   <span>Thông số &amp; CMS</span>
-                </Button>
+                </button>
               )}
 
-              <Button
-                size="sm"
-                variant="outline"
+              <button
                 type="button"
                 onClick={onWorkspace}
-                className="bt-v95-btn-mono"
+                className="kt-btn kt-btn-mono"
               >
                 <IconBuildingSkyscraper size={14} />
                 <span>Không gian Thương hiệu</span>
-              </Button>
+              </button>
             </div>
           </div>
 
-          {/* Inline Status & Error Banners */}
+          {/* Inline Status & Error Callout Cards */}
           {(effectiveError || effectiveMessage) && (
-            <div className="bt-admin-feedback-stack">
+            <div className="grid gap-3">
               {effectiveError && (
-                <div className="bt-admin-banner bt-admin-banner--error" role="alert">
-                  <div className="bt-admin-banner-content">
-                    <IconAlertTriangle
-                      size={16}
-                      className="bt-admin-banner-icon"
-                      aria-hidden="true"
-                    />
-                    <span className="bt-admin-banner-text">{effectiveError}</span>
+                <div
+                  className="kt-card border-destructive/40 bg-red-50/70 dark:bg-red-950/30"
+                  role="alert"
+                >
+                  <div className="kt-card-content py-3 px-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 text-sm font-medium text-red-800 dark:text-red-200">
+                      <IconAlertTriangle size={16} aria-hidden="true" className="shrink-0" />
+                      <span>{effectiveError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRefresh}
+                      disabled={isBusy}
+                      className="kt-btn kt-btn-sm kt-btn-outline bg-background"
+                    >
+                      <IconRefresh size={13} />
+                      <span>Thử lại</span>
+                    </button>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    type="button"
-                    onClick={handleRefresh}
-                    disabled={isBusy}
-                    className="bt-admin-banner-retry"
-                  >
-                    <IconRefresh size={13} />
-                    <span>Thử lại</span>
-                  </Button>
                 </div>
               )}
 
               {effectiveMessage && (
                 <div
-                  className="bt-admin-banner bt-admin-banner--status"
+                  className="kt-card border-green-500/40 bg-green-50/70 dark:bg-green-950/30"
                   role="status"
                   aria-live="polite"
                 >
-                  <div className="bt-admin-banner-content">
-                    <IconCircleCheck
-                      size={16}
-                      className="bt-admin-banner-icon"
-                      aria-hidden="true"
-                    />
-                    <span className="bt-admin-banner-text">{effectiveMessage}</span>
+                  <div className="kt-card-content py-3 px-4 flex items-center gap-2.5 text-sm font-medium text-green-800 dark:text-green-200">
+                    <IconCircleCheck size={16} aria-hidden="true" className="shrink-0" />
+                    <span>{effectiveMessage}</span>
                   </div>
                 </div>
               )}
@@ -1117,7 +1127,7 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
           )}
 
           {/* Persistent module slots for all 12 Admin pages */}
-          <div className="bt-admin-slots-container">
+          <div className="flex-1 min-w-0">
             {ALL_ADMIN_PAGES.map((pageId) => {
               const isPageActive = page === pageId;
               return (
@@ -1127,35 +1137,64 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                   hidden={!isPageActive}
                   aria-hidden={!isPageActive ? 'true' : undefined}
                   aria-labelledby="bt-admin-page-heading"
-                  className="bt-admin-page-section"
+                  className="min-w-0"
                 >
-                  <div data-admin-slot={pageId} className="bt-admin-slot" />
+                  {pageId === 'widgets' ? (
+                    <AdminTemplateShowcase onNavigate={onNavigate} />
+                  ) : null}
+                  <div data-admin-slot={pageId} className="grid gap-5 lg:gap-6 min-w-0" />
                 </section>
               );
             })}
           </div>
 
-          {/* Metronic v9.5.0 Demo 10 Footer */}
-          <footer className="bt-v95-footer">
-            <div className="bt-v95-footer-copy">
-              <span>2026 &copy;</span>
-              <strong>BrandTracker Admin Console</strong>
-              <span className="bt-v95-footer-sep">·</span>
-              <span>Metronic v9.5.0 Tailwind Demo 10</span>
-            </div>
-            <div className="bt-v95-footer-links">
-              <a href="/admin" onClick={(e) => handleNavLinkClick(e, 'overview')}>
-                Tổng quan
-              </a>
-              <a href="/admin/system-config" onClick={(e) => handleNavLinkClick(e, 'system-config')}>
-                Thông số &amp; CMS
-              </a>
-              <a href="/admin/plans" onClick={(e) => handleNavLinkClick(e, 'plans')}>
-                Gói &amp; Thanh toán
-              </a>
-              <a href="/admin/audit" onClick={(e) => handleNavLinkClick(e, 'audit')}>
-                Nhật ký quản trị
-              </a>
+          {/* Metronic v9.5.0 Demo 10 Footer (demo10/index.html footer.footer) */}
+          <footer className="footer pt-4 mt-auto border-t border-border">
+            <div className="flex flex-col md:flex-row justify-center md:justify-between items-center gap-3 py-2">
+              <div className="flex order-2 md:order-1 gap-2 font-normal text-sm">
+                <span className="text-muted-foreground">2026 &copy;</span>
+                <span className="text-secondary-foreground font-semibold">
+                  BrandTracker Admin Console
+                </span>
+                <span className="text-muted-foreground">· Metronic v9.5.0 Demo 10</span>
+              </div>
+              <nav className="flex order-1 md:order-2 gap-4 font-normal text-sm text-secondary-foreground">
+                <a
+                  className="hover:text-primary"
+                  href="/admin"
+                  onClick={(e) => handleNavLinkClick(e, 'overview')}
+                >
+                  Tổng quan
+                </a>
+                <a
+                  className="hover:text-primary"
+                  href="/admin/system-config"
+                  onClick={(e) => handleNavLinkClick(e, 'system-config')}
+                >
+                  Thông số &amp; CMS
+                </a>
+                <a
+                  className="hover:text-primary"
+                  href="/admin/collection"
+                  onClick={(e) => handleNavLinkClick(e, 'collection')}
+                >
+                  Thu thập &amp; Cookie
+                </a>
+                <a
+                  className="hover:text-primary"
+                  href="/admin/plans"
+                  onClick={(e) => handleNavLinkClick(e, 'plans')}
+                >
+                  Gói &amp; Thanh toán
+                </a>
+                <a
+                  className="hover:text-primary"
+                  href="/admin/audit"
+                  onClick={(e) => handleNavLinkClick(e, 'audit')}
+                >
+                  Nhật ký quản trị
+                </a>
+              </nav>
             </div>
           </footer>
         </div>
