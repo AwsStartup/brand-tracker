@@ -14,10 +14,11 @@ public static class ProviderUsage
             var bUsage = Field(root, "usage");
             var bInput = Number(bUsage, "inputTokens") ?? Number(root, "inputTextTokenCount");
             var bOutput = embedding ? (long?)0 : Number(bUsage, "outputTokens");
+            var bCached = Number(bUsage, "cacheReadInputTokens");
             var bTotal = Number(bUsage, "totalTokens") ?? (bInput.HasValue ? bInput + (bOutput ?? 0) : null);
             var bState = Text(root, "stopReason");
             if (bState?.Length > 40) bState = null;
-            return new("ResponseReceived", ms, status, Identifier(requestId), null, null, bState, bInput, bOutput, null, null, bTotal);
+            return new("ResponseReceived", ms, status, Identifier(requestId), null, null, bState, bInput, bOutput, bCached, null, bTotal);
         }
         var open=provider=="OpenAI";var usage=Field(root,open?"usage":"usageMetadata");
         var input=Number(usage,open?(embedding?"prompt_tokens":"input_tokens"):"promptTokenCount");

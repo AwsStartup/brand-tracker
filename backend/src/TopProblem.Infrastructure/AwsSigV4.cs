@@ -13,21 +13,73 @@ public static class AwsSigV4
 
     internal static bool UsesAmbientCredentials(string? setting) =>
         string.IsNullOrWhiteSpace(setting) || string.Equals(setting.Trim(), "iam", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(setting.Trim(), "aws-env", StringComparison.OrdinalIgnoreCase);
+        || string.Equals(setting.Trim(), "aws-env", StringComparison.OrdinalIgnoreCase)
+        || setting.Trim().StartsWith("aws-profile:", StringComparison.OrdinalIgnoreCase);
 
     private static bool HasContainerRole(string? setting) =>
         UsesAmbientCredentials(setting) && (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"))
             || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_CONTAINER_CREDENTIALS_FULL_URI")));
 
-    public static bool HasCredentialSource(string? setting) => ResolveCredentials(setting) != null || HasContainerRole(setting);
+    public static bool HasCredentialSource(string? setting) =>
+        ResolveCredentials(setting) != null || HasContainerRole(setting) || ResolveSharedProfileCredentials(setting) != null;
 
     public static async Task<AwsCredentials?> ResolveCredentialsAsync(string? setting, CancellationToken ct)
     {
         var credentials = ResolveCredentials(setting);
-        if (credentials != null || !HasContainerRole(setting)) return credentials;
-        // Keep the SDK provider alive to share its cache and refresh the task's temporary credentials.
-        var role = await ContainerRole.Value.GetCredentialsAsync().WaitAsync(ct);
-        return new AwsCredentials(role.AccessKey, role.SecretKey, role.Token);
+        if (credentials != null) return credentials;
+        if (HasContainerRole(setting))
+        {
+            // Keep the SDK provider alive to share its cache and refresh the task's temporary credentials.
+            var role = await ContainerRole.Value.GetCredentialsAsync().WaitAsync(ct);
+            return new AwsCredentials(role.AccessKey, role.SecretKey, role.Token);
+        }
+        return ResolveSharedProfileCredentials(setting);
+    }
+
+    private static AwsCredentials? ResolveSharedProfileCredentials(string? setting)
+    {
+        if (!UsesAmbientCredentials(setting)) return null;
+        var profile = setting != null && setting.Trim().StartsWith("aws-profile:", StringComparison.OrdinalIgnoreCase)
+            ? setting.Trim()["aws-profile:".Length..].Trim()
+            : Environment.GetEnvironmentVariable("AWS_PROFILE")?.Trim();
+        if (string.IsNullOrWhiteSpace(profile)) profile = "default";
+
+        var sharedFile = Environment.GetEnvironmentVariable("AWS_SHARED_CREDENTIALS_FILE");
+        if (string.IsNullOrWhiteSpace(sharedFile))
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (string.IsNullOrWhiteSpace(home)) return null;
+            sharedFile = Path.Combine(home, ".aws", "credentials");
+        }
+        if (!File.Exists(sharedFile)) return null;
+
+        try
+        {
+            string? currentSection = null;
+            string? accessKey = null, secretKey = null, sessionToken = null;
+            foreach (var rawLine in File.ReadLines(sharedFile))
+            {
+                var line = rawLine.Trim();
+                if (line.Length == 0 || line[0] is '#' or ';') continue;
+                if (line[0] == '[' && line[^1] == ']')
+                {
+                    currentSection = line[1..^1].Trim();
+                    continue;
+                }
+                if (!string.Equals(currentSection, profile, StringComparison.OrdinalIgnoreCase)) continue;
+                var eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                var key = line[..eq].Trim();
+                var val = line[(eq + 1)..].Trim();
+                if (string.Equals(key, "aws_access_key_id", StringComparison.OrdinalIgnoreCase)) accessKey = val;
+                else if (string.Equals(key, "aws_secret_access_key", StringComparison.OrdinalIgnoreCase)) secretKey = val;
+                else if (string.Equals(key, "aws_session_token", StringComparison.OrdinalIgnoreCase)) sessionToken = val;
+            }
+            if (!string.IsNullOrWhiteSpace(accessKey) && !string.IsNullOrWhiteSpace(secretKey))
+                return new AwsCredentials(accessKey, secretKey, string.IsNullOrWhiteSpace(sessionToken) ? null : sessionToken);
+        }
+        catch { }
+        return null;
     }
 
     public static AwsCredentials? ResolveCredentials(string? configuredSecret)

@@ -7,6 +7,10 @@ namespace TopProblem.Infrastructure;
 
 public sealed class AiModelOptions
 {
+    private static readonly System.Text.RegularExpressions.Regex BedrockProfileArnRegex = new(
+        @"^arn:aws(-cn|-us-gov)?:bedrock:[a-z0-9-]{2,32}:[0-9]{12}:(inference-profile|application-inference-profile)/[A-Za-z0-9._:-]{1,128}$",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     public string Provider { get; set; } = "OpenAI";
     public string Model { get; set; } = "";
     public string ApiKey { get; set; } = "";
@@ -22,16 +26,64 @@ public sealed class AiModelOptions
         (Provider is "OpenAI" or "Gemini"
             ? !string.IsNullOrWhiteSpace(ApiKey)
             : Provider == "Bedrock" && (!AwsSigV4.UsesAmbientCredentials(ApiKey) || AwsSigV4.HasCredentialSource(ApiKey)));
-    public string Space => $"{Provider}/{Model}/{Revision}/problem-v1";
+    public string Space => Provider == "Bedrock" && !string.IsNullOrWhiteSpace(Region)
+        ? $"{Provider}/{Region.Trim()}/{Model}/{Revision}/problem-v1"
+        : $"{Provider}/{Model}/{Revision}/problem-v1";
+
+    public bool IsValidModelIdentifier()
+    {
+        if (Model.Length > 200) return false;
+        if (Model.Length == 0) return true;
+        if (Provider == "Bedrock" && BedrockProfileArnRegex.IsMatch(Model)) return true;
+        return Model.Length <= 160 && Model.All(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' or ':');
+    }
 }
+
+public sealed class BedrockRuntimeOptions
+{
+    public string GuardrailId { get; set; } = "";
+    public string GuardrailVersion { get; set; } = "";
+    public bool PromptCaching { get; set; }
+    public string StructuredMode { get; set; } = "auto";
+    public int? EmbeddingDimensions { get; set; }
+
+    public bool HasGuardrail => !string.IsNullOrWhiteSpace(GuardrailId);
+
+    public void Validate()
+    {
+        if (StructuredMode is not ("auto" or "tool-strict" or "tool-any" or "json-schema"))
+            throw new InvalidOperationException("Unsupported Bedrock structured output mode.");
+        if (EmbeddingDimensions is not (null or 256 or 512 or 1024))
+            throw new InvalidOperationException("Bedrock Titan v2 embedding dimensions must be null, 256, 512, or 1024.");
+        if (GuardrailId.Length > 200 || GuardrailVersion.Length > 32)
+            throw new InvalidOperationException("Bedrock guardrail identifier or version exceeds bounds.");
+        if (HasGuardrail)
+        {
+            if (string.IsNullOrWhiteSpace(GuardrailVersion) ||
+                GuardrailId.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or ':' or '/' or '.')) ||
+                GuardrailVersion.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '-')))
+            {
+                throw new InvalidOperationException("Bedrock guardrail requires a valid identifier and version (e.g. 1 or DRAFT).");
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(GuardrailVersion))
+        {
+            throw new InvalidOperationException("Bedrock guardrail version requires a guardrail identifier.");
+        }
+    }
+}
+
 public sealed class IntelligenceOptions
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public CommentQualityPolicy Quality { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AnalysisPipelinePolicy Pipeline { get; set; } = AnalysisPipelinePolicy.Default;
     public bool Enabled { get; set; }
     public AiModelOptions Extraction { get; set; } = new();
     public AiModelOptions Embedding { get; set; } = new();
     public JevTriageOptions Jev { get; set; } = new();
+    public BedrockRuntimeOptions Bedrock { get; set; } = new();
     public int MaxContextChars { get; set; } = 12000;
     public int MaxOutputTokens { get; set; } = 3000;
     public int TimeoutSeconds { get; set; } = 90;
@@ -40,13 +92,14 @@ public sealed class IntelligenceOptions
     public void Validate()
     {
         Jev.Validate();
+        Bedrock.Validate();
         if (MaxContextChars is < 2000 or > 24000 || MaxOutputTokens is < 500 or > 8000 || TimeoutSeconds is < 5 or > 180)
             throw new InvalidOperationException("Intelligence budgets exceed allowed bounds.");
         foreach (var o in new[] { Extraction, Embedding })
-            if (o.Provider is not ("OpenAI" or "Gemini" or "Bedrock") || o.Model.Length > 160 || o.Revision.Length is < 1 or > 32 ||
+            if (o.Provider is not ("OpenAI" or "Gemini" or "Bedrock") || o.Revision.Length is < 1 or > 32 ||
                 o.Region.Length > 40 || o.Region.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '-')) ||
-                o.Model.Any(c => !(char.IsLetterOrDigit(c) || c is '-' or '_' or '.' or ':')))
-                throw new InvalidOperationException("Use OpenAI, Gemini, or Bedrock and a model ID without a URL/path.");
+                !o.IsValidModelIdentifier())
+                throw new InvalidOperationException("Use OpenAI, Gemini, or Bedrock and a valid model ID or Bedrock inference profile.");
     }
 }
 
@@ -125,6 +178,76 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
         try { return JsonSerializer.Deserialize<T>(json, Intelligence.Json) ?? throw new AnalysisException("InvalidExtraction"); }
         catch (JsonException) { throw new AnalysisException("InvalidExtraction"); }
     }
+    private object BuildBedrockConverseBody(string model, string prompt, string input, object schema, string name)
+    {
+        var mode = options.Bedrock.StructuredMode;
+        if (mode == "auto")
+        {
+            var lower = model.ToLowerInvariant();
+            if (lower.Contains("amazon.nova", StringComparison.Ordinal))
+                mode = "tool-any";
+            else if (lower.Contains("meta.llama", StringComparison.Ordinal) ||
+                     lower.Contains("deepseek.", StringComparison.Ordinal) ||
+                     lower.Contains("mistral.", StringComparison.Ordinal) ||
+                     lower.Contains("qwen.", StringComparison.Ordinal))
+                mode = "json-schema";
+            else
+                mode = "tool-strict";
+        }
+
+        var systemPrompt = mode == "json-schema"
+            ? prompt + "\n\nRespond ONLY with a single valid JSON object conforming strictly to this JSON Schema (no markdown code fences, no commentary):\n" +
+              JsonSerializer.Serialize(schema, Intelligence.Json)
+            : prompt;
+
+        object[] systemBlocks = options.Bedrock.PromptCaching && prompt.Length >= 1024
+            ? [new { text = systemPrompt }, new { cachePoint = new { type = "default" } }]
+            : [new { text = systemPrompt }];
+
+        var payload = new Dictionary<string, object>
+        {
+            ["system"] = systemBlocks,
+            ["messages"] = new[] { new { role = "user", content = new[] { new { text = input } } } },
+            ["inferenceConfig"] = new { maxTokens = options.MaxOutputTokens, temperature = 0 }
+        };
+
+        if (mode is "tool-strict" or "tool-any")
+        {
+            object toolChoice = mode == "tool-any"
+                ? new { any = new { } }
+                : new { tool = new { name } };
+            payload["toolConfig"] = new
+            {
+                tools = new[] { new { toolSpec = new { name, description = "Emit JSON matching the schema.", inputSchema = new { json = schema } } } },
+                toolChoice
+            };
+        }
+
+        if (options.Bedrock.HasGuardrail)
+        {
+            payload["guardrailConfig"] = new
+            {
+                guardrailIdentifier = options.Bedrock.GuardrailId.Trim(),
+                guardrailVersion = options.Bedrock.GuardrailVersion.Trim()
+            };
+        }
+
+        return payload;
+    }
+
+    internal static string UnwrapJsonText(string raw)
+    {
+        var trimmed = raw.Trim();
+        if (trimmed.StartsWith("```", StringComparison.Ordinal))
+        {
+            var firstNewline = trimmed.IndexOf('\n');
+            if (firstNewline > 0) trimmed = trimmed[(firstNewline + 1)..];
+            if (trimmed.EndsWith("```", StringComparison.Ordinal)) trimmed = trimmed[..^3];
+            trimmed = trimmed.Trim();
+        }
+        return trimmed;
+    }
+
     private async Task<StructuredResponse> StructuredAsync(string prompt, string input, object schema, string name,
         CancellationToken token, ExtractionObserver? observer = null)
     {
@@ -135,15 +258,7 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
             ? new { model = cfg.Model, store = false, instructions = prompt, input,
                 max_output_tokens = options.MaxOutputTokens, text = new { format = new { type = "json_schema", name, strict = true, schema } } }
             : bedrock
-                ? new {
-                    system = new[] { new { text = prompt } },
-                    messages = new[] { new { role = "user", content = new[] { new { text = input } } } },
-                    inferenceConfig = new { maxTokens = options.MaxOutputTokens, temperature = 0 },
-                    toolConfig = new {
-                        tools = new[] { new { toolSpec = new { name, description = "Emit JSON matching the schema.", inputSchema = new { json = schema } } } },
-                        toolChoice = new { tool = new { name } }
-                    }
-                }
+                ? BuildBedrockConverseBody(cfg.Model, prompt, input, schema, name)
                 : new { systemInstruction = new { parts = new[] { new { text = prompt } } },
                     contents = new[] { new { role = "user", parts = new[] { new { text = input } } } },
                     generationConfig = new { maxOutputTokens = options.MaxOutputTokens, responseMimeType = "application/json", responseJsonSchema = schema } };
@@ -171,7 +286,10 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
                     .Where(b => b.TryGetProperty("toolUse", out _))
                     .Select(b => b.GetProperty("toolUse").GetProperty("input").GetRawText())
                     .FirstOrDefault();
-                json = toolInput ?? string.Concat(contentBlocks.Where(b => b.TryGetProperty("text", out _)).Select(b => b.GetProperty("text").GetString()));
+                json = toolInput ?? UnwrapJsonText(string.Concat(
+                    contentBlocks
+                        .Where(b => b.TryGetProperty("text", out _) && !b.TryGetProperty("reasoningContent", out _))
+                        .Select(b => b.GetProperty("text").GetString())));
                 inputTokens = Number(root, "usage", "inputTokens"); outputTokens = Number(root, "usage", "outputTokens");
             }
             else
@@ -196,13 +314,15 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
         var cfg = options.Embedding;
         var openAi = cfg.Provider == "OpenAI";
         var bedrock = cfg.Provider == "Bedrock";
-        var cohere = bedrock && cfg.Model.StartsWith("cohere.", StringComparison.OrdinalIgnoreCase);
+        var cohere = bedrock && (cfg.Model.StartsWith("cohere.", StringComparison.OrdinalIgnoreCase) || cfg.Model.Contains(".cohere.", StringComparison.OrdinalIgnoreCase));
         object body = openAi
             ? new { model = cfg.Model, input = text, encoding_format = "float" }
             : bedrock
                 ? (cohere
-                    ? new { texts = new[] { text }, input_type = query ? "search_query" : "search_document" }
-                    : new { inputText = text, normalize = true })
+                    ? new { texts = new[] { text }, input_type = query ? "search_query" : "search_document", truncate = "END" }
+                    : options.Bedrock.EmbeddingDimensions is { } dims
+                        ? (object)new { inputText = text, dimensions = dims, normalize = true }
+                        : new { inputText = text, normalize = true })
                 : new { model = "models/" + cfg.Model, content = new { parts = new[] { new { text } } }, taskType = query ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT" };
         using var result = await SendAsync(cfg, openAi ? "embeddings" : bedrock ? "invoke" : ":embedContent", body, token);
         try

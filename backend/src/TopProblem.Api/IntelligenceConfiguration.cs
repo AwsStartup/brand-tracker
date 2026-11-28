@@ -10,7 +10,8 @@ namespace TopProblem.Api;
 public sealed record IntelligenceDefaults(IntelligenceOptions Options);
 
 // One snapshot per request/worker scope. Published settings never mutate an active provider.
-public sealed class IntelligenceConfiguration(ProblemDbContext db, IntelligenceDefaults defaults, IDataProtectionProvider protection, QualityPolicies? qualityPolicies = null)
+public sealed class IntelligenceConfiguration(ProblemDbContext db, IntelligenceDefaults defaults, IDataProtectionProvider protection,
+    QualityPolicies? qualityPolicies = null, AnalysisPipelinePolicies? pipelinePolicies = null)
 {
     public const string Kind = "providers";
     private readonly IDataProtector protector = protection.CreateProtector("BrandTracker.IntelligenceConfiguration.v1");
@@ -22,6 +23,7 @@ public sealed class IntelligenceConfiguration(ProblemDbContext db, IntelligenceD
         var revision = Published().SingleOrDefault();
         var options = Decode(revision);
         options.Quality = qualityPolicies?.Snapshot().Policy ?? new();
+        options.Pipeline = pipelinePolicies?.Snapshot().Policy ?? AnalysisPipelinePolicy.Default;
         if (revision != null)
         {
             // Provider spaces and research reuse keys must change with a published policy.
@@ -76,6 +78,8 @@ public static class IntelligenceConfigurationRegistration
         services.AddSingleton(new IntelligenceDefaults(defaults));
         services.AddScoped<QualityPolicies>();
         services.AddScoped(sp => sp.GetRequiredService<QualityPolicies>().Snapshot().Policy);
+        services.AddScoped<AnalysisPipelinePolicies>();
+        services.AddScoped(sp => sp.GetRequiredService<AnalysisPipelinePolicies>().Snapshot().Policy);
         services.AddScoped<IntelligenceConfiguration>();
         services.AddScoped<IntelligenceConfigurationService>();
         services.AddScoped(sp => sp.GetRequiredService<IntelligenceConfiguration>().Snapshot());
@@ -87,11 +91,11 @@ public static class IntelligenceConfigurationRegistration
         services.AddScoped<IEmbeddingProvider>(sp => new CachedQueryEmbeddingProvider(
             sp.GetRequiredService<AiProvider>(), sp.GetRequiredService<IntelligenceOptions>()));
     }
+}
 
-    private sealed class IntelligenceTransport : IDisposable
-    {
-        public HttpClient Client { get; } = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
-        { Timeout = Timeout.InfiniteTimeSpan };
-        public void Dispose() => Client.Dispose();
-    }
+public sealed class IntelligenceTransport : IDisposable
+{
+    public HttpClient Client { get; } = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+    { Timeout = Timeout.InfiniteTimeSpan };
+    public void Dispose() => Client.Dispose();
 }
