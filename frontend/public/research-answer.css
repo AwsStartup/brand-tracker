@@ -23,5 +23,36 @@
 .research-branch-coverage{margin:12px 0;font-size:13px}.research-branch-coverage ul{padding-left:18px;margin:8px 0}.research-branch-coverage li{padding:3px 0;line-height:1.6;overflow-wrap:anywhere}.research-branch-coverage .text-button{padding:2px 0;min-height:28px}.research-branch-coverage summary,.research-finding-basis summary{cursor:pointer}.research-finding-basis .hint{margin:8px 0;font-size:12px}
 .bt-playbook-well{background:#F6F8FC;border:1px dashed #DCE3EE;color:#071437}
 html[data-theme=dark] .bt-playbook-well{background:#151724;border-color:#2C3047;color:#F8FAFC}
-.bt-playbook-crm-dialog .bt-auto-modal-box{max-width:580px;width:min(580px,94vw)}
-@media(max-width:640px){.research-finding button,.bt-playbook-crm-dialog button,.bt-playbook-crm-dialog select,.bt-playbook-crm-dialog input{min-height:44px}}
+html[data-theme=dark] .research-usage,html[data-theme=dark] .research-usage .hint,html[data-theme=dark] .research-gaps li{color:#B4BCD0}
+.bt-playbook-sub-note{color:#475569;line-height:1.45}
+html[data-theme=dark] .bt-playbook-sub-note{color:#B4BCD0}
+.bt-playbook-actions{margin:0;padding-left:20px;display:grid;gap:10px}
+.bt-playbook-action-item{padding:10px 12px;border-radius:10px;background:#FFFFFF;border:1px solid #DCE3EE;color:#071437}
+html[data-theme=dark] .bt-playbook-action-item{background:#1B1D2B;border-color:#2C3047;color:#F8FAFC}
+.bt-playbook-metric{padding:6px 10px;border-radius:8px;background:#EAF3FF;border-left:3px solid #005FB8;color:#071437;font-size:12.5px;line-height:1.45}
+html[data-theme=dark] .bt-playbook-metric{background:#173254;border-left-color:#3898FF;color:#F8FAFC}
+.bt-playbook-disclaimer{padding-top:10px;border-top:1px dashed #DCE3EE;color:#475569;line-height:1.45}
+html[data-theme=dark] .bt-playbook-disclaimer{border-top-color:#2C3047;color:#B4BCD0}
+.bt-honest-ai-notice{background:#FFFBEB;border:1px dashed #D97706;color:#78350F}
+html[data-theme=dark] .bt-honest-ai-notice{background:#292112;border-color:#B45309;color:#FDE68A}
+.bt-playbook-crm-dialog .bt-auto-modal-box{max-width:640px;width:min(640px,95vw);max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;padding:0;background:#FFFFFF;color:#071437;border:1px solid #DCE3EE}
+html[data-theme=dark] .bt-playbook-crm-dialog .bt-auto-modal-box{background:#1B1D2B;color:#F8FAFC;border-color:#2C3047}
+.bt-playbook-modal-head{padding:16px 20px;border-bottom:1px solid #DCE3EE;background:#F8FAFD;flex-shrink:0}
+html[data-theme=dark] .bt-playbook-modal-head{border-bottom-color:#2C3047;background:#212436}
+.bt-playbook-modal-sub{font-size:12px;color:#475569}
+html[data-theme=dark] .bt-playbook-modal-sub{color:#B4BCD0}
+.bt-playbook-modal-body{padding:16px 20px 20px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.bt-playbook-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bt-playbook-check-row{padding:8px 10px;border-radius:8px;background:#FFFFFF;border:1px solid #DCE3EE;cursor:pointer}
+html[data-theme=dark] .bt-playbook-check-row{background:#1B1D2B;border-color:#2C3047}
+.bt-playbook-check-row input[type=checkbox]{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:#005FB8}
+.bt-playbook-crm-dialog .btn-primary{background-color:#005FB8 !important;border-color:#005FB8 !important;color:#FFFFFF !important;font-weight:700;border-radius:8px;min-height:38px;padding:8px 16px}
+.bt-playbook-crm-dialog .btn-primary:hover:not(:disabled){background-color:#004C94 !important;border-color:#004C94 !important}
+html[data-theme=dark] .bt-playbook-crm-dialog .btn-primary{background-color:#0B6BCB !important;border-color:#0B6BCB !important;color:#FFFFFF !important}
+dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog button.secondary,dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog .bt-modal-close-btn{background-color:#F6F8FC !important;border:1px solid #DCE3EE !important;color:#071437 !important;font-weight:600;border-radius:8px;min-height:38px !important;padding:8px 14px !important}
+html[data-theme=dark] dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog button.secondary,html[data-theme=dark] dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog .bt-modal-close-btn{background-color:#151724 !important;border-color:#3E4463 !important;color:#F8FAFC !important}
+.bt-playbook-crm-dialog select,.bt-playbook-crm-dialog input:not([type=checkbox]),.bt-playbook-crm-dialog textarea{background-color:#F6F8FC;border:1px solid #DCE3EE;color:#071437;border-radius:8px}
+.bt-playbook-crm-dialog label,.bt-playbook-crm-dialog label>span{color:#1E293B}
+html[data-theme=dark] .bt-playbook-crm-dialog label,html[data-theme=dark] .bt-playbook-crm-dialog label>span{color:#E2E8F0 !important}
+html[data-theme=dark] .bt-playbook-crm-dialog select,html[data-theme=dark] .bt-playbook-crm-dialog input:not([type=checkbox]),html[data-theme=dark] .bt-playbook-crm-dialog textarea{background-color:#151724;border-color:#2C3047;color:#F8FAFC}
+@media(max-width:640px){.bt-playbook-form-row{grid-template-columns:minmax(0,1fr)}.bt-playbook-modal-head,.bt-playbook-modal-body{padding:14px}.research-finding button,dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog button,dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog .btn-primary,dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog button.secondary,dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog .bt-modal-close-btn,dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog select,dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog input:not([type=checkbox]),dialog#bt-playbook-crm-modal.bt-playbook-crm-dialog textarea{height:auto !important;min-height:44px !important}.bt-playbook-check-row{min-height:44px;align-items:center}}

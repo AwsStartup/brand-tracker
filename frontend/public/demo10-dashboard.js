@@ -11,6 +11,7 @@
   let overviewSeq = 0;
   let lastOverview = null;
   let lastCalendar = null;
+  let lastStatus = null;
   let chartInstances = [];
   let calendarInstance = null;
   let widgetCatalogCache = null;
@@ -218,7 +219,149 @@
     `;
   }
 
-  function buildResearchAnalyticsPane(data) {
+  function buildLocalSentimentBadge(statusData) {
+    const ls = statusData?.localSentiment;
+    const checked = ls?.checkedUtc ? ` · Kiểm tra lúc ${fmtTimeHm(ls.checkedUtc)}` : '';
+    const scopeNote = `Trạng thái dịch vụ ONNX cục bộ (không đại diện độ phủ toàn kho)${checked}.`;
+    if (ls?.ready === true) {
+      return `<span class="badge badge-light-success fw-bold bt-onnx-status-pill" data-onnx-state="ready" title="${esc(scopeNote)}"><span class="bt-status-dot is-ready" aria-hidden="true"></span>ONNX INT8 Sẵn sàng · 0 token</span>`;
+    }
+    if (ls?.state === 'Starting') {
+      return `<span class="badge badge-light-warning fw-bold bt-onnx-status-pill" data-onnx-state="starting" title="${esc(scopeNote)}"><span class="bt-status-dot is-warning" aria-hidden="true"></span>ONNX INT8 Đang khởi động</span>`;
+    }
+    if (ls?.configured === true) {
+      const stateText = ls.state === 'Unauthorized' ? 'Lỗi xác thực'
+        : ls.state === 'ModelMismatch' ? 'Sai phiên bản'
+        : ls.state === 'Timeout' ? 'Quá thời gian'
+        : 'Tạm ngắt';
+      return `<span class="badge badge-light-danger fw-bold bt-onnx-status-pill" data-onnx-state="degraded" title="${esc(scopeNote)}"><span class="bt-status-dot is-danger" aria-hidden="true"></span>ONNX ${esc(stateText)} · Dự phòng quy tắc</span>`;
+    }
+    return `<span class="badge badge-light fw-bold bt-onnx-status-pill" data-onnx-state="disabled" title="${esc(scopeNote)}"><span class="bt-status-dot is-muted" aria-hidden="true"></span>ONNX chưa bật · Dự phòng quy tắc</span>`;
+  }
+
+  function buildSentimentAnalyticsCard(data, statusData) {
+    const sent = data.sentiment || { scoredComments: 0, negative: 0, positive: 0, mixed: 0, neutral: 0, needsReview: 0, filteredNoiseComments: 0 };
+    const scored = Number(sent.scoredComments) || 0;
+    const negative = Number(sent.negative) || 0;
+    const mixed = Number(sent.mixed) || 0;
+    const positive = Number(sent.positive) || 0;
+    const neutral = Number(sent.neutral) || 0;
+    const needsReview = Number(sent.needsReview) || 0;
+    const filteredNoise = Number(sent.filteredNoiseComments) || 0;
+    const storedComments = Math.max(Number(data.storedComments) || 0, scored + filteredNoise);
+
+    const pctOf = (part, whole) => (whole > 0 ? Math.round((part * 100) / whole) : 0);
+    const noisePct = pctOf(filteredNoise, storedComments);
+    const scoredPct = pctOf(scored, storedComments);
+    const negPct = pctOf(negative, scored);
+    const mixedPct = pctOf(mixed, scored);
+    const posPct = pctOf(positive, scored);
+    const neuPct = pctOf(neutral, scored);
+    const negMixedPct = pctOf(negative + mixed, scored);
+    const barTotal = Math.max(1, negative + mixed + positive + neutral);
+    const segW = (v) => (scored > 0 && v > 0 ? ((v * 100) / barTotal).toFixed(2) : '0');
+
+    const funnelSteps = [
+      { label: 'Bình luận thu thập', value: storedComments, sub: `Trong kho (${data.days || activeDays} ngày)`, tone: 'primary', icon: 'messages', paths: 5 },
+      { label: 'Lọc nhiễu MXH', value: filteredNoise, sub: `${noisePct}% spam / chấm hóng đã loại`, tone: 'warning', icon: 'filter', paths: 2 },
+      { label: 'Chấm ONNX cục bộ', value: scored, sub: `${scoredPct}% đạt chuẩn phân cực`, tone: 'success', icon: 'shield-tick', paths: 2 },
+      { label: 'Cần chuyên viên duyệt', value: needsReview, sub: 'Ưu tiên đọc & đối chiếu ngữ cảnh', tone: 'danger', icon: 'eye', paths: 3 }
+    ];
+
+    const polarityCards = [
+      { label: 'Tiêu cực', value: negative, pct: negPct, sub: 'Phàn nàn, lỗi & rủi ro thương hiệu', tone: 'danger', icon: 'cross-circle', paths: 2 },
+      { label: 'Khen chê đan xen', value: mixed, pct: mixedPct, sub: 'Có liên từ đối lập (nhưng, tuy nhiên…)', tone: 'warning', icon: 'arrows-loop', paths: 2 },
+      { label: 'Tích cực', value: positive, pct: posPct, sub: 'Điểm mạnh & phản hồi đối chứng', tone: 'success', icon: 'verify', paths: 2 },
+      { label: 'Trung tính', value: neutral, pct: neuPct, sub: 'Vùng đệm thông tin & câu hỏi mở', tone: 'info', icon: 'information-5', paths: 3 }
+    ];
+
+    return `
+      <!-- Multi-Layer Pre-AI Filter Funnel & Local ONNX INT8 Sentiment Analytics -->
+      <div class="card card-flush mb-5 bt-sentiment-analytics-card" data-widget="pre-ai-sentiment-funnel">
+        <div class="card-header py-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <span class="symbol symbol-40px flex-shrink-0" aria-hidden="true">
+              <span class="symbol-label bg-light-primary text-primary">${ki('shield-search', 'fs-2 text-primary', 2)}</span>
+            </span>
+            <div class="min-w-0">
+              <h2 class="fs-5 fw-bolder mb-0">Phễu lọc Pre-AI &amp; Phân bổ Cảm xúc (ONNX cục bộ)</h2>
+              <span class="text-muted fs-8 d-block">Tiền xử lý bình luận công khai trước AI · 2 cực tính, vùng đệm trung tính &amp; tách mệnh đề đan xen</span>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            ${buildLocalSentimentBadge(statusData)}
+            <a href="/conversations" data-nav="conversations" class="secondary">Kiểm duyệt hội thoại →</a>
+            <a href="/problems" data-nav="problems" class="btn btn-sm btn-primary fw-bold">Tổng hợp giải pháp →</a>
+          </div>
+        </div>
+        <div class="card-body py-4">
+          <!-- Stage 1..4 Pre-AI Filter Funnel -->
+          <div class="bt-funnel-pipeline mb-5" role="list" aria-label="Phễu lọc đa tầng Pre-AI">
+            ${funnelSteps.map((st, idx) => `
+              <div class="bt-funnel-step border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2" role="listitem">
+                <div class="min-w-0">
+                  <span class="text-muted fw-bold fs-8 d-block">Tầng ${idx + 1} · ${esc(st.label)}</span>
+                  <strong class="fs-2 fw-bolder d-block lh-sm my-1 bt-tnum">${st.value.toLocaleString('vi-VN')}</strong>
+                  <span class="text-muted fs-8 d-block">${esc(st.sub)}</span>
+                </div>
+                <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
+                  <span class="symbol-label bg-light-${st.tone} text-${st.tone}">${ki(st.icon, `fs-3 text-${st.tone}`, st.paths)}</span>
+                </span>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Proportional Stacked Sentiment Polarity Distribution Bar -->
+          <div class="bt-sent-distribution rounded p-4 mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <strong class="fs-6 fw-bold">Tỷ trọng phân cực cảm xúc</strong>
+                <span class="badge badge-light-primary fw-bold bt-tnum">${scored.toLocaleString('vi-VN')} bình luận đã chấm</span>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2 fs-8 fw-semibold">
+                <span class="badge badge-light-danger fw-bold bt-tnum">Tiêu cực + Đan xen: ${negMixedPct}%</span>
+                <span class="badge badge-light-success fw-bold bt-tnum">Tích cực: ${posPct}%</span>
+              </div>
+            </div>
+            ${scored > 0 ? `
+              <div class="bt-sent-bar" role="img" aria-label="Phân bổ cảm xúc: ${negative} tiêu cực (${negPct}%), ${mixed} khen chê đan xen (${mixedPct}%), ${positive} tích cực (${posPct}%), ${neutral} trung tính (${neuPct}%)">
+                ${negative > 0 ? `<span class="bt-sent-seg bt-sent-seg-negative" style="width:${segW(negative)}%" title="Tiêu cực: ${negative.toLocaleString('vi-VN')} (${negPct}%)"></span>` : ''}
+                ${mixed > 0 ? `<span class="bt-sent-seg bt-sent-seg-mixed" style="width:${segW(mixed)}%" title="Khen chê đan xen: ${mixed.toLocaleString('vi-VN')} (${mixedPct}%)"></span>` : ''}
+                ${positive > 0 ? `<span class="bt-sent-seg bt-sent-seg-positive" style="width:${segW(positive)}%" title="Tích cực: ${positive.toLocaleString('vi-VN')} (${posPct}%)"></span>` : ''}
+                ${neutral > 0 ? `<span class="bt-sent-seg bt-sent-seg-neutral" style="width:${segW(neutral)}%" title="Trung tính: ${neutral.toLocaleString('vi-VN')} (${neuPct}%)"></span>` : ''}
+              </div>
+            ` : `
+              <div class="bt-sent-bar is-empty" role="img" aria-label="Chưa có bình luận được chấm cảm xúc trong giai đoạn này"></div>
+              <p class="text-muted fs-8 mt-2 mb-0">Chưa có bình luận nào được chấm cảm xúc cục bộ trong kho ${data.days || activeDays} ngày gần đây. Hãy thu thập thêm hội thoại hoặc mở Thư viện hội thoại.</p>
+            `}
+            <div class="row g-3 mt-3">
+              ${polarityCards.map((c) => `
+                <div class="col-6 col-xl-3">
+                  <div class="bt-sent-metric-tile border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
+                    <div class="min-w-0">
+                      <div class="d-flex align-items-baseline gap-2 mb-1">
+                        <strong class="fs-3 fw-bolder lh-1 bt-tnum">${c.value.toLocaleString('vi-VN')}</strong>
+                        <span class="badge badge-light-${c.tone} fw-bold bt-tnum">${c.pct}%</span>
+                      </div>
+                      <span class="fw-bold fs-7 d-block">${esc(c.label)}</span>
+                      <span class="text-muted fs-8 d-block">${esc(c.sub)}</span>
+                    </div>
+                    <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
+                      <span class="symbol-label bg-light-${c.tone} text-${c.tone}">${ki(c.icon, `fs-3 text-${c.tone}`, c.paths)}</span>
+                    </span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <p class="text-muted fs-8 mb-0">Gợi ý cảm xúc chạy bằng mô hình ONNX INT8 cục bộ (0 token LLM trả phí), phục vụ ưu tiên đọc và sàng lọc — không tự động thay thế xác nhận thủ công của chuyên viên.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildResearchAnalyticsPane(data, statusData) {
     const totalFeedback = (data.storedPosts || 0) + (data.storedComments || 0);
     const sources = data.sources || [];
     const threads = data.recentThreads || [];
@@ -230,69 +373,8 @@
       return { ...hit, count, pct };
     });
 
-    const sent = data.sentiment || { scoredComments: 0, negative: 0, positive: 0, mixed: 0, neutral: 0, needsReview: 0, filteredNoiseComments: 0 };
-    const sentTotal = Math.max(1, sent.scoredComments || 0);
-    const negPct = sent.scoredComments > 0 ? Math.round(((sent.negative + sent.mixed) * 100) / sentTotal) : 0;
-    const posPct = sent.scoredComments > 0 ? Math.round((sent.positive * 100) / sentTotal) : 0;
-
     return `
-      <!-- Multi-Layer Pre-AI Filter & Local ONNX Sentiment Strip -->
-      <div class="card card-flush mb-5">
-        <div class="card-header py-4 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
-          <div class="d-flex align-items-center gap-3">
-            <span class="symbol symbol-35px"><span class="symbol-label bg-light-primary text-primary">${ki('shield-search', 'fs-3 text-primary', 2)}</span></span>
-            <div>
-              <h3 class="fs-5 fw-bolder mb-0">Phễu lọc đa tầng &amp; Phân cực cảm xúc (Local ONNX INT8)</h3>
-              <span class="text-muted fs-8">Tiền xử lý bình luận công khai trước khi gọi AI tổng hợp giải pháp</span>
-            </div>
-          </div>
-          <span class="badge badge-light-primary fw-bold">${sent.scoredComments.toLocaleString('vi-VN')} bình luận đã chấm cực tính</span>
-        </div>
-        <div class="card-body py-4">
-          <div class="row g-3">
-            <div class="col-6 col-xl-3">
-              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
-                <div>
-                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${(sent.negative + sent.mixed).toLocaleString('vi-VN')}</strong>
-                  <span class="fw-bold fs-8 d-block">Tiêu cực &amp; Hỗn hợp (${negPct}%)</span>
-                  <span class="text-muted fs-8 d-block">${sent.negative} tiêu cực · ${sent.mixed} khen/chê đan xen</span>
-                </div>
-                <span class="symbol symbol-35px"><span class="symbol-label bg-light-danger text-danger">${ki('information-5', 'fs-3 text-danger', 3)}</span></span>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
-                <div>
-                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${sent.positive.toLocaleString('vi-VN')}</strong>
-                  <span class="fw-bold fs-8 d-block">Tích cực &amp; Điểm mạnh (${posPct}%)</span>
-                  <span class="text-muted fs-8 d-block">Giữ làm đối chứng &amp; cơ hội phát huy</span>
-                </div>
-                <span class="symbol symbol-35px"><span class="symbol-label bg-light-success text-success">${ki('verify', 'fs-3 text-success', 2)}</span></span>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
-                <div>
-                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${sent.neutral.toLocaleString('vi-VN')}</strong>
-                  <span class="fw-bold fs-8 d-block">Vùng đệm Trung tính</span>
-                  <span class="text-muted fs-8 d-block">${sent.needsReview} mẫu cần kiểm duyệt kỹ</span>
-                </div>
-                <span class="symbol symbol-35px"><span class="symbol-label bg-light-info text-info">${ki('messages', 'fs-3 text-info', 5)}</span></span>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
-                <div>
-                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${(sent.filteredNoiseComments || 0).toLocaleString('vi-VN')}</strong>
-                  <span class="fw-bold fs-8 d-block">Đã lọc nhiễu MXH</span>
-                  <span class="text-muted fs-8 d-block">Minigame, chấm hóng &amp; spam quảng cáo</span>
-                </div>
-                <span class="symbol symbol-35px"><span class="symbol-label bg-light-warning text-warning">${ki('filter', 'fs-3 text-warning', 2)}</span></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      ${buildSentimentAnalyticsCard(data, statusData)}
 
       <!-- Website Analytics / Research Dashboard (demo10/dist/dashboards/website-analytics.html) -->
       <div class="row g-5 g-xl-8 mb-5">
@@ -620,11 +702,12 @@
     `;
   }
 
-  function renderDashboard(data, calData) {
+  function renderDashboard(data, calData, statusData) {
     const root = document.getElementById('demo10-dashboard-page');
     if (!root) return;
     destroyCharts();
 
+    const st = statusData || lastStatus || window.sourceStatus || null;
     const u = window.businessSession?.user;
     const totalFeedback = (data.storedPosts || 0) + (data.storedComments || 0);
     const topSources = (data.sources || []).slice(0, 3);
@@ -674,13 +757,15 @@
       </div>
 
       ${activeDashTab === 'research'
-        ? buildResearchAnalyticsPane(data)
+        ? buildResearchAnalyticsPane(data, st)
         : activeDashTab === 'marketing'
         ? buildMarketingSocialPane(data)
         : activeDashTab === 'projects'
         ? buildProjectsCrmPane(data, calData)
         : `
       ${buildProjectsHeroRow(data)}
+
+      ${buildSentimentAnalyticsCard(data, st)}
 
       <!-- ROW 1: Mixed Widget 12 (Progress) + Mixed Widget 5 (Trends) + List Widget 5 (Activities Timeline) -->
       <div class="row g-5 g-xl-8 mb-5">
@@ -1026,13 +1111,13 @@
     root.querySelectorAll('[data-dash-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeDashTab = btn.dataset.dashTab || 'executive';
-        renderDashboard(data, calData);
+        renderDashboard(data, calData, st);
       });
     });
     root.querySelectorAll('[data-proj-day]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeProjectDayIdx = Number(btn.dataset.projDay) || 0;
-        renderDashboard(data, calData);
+        renderDashboard(data, calData, st);
       });
     });
     root.querySelectorAll('[data-dash-days]').forEach((btn) => {
@@ -1374,14 +1459,16 @@
 
     const ticket = ++overviewSeq;
     try {
-      const [ov, cal] = await Promise.all([
+      const [ov, cal, st] = await Promise.all([
         window.api(`/api/dashboard/overview?days=${activeDays}`),
-        session?.enabled === false ? Promise.resolve({ events: [] }) : window.api('/api/crm/calendar').catch(() => ({ events: [] }))
+        session?.enabled === false ? Promise.resolve({ events: [] }) : window.api('/api/crm/calendar').catch(() => ({ events: [] })),
+        window.api('/api/status').catch(() => window.sourceStatus || null)
       ]);
       if (ticket !== overviewSeq) return;
       lastOverview = ov;
       lastCalendar = cal;
-      if (document.body.dataset.workspaceRoute === 'dashboard') renderDashboard(ov, cal);
+      lastStatus = st;
+      if (document.body.dataset.workspaceRoute === 'dashboard') renderDashboard(ov, cal, st);
       else if (document.body.dataset.workspaceRoute === 'launcher') renderLauncher(ov);
     } catch (err) {
       if (ticket !== overviewSeq) return;
@@ -1510,7 +1597,7 @@
       reload: () => loadDashboardAndLauncher(true),
       setTab: (tabId) => {
         activeDashTab = tabId || 'executive';
-        if (lastOverview) renderDashboard(lastOverview, lastCalendar);
+        if (lastOverview) renderDashboard(lastOverview, lastCalendar, lastStatus);
       }
     },
     BrandTrackerDemo10Showcase: { mount: mountWidgetShowcase }
@@ -1522,11 +1609,12 @@
   window.addEventListener('brandtracker:session-changed', () => {
     lastOverview = null;
     lastCalendar = null;
+    lastStatus = null;
     void loadDashboardAndLauncher(true);
   });
   window.addEventListener('studio-theme-change', () => {
     if (document.body.dataset.workspaceRoute === 'dashboard' && lastOverview) {
-      renderDashboard(lastOverview, lastCalendar);
+      renderDashboard(lastOverview, lastCalendar, lastStatus);
     }
   });
 })();

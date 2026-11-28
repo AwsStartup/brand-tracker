@@ -12,6 +12,19 @@
     return node;
   }
 
+  function makeKiBadge(name, paths, tone, size) {
+    var sym = el('span', 'symbol ' + (size || 'symbol-30px') + ' flex-shrink-0');
+    sym.setAttribute('aria-hidden', 'true');
+    var lbl = el('span', 'symbol-label bg-light-' + tone + ' text-' + tone);
+    var ic = el('i', 'ki-duotone ki-' + name + ' fs-4 text-' + tone);
+    for (var i = 1; i <= (paths || 2); i++) {
+      ic.appendChild(el('span', 'path' + i));
+    }
+    lbl.appendChild(ic);
+    sym.appendChild(lbl);
+    return sym;
+  }
+
   function create(callbacks) {
     callbacks = callbacks || {};
     var onSave = typeof callbacks.onSave === 'function' ? callbacks.onSave : function () {};
@@ -35,7 +48,9 @@
       selectedIds: new Set(),
       filterDecision: 'ALL',
       searchQuery: '',
-      activeTabIndex: 0
+      activeTabIndex: 0,
+      pageSize: 10,
+      currentPage: 1
     };
 
     var root = el('div', 'bt-feedback-review');
@@ -44,14 +59,16 @@
     var container = el('div', 'bt-container');
     root.appendChild(container);
 
-    // --- Header Section (F01, F02, F09) ---
+    // --- Header Section (Compact Metronic Tier-2 Bar) ---
     var header = el('header', 'bt-header');
     var headerMain = el('div', 'bt-header-main');
     var titleArea = el('div', 'bt-title-area');
-    var heading = el('h1', 'bt-heading', 'Kiểm duyệt phản hồi thương hiệu');
-    titleArea.appendChild(heading);
+    var headingRow = el('div', 'bt-heading-row');
+    headingRow.appendChild(makeKiBadge('shield-tick', 2, 'primary', 'symbol-35px'));
+    var headingCopy = el('div', 'bt-heading-copy');
+    var heading = el('h2', 'bt-heading', 'Kiểm duyệt phản hồi thương hiệu');
+    headingCopy.appendChild(heading);
 
-    // F01: Review Intro Evidence-First Explanation
     var introBanner = el('div', 'bt-intro-banner');
     introBanner.setAttribute('role', 'region');
     introBanner.setAttribute('aria-label', 'Nguyên tắc kiểm duyệt');
@@ -59,17 +76,18 @@
     var introText = el(
       'p',
       'bt-intro-text',
-      'Toàn bộ gợi ý phân loại, sắc thái và ý định từ hệ thống tự động đều là đề xuất sơ bộ và bắt buộc phải được chuyên viên kiểm duyệt xác nhận. Dữ liệu văn bản gốc luôn được bảo toàn nguyên vẹn; ngữ cảnh kiểm duyệt được quản lý tách biệt.'
+      'Gợi ý tự động chỉ mang tính sơ bộ và cần chuyên viên xác nhận. Văn bản gốc được giữ nguyên vẹn; ngữ cảnh được quản lý tách biệt.'
     );
     introBanner.appendChild(introBadge);
     introBanner.appendChild(introText);
-    titleArea.appendChild(introBanner);
+    headingCopy.appendChild(introBanner);
+    headingRow.appendChild(headingCopy);
+    titleArea.appendChild(headingRow);
     headerMain.appendChild(titleArea);
 
     // Header Actions (Brand selector, Reload, Snapshot CTA)
     var headerActions = el('div', 'bt-header-actions');
 
-    // F02: Brand Selector
     var brandGroup = el('div', 'bt-field-group bt-brand-group');
     var brandLabel = el('label', 'bt-field-label', 'Thương hiệu');
     brandLabel.htmlFor = 'bt-brand-select';
@@ -87,7 +105,6 @@
       }
     });
 
-    // Reload Button
     var reloadBtn = el('button', 'bt-btn bt-btn-secondary bt-btn-reload', 'Làm mới');
     reloadBtn.type = 'button';
     reloadBtn.setAttribute('aria-label', 'Làm mới danh sách phản hồi');
@@ -98,7 +115,6 @@
     });
     headerActions.appendChild(reloadBtn);
 
-    // F09: Snapshot CTA
     var snapshotBtn = el('button', 'bt-btn bt-btn-primary bt-btn-snapshot', 'Chốt bằng chứng');
     snapshotBtn.type = 'button';
     snapshotBtn.setAttribute('aria-label', 'Chốt bằng chứng đã duyệt');
@@ -113,7 +129,7 @@
     header.appendChild(headerMain);
     container.appendChild(header);
 
-    // --- F09: Snapshot Status Bar ---
+    // --- Snapshot Status Bar ---
     var snapshotBar = el('div', 'bt-snapshot-bar');
     snapshotBar.hidden = true;
     var snapshotIcon = el('span', 'bt-snapshot-icon', '●');
@@ -133,7 +149,7 @@
     snapshotBar.appendChild(snapshotDetails);
     container.appendChild(snapshotBar);
 
-    // --- F10: Honest Busy & Error Statuses ---
+    // --- Busy & Error Statuses ---
     var statusContainer = el('div', 'bt-status-area');
     var busyBanner = el('div', 'bt-busy-banner', 'Đang xử lý dữ liệu...');
     busyBanner.setAttribute('role', 'status');
@@ -156,39 +172,29 @@
     statusContainer.appendChild(errorBanner);
     container.appendChild(statusContainer);
 
-    // --- F03: Four Count Cards & Coverage loaded/total ---
+    // --- Four Count Cards & Coverage ---
     var metricsSection = el('section', 'bt-metrics-section');
     metricsSection.setAttribute('aria-label', 'Chỉ số kiểm duyệt');
 
     var kpiGrid = el('div', 'bt-kpi-grid');
 
-    var cardIncluded = el('div', 'bt-kpi-card bt-kpi-included');
-    var cardIncludedLabel = el('span', 'bt-kpi-label', 'Bao gồm (Include)');
-    var cardIncludedValue = el('span', 'bt-kpi-value', '0');
-    cardIncluded.appendChild(cardIncludedLabel);
-    cardIncluded.appendChild(cardIncludedValue);
-    kpiGrid.appendChild(cardIncluded);
+    function buildKpiCard(cls, label, icon, paths, tone) {
+      var card = el('div', 'bt-kpi-card ' + cls);
+      var txt = el('div', 'bt-kpi-copy');
+      var lbl = el('span', 'bt-kpi-label', label);
+      var val = el('span', 'bt-kpi-value', '0');
+      txt.appendChild(lbl);
+      txt.appendChild(val);
+      card.appendChild(txt);
+      card.appendChild(makeKiBadge(icon, paths, tone, 'symbol-30px'));
+      kpiGrid.appendChild(card);
+      return val;
+    }
 
-    var cardExcluded = el('div', 'bt-kpi-card bt-kpi-excluded');
-    var cardExcludedLabel = el('span', 'bt-kpi-label', 'Loại trừ (Exclude)');
-    var cardExcludedValue = el('span', 'bt-kpi-value', '0');
-    cardExcluded.appendChild(cardExcludedLabel);
-    cardExcluded.appendChild(cardExcludedValue);
-    kpiGrid.appendChild(cardExcluded);
-
-    var cardNeedsReview = el('div', 'bt-kpi-card bt-kpi-review');
-    var cardNeedsReviewLabel = el('span', 'bt-kpi-label', 'Cần xem xét (NeedsReview)');
-    var cardNeedsReviewValue = el('span', 'bt-kpi-value', '0');
-    cardNeedsReview.appendChild(cardNeedsReviewLabel);
-    cardNeedsReview.appendChild(cardNeedsReviewValue);
-    kpiGrid.appendChild(cardNeedsReview);
-
-    var cardStale = el('div', 'bt-kpi-card bt-kpi-stale');
-    var cardStaleLabel = el('span', 'bt-kpi-label', 'Lỗi thời (Stale)');
-    var cardStaleValue = el('span', 'bt-kpi-value', '0');
-    cardStale.appendChild(cardStaleLabel);
-    cardStale.appendChild(cardStaleValue);
-    kpiGrid.appendChild(cardStale);
+    var cardIncludedValue = buildKpiCard('bt-kpi-included', 'Bao gồm (Include)', 'check-circle', 2, 'success');
+    var cardExcludedValue = buildKpiCard('bt-kpi-excluded', 'Loại trừ (Exclude)', 'cross-circle', 2, 'danger');
+    var cardNeedsReviewValue = buildKpiCard('bt-kpi-review', 'Cần xem xét (NeedsReview)', 'time', 2, 'warning');
+    var cardStaleValue = buildKpiCard('bt-kpi-stale', 'Lỗi thời (Stale)', 'information-2', 3, 'info');
 
     metricsSection.appendChild(kpiGrid);
 
@@ -196,7 +202,7 @@
     metricsSection.appendChild(coverageNote);
     container.appendChild(metricsSection);
 
-    // --- F08: Local Filter Toolbar & Accessible Tabs (F11) ---
+    // --- Local Filter Toolbar & Accessible Tabs ---
     var toolbar = el('div', 'bt-toolbar');
 
     var tablist = el('div', 'bt-nav-tabs');
@@ -255,6 +261,7 @@
     function selectTab(index) {
       state.activeTabIndex = index;
       state.filterDecision = tabData[index].id;
+      state.currentPage = 1;
       tabButtons.forEach(function (btn, i) {
         var isCurrent = i === index;
         btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
@@ -268,7 +275,6 @@
       renderRows();
     }
 
-    // Search Input
     var searchWrapper = el('div', 'bt-search-wrapper');
     var searchInput = el('input', 'bt-input bt-search-input');
     searchInput.type = 'search';
@@ -280,12 +286,13 @@
 
     searchInput.addEventListener('input', function () {
       state.searchQuery = searchInput.value.trim().toLowerCase();
+      state.currentPage = 1;
       renderRows();
     });
 
     container.appendChild(toolbar);
 
-    // --- F04: Bulk Action Bar (Selection limit max 50) ---
+    // --- Bulk Action Bar ---
     var bulkBar = el('div', 'bt-bulk-bar');
     bulkBar.setAttribute('aria-label', 'Thao tác hàng loạt');
 
@@ -318,10 +325,14 @@
     bulkControls.appendChild(bulkReviewBtn);
 
     var intakeBtn = el('button', 'bt-btn bt-btn-secondary bt-btn-sm', 'Chuyển thành vấn đề');
-    intakeBtn.type = 'button'; intakeBtn.hidden = typeof callbacks.onCreateCase !== 'function'; intakeBtn.disabled = true;
+    intakeBtn.type = 'button';
+    intakeBtn.hidden = typeof callbacks.onCreateCase !== 'function';
+    intakeBtn.disabled = true;
     intakeBtn.title = 'Chọn tối đa 20 phản hồi đã lưu nhãn Bao gồm và Phù hợp; lưu thay đổi trước khi chuyển.';
     bulkControls.appendChild(intakeBtn);
-    intakeBtn.addEventListener('click', function () { if (!intakeBtn.disabled) callbacks.onCreateCase(Array.from(state.selectedIds)); });
+    intakeBtn.addEventListener('click', function () {
+      if (!intakeBtn.disabled) callbacks.onCreateCase(Array.from(state.selectedIds));
+    });
 
     bulkBar.appendChild(bulkControls);
     container.appendChild(bulkBar);
@@ -367,11 +378,33 @@
       });
     }
 
-    // Filter note
+    // Filter note + inline pager bar
+    var filterBarRow = el('div', 'bt-filter-pager-row');
     var filterNote = el('div', 'bt-filter-note', 'Hiển thị 0 / 0 phản hồi đã tải');
-    container.appendChild(filterNote);
+    var pagerWrap = el('div', 'bt-review-pager');
+    pagerWrap.hidden = true;
+    var pagerPrev = el('button', 'bt-btn bt-btn-secondary bt-btn-sm', '← Trước');
+    pagerPrev.type = 'button';
+    pagerPrev.setAttribute('aria-label', 'Trang sàng lọc trước');
+    var pagerInfo = el('span', 'bt-review-pager-info', 'Trang 1 / 1');
+    var pagerNext = el('button', 'bt-btn bt-btn-secondary bt-btn-sm', 'Sau →');
+    pagerNext.type = 'button';
+    pagerNext.setAttribute('aria-label', 'Trang sàng lọc sau');
+    pagerPrev.addEventListener('click', function () {
+      if (state.currentPage > 1) { state.currentPage--; renderRows(); }
+    });
+    pagerNext.addEventListener('click', function () {
+      var totalPages = Math.max(1, Math.ceil(getFilteredRows().length / state.pageSize));
+      if (state.currentPage < totalPages) { state.currentPage++; renderRows(); }
+    });
+    pagerWrap.appendChild(pagerPrev);
+    pagerWrap.appendChild(pagerInfo);
+    pagerWrap.appendChild(pagerNext);
+    filterBarRow.appendChild(filterNote);
+    filterBarRow.appendChild(pagerWrap);
+    container.appendChild(filterBarRow);
 
-    // --- Rows Container (F04, F05, F06, F07, F10) ---
+    // --- Rows Container ---
     var rowsFeed = el('div', 'bt-rows-feed');
     rowsFeed.setAttribute('role', 'feed');
     rowsFeed.setAttribute('aria-label', 'Danh sách phản hồi cần kiểm duyệt');
@@ -427,7 +460,21 @@
     function renderRows() {
       var filtered = getFilteredRows();
       var loadedCount = (state.model.rows || []).length;
-      filterNote.textContent = 'Hiển thị ' + filtered.length + ' / ' + loadedCount + ' phản hồi đã tải (theo dữ liệu cục bộ)';
+      var totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+      if (state.currentPage < 1) state.currentPage = 1;
+      var sliceStart = (state.currentPage - 1) * state.pageSize;
+      var sliceEnd = Math.min(filtered.length, sliceStart + state.pageSize);
+      var visibleSlice = filtered.slice(sliceStart, sliceEnd);
+
+      pagerWrap.hidden = totalPages <= 1;
+      pagerPrev.disabled = state.currentPage <= 1;
+      pagerNext.disabled = state.currentPage >= totalPages;
+      pagerInfo.textContent = 'Trang ' + state.currentPage + ' / ' + totalPages;
+
+      filterNote.textContent = filtered.length
+        ? 'Hiển thị ' + (sliceStart + 1) + '–' + sliceEnd + ' / ' + filtered.length + ' phản hồi khớp (tổng đã tải ' + loadedCount + ')'
+        : 'Hiển thị 0 / ' + loadedCount + ' phản hồi đã tải (theo dữ liệu cục bộ)';
 
       if (filtered.length === 0) {
         emptyState.hidden = false;
@@ -442,7 +489,7 @@
 
       var activeIds = new Set();
 
-      filtered.forEach(function (row) {
+      visibleSlice.forEach(function (row) {
         activeIds.add(row.id);
         var existingView = rowViewMap.get(row.id);
         if (existingView) {
@@ -464,11 +511,12 @@
 
     function createRowView(initialRow) {
       var row = initialRow;
-      var card = el('article', 'bt-row-card');
+      var card = el('article', 'bt-row-card bt-row-grid-2col');
       card.id = 'bt-row-' + row.id;
       card.setAttribute('data-id', row.id);
 
-      // Row Header (F04, F05)
+      // Left Column: Checkbox + Author/Meta + Original Comment Text
+      var leftCol = el('div', 'bt-row-left-col');
       var cardHeader = el('div', 'bt-row-header');
 
       var selectLabel = el('label', 'bt-checkbox-label');
@@ -484,7 +532,6 @@
       var authorName = el('strong', 'bt-row-author', row.author || 'Người dùng ẩn danh');
       authorRow.appendChild(authorName);
 
-      // Origin badge (F05)
       var originBadge = el('span', 'bt-badge bt-badge-origin');
       if (row.origin === 'human') {
         originBadge.textContent = 'Thủ công (Human)';
@@ -507,32 +554,24 @@
       staleBadge.hidden = !row.stale;
       authorRow.appendChild(staleBadge);
 
-      if (row.suggestedSentiment && row.suggestedSentiment !== 'Unknown' && row.origin !== 'human') {
-        var sentNames = { Negative: 'Tiêu cực', Positive: 'Tích cực', Mixed: 'Hỗn hợp khen/chê', Neutral: 'Trung tính' };
-        var pct = typeof row.suggestedConfidence === 'number' ? ' · ' + Math.round(row.suggestedConfidence * 100) + '%' : '';
-        var aiBadge = el('span', 'bt-badge bt-badge-rule', 'Gợi ý ONNX: ' + (sentNames[row.suggestedSentiment] || row.suggestedSentiment) + pct);
-        authorRow.appendChild(aiBadge);
-      }
+      var clauseMixedBadge = el('span', 'bt-badge bt-badge-clause-mixed', 'Khen chê đan xen · Đối lập');
+      clauseMixedBadge.hidden = !row.suggestedClauseMixed;
+      authorRow.appendChild(clauseMixedBadge);
 
       metaColumn.appendChild(authorRow);
 
-      var revText = el(
-        'div',
-        'bt-row-revisions',
-        'Bản đánh giá: ' + (row.revision || 'Chưa lưu')
-      );
+      var revText = el('div', 'bt-row-revisions', 'Bản đánh giá: ' + (row.revision || 'Chưa lưu'));
       metaColumn.appendChild(revText);
       cardHeader.appendChild(metaColumn);
-      card.appendChild(cardHeader);
+      leftCol.appendChild(cardHeader);
 
-      // F05: Original comment text in expandable details
       var textContainer = el('div', 'bt-row-text-container');
       var textDetails = el('details', 'bt-comment-details');
       var textSummary = el('summary', 'bt-comment-summary');
 
       var fullCommentText = row.text || '';
-      var isLong = fullCommentText.length > 120;
-      var summarySnippet = isLong ? fullCommentText.slice(0, 120) + '…' : fullCommentText;
+      var isLong = fullCommentText.length > 140;
+      var summarySnippet = isLong ? fullCommentText.slice(0, 140) + '…' : fullCommentText;
       var summaryTextSpan = el('span', 'bt-summary-snippet', summarySnippet || '(Nội dung phản hồi trống)');
       textSummary.appendChild(summaryTextSpan);
 
@@ -547,9 +586,77 @@
       fullTextWrapper.appendChild(fullTextParagraph);
       textDetails.appendChild(fullTextWrapper);
       textContainer.appendChild(textDetails);
-      card.appendChild(textContainer);
+      leftCol.appendChild(textContainer);
 
-      // F07: Stale Warning notice
+      // Local ONNX Sentiment Suggestion Bar (never auto-overwrites row.sentiment when origin === "source")
+      var validSuggestedSentiments = ['Positive', 'Negative', 'Neutral', 'Mixed'];
+      var sentLabelMap = { Negative: 'Tiêu cực', Positive: 'Tích cực', Mixed: 'Khen chê đan xen', Neutral: 'Trung tính' };
+      var suggestBar = el('div', 'bt-ai-suggestion-bar');
+      suggestBar.setAttribute('role', 'region');
+      suggestBar.setAttribute('aria-label', 'Gợi ý cảm xúc ONNX cục bộ');
+      var suggestInfo = el('div', 'bt-ai-suggestion-info');
+      var suggestIcon = el('span', 'bt-ai-suggest-icon');
+      suggestIcon.setAttribute('aria-hidden', 'true');
+      var suggestKi = el('i', 'ki-duotone ki-shield-search fs-5');
+      suggestKi.appendChild(el('span', 'path1'));
+      suggestKi.appendChild(el('span', 'path2'));
+      suggestIcon.appendChild(suggestKi);
+      var suggestLabel = el('span', 'bt-ai-suggest-label', 'Gợi ý ONNX cục bộ (0 token):');
+      var suggestChips = el('div', 'bt-ai-suggest-chips');
+      suggestInfo.appendChild(suggestIcon);
+      suggestInfo.appendChild(suggestLabel);
+      suggestInfo.appendChild(suggestChips);
+
+      var applySuggestBtn = el('button', 'bt-btn bt-btn-soft-primary bt-btn-sm bt-btn-apply-suggestion', 'Áp dụng gợi ý');
+      applySuggestBtn.type = 'button';
+      applySuggestBtn.setAttribute('aria-label', 'Áp dụng gợi ý sắc thái ONNX cho phản hồi mã ' + row.id);
+      suggestBar.appendChild(suggestInfo);
+      suggestBar.appendChild(applySuggestBtn);
+      leftCol.appendChild(suggestBar);
+
+      function renderSuggestionBar(r) {
+        var hasSuggestion = Boolean(r.suggestedSentiment && r.suggestedSentiment !== 'Unknown');
+        clauseMixedBadge.hidden = !r.suggestedClauseMixed;
+        if (r.suggestedClauseMixed) {
+          card.classList.add('is-clause-mixed');
+        } else {
+          card.classList.remove('is-clause-mixed');
+        }
+        if (!hasSuggestion) {
+          suggestBar.hidden = true;
+          return;
+        }
+        suggestBar.hidden = false;
+        suggestLabel.textContent = r.origin === 'human' ? 'Tham chiếu ONNX cục bộ:' : 'Gợi ý ONNX cục bộ (0 token):';
+        while (suggestChips.firstChild) suggestChips.removeChild(suggestChips.firstChild);
+
+        var sentTone = r.suggestedSentiment === 'Negative' ? 'is-negative'
+          : r.suggestedSentiment === 'Positive' ? 'is-positive'
+          : r.suggestedSentiment === 'Mixed' ? 'is-mixed'
+          : 'is-neutral';
+        suggestChips.appendChild(el('span', 'bt-badge bt-badge-suggest ' + sentTone, sentLabelMap[r.suggestedSentiment] || r.suggestedSentiment));
+
+        if (r.suggestedBinaryPolarity) {
+          var isNegPol = r.suggestedBinaryPolarity === 'Negative';
+          suggestChips.appendChild(el('span', 'bt-badge bt-badge-suggest ' + (isNegPol ? 'is-negative' : 'is-positive'), '2 cực tính: ' + (isNegPol ? 'Tiêu cực' : 'Tích cực')));
+        }
+        if (typeof r.suggestedConfidence === 'number') {
+          suggestChips.appendChild(el('span', 'bt-badge bt-badge-confidence bt-tnum', Math.round(r.suggestedConfidence * 100) + '%'));
+        }
+        if (r.suggestedClauseMixed) {
+          suggestChips.appendChild(el('span', 'bt-badge bt-badge-clause-mixed', 'Tách mệnh đề đối lập'));
+        }
+        if (r.suggestedNeedsReview && r.origin !== 'human') {
+          suggestChips.appendChild(el('span', 'bt-badge bt-badge-context', 'Ưu tiên kiểm duyệt'));
+        }
+
+        var canApply = r.origin !== 'human' && validSuggestedSentiments.indexOf(r.suggestedSentiment) !== -1;
+        applySuggestBtn.hidden = !canApply;
+        applySuggestBtn.disabled = !canApply || Boolean(r.stale) || state.isBusy;
+      }
+
+      renderSuggestionBar(row);
+
       var staleNotice = el(
         'div',
         'bt-row-stale-notice',
@@ -557,12 +664,11 @@
       );
       staleNotice.setAttribute('role', 'alert');
       staleNotice.hidden = !row.stale;
-      card.appendChild(staleNotice);
+      leftCol.appendChild(staleNotice);
 
-      // --- F06: Inline Edit Form per Row ---
+      // Right Column: Compact Inline Edit Form
       var formGrid = el('div', 'bt-row-form');
 
-      // Decision
       var fieldDecision = el('div', 'bt-form-field');
       var labelDecision = el('label', 'bt-field-label', 'Quyết định');
       labelDecision.htmlFor = 'bt-row-dec-' + row.id;
@@ -576,16 +682,13 @@
       ].forEach(function (opt) {
         var o = el('option', '', opt.label);
         o.value = opt.id;
-        if ((row.decision || 'NeedsReview') === opt.id) {
-          o.selected = true;
-        }
+        if ((row.decision || 'NeedsReview') === opt.id) o.selected = true;
         selectDecision.appendChild(o);
       });
       fieldDecision.appendChild(labelDecision);
       fieldDecision.appendChild(selectDecision);
       formGrid.appendChild(fieldDecision);
 
-      // Relevance
       var fieldRelevance = el('div', 'bt-form-field');
       var labelRelevance = el('label', 'bt-field-label', 'Độ liên quan');
       labelRelevance.htmlFor = 'bt-row-rel-' + row.id;
@@ -599,16 +702,13 @@
       ].forEach(function (opt) {
         var o = el('option', '', opt.label);
         o.value = opt.id;
-        if ((row.relevance || 'Uncertain') === opt.id) {
-          o.selected = true;
-        }
+        if ((row.relevance || 'Uncertain') === opt.id) o.selected = true;
         selectRelevance.appendChild(o);
       });
       fieldRelevance.appendChild(labelRelevance);
       fieldRelevance.appendChild(selectRelevance);
       formGrid.appendChild(fieldRelevance);
 
-      // Sentiment (never auto-positive, default Unknown)
       var fieldSentiment = el('div', 'bt-form-field');
       var labelSentiment = el('label', 'bt-field-label', 'Sắc thái cảm xúc');
       labelSentiment.htmlFor = 'bt-row-sent-' + row.id;
@@ -624,16 +724,13 @@
       ].forEach(function (opt) {
         var o = el('option', '', opt.label);
         o.value = opt.id;
-        if ((row.sentiment || 'Unknown') === opt.id) {
-          o.selected = true;
-        }
+        if ((row.sentiment || 'Unknown') === opt.id) o.selected = true;
         selectSentiment.appendChild(o);
       });
       fieldSentiment.appendChild(labelSentiment);
       fieldSentiment.appendChild(selectSentiment);
       formGrid.appendChild(fieldSentiment);
 
-      // Intent (default Unknown)
       var fieldIntent = el('div', 'bt-form-field');
       var labelIntent = el('label', 'bt-field-label', 'Ý định');
       labelIntent.htmlFor = 'bt-row-int-' + row.id;
@@ -650,16 +747,13 @@
       ].forEach(function (opt) {
         var o = el('option', '', opt.label);
         o.value = opt.id;
-        if ((row.intent || 'Unknown') === opt.id) {
-          o.selected = true;
-        }
+        if ((row.intent || 'Unknown') === opt.id) o.selected = true;
         selectIntent.appendChild(o);
       });
       fieldIntent.appendChild(labelIntent);
       fieldIntent.appendChild(selectIntent);
       formGrid.appendChild(fieldIntent);
 
-      // Aspect (max 120 chars)
       var fieldAspect = el('div', 'bt-form-field');
       var aspectHeader = el('div', 'bt-field-header');
       var labelAspect = el('label', 'bt-field-label', 'Khía cạnh');
@@ -678,26 +772,24 @@
       fieldAspect.appendChild(inputAspect);
       formGrid.appendChild(fieldAspect);
 
-      // Tags (comma separated, <= 8, max 40 each)
       var fieldTags = el('div', 'bt-form-field');
       var tagsHeader = el('div', 'bt-field-header');
       var labelTags = el('label', 'bt-field-label', 'Thẻ gắn (Tags)');
       labelTags.htmlFor = 'bt-row-tag-' + row.id;
-      var hintTags = el('span', 'bt-field-hint', 'tối đa 8 thẻ, 40 ký tự/thẻ');
+      var hintTags = el('span', 'bt-field-hint', '≤ 8 thẻ');
       tagsHeader.appendChild(labelTags);
       tagsHeader.appendChild(hintTags);
       var inputTags = el('input', 'bt-input');
       inputTags.type = 'text';
       inputTags.id = 'bt-row-tag-' + row.id;
       inputTags.value = Array.isArray(row.tags) ? row.tags.join(', ') : (row.tags || '');
-      inputTags.placeholder = 'tag1, tag2, tag3...';
+      inputTags.placeholder = 'tag1, tag2...';
       inputTags.setAttribute('aria-label', 'Danh sách thẻ phân loại cách nhau bởi dấu phẩy');
       fieldTags.appendChild(tagsHeader);
       fieldTags.appendChild(inputTags);
       formGrid.appendChild(fieldTags);
 
-      // Note (max 500 chars)
-      var fieldNote = el('div', 'bt-form-field bt-form-field-full');
+      var fieldNote = el('div', 'bt-form-field bt-form-field-note');
       var noteHeader = el('div', 'bt-field-header');
       var labelNote = el('label', 'bt-field-label', 'Ghi chú kiểm duyệt');
       labelNote.htmlFor = 'bt-row-note-' + row.id;
@@ -707,7 +799,7 @@
       var textareaNote = el('textarea', 'bt-textarea');
       textareaNote.id = 'bt-row-note-' + row.id;
       textareaNote.maxLength = 500;
-      textareaNote.rows = 2;
+      textareaNote.rows = 1;
       textareaNote.value = row.note || '';
       textareaNote.placeholder = 'Căn cứ hoặc lý do điều chỉnh nhãn...';
       textareaNote.setAttribute('aria-label', 'Ghi chú kiểm duyệt tối đa 500 ký tự');
@@ -715,24 +807,45 @@
       fieldNote.appendChild(textareaNote);
       formGrid.appendChild(fieldNote);
 
-      // Save Action Group (F07)
-      var fieldActions = el('div', 'bt-form-field bt-form-field-full bt-row-action-area');
+      var fieldActions = el('div', 'bt-form-field bt-row-action-area');
+      var dirtyNotice = el('span', 'bt-row-dirty-note', '');
+      dirtyNotice.setAttribute('role', 'status');
+      dirtyNotice.hidden = true;
       var saveBtn = el('button', 'bt-btn bt-btn-primary bt-btn-save', 'Lưu thay đổi');
       saveBtn.type = 'button';
       saveBtn.setAttribute('aria-label', 'Lưu thay đổi cho phản hồi mã ' + row.id);
       saveBtn.disabled = Boolean(row.stale) || state.isBusy;
+      fieldActions.appendChild(dirtyNotice);
       fieldActions.appendChild(saveBtn);
       formGrid.appendChild(fieldActions);
 
+      card.appendChild(leftCol);
       card.appendChild(formGrid);
-      formGrid.addEventListener('input', function () { card.dataset.intakeDirty = 'true'; updateBulkBar(); });
-      formGrid.addEventListener('change', function () { card.dataset.intakeDirty = 'true'; updateBulkBar(); });
 
-      // Event listeners for character counters (no repaint on keystroke)
+      function markRowDirty(reasonText) {
+        card.dataset.intakeDirty = 'true';
+        card.classList.add('is-dirty');
+        if (reasonText) {
+          dirtyNotice.textContent = reasonText;
+          dirtyNotice.hidden = false;
+        }
+        updateBulkBar();
+      }
+      formGrid.addEventListener('input', function () { markRowDirty('Có thay đổi chưa lưu — bấm "Lưu thay đổi" để xác nhận.'); });
+      formGrid.addEventListener('change', function () { markRowDirty('Có thay đổi chưa lưu — bấm "Lưu thay đổi" để xác nhận.'); });
+
+      applySuggestBtn.addEventListener('click', function () {
+        if (row.stale || state.isBusy || !row.suggestedSentiment || validSuggestedSentiments.indexOf(row.suggestedSentiment) === -1) {
+          return;
+        }
+        selectSentiment.value = row.suggestedSentiment;
+        markRowDirty('Đã điền gợi ý ONNX vào Sắc thái — bấm "Lưu thay đổi" để xác nhận.');
+        selectSentiment.focus();
+      });
+
       inputAspect.addEventListener('input', function () {
         counterAspect.textContent = inputAspect.value.length + '/120';
       });
-
       textareaNote.addEventListener('input', function () {
         counterNote.textContent = textareaNote.value.length + '/500';
       });
@@ -751,11 +864,8 @@
         updateBulkBar();
       });
 
-      // F07: Save button passes exact original revisions; save disabled on stale
       saveBtn.addEventListener('click', function () {
-        if (row.stale || state.isBusy) {
-          return;
-        }
+        if (row.stale || state.isBusy) return;
         var rawTags = inputTags.value;
         var parsedTags = rawTags
           .split(',')
@@ -784,38 +894,61 @@
         row: row,
         checkbox: checkbox,
         saveBtn: saveBtn,
+        applySuggestBtn: applySuggestBtn,
         update: function (newRow) {
-          if (newRow.revision !== row.revision || newRow.sourceRevision !== row.sourceRevision) delete card.dataset.intakeDirty;
+          var versionChanged = newRow.revision !== row.revision || newRow.sourceRevision !== row.sourceRevision;
+          if (versionChanged) {
+            delete card.dataset.intakeDirty;
+            card.classList.remove('is-dirty');
+            dirtyNotice.hidden = true;
+            dirtyNotice.textContent = '';
+          }
           row = newRow;
           checkbox.checked = state.selectedIds.has(row.id);
+          originBadge.className = 'bt-badge bt-badge-origin';
+          if (row.origin === 'human') {
+            originBadge.textContent = 'Thủ công (Human)';
+            originBadge.classList.add('is-human');
+          } else if (row.origin === 'rule') {
+            originBadge.textContent = 'Quy tắc (Rule)';
+            originBadge.classList.add('is-rule');
+          } else {
+            originBadge.textContent = 'Nguồn thu thập (Source)';
+            originBadge.classList.add('is-source');
+          }
+          if (versionChanged) {
+            selectDecision.value = row.decision || 'NeedsReview';
+            selectRelevance.value = row.relevance || 'Uncertain';
+            selectSentiment.value = row.sentiment || 'Unknown';
+            selectIntent.value = row.intent || 'Unknown';
+            inputAspect.value = row.aspect || '';
+            counterAspect.textContent = inputAspect.value.length + '/120';
+            inputTags.value = Array.isArray(row.tags) ? row.tags.join(', ') : (row.tags || '');
+            textareaNote.value = row.note || '';
+            counterNote.textContent = textareaNote.value.length + '/500';
+          }
           staleBadge.hidden = !row.stale;
           staleNotice.hidden = !row.stale;
           saveBtn.disabled = Boolean(row.stale) || state.isBusy;
           revText.textContent = 'Bản đánh giá: ' + (row.revision || 'Chưa lưu');
+          renderSuggestionBar(row);
         }
       };
     }
 
-    // --- Public API Implementation ---
     function update(newModel) {
       if (!newModel) return;
       state.model = newModel;
 
-      // Clean up selected IDs that are no longer in model
       var validIdSet = new Set((state.model.rows || []).map(function (r) { return r.id; }));
       var prunedSelection = new Set();
       state.selectedIds.forEach(function (id) {
-        if (validIdSet.has(id)) {
-          prunedSelection.add(id);
-        }
+        if (validIdSet.has(id)) prunedSelection.add(id);
       });
       state.selectedIds = prunedSelection;
 
-      // F02: Brand Selector update
       var brands = state.model.brands || [];
-      while (brandSelect.firstChild) {
-        brandSelect.removeChild(brandSelect.firstChild);
-      }
+      while (brandSelect.firstChild) brandSelect.removeChild(brandSelect.firstChild);
       if (brands.length === 0) {
         var emptyOpt = el('option', '', 'Chưa có thương hiệu');
         emptyOpt.value = '';
@@ -825,15 +958,12 @@
         brands.forEach(function (b) {
           var opt = el('option', '', b.name);
           opt.value = b.id;
-          if (b.id === state.model.brandId) {
-            opt.selected = true;
-          }
+          if (b.id === state.model.brandId) opt.selected = true;
           brandSelect.appendChild(opt);
         });
         brandSelect.disabled = state.isBusy;
       }
 
-      // F03: Four count cards & coverage
       var counts = state.model.counts || {};
       cardIncludedValue.textContent = String(counts.included || 0);
       cardExcludedValue.textContent = String(counts.excluded || 0);
@@ -844,7 +974,6 @@
       var totalCount = typeof state.model.total === 'number' ? state.model.total : loadedCount;
       coverageNote.textContent = 'Độ phủ dữ liệu: Đã tải ' + loadedCount + ' / Tổng số ' + totalCount + ' phản hồi';
 
-      // F09: Snapshot bar & CTA
       snapshotBtn.disabled = !state.model.canSnapshot || state.isBusy;
       if (state.model.snapshot) {
         snapshotBar.hidden = false;
@@ -853,9 +982,7 @@
         var formattedExpiry = expiry;
         try {
           var d = new Date(expiry);
-          if (!isNaN(d.getTime())) {
-            formattedExpiry = d.toLocaleString('vi-VN');
-          }
+          if (!isNaN(d.getTime())) formattedExpiry = d.toLocaleString('vi-VN');
         } catch (e) {}
         snapshotExpiryText.textContent = 'Hết hạn: ' + formattedExpiry;
       } else {
@@ -877,6 +1004,9 @@
       updateBulkBar();
       rowViewMap.forEach(function (view) {
         view.saveBtn.disabled = Boolean(view.row.stale) || state.isBusy;
+        if (view.applySuggestBtn) {
+          view.applySuggestBtn.disabled = view.applySuggestBtn.hidden || Boolean(view.row.stale) || state.isBusy;
+        }
       });
     }
 
@@ -894,9 +1024,7 @@
     function dispose() {
       rowViewMap.clear();
       state.selectedIds.clear();
-      if (root.parentNode) {
-        root.parentNode.removeChild(root);
-      }
+      if (root.parentNode) root.parentNode.removeChild(root);
     }
 
     return {
@@ -908,11 +1036,6 @@
     };
   }
 
-  var FeedbackReviewView = {
-    create: create
-  };
-
-  if (typeof window !== 'undefined') {
-    window.FeedbackReviewView = FeedbackReviewView;
-  }
+  var FeedbackReviewView = { create: create };
+  if (typeof window !== 'undefined') window.FeedbackReviewView = FeedbackReviewView;
 })();

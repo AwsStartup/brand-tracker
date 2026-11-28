@@ -6,7 +6,23 @@ html[data-theme="dark"] .comment-body mark{background:#655020;color:#fff1bc}html
 #thread .engagement-details>summary,#thread .thread-collection-details>summary{padding:4px 0;line-height:1.6;font-weight:500}#thread .thread-collection-details{margin:8px 0 0;padding-top:7px}#thread-body{padding:16px}#thread .source-engagement{margin:8px 0}#thread>.secondary:not(.close){margin-right:6px}#thread .comment-tree .engagement-details>summary{padding:2px 0}html[data-theme] #thread .read-more{background:transparent;color:var(--blue);box-shadow:none}#thread .comment-tree .has-highlights+.read-more{display:none}
 @media(max-width:760px){#thread-title{font-size:20px}.conversation-list-controls{align-items:flex-start;gap:8px;flex-direction:column}.comment-tools{align-items:stretch;flex-direction:column;gap:8px}.comment-tools label{max-width:none}.comment-find-actions{justify-content:flex-end}.comment-match-status{margin-right:auto}.comment-tree .comment{margin-left:calc(var(--comment-depth)*8px);padding:10px 8px}.thread-post-dates{flex-direction:column;gap:3px}#thread #metrics{gap:12px 20px}.thread-original-text{font-size:13px}}
 
-#comment-quality{max-width:1050px;margin:16px 0;padding:14px 0;border-block:1px solid var(--line)}#comment-quality h3{font-size:15px;margin:0 0 6px}#comment-quality p{margin:6px 0}#comment-quality>details>summary{font-size:12px;color:var(--blue)}.quality-comment{padding:8px 0;border-bottom:1px solid var(--line)}.quality-comment>summary{font-size:12px;line-height:1.6;overflow-wrap:anywhere}.quality-comment>p{font-size:12px}.quality-comment button{font-size:12px;min-height:32px}
+#comment-quality{max-width:1050px;margin:16px 0;padding:14px 0;border-block:1px solid var(--line)}#comment-quality h3{font-size:15px;margin:0 0 6px}#comment-quality p{margin:6px 0}#comment-quality>details>summary{font-size:12px;color:var(--blue)}.quality-comment{padding:8px 0;border-bottom:1px solid var(--line)}.quality-comment>summary{font-size:12px;line-height:1.6;overflow-wrap:anywhere;cursor:pointer}.quality-comment>p{font-size:12px}.quality-comment button{font-size:12px;min-height:32px}
+
+#comment-quality .bt-cq-funnel{background:var(--bt-d10-subtle,#f6f8fc);border:1px dashed var(--bt-d10-border,#dce3ee);overflow:hidden}
+#comment-quality .bt-cq-funnel .badge{white-space:normal;text-align:left;max-width:100%;line-height:1.35}
+#comment-quality .bt-cq-funnel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#comment-quality .bt-cq-funnel-tile{background:var(--bt-d10-surface,#ffffff);border:1px solid var(--bt-d10-border,#dce3ee);min-width:0}
+#comment-quality .bt-cq-funnel-lbl{font-size:12px;font-weight:600;color:var(--bt-d10-muted,#475569)}
+#comment-quality .bt-cq-funnel-val{font-size:15px;font-weight:800}
+#comment-quality .bt-cq-funnel-sub{font-size:12px;color:var(--bt-d10-muted,#475569);margin-top:2px}
+#comment-quality .bt-cq-item-summary{display:flex;flex-direction:column;gap:6px}
+#comment-quality .bt-cq-summary-badges{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#comment-quality .bt-cq-summary-preview{display:block;font-weight:500;color:var(--bt-d10-text,#071437);overflow-wrap:anywhere}
+#comment-quality .quality-comment.is-clause-mixed{border-left:3.5px solid #d97706 !important;background:#fffbeb !important}
+html[data-theme="dark"] #comment-quality .quality-comment.is-clause-mixed{border-left-color:#fbbf24 !important;background:#261f12 !important}
+#comment-quality .bt-cq-clause-alert{padding:8px 10px;border-radius:8px;border:1px dashed #d97706;background:#fef3c7;color:#78350f;font-size:12px;font-weight:600;line-height:1.45}
+html[data-theme="dark"] #comment-quality .bt-cq-clause-alert{border-color:#b45309;background:#3a2a0d;color:#fde68a}
+@media(max-width:640px){#comment-quality .bt-cq-funnel-grid{grid-template-columns:minmax(0,1fr)}#comment-quality button,#comment-quality summary{min-height:44px}}
 
 #comment-quality>details>div{max-height:420px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:8px}#comment-quality>details>button{margin-top:10px}
 

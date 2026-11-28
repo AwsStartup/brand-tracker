@@ -1,5 +1,5 @@
 /* BrandTracker UI Compact Feedback Review Polish (Tasks P01-P06) */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   /* P01: Title area flex axis reset */
   .bt-feedback-review .bt-title-area {
     flex: 0 1 auto;

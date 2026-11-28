@@ -1000,6 +1000,90 @@ body.studio-collapsed .bt-d10-wrapper {
   overflow: hidden;
 }
 
+/* Pre-AI Filter Funnel & Local ONNX Sentiment Shared Analytics Visuals (Web Product Demo 10) */
+.bt-tnum {
+  font-variant-numeric: tabular-nums !important;
+}
+.bt-onnx-status-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+}
+.bt-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.bt-status-dot.is-ready { background-color: #16a34a; }
+.bt-status-dot.is-warning { background-color: #d97706; }
+.bt-status-dot.is-danger { background-color: #dc2626; }
+.bt-status-dot.is-muted { background-color: #64748b; }
+
+.bt-funnel-pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1199.98px) {
+  .bt-funnel-pipeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 575.98px) {
+  .bt-funnel-pipeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.bt-funnel-step {
+  background-color: var(--bt-d10-subtle);
+  border-color: var(--bt-d10-border) !important;
+  min-width: 0;
+}
+.bt-sent-distribution {
+  background-color: var(--bt-d10-subtle);
+  border: 1px dashed var(--bt-d10-border);
+}
+.bt-sent-metric-tile {
+  background-color: var(--bt-d10-surface);
+  border-color: var(--bt-d10-border) !important;
+}
+.bt-sent-bar {
+  display: flex;
+  width: 100%;
+  height: 11px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: #e2e8f0;
+  gap: 2px;
+}
+:root[data-theme="dark"] .bt-sent-bar,
+[data-bs-theme="dark"] .bt-sent-bar {
+  background-color: #2b2f45;
+}
+.bt-sent-bar.is-empty {
+  opacity: 0.7;
+}
+.bt-sent-seg {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  transition: width 160ms ease;
+}
+.bt-sent-seg-negative { background-color: #dc2626; }
+.bt-sent-seg-mixed { background-color: #d97706; }
+.bt-sent-seg-positive { background-color: #16a34a; }
+.bt-sent-seg-neutral { background-color: #0284c7; }
+:root[data-theme="dark"] .bt-sent-seg-negative,
+[data-bs-theme="dark"] .bt-sent-seg-negative { background-color: #f87171; }
+:root[data-theme="dark"] .bt-sent-seg-mixed,
+[data-bs-theme="dark"] .bt-sent-seg-mixed { background-color: #fbbf24; }
+:root[data-theme="dark"] .bt-sent-seg-positive,
+[data-bs-theme="dark"] .bt-sent-seg-positive { background-color: #4ade80; }
+:root[data-theme="dark"] .bt-sent-seg-neutral,
+[data-bs-theme="dark"] .bt-sent-seg-neutral { background-color: #38bdf8; }
+
 /* Overflow & Layout Fixes across /collect, /crm, /sources, /thread, /explore, /graph */
 .bt-collection-workspace .bt-workspace-layout,
 .bt-collection-workspace .bt-workspace-main,
