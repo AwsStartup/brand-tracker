@@ -75,9 +75,9 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
         if(!admin&&!user.HasValue)throw new BusinessException(401,"Vui lòng đăng nhập.");
         if(!r.Platforms.Any(s=>s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s)))throw new BusinessException(400,"Các nền tảng đã chọn chưa được bật trên server.");
         var owner=Owner(user);var json=JsonSerializer.Serialize(r,Intelligence.Json);var hash=BrandCollectionSnapshots.InputHash(r);LiveResearchRun run;
+        var lockResource = await business.GetUsageLockResource(user, ct);
         await using(var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct)){
-            var resource="business-usage:"+(user?.ToString()??owner);
-            await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research busy',1;",ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={lockResource}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Research busy',1;",ct);
             // As with CRM, support trusted integrations that created an account directly.
             // An existing workspace with revoked membership is never repaired automatically.
             if(user is {} legacy&&!await db.Workspaces.AnyAsync(w=>w.OwnerUserId==legacy,ct)&&await db.BusinessUsers.AnyAsync(u=>u.Id==legacy&&!u.Disabled,ct)){
@@ -103,10 +103,8 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
                     run.RequestJson=JsonSerializer.Serialize(r with{Focus=plan.Definition.CanonicalName},Intelligence.Json);
                 }
                 if(!admin){
-                    if(!await db.BusinessUsers.AnyAsync(x=>x.Id==user&&!x.Disabled,ct))throw new BusinessException(401,"Tài khoản không khả dụng.");
-                    var e=await business.Entitlements(user!.Value,ct);
-                    if(e.Used>=e.Limit)throw new BusinessException(402,"Bạn đã dùng hết lượt nghiên cứu của kỳ này.");
-                    var usage=new BusinessUsage{UserId=user.Value,OrderId=e.OrderId,PeriodStartUtc=e.Start};db.BusinessUsage.Add(usage);run.UsageId=usage.Id;
+                    var usage=await business.ReserveWorkspaceUsageInCurrentTx(user!.Value,ct);
+                    run.UsageId=usage.Id;
                 }
                 db.LiveResearchRuns.Add(run);if(snapshot!=null)db.Add(snapshot);await db.SaveChangesAsync(ct);
             }

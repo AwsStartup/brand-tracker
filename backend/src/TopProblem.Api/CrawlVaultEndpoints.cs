@@ -53,14 +53,15 @@ public static class CrawlVaultEndpoints
                 if (spec.SearchSources.Length > 0)
                 {
                     var probeSource = spec.SearchSources[0];
-                    resp = await transport.SendAsync(def, new CrawlGatewayRequest("search", probeSource, Query: "Amazon Web Services", Limit: 2, MaxRequests: 1), ct);
+                    resp = await transport.SendAsync(def, new CrawlGatewayRequest("search", probeSource, Query: "Amazon Web Services", Limit: 2, MaxRequests: spec.Id == "reddit-oauth" ? 2 : 1), ct);
                 }
                 else
                 {
                     // For fetch-only providers, verify configured readiness without burning actor run credits unless valid
                     _ = await vault.LoadReadyAsync(spec.Id, ct);
-                    await vault.RecordProbeAsync(spec.Id, "Ready", "Khóa cấu hình hợp lệ và sẵn sàng nhận tác vụ fetch.", ct);
-                    return Results.Ok(new { providerId = spec.Id, state = "Ready", message = "Khóa cấu hình hợp lệ và sẵn sàng nhận tác vụ fetch." });
+                    const string detail = "Đã đọc cấu hình. Kết nối tới nhà cung cấp cần được xác nhận bằng một lượt fetch.";
+                    await vault.RecordProbeAsync(spec.Id, "Configured", detail, ct);
+                    return Results.Ok(new { providerId = spec.Id, state = "Configured", message = detail });
                 }
 
                 if (resp.ErrorCode != null)
@@ -78,8 +79,9 @@ public static class CrawlVaultEndpoints
             catch (SourceException ex)
             {
                 var msg = $"Kiểm tra dừng với mã: {ex.Code}";
-                await vault.RecordProbeAsync(spec.Id, ex.Code == "GatewayNotInstalled" ? "NotConfigured" : "Failed", msg, ct);
-                return Results.Ok(new { providerId = spec.Id, state = "Failed", errorCode = ex.Code, message = msg });
+                var state = ex.Code == "GatewayNotInstalled" ? "NotConfigured" : "Failed";
+                await vault.RecordProbeAsync(spec.Id, state, msg, ct);
+                return Results.Ok(new { providerId = spec.Id, state, errorCode = ex.Code, message = msg });
             }
         });
 

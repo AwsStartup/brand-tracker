@@ -278,9 +278,12 @@ public sealed class VnPayService(ProblemDbContext db, VnPayOptions options, AppE
 
         if (responseCode == "00" && transactionStatus == "00")
         {
-            var existing = await db.BusinessOrders.Where(x => x.UserId == order.UserId && x.State == "Paid" && x.EndsUtc > nowUtc).ToListAsync(ct);
+            var existing = await db.BusinessOrders.Where(x => x.UserId == order.UserId && x.OrderKind == "Subscription" && x.State == "Paid" && x.EndsUtc > nowUtc).ToListAsync(ct);
             var userDisabled = await db.BusinessUsers.AnyAsync(x => x.Id == order.UserId && x.Disabled, ct);
-            if (order.State != "Pending" || existing.Any(x => x.PlanId != order.PlanId) || userDisabled)
+            var planConflict = order.OrderKind == "Subscription"
+                ? existing.Any(x => x.PlanId != order.PlanId)
+                : !existing.Any(x => x.PlanId == order.PlanId && x.StartsUtc <= nowUtc && x.EndsUtc > nowUtc);
+            if (order.State != "Pending" || planConflict || userDisabled)
             {
                 record.State = "Review";
                 db.BusinessAudit.Add(new BusinessAudit
@@ -293,10 +296,7 @@ public sealed class VnPayService(ProblemDbContext db, VnPayOptions options, AppE
             }
             else
             {
-                order.State = "Paid";
-                order.PaidUtc = nowUtc;
-                order.StartsUtc = existing.Select(x => x.EndsUtc!.Value).Append(nowUtc).Max();
-                order.EndsUtc = order.StartsUtc.Value.AddDays(order.DurationDays);
+                BusinessService.ActivateOrderWindow(order, existing, nowUtc);
                 record.State = "Applied";
                 db.BusinessAudit.Add(new BusinessAudit
                 {

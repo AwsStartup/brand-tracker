@@ -10,7 +10,8 @@ public sealed record DiscountInput(string Code,string Name,int Percent,int MaxRe
     bool FirstPurchaseOnly=true,Guid? PlanId=null,string? EligibleEmail=null);
 public sealed record DiscountState(bool Enabled);
 public sealed record PriceQuote(Guid PlanId,string PlanName,long ListPriceVnd,long DiscountVnd,long AmountVnd,string? DiscountCode,Guid? DiscountId,DateTime? DiscountEndsUtc);
-public sealed record PlanProposal(Guid Id,string Name,string Audience,string Description,long PriceVnd,int DurationDays,int SearchLimit,bool Recommended=false);
+public sealed record PlanProposal(Guid Id,string Name,string Audience,string Description,long PriceVnd,int DurationDays,int SearchLimit,bool Recommended=false,
+    string PlanTier="Personal",int IncludedSeats=1,int MaxSeats=1,long ExtraSeatPriceVnd=0);
 
 public sealed class CommercialService(ProblemDbContext db)
 {
@@ -19,6 +20,11 @@ public sealed class CommercialService(ProblemDbContext db)
         new(new("939ce9bd-c782-4a55-855e-7e3ff399e002"),"Founder","Founder & người xây sản phẩm","Đào sâu nhiều giả thuyết, đối chiếu nhu cầu và feedback trong một chu kỳ nghiên cứu.",399000,30,100,true),
         new(new("939ce9bd-c782-4a55-855e-7e3ff399e003"),"Research Pro","Người nghiên cứu thường xuyên","Hạn mức lớn hơn cho nghiên cứu thị trường và feedback doanh nghiệp. Một tài khoản cá nhân.",999000,30,300)
     ];
+
+    public static PlanProposal BusinessTeamProposal { get; } =
+        new(new("939ce9bd-c782-4a55-855e-7e3ff399e004"),"Business Team","Doanh nghiệp & đội ngũ xử lý vấn đề",
+            "Không gian cộng tác từ 5 thành viên (hỗ trợ mua thêm ghế), dùng chung hạn mức nghiên cứu, phân quyền RBAC theo module và điều phối công việc trên Kanban nhóm.",
+            1990000,30,500,false,"Business",5,50,99000);
     public static string? NormalizeCode(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
@@ -85,6 +91,18 @@ public sealed class CommercialService(ProblemDbContext db)
         }
         if(created>0)db.BusinessAudit.Add(new(){ActorId=actor,Action="PlanTemplatesInstalled",Target="vietnam-beta-2026",Note=$"{created} draft plans; existing plans unchanged"});
         await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return created;
+    }
+    public async Task<BusinessPlan> InstallBusinessDraftPlan(Guid actor,CancellationToken ct)
+    {
+        await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);await BillingLock(ct);
+        var b=BusinessTeamProposal;
+        var existing=await db.BusinessPlans.SingleOrDefaultAsync(x=>x.Id==b.Id,ct);
+        if(existing!=null){await tx.CommitAsync(ct);return existing;}
+        var plan=new BusinessPlan{Id=b.Id,Name=b.Name,Description=b.Description,PriceVnd=b.PriceVnd,DurationDays=b.DurationDays,SearchLimit=b.SearchLimit,
+            PlanTier=b.PlanTier,IncludedSeats=b.IncludedSeats,MaxSeats=b.MaxSeats,ExtraSeatPriceVnd=b.ExtraSeatPriceVnd};
+        db.BusinessPlans.Add(plan);
+        db.BusinessAudit.Add(new(){ActorId=actor,Action="BusinessPlanTemplateInstalled",Target=plan.Id.ToString(),Note=$"{plan.Name}; seats={plan.IncludedSeats}/{plan.MaxSeats}"});
+        await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return plan;
     }
     private Task BillingLock(CancellationToken ct)=>db.Database.ExecuteSqlRawAsync("DECLARE @r int; EXEC @r=sp_getapplock @Resource='business-billing', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001,'Business transaction busy',1;",ct);
 

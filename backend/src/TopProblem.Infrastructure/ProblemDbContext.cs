@@ -18,6 +18,8 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<WorkspaceLegacyReview> WorkspaceLegacyReviews => Set<WorkspaceLegacyReview>();
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
+    public DbSet<WorkspaceMemberBrand> WorkspaceMemberBrands => Set<WorkspaceMemberBrand>();
+    public DbSet<WorkspaceInvite> WorkspaceInvites => Set<WorkspaceInvite>();
     public DbSet<BusinessUser> BusinessUsers => Set<BusinessUser>();
     public DbSet<BusinessPlan> BusinessPlans => Set<BusinessPlan>();
     public DbSet<BusinessOrder> BusinessOrders => Set<BusinessOrder>();

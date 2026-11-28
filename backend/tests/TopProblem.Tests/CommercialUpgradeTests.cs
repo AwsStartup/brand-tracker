@@ -186,7 +186,148 @@ public sealed class CommercialUpgradeTests
 
         var statusAfterBlock = (await vault.ListAsync(CancellationToken.None)).Single(x => x.Spec.Id == "serper-search");
         Assert.Equal(95, statusAfterBlock.DailyUsed);
-        Assert.True(statusAfterBlock.TotalBlocked >= 2);
+        Assert.Equal(1, statusAfterBlock.TotalBlocked);
+    }
+
+    [SqlFact]
+    public async Task MonthlyQuotaDefersUntilTheNextUtcMonth()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var connection = fixture.Db.Database.GetConnectionString()!;
+        ProblemDbContext NewDb() => new(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(connection).Options);
+        var clock = new QuotaClock(new DateTimeOffset(2026, 12, 12, 15, 30, 0, TimeSpan.Zero));
+        var vault = new CrawlApiVault(NewDb, new TestSecretCipher(), clock);
+        await vault.UpsertAsync(Guid.NewGuid(), "hn-algolia", new(true, null, 10, 10, 80, 100), default);
+        await vault.ReserveQuotaAsync("hn-algolia", 10, default);
+        var both = await Assert.ThrowsAsync<SourceException>(() => vault.ReserveQuotaAsync("hn-algolia", 1, default));
+        Assert.Equal(new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc), both.RetryAfterUtc);
+        clock.UtcNow = clock.UtcNow.AddDays(1);
+        var month = await Assert.ThrowsAsync<SourceException>(() => vault.ReserveQuotaAsync("hn-algolia", 1, default));
+        Assert.Equal(both.RetryAfterUtc, month.RetryAfterUtc);
+        var status = (await vault.ListAsync(default)).Single(x => x.Spec.Id == "hn-algolia");
+        Assert.Equal(0, status.DailyUsed);
+        Assert.Equal(2, status.TotalBlocked);
+        clock.UtcNow = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await vault.ReserveQuotaAsync("hn-algolia", 1, default);
+        Assert.Equal(0, (await vault.ListAsync(default)).Single(x => x.Spec.Id == "hn-algolia").TotalBlocked);
+    }
+
+    private sealed class QuotaClock(DateTimeOffset initial) : TimeProvider
+    {
+        public DateTimeOffset UtcNow { get; set; } = initial;
+        public override DateTimeOffset GetUtcNow() => UtcNow;
+    }
+
+    [SqlFact]
+    public async Task RedditManagedChargesColdTokenAndReportsMoreAsPartial()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var connection = fixture.Db.Database.GetConnectionString()!;
+        ProblemDbContext NewDb() => new(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(connection).Options);
+        var vault = new CrawlApiVault(NewDb, new TestSecretCipher());
+        await vault.UpsertAsync(Guid.NewGuid(), "reddit-oauth", new(true, new()
+        {
+            ["clientId"] = "fixture-client", ["clientSecret"] = "fixture-secret", ["userAgent"] = "fixture/1.0"
+        }), default);
+        var provider = vault.ActiveProviders().Single(x => x.Id == "reddit-oauth");
+        var hasMore = true;
+        var handler = new RouteHttpHandler(req => req.Method == HttpMethod.Post
+            ? (HttpStatusCode.OK, """{"access_token":"fixture","expires_in":3600}""")
+            : (HttpStatusCode.OK, hasMore
+                ? """[{"kind":"Listing","data":{"children":[{"kind":"t3","data":{"id":"abc"}},{"kind":"more","data":{"children":["def"]}}]}}]"""
+                : """[{"kind":"Listing","data":{"children":[{"kind":"t3","data":{"id":"abc"}}]}}]"""));
+        using var transport = new ManagedApiGatewayTransport(new FallbackFakeTransport(), vault, new HttpClient(handler));
+        var request = new CrawlGatewayRequest("fetch", "reddit", PostId: "abc", MaxRequests: 1);
+        var first = await transport.SendAsync(provider, request, default);
+        Assert.Equal("REQUEST_BUDGET", first.ErrorCode);
+        Assert.Equal(1, first.Usage!.UpstreamRequests);
+        Assert.Single(handler.Calls);
+        var partial = await transport.SendAsync(provider, request, default);
+        Assert.False(partial.Complete);
+        Assert.Equal("GatewayCoverageUnverified", partial.Page!.Warning);
+        Assert.Single(partial.Page.Contents);
+        hasMore = false;
+        Assert.True((await transport.SendAsync(provider, request, default)).Complete);
+        Assert.Equal(3, handler.Calls.Count);
+        Assert.Equal(3, (await vault.ListAsync(default)).Single(x => x.Spec.Id == "reddit-oauth").DailyUsed);
+    }
+
+    private sealed class CooldownHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromMinutes(9));
+            return Task.FromResult(response);
+        }
+    }
+
+    [SqlFact]
+    public async Task ManagedRateLimitPreservesProviderRetryDeadline()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var connection = fixture.Db.Database.GetConnectionString()!;
+        ProblemDbContext NewDb() => new(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(connection).Options);
+        var vault = new CrawlApiVault(NewDb, new TestSecretCipher());
+        await vault.UpsertAsync(Guid.NewGuid(), "hn-algolia", new(true, null), default);
+        using var transport = new ManagedApiGatewayTransport(new FallbackFakeTransport(), vault, new HttpClient(new CooldownHandler()));
+        var earliest = DateTime.UtcNow.AddMinutes(9);
+        var failure = await Assert.ThrowsAsync<SourceException>(() => transport.SendAsync(
+            vault.ActiveProviders().Single(x => x.Id == "hn-algolia"), new("search", "hackernews", Query: "Brand"), default));
+        Assert.Equal("SourceRateLimited", failure.Code);
+        Assert.NotNull(failure.RetryAfterUtc);
+        Assert.InRange(failure.RetryAfterUtc.Value, earliest, DateTime.UtcNow.AddMinutes(9));
+    }
+
+    [SqlFact]
+    public async Task YouTubeResumesCommentsAndMissingRepliesOneRequestPerPage()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var connection = fixture.Db.Database.GetConnectionString()!;
+        ProblemDbContext NewDb() => new(new DbContextOptionsBuilder<ProblemDbContext>().UseSqlServer(connection).Options);
+        var vault = new CrawlApiVault(NewDb, new TestSecretCipher());
+        await vault.UpsertAsync(Guid.NewGuid(), "youtube-data-api", new(true, new() { ["apiKey"] = "fixture-key" }), default);
+        var provider = vault.ActiveProviders().Single(x => x.Id == "youtube-data-api");
+        var handler = new RouteHttpHandler(req =>
+        {
+            var uri = req.RequestUri!;
+            var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+            if (uri.AbsolutePath.EndsWith("/videos"))
+                return (HttpStatusCode.OK, """{"items":[{"id":"dQw4w9WgXcQ","snippet":{"title":"Brand"}}]}""");
+            if (uri.AbsolutePath.EndsWith("/commentThreads"))
+                return query["pageToken"] == "threads2"
+                    ? (HttpStatusCode.OK, """{"items":[{"snippet":{"topLevelComment":{"id":"other","snippet":{"textOriginal":"Other"}},"totalReplyCount":0}}]}""")
+                    : (HttpStatusCode.OK, """{"nextPageToken":"threads2","items":[{"snippet":{"topLevelComment":{"id":"top","snippet":{"textOriginal":"Top"}},"totalReplyCount":3},"replies":{"comments":[{"id":"first","snippet":{"parentId":"top","textOriginal":"First"}}]}}]}""");
+            Assert.EndsWith("/comments", uri.AbsolutePath);
+            Assert.Equal("top", query["parentId"]);
+            return query["pageToken"] == "replies2"
+                ? (HttpStatusCode.OK, """{"items":[{"id":"third","snippet":{"parentId":"top","textOriginal":"Third"}}]}""")
+                : (HttpStatusCode.OK, """{"nextPageToken":"replies2","items":[{"id":"first","snippet":{"parentId":"top","textOriginal":"First"}},{"id":"second","snippet":{"parentId":"top","textOriginal":"Second"}}]}""");
+        });
+        using var client = new HttpClient(handler);
+        using var transport = new ManagedApiGatewayTransport(new FallbackFakeTransport(), vault, client);
+        var request = new CrawlGatewayRequest("fetch", "youtube", PostId: "dQw4w9WgXcQ", MaxRequests: 1);
+        var observed = new HashSet<string>();
+        for (var page = 0; page < 5; page++)
+        {
+            var response = await transport.SendAsync(provider, request, default);
+            Assert.Equal(1, response.Usage!.UpstreamRequests);
+            foreach (var item in response.Page!.Contents)
+            {
+                observed.Add(item.Id);
+                if (item.ExternalId is "c_first" or "c_second" or "c_third") Assert.Equal("youtube:c_top", item.ParentId);
+            }
+            Assert.Equal(page == 4, response.Complete);
+            Assert.Equal(page == 4, response.Page.NextCursor == null);
+            request = request with { Cursor = response.Page.NextCursor };
+        }
+        Assert.Equal(5, handler.Calls.Count);
+        Assert.Equal(6, observed.Count);
+        Assert.Contains("youtube:c_other", observed);
+        Assert.Contains("youtube:c_third", observed);
+        var legacy = await transport.SendAsync(provider, request with { Cursor = "threads2" }, default);
+        Assert.True(legacy.Complete);
+        Assert.Equal("youtube:c_other", Assert.Single(legacy.Page!.Contents).Id);
     }
 
     [SqlFact]

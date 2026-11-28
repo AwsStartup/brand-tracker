@@ -13,6 +13,7 @@ public sealed class BusinessUser
     public DateTime? LockedUntilUtc { get; set; }
     public string? ResetHash { get; set; }
     public DateTime? ResetExpiresUtc { get; set; }
+    public Guid? ActiveWorkspaceId { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
 public sealed class BusinessPlan
@@ -24,13 +25,20 @@ public sealed class BusinessPlan
     public int DurationDays { get; set; } = 30;
     public int SearchLimit { get; set; } = 100;
     public bool Published { get; set; }
+    public string PlanTier { get; set; } = "Personal"; // Personal | Business
+    public int IncludedSeats { get; set; } = 1;
+    public int MaxSeats { get; set; } = 1;
+    public long ExtraSeatPriceVnd { get; set; }
 }
 // Commercial terms are snapshotted. Changing a plan never rewrites a customer's purchase.
 public sealed class BusinessOrder
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid UserId { get; set; }
+    public Guid? WorkspaceId { get; set; }
     public Guid PlanId { get; set; }
+    public string OrderKind { get; set; } = "Subscription"; // Subscription | SeatAddon
+    public int SeatsCount { get; set; } = 1;
     public string Code { get; set; } = "";
     public string PlanName { get; set; } = "";
     public long AmountVnd { get; set; }
@@ -69,6 +77,7 @@ public sealed class BusinessUsage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid UserId { get; set; }
+    public Guid? WorkspaceId { get; set; }
     public Guid? OrderId { get; set; }
     public DateTime PeriodStartUtc { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
