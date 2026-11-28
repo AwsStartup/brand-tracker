@@ -45,7 +45,8 @@ public sealed partial class ResearchAnswers
             findings = review.SupportedFindings.Distinct().Order().Select(i => draft.Findings[i]).Select(f => new ResearchFinding(
                 f.Title, f.Observation, f.Inference, f.Hypothesis, f.ValidationStep, f.Evidence.Select(Cite).ToArray(),
                 f.CounterEvidence.Select(Cite).ToArray(), f.Evidence.Select(q => map[q.SourceId].PostId).Distinct().Count(),
-                ResearchBranches.Basis(f, sources))).ToArray();
+                ResearchBranches.Basis(f, sources),
+                RemediationPlaybookBuilder.Build(f, sources))).ToArray();
             if (findings.Length > 0) overview = review.OverviewSupported && findings.Length == draft.Findings.Length ? draft.Overview :
                 $"Có {findings.Length} phát hiện được kiểm tra từ tập trích dẫn đã chọn. Xem bằng chứng và giới hạn của từng phát hiện.";
         }

@@ -19,6 +19,8 @@ public sealed record DashboardActivityItemView(
 public sealed record DashboardThreadItemView(
     string Id, string Source, string Community, string Title, int CommentCount, DateTime RetrievedUtc);
 public sealed record DashboardAlertView(string Kind, string Tone, string Title, string Detail, string TargetRoute);
+public sealed record DashboardSentimentOverview(
+    int ScoredComments, int Negative, int Positive, int Mixed, int Neutral, int NeedsReview, int FilteredNoiseComments);
 public sealed record DashboardOverviewView(
     DateTime AsOfUtc, DateOnly AsOfDate, int Days, string TimeZone,
     int BrandsCount, int OpenCases, int InProgressCases, int WaitingCases, int ResolvedCases30d, int TotalCases,
@@ -28,7 +30,8 @@ public sealed record DashboardOverviewView(
     DashboardDayView[] Daily, DashboardSourceView[] Sources,
     DashboardBrandProgressView[] Brands, DashboardActionItemView[] UpcomingActions,
     DashboardActivityItemView[] RecentActivities, DashboardThreadItemView[] RecentThreads,
-    DashboardAlertView[] Alerts);
+    DashboardAlertView[] Alerts,
+    DashboardSentimentOverview? Sentiment = null);
 
 public sealed record CrmCalendarEventView(
     string Id, string Kind, Guid CaseId, Guid? ActionId, Guid BrandId, string BrandName,
@@ -276,13 +279,32 @@ public static class DashboardEndpoints
                 answersByDay.GetValueOrDefault(d, 0));
         }).ToArray();
 
+        var filteredNoise = await available.CountAsync(c => c.Kind == "Comment" && c.FilterDecision == "SkipAnalysis", ct);
+        var activeSentiments = from s in db.Set<ContentSentimentAssessment>().AsNoTracking()
+                               join c in available on s.ContentId equals c.Id
+                               where s.Space == CorpusSentimentIndex.Space && c.Kind == "Comment"
+                               select s;
+        var sentGroups = await activeSentiments
+            .GroupBy(s => s.Sentiment)
+            .Select(g => new { Sentiment = g.Key, Count = g.Count(), Review = g.Count(x => x.NeedsReview) })
+            .ToArrayAsync(ct);
+        var sentimentOverview = new DashboardSentimentOverview(
+            ScoredComments: sentGroups.Sum(x => x.Count),
+            Negative: sentGroups.Where(x => x.Sentiment == "Negative").Sum(x => x.Count),
+            Positive: sentGroups.Where(x => x.Sentiment == "Positive").Sum(x => x.Count),
+            Mixed: sentGroups.Where(x => x.Sentiment == "Mixed").Sum(x => x.Count),
+            Neutral: sentGroups.Where(x => x.Sentiment == "Neutral").Sum(x => x.Count),
+            NeedsReview: sentGroups.Sum(x => x.Review),
+            FilteredNoiseComments: filteredNoise);
+
         return new DashboardOverviewView(
             nowUtc, today, days, BusinessTimeZone,
             brandsCount, openCases, inProgressCases, waitingCases, resolvedCases30d, totalCases,
             totalActions, doneActions, overdueActions, dueSoonActions, totalEvidence,
             sources.Sum(s => s.Posts), sources.Sum(s => s.Comments), trackedTopics, savedAnswers,
             stages, priorities, daily, sources,
-            brandRows, upcomingActions, recentActivities, recentThreads, alerts.ToArray());
+            brandRows, upcomingActions, recentActivities, recentThreads, alerts.ToArray(),
+            sentimentOverview);
     }
 
     public static async Task<CrmCalendarView> ReadCalendarAsync(ProblemDbContext db, Guid userId, DateOnly? from, DateOnly? to, DateTime nowUtc, CancellationToken ct)

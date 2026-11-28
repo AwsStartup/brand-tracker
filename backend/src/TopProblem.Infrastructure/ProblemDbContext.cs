@@ -88,6 +88,16 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         corpus.Property(x => x.Space).HasMaxLength(250);
         corpus.Property(x => x.DependencyHash).HasMaxLength(64);
         corpus.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).OnDelete(DeleteBehavior.Cascade);
+        var sentiment = b.Entity<ContentSentimentAssessment>();
+        sentiment.HasKey(x => new { x.ContentId, x.Space });
+        sentiment.Property(x => x.ContentId).HasMaxLength(180).UseCollation("Latin1_General_100_BIN2");
+        sentiment.Property(x => x.Space).HasMaxLength(250);
+        sentiment.Property(x => x.DependencyHash).HasMaxLength(64);
+        sentiment.Property(x => x.Language).HasMaxLength(16);
+        sentiment.Property(x => x.Sentiment).HasMaxLength(16);
+        sentiment.Property(x => x.BinaryPolarity).HasMaxLength(16);
+        sentiment.HasIndex(x => new { x.Space, x.Sentiment });
+        sentiment.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).OnDelete(DeleteBehavior.Cascade);
         BusinessModel.Configure(b);
         var live=b.Entity<LiveResearchRun>();live.HasKey(x=>x.Id);
         live.Property(x=>x.OwnerKey).HasMaxLength(64);live.Property(x=>x.RequestKey).HasMaxLength(128);
@@ -217,6 +227,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
         b.Entity<ProblemMention>().HasQueryFilter(x => !RequireWorkspaceContent || AnalysisUnits.Any(u => u.Id == x.UnitId));
         b.Entity<MentionEmbedding>().HasQueryFilter(x => !RequireWorkspaceContent || ProblemMentions.Any(m => m.Id == x.MentionId));
         b.Entity<CorpusEmbedding>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.ContentId));
+        b.Entity<ContentSentimentAssessment>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.ContentId));
         b.Entity<MetricSnapshot>().HasQueryFilter(x => !RequireWorkspaceContent || Contents.Any(c => c.Id == x.ContentId));
     }
 }

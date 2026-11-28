@@ -29,6 +29,16 @@ public static partial class SignalFilter
         if (vi.Agreement || vi.Humor || vi.Quoted || Confirmation().IsMatch(text)) signals.Add("CONTEXT_REQUIRED");
         if (Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
             return new("ContextOnly", ["link-only"], signals.ToArray());
+        if (!vi.Pain && !vi.Attempt && !vi.Counter && !vi.Experience)
+        {
+            var normalized = language.Text.Trim();
+            if (SocialPlaceholder().IsMatch(normalized))
+                return new("SkipAnalysis", ["social-placeholder"], signals.ToArray());
+            if (GiveawaySpam().IsMatch(normalized))
+                return new("SkipAnalysis", ["giveaway-entry"], signals.ToArray());
+            if (PromoSpam().IsMatch(text))
+                return new("SkipAnalysis", ["promo-spam"], signals.ToArray());
+        }
         return new("Keep", reasons.ToArray(), signals.ToArray());
     }
     public static void Apply(Content content)
@@ -44,6 +54,9 @@ public static partial class SignalFilter
     [GeneratedRegex(@"[$€£]|\b(paid|cost|price|dollars)\b", RegexOptions.IgnoreCase)] private static partial Regex Money();
     [GeneratedRegex(@"\b\d+\s*(minutes?|hours?|days?)\b", RegexOptions.IgnoreCase)] private static partial Regex TimeCost();
     [GeneratedRegex(@"^(me too|same here|no|yes)[.!\s]*$", RegexOptions.IgnoreCase)] private static partial Regex Confirmation();
+    [GeneratedRegex(@"^([.,!~…]+|(chấm|cham|hóng|hong|ib|inbox|check\s+ib|đã\s+ib|check\s+inbox|xin\s+giá|ib\s+shop|up| chấm )[.!\s]*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex SocialPlaceholder();
+    [GeneratedRegex(@"\b(số\s+may\s+mắn|tham\s+gia\s+minigame|chia\s+sẻ\s+ở\s+chế\s+độ\s+công\s+khai|tag\s+\d+\s+người\s+bạn)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex GiveawaySpam();
+    [GeneratedRegex(@"(https?://(s\.shopee\.vn|shope\.ee|vt\.tiktok\.com/Z|s\.lazada\.vn)/\S+|\b(nhận\s+kéo\s+nhóm|liên\s+hệ\s+zalo\s+0\d{8,10}|ib\s+zalo\s+0\d{8,10})\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex PromoSpam();
 }
 
 public static class Conversation

@@ -128,8 +128,19 @@ builder.Services.AddScoped<LocalSemanticRetrieval>();
 builder.Services.AddSingleton<ICorpusEncoder>(_ => new CorpusEncoder(new HttpClient(new SocketsHttpHandler {
     AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSemanticOptions));
 builder.Services.AddScoped<CorpusSemanticIndex>();
+var localSentimentOptions = builder.Configuration.GetSection("LocalSentiment").Get<LocalSentimentOptions>() ?? new();
+localSentimentOptions.Validate();
+builder.Services.AddSingleton(localSentimentOptions);
+builder.Services.AddSingleton(_ => new SentimentHealth(new HttpClient(new SocketsHttpHandler {
+    AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSentimentOptions, TimeProvider.System));
+builder.Services.AddSingleton<ILocalSentimentClassifier>(_ => new LocalSentimentClient(new HttpClient(new SocketsHttpHandler {
+    AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan }, localSentimentOptions));
+builder.Services.AddScoped<CorpusSentimentIndex>();
 if (!args.Contains("--migrate") && !args.Contains("--bootstrap-admin") && builder.Configuration.GetValue("Jobs:Enabled", true))
+{
     builder.Services.AddHostedService<CorpusIndexWorker>();
+    builder.Services.AddHostedService<SentimentIndexWorker>();
+}
 builder.Services.AddScoped<ResearchAnswerService>();
 builder.Services.AddScoped<ResearchHistory>();
 builder.Services.AddScoped<ResearchTraceExport>();
@@ -304,8 +315,9 @@ app.MapGet("/health/ready", async (ProblemDbContext db, CancellationToken ct) =>
     try { await db.Contents.AsNoTracking().Take(1).Select(c => c.Id).ToListAsync(ct); return Results.Ok(new { status = "ready" }); }
     catch { return Results.StatusCode(503); }
 });
-app.MapGet("/api/status", async (SemanticHealth semantic, IntelligenceOptions effectiveIntelligence, CancellationToken ct) => new { redditEnabled = redditOptions.IsConfigured,
+app.MapGet("/api/status", async (SemanticHealth semantic, SentimentHealth sentimentHealth, IntelligenceOptions effectiveIntelligence, CancellationToken ct) => new { redditEnabled = redditOptions.IsConfigured,
     localSemantic = await semantic.ReadAsync(ct),
+    localSentiment = await sentimentHealth.ReadAsync(ct),
     redditMode = redditOptions.Mode, redditRequestsPerMinute = redditOptions.EffectiveRequestsPerMinute,
     searchEngine = searchOptions.FullTextEnabled ? "sql-full-text" : "sql-substring", analysisMode = effectiveIntelligence.Ready ? "structured-evidence-extraction" : "rule-signals-only",
     externalAiEnabled = effectiveIntelligence.Ready, retentionHours = contentStorageOptions.AutoExpireContent?(int?)redditOptions.RetentionHours:null,

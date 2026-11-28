@@ -3393,6 +3393,76 @@ namespace TopProblem.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TopProblem.Infrastructure.ContentSentimentAssessment", b =>
+                {
+                    b.Property<string>("ContentId")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Space")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime>("AssessedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("BinaryPolarity")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<bool>("ClauseMixed")
+                        .HasColumnType("bit");
+
+                    b.Property<double>("Confidence")
+                        .HasColumnType("float");
+
+                    b.Property<string>("DependencyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsPolarized")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<double>("MaxNegativeScore")
+                        .HasColumnType("float");
+
+                    b.Property<double>("MaxPositiveScore")
+                        .HasColumnType("float");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("bit");
+
+                    b.Property<double>("NegativeScore")
+                        .HasColumnType("float");
+
+                    b.Property<double>("NeutralScore")
+                        .HasColumnType("float");
+
+                    b.Property<double>("PolarityConfidence")
+                        .HasColumnType("float");
+
+                    b.Property<double>("PositiveScore")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Sentiment")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("ContentId", "Space");
+
+                    b.HasIndex("Space", "Sentiment");
+
+                    b.ToTable("ContentSentimentAssessment");
+                });
+
             modelBuilder.Entity("TopProblem.Infrastructure.CorpusEmbedding", b =>
                 {
                     b.Property<string>("ContentId")
@@ -4084,6 +4154,15 @@ namespace TopProblem.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("WorkspaceId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TopProblem.Infrastructure.ContentSentimentAssessment", b =>
+                {
+                    b.HasOne("TopProblem.Core.Content", null)
+                        .WithMany()
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

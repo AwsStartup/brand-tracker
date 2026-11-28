@@ -26,7 +26,8 @@ public static class ResearchAnswerEndpoints
 }
 
 public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers answers, BusinessService business,
-    IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null, ResearchCostOptions? researchCosts=null,IProviderCallJournal? journal=null)
+    IntelligenceOptions intelligence, LocalSemanticOptions? localSemantic=null, ResearchCostOptions? researchCosts=null, IProviderCallJournal? journal=null,
+    LocalSentimentOptions? localSentiment=null)
 {
     // Scheduled collection has just re-observed its sources. An unchanged, exact corpus can
     // reuse its own successful answer beyond the ordinary 24-hour interactive cache window.
@@ -44,7 +45,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         if (request.RequestKey != "live-ai:" + liveId) throw new ArgumentException("Mã tổng hợp không khớp lượt theo dõi.");
         var plan = ResearchPlanning.Plan(request.Question);
         if (plan.Status != "ready") return null;
-        var hash = ResearchReuse.Key(plan.Scope, intelligence, localSemantic);
+        var hash = ResearchReuse.Key(plan.Scope, intelligence, localSemantic, localSentiment);
         var candidate = await (from a in db.ResearchAnswerRuns.AsNoTracking()
             where a.OwnerKey == owner && a.RequestHash == hash && a.State == "Complete" && a.AnswerJson != null
                 && db.Set<TopicFollowCycle>().Any(c => c.TopicId == topic && c.RunId != liveId &&
@@ -96,7 +97,7 @@ public sealed class ResearchAnswerService(ProblemDbContext db, ResearchAnswers a
         if (!intelligence.Ready) throw new AnalysisException("AnalysisUnavailable");
         if (!admin && !userId.HasValue) throw new BusinessException(401, "Vui lòng đăng nhập.");
         var owner = userId?.ToString("N") ?? "local-workspace";
-        var hash = ResearchReuse.Key(plan.Scope,intelligence,localSemantic);
+        var hash = ResearchReuse.Key(plan.Scope,intelligence,localSemantic,localSentiment);
         if(reviewed!=null)hash=Intelligence.Hash(hash+":reviewed-evidence-v1:"+reviewed.Snapshot.Fingerprint);
         if (prepared != null) hash = Intelligence.Hash(hash + ":topic-synthesis-v1:" + prepared.Fingerprint);
         ResearchAnswerRun run;

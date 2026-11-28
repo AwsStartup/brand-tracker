@@ -153,6 +153,9 @@ public sealed partial class AiProvider : IResearchSynthesizer
         assessment = s.Assessment is not { } a ? null : new {
             a.AuthorKey, a.Roles, a.ContextComplete, a.DuplicateGroup, a.DuplicateCount,
             languageHints = a.Reasons.Where(r => r is "vi-teencode-normalized" or "ambiguous-shorthand-preserved").ToArray(),
+            localSentiment = a.Confidence == null ? null : new {
+                a.Sentiment, a.BinaryPolarity, a.Confidence, note = "local-onnx-hint-verify-with-text"
+            },
             method = "unvalidated-rules-not-evidence"
         }
     }).ToArray();

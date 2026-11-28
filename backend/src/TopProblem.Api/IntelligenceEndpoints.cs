@@ -10,19 +10,38 @@ public static class IntelligenceEndpoints
 {
     public static void MapIntelligenceEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/threads/{id}/comment-quality", async (string id, int? offset, ThreadIntelligence intelligence, CommentQualityPolicy quality, CancellationToken ct) =>
+        app.MapGet("/api/threads/{id}/comment-quality", async (string id, int? offset, ProblemDbContext db, ThreadIntelligence intelligence, CommentQualityPolicy quality, CorpusSentimentIndex? sentimentIndex, CancellationToken ct) =>
         {
             var start = offset ?? 0;
             if (start is < 0 or > 5000) return Results.BadRequest(new { error = "InvalidQualityPage" });
             var rows = await intelligence.RowsAsync(id, ct); var now = DateTime.UtcNow;
             var post = rows.SingleOrDefault(c => c.Id == id && c.Kind == "Post" && Intelligence.Available(c, now));
             if (post == null) return Results.NotFound();
-            var report = CommentQuality.Assess(post, rows, now, quality);
+            var liveComments = rows.Where(c => c.Kind == "Comment" && c.PostId == post.Id && c.Source == post.Source && Intelligence.Available(c, now)).ToArray();
+            var skippedNoise = liveComments.Count(c => SignalFilter.Evaluate(c).Decision == "SkipAnalysis");
+            var contextOnly = liveComments.Count(c => SignalFilter.Evaluate(c).Decision == "ContextOnly");
+            var localSentiments = sentimentIndex?.Enabled == true ? await sentimentIndex.ReadOrClassifyAsync(liveComments, ct) : null;
+            var semDups = await PreAiFilterPipeline.SemanticDuplicateGroupsAsync(db, post, liveComments, ct);
+            var report = CommentQuality.Assess(post, rows, now, quality,
+                localSentiments is { Count: > 0 } ? localSentiments : null,
+                semDups.Count > 0 ? semDups : null);
             var contents = rows.ToDictionary(c => c.Id);
             var items = report.Comments.OrderByDescending(c => c.Priority).ThenBy(c => c.ContentId, StringComparer.Ordinal).Skip(start).Take(50)
                 .Select(c => new { assessment = c, preview = contents[c.ContentId].Body is { } text ? text[..Math.Min(text.Length, 240)] : "" });
+            var funnel = new {
+                observed = report.Observed,
+                skippedNoise,
+                contextOnly,
+                eligibleKeep = Math.Max(0, report.Observed - skippedNoise - contextOnly),
+                semanticDuplicates = semDups.Count,
+                localSentimentScored = report.LocalSentimentCount,
+                negative = report.Comments.Count(c => c.Sentiment is "Negative" or "NegativeCue"),
+                positive = report.Comments.Count(c => c.Sentiment is "Positive" or "PositiveCue"),
+                mixed = report.Comments.Count(c => c.Sentiment is "Mixed" or "MixedCue"),
+                neutral = report.Comments.Count(c => c.Sentiment == "Neutral")
+            };
             return Results.Ok(new { report.PostId, report.Version, report.PolicyHash, report.Status, report.Observed, report.Assessable,
-                report.ContextMissing, report.RepeatedComments, report.ConcreteCandidates,
+                report.ContextMissing, report.RepeatedComments, report.ConcreteCandidates, report.LocalSentimentCount, funnel,
                 snapshot = Intelligence.ThreadHash(rows, now), offset = start,
                 nextOffset = start + 50 < report.Observed ? (int?)(start + 50) : null, items });
         });

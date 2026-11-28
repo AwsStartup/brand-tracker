@@ -10,15 +10,25 @@ namespace TopProblem.Infrastructure;
 public static class ResearchReuse
 {
     public static readonly TimeSpan Lifetime=TimeSpan.FromHours(24);
-    public static string Key(ResearchQuestion scope,IntelligenceOptions options,LocalSemanticOptions? local=null)
+    public static string Key(ResearchQuestion scope,IntelligenceOptions options,LocalSemanticOptions? local=null,LocalSentimentOptions? sentiment=null)
     {
         static string? Clean(string? value)=>value==null?null:Regex.Replace(value.Normalize(NormalizationForm.FormC).Trim(),@"\s+"," ").ToLowerInvariant();
         var normalized=scope with {Q=Clean(scope.Q)!,Focus=Clean(scope.Focus),PostIds=scope.PostIds?.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()};
+        if (sentiment?.Enabled != true)
+        {
+            return Intelligence.Hash(JsonSerializer.Serialize(new {
+                Version="research-reuse-v1",Question=normalized,AnswerVersion=ResearchAnswers.Version,QualityVersion=options.Quality.Method(),
+                Extraction=new {options.Extraction.Provider,options.Extraction.Model,options.Extraction.Revision},
+                options.MaxContextChars,options.MaxOutputTokens,options.VectorReady,Embedding=options.Embedding.Space,
+                Local=new {Enabled=local?.Enabled??false,PersistentIndex=local?.PersistentIndex??true,MaxDocuments=local?.MaxDocuments??256}
+            },Intelligence.Json));
+        }
         return Intelligence.Hash(JsonSerializer.Serialize(new {
             Version="research-reuse-v1",Question=normalized,AnswerVersion=ResearchAnswers.Version,QualityVersion=options.Quality.Method(),
             Extraction=new {options.Extraction.Provider,options.Extraction.Model,options.Extraction.Revision},
             options.MaxContextChars,options.MaxOutputTokens,options.VectorReady,Embedding=options.Embedding.Space,
-            Local=new {Enabled=local?.Enabled??false,PersistentIndex=local?.PersistentIndex??true,MaxDocuments=local?.MaxDocuments??256}
+            Local=new {Enabled=local?.Enabled??false,PersistentIndex=local?.PersistentIndex??true,MaxDocuments=local?.MaxDocuments??256},
+            Sentiment=new {sentiment.Enabled,Space=CorpusSentimentIndex.Space}
         },Intelligence.Json));
     }
     // Exact, streaming snapshot of the selected corpus, including unselected comments and reactions.

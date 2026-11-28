@@ -37,6 +37,7 @@ public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? stor
         if (evidenceChanged)
         {
             await ExtractionReuse.RemoveAsync(db, db.Contents.Where(c => c.Id == incoming.Id), token);
+            await db.Set<ContentSentimentAssessment>().Where(a => a.ContentId == incoming.Id).ExecuteDeleteAsync(token);
             await IntelligenceLifecycle.InvalidatePostAsync(db, incoming.Kind == "Post" ? incoming.Id : incoming.PostId ?? incoming.Id, token);
             // Moving a comment also invalidates the conversation it left.
             if (existing?.PostId is {} previousPost && previousPost != incoming.PostId)
@@ -75,6 +76,7 @@ public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? stor
         await expiredAnswers.ExecuteUpdateAsync(p => p.SetProperty(r => r.State, "Stale")
             .SetProperty(r => r.AnswerJson, (string?)null).SetProperty(r => r.DependenciesJson, "[]"), token);
         await ExtractionReuse.RemoveAsync(db, expired, token);
+        await db.Set<ContentSentimentAssessment>().Where(a => expired.Select(c => c.Id).Contains(a.ContentId)).ExecuteDeleteAsync(token);
         await IntelligenceLifecycle.InvalidateAsync(db, expired, token);
         var hours=storage?.MetricRetentionHours??metricRetentionHours;
         var oldestMetric = hours==0?DateTime.MinValue:now.AddHours(-hours);
@@ -91,6 +93,7 @@ public sealed class ContentStore(ProblemDbContext db,ContentStorageOptions? stor
         var targets = content?.Source is "reddit" or "reddit-archive" ? db.Contents.Where(c => c.ExternalId == content.ExternalId &&
             (c.Source == "reddit" || c.Source == "reddit-archive")) : db.Contents.Where(c => c.Id == id);
         await ExtractionReuse.RemoveAsync(db, targets, token);
+        await db.Set<ContentSentimentAssessment>().Where(a => targets.Select(c => c.Id).Contains(a.ContentId)).ExecuteDeleteAsync(token);
         await IntelligenceLifecycle.InvalidateAsync(db, targets, token);
         await db.MetricSnapshots.Where(x => targets.Select(c => c.Id).Contains(x.ContentId)).ExecuteDeleteAsync(token);
         var count = await PurgeQuery(targets, "Suppressed", token);

@@ -26,7 +26,7 @@ public static class FeedbackReviewEndpoints
         ? ids.Select(id => id ?? "").ToArray() : null;
 }
 
-public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies policies)
+public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies policies, CorpusSentimentIndex? sentimentIndex = null)
 {
     private async Task<(Guid Workspace, CrmBrand Brand, string Stamp)> Scope(Guid actor, Guid brand, CancellationToken ct)
     {
@@ -74,10 +74,26 @@ public sealed class FeedbackReviewService(ProblemDbContext db, EvidencePolicies 
         var included = fresh.Count(a => a.Decision == "Include" && a.Relevance == "Relevant");
         var excluded = fresh.Count(a => a.Decision == "Exclude");
         var stale = revisions.Count(c => map[c.Id].SourceRevision != ContentRevisions.Observation(c));
+        var suggestedMap = sentimentIndex != null ? await sentimentIndex.ReadOrClassifyAsync(rows, ct) : new Dictionary<string, LocalSentimentHint>(StringComparer.Ordinal);
         return new { BrandId = brand, BrandName = scope.Brand.Name, Total = total, AvailableComments = contentIds == null ? total : await all.CountAsync(ct), SelectionIds = contentIds, Offset = offset, Limit = 50,
             Counts = new { Included = included, Excluded = excluded, NeedsReview = total - included - excluded, Stale = stale },
-            Rows = rows.Select(c => { map.TryGetValue(c.Id, out var a); return new { c.Id, c.Author, Text = c.Body ?? "", Revision = a?.Revision ?? 0, SourceRevision = ContentRevisions.Observation(c), Stale = a != null && a.SourceRevision != ContentRevisions.Observation(c),
-                Decision = a?.Decision ?? "NeedsReview", Relevance = a?.Relevance ?? "Uncertain", Sentiment = a?.Sentiment ?? "Unknown", Intent = a?.Intent ?? "Unknown", Aspect = a?.Aspect ?? "", Tags = JsonSerializer.Deserialize<string[]>(a?.TagsJson ?? "[]")!, Note = a?.Note ?? "", Origin = a == null ? "source" : "human", ContextOnly = false }; }).ToArray() };
+            Rows = rows.Select(c => {
+                map.TryGetValue(c.Id, out var a);
+                suggestedMap.TryGetValue(c.Id, out var hint);
+                return new {
+                    c.Id, c.Author, Text = c.Body ?? "", Revision = a?.Revision ?? 0, SourceRevision = ContentRevisions.Observation(c),
+                    Stale = a != null && a.SourceRevision != ContentRevisions.Observation(c),
+                    Decision = a?.Decision ?? "NeedsReview", Relevance = a?.Relevance ?? "Uncertain",
+                    Sentiment = a?.Sentiment ?? "Unknown", Intent = a?.Intent ?? "Unknown", Aspect = a?.Aspect ?? "",
+                    Tags = JsonSerializer.Deserialize<string[]>(a?.TagsJson ?? "[]")!, Note = a?.Note ?? "",
+                    Origin = a == null ? "source" : "human", ContextOnly = false,
+                    SuggestedSentiment = hint?.Sentiment,
+                    SuggestedBinaryPolarity = hint?.BinaryPolarity,
+                    SuggestedConfidence = hint?.Confidence,
+                    SuggestedClauseMixed = hint?.ClauseMixed,
+                    SuggestedNeedsReview = hint?.NeedsReview
+                };
+            }).ToArray() };
     }
 
     public async Task<object> Save(Guid actor, string postId, FeedbackBulkInput input, CancellationToken ct)

@@ -41,13 +41,18 @@ public sealed record ResearchDraft(string Overview, ResearchFindingDraft[] Findi
 public sealed record ResearchVerification(bool OverviewSupported, int[] SupportedFindings);
 public sealed record ResearchCitation(string ContentId, string PostId, string Quote, string Field,
     string Source, string? Permalink, DateTime? PublishedUtc, ResearchBranchContext? Branch = null);
+public sealed record ResearchPlaybookAction(string Title, string Notes, string SuggestedRole, string VerificationMetric);
+public sealed record ResearchPlaybook(string RootCauseHypothesis, string ImpactArea, string SuggestedPriority,
+    string SuggestedOwnerRole, int NegativeEvidenceCount, int CounterOrPositiveCount, ResearchPlaybookAction[] Actions);
+public sealed record ResearchSentimentSummary(int AssessedComments, int LocalModelScored, int Negative, int Positive,
+    int Mixed, int Neutral, int Unknown, int SkippedNoise = 0, int BrandExcluded = 0);
 public sealed record ResearchFinding(string Title, string Observation, string Inference, string Hypothesis,
     string ValidationStep, ResearchCitation[] Evidence, ResearchCitation[] CounterEvidence, int Conversations,
-    ResearchFindingBasis? Basis = null);
+    ResearchFindingBasis? Basis = null, ResearchPlaybook? Playbook = null);
 public sealed record ResearchCoverage(int AvailablePosts, int CatalogPosts, int SelectedPosts,
     int AvailableComments, int SampledComments, int ContextContents, bool Truncated,
     string Scope = "bounded-local-corpus-not-population", ResearchRetrievalInfo? Retrieval = null,
-    ResearchBranchCoverage? Branches = null);
+    ResearchBranchCoverage? Branches = null, ResearchSentimentSummary? Sentiment = null);
 public sealed record ResearchRetrievalInfo(string Mode, int LexicalPosts, int VectorMentions,
     int SemanticPosts, string? DegradedReason, int CandidateLimit = 24,
     int LocalDocuments = 0, int LocalAvailable = 0, string? LocalError = null);

@@ -48,7 +48,8 @@ public sealed partial class ResearchAnswers
             var map = sources.ToDictionary(s => s.Id);
             ResearchCitation Cite(ResearchQuote q) { var s = map[q.SourceId]; return new(s.ContentId, s.PostId, q.Quote, s.Field, s.Source, s.Permalink, s.PublishedUtc, s.Branch); }
             findings = verification.SupportedFindings.Distinct().Order().Select(i => draft.Findings[i]).Select(f => new ResearchFinding(f.Title, f.Observation, f.Inference, f.Hypothesis, f.ValidationStep,
-                f.Evidence.Select(Cite).ToArray(), f.CounterEvidence.Select(Cite).ToArray(), 1, ResearchBranches.Basis(f, sources))).ToArray();
+                f.Evidence.Select(Cite).ToArray(), f.CounterEvidence.Select(Cite).ToArray(), 1, ResearchBranches.Basis(f, sources),
+                RemediationPlaybookBuilder.Build(f, sources))).ToArray();
             if (findings.Length > 0) overview = verification.OverviewSupported && findings.Length == draft.Findings.Length ? draft.Overview : $"Có {findings.Length} phát hiện có dẫn chứng trong tập đã duyệt.";
         }
         await ReviewSnapshots.Load(db, evidence.Snapshot.Id, ct);

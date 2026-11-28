@@ -15,7 +15,8 @@ public sealed record ProblemCard(Guid Id, string PostId, string AnchorId, string
     string? Kind = null, bool? ContextComplete = null);
 public sealed record IntelligenceView(AnalysisRun? Run, IReadOnlyList<ProblemCard> Problems, string Status, string Grouping = "taxonomy-not-semantic-clusters");
 
-public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions options, IProblemExtractor extractor, IEmbeddingProvider embeddings)
+public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions options, IProblemExtractor extractor, IEmbeddingProvider embeddings,
+    CorpusSentimentIndex? sentimentIndex = null, LocalSentimentOptions? sentimentOptions = null)
 {
     public async Task<AnalysisRun> SubmitAsync(string postId, AnalyzeRequest request, string key, CancellationToken token)
     {
@@ -40,7 +41,17 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         var post = rows.SingleOrDefault(c => c.Id == postId && c.Kind == "Post" && Intelligence.Available(c, now)) ?? throw new AnalysisException("ThreadUnavailable");
         var live = rows.Where(c => Intelligence.Available(c, now)).ToArray();
         var eligible = live.Where(c => c.Source == post.Source && Intelligence.Eligible(c)).ToArray();
-        var quality = CommentQuality.Assess(post, eligible, now, options.Quality);
+        var localSentiments = sentimentIndex?.Enabled == true
+            ? await sentimentIndex.ReadOrClassifyAsync(eligible, token)
+            : null;
+        var semDuplicates = await PreAiFilterPipeline.SemanticDuplicateGroupsAsync(db, post, eligible, token);
+        var quality = CommentQuality.Assess(
+            post,
+            eligible,
+            now,
+            options.Quality,
+            localSentiments is { Count: > 0 } ? localSentiments : null,
+            semDuplicates.Count > 0 ? semDuplicates : null);
         var ranked = CommentQuality.Select(quality, request.MaxUnits);
         var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
         var selected = eligible.Where(c => c.Id == post.Id).Concat(ranked.Select(id => map[id])).Take(request.MaxUnits).ToArray();
@@ -104,6 +115,9 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
             if (Intelligence.ThreadHash(rows, DateTime.UtcNow) != run.ContextHash) { await ObsoleteAsync(run, token); return; }
             var post = rows.Single(c => c.Id == run.PostId); var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
             var units = await db.AnalysisUnits.IgnoreQueryFilters().AsNoTracking().Where(u => u.RunId == id && u.State == "Pending").OrderBy(u => u.AnchorId).ToListAsync(token);
+            var unitSentiments = sentimentIndex?.Enabled == true && sentimentOptions?.PreFilterExtraction == true
+                ? await sentimentIndex.ReadOrClassifyAsync(units.Select(u => map.GetValueOrDefault(u.AnchorId)).Where(c => c != null).Cast<Content>(), token)
+                : null;
             foreach (var unit in units)
             {
                 token.ThrowIfCancellationRequested();
@@ -133,8 +147,14 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                     });
                     var cached = await ExtractionReuse.ReadAsync(db, run, context, token);
                     await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
-                    var output = cached == null ? await extractor.ExtractAsync(context, token, observer)
-                        : new ExtractionResponse(cached.Document, 0, 0);
+                    var localGateSkipped = cached == null && unitSentiments != null &&
+                        unitSentiments.TryGetValue(unit.AnchorId, out var unitHint) &&
+                        PreAiFilterPipeline.ShouldSkipProblemExtraction(map[unit.AnchorId], unitHint);
+                    var output = cached != null
+                        ? new ExtractionResponse(cached.Document, 0, 0)
+                        : localGateSkipped
+                            ? new ExtractionResponse(new([]), 0, 0)
+                            : await extractor.ExtractAsync(context, token, observer);
                     await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
                     var mentions = new List<ProblemMention>(); var rejected = output.ReviewReason == null ? 0 : 1;
                     string? validationError = output.ReviewReason;
@@ -169,7 +189,7 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                     if (Intelligence.ThreadHash(freshRows, DateTime.UtcNow) != run.ContextHash)
                     { await tx.RollbackAsync(token); db.ChangeTracker.Clear(); await ObsoleteAsync(run, token); return; }
                     db.ProblemMentions.AddRange(mentions); db.MentionEmbeddings.AddRange(vectors);
-                    if (cached == null && rejected == 0 && embeddingError == null)
+                    if (cached == null && !localGateSkipped && rejected == 0 && embeddingError == null)
                         await ExtractionReuse.WriteAsync(db, run, context, output.Document, vectors, token);
                     await db.AnalysisUnits.IgnoreQueryFilters().Where(u => u.Id == unit.Id).ExecuteUpdateAsync(p =>
                         p.SetProperty(u => u.State, rejected > 0 ? "ReviewRequired" : "Complete")
@@ -215,7 +235,8 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
     {
         var version = $"{Intelligence.Version}/{Intelligence.PromptVersion}/{options.Extraction.Revision}/{options.MaxContextChars}/{options.MaxOutputTokens}/{options.Quality.Method()}" +
         (options.Jev.Enabled ? "/jev-choice-v1/" + Intelligence.Hash(JsonSerializer.Serialize(new
-        { options.Jev.Model, options.Jev.MinConfidence }, Intelligence.Json)) : "");
+        { options.Jev.Model, options.Jev.MinConfidence }, Intelligence.Json)) : "") +
+        (sentimentOptions?.Enabled == true ? "/local-sentiment-v1" : "");
         return version.Length <= 200 ? version : $"{Intelligence.Version}/{Intelligence.PromptVersion}/config:" + Intelligence.Hash(version);
     }
     public static string EmbeddingText(ProblemMention p) => string.Join("\n", p.Industry, p.Audience, p.Job, p.Pain, p.Category);
