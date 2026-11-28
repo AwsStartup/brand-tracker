@@ -46,9 +46,10 @@ async function loadScheduleHealth(){
     $('schedule-engine').dataset.state=h.state;
   }catch{scheduleHealth=null;$('schedule-engine').textContent='Chưa đọc được trạng thái bộ lập lịch. Bấm Cập nhật lịch để thử lại.';}
 }
+const isScheduleSurfaceActive=()=>document.body.dataset.workspaceRoute==='sources'||document.body.dataset.workspaceRoute==='admin/collection'||document.body.dataset.studioPage==='sources';
 async function loadSchedules(){
   const version=++scheduleLoadVersion;const rows=await api('/api/collection/schedules');
-  if(rows.length||location.hash==='#sources'||document.body.dataset.studioPage==='sources')await loadScheduleHealth();if(version!==scheduleLoadVersion)return;
+  if(rows.length||location.hash==='#sources'||isScheduleSurfaceActive())await loadScheduleHealth();if(version!==scheduleLoadVersion)return;
   const list=$('schedule-list');list.replaceChildren();
   for(const item of (Array.isArray(rows)?rows:[])){
     const s=item?.schedule||item,c=item?.lastCheck;
@@ -100,8 +101,8 @@ $('schedule-form').onsubmit=event=>{event.preventDefault();if($('schedule-save')
   }finally{$('schedule-save').disabled=false;}
 });};
 $('schedules-refresh').onclick=()=>perform(loadSchedules);
-new MutationObserver(()=>{if(document.body.dataset.studioPage==='sources'&&(!window.businessSession?.enabled||window.businessSession?.user?.role==='Admin'))loadScheduleHealth();}).observe(document.body,{attributes:true,attributeFilter:['data-studio-page']});
-setInterval(()=>{if(document.visibilityState==='visible'&&document.body.dataset.studioPage==='sources'&&(!window.businessSession?.enabled||window.businessSession?.user?.role==='Admin')){
+new MutationObserver(()=>{if(isScheduleSurfaceActive()&&(!window.businessSession?.enabled||window.businessSession?.user?.role==='Admin'))loadScheduleHealth();}).observe(document.body,{attributes:true,attributeFilter:['data-studio-page','data-workspace-route']});
+setInterval(()=>{if(document.visibilityState==='visible'&&isScheduleSurfaceActive()&&(!window.businessSession?.enabled||window.businessSession?.user?.role==='Admin')){
   if(!$('schedule-form').closest('details').open&&!$('schedule-list').querySelector('.schedule-history:not([hidden])'))perform(loadSchedules);else loadScheduleHealth();
 }},30000);
 // Loaded for administrators after account initialization.

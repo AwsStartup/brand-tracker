@@ -32,29 +32,73 @@
    }catch(e){root.textContent=e.message+' Đóng và mở lại để thử lại.';}finally{busy=false;}
   });return panel;
  };
- let mounted=false;
+ let mounted=false,initialized=false;
  function mount(){
   const admin=document.querySelector('[data-page="admin"]');if(mounted||!admin)return;mounted=true;
-  const panel=el('details',null,'panel');panel.id='research-measurement';panel.append(el('summary','Chi phí nghiên cứu & mức hữu ích'));
-  const root=el('div');panel.append(root);admin.append(panel);let busy=false;
+  const panel=el('div',null,'grid gap-5');panel.id='research-measurement';admin.append(panel);let busy=false;
   async function load(){
-   if(busy)return;busy=true;root.textContent='Đang đọc số liệu…';
+   if(busy)return;busy=true;
    try{
-    const d=await api('/api/admin/business/research-metrics');root.replaceChildren(el('h2','Theo dõi nghiên cứu trong 30 ngày'));
-    const grid=el('div',null,'business-kpis'),q=d.quality;
-    for(const [title,value]of [['AI ước tính · phần đã biết',amount(d.configuredRateEstimateVnd)],['Lượt chưa xác định chi phí',`${d.unknownCostRuns}/${d.sampledRuns}`],['Kết quả đã được đánh giá',`${q.ratedAnswers}/${q.eligibleAnswers}`],['Hữu ích trong số đã đánh giá',q.usefulAmongRatedPercent==null?'Chưa có đánh giá':q.usefulAmongRatedPercent+'%']]){
-     const card=el('article',null,'business-kpi');card.append(el('span',title),el('strong',value));grid.append(card);
-    }root.append(grid);
-    root.append(el('p',`${d.sampledRuns} lượt trong phạm vi${d.truncated?' · chỉ tính '+d.limit+' lượt mới nhất; chưa phải toàn bộ 30 ngày':''}. ${d.inputTokens} input / ${d.outputTokens} output token đã ghi · ${d.incompleteRuns} lượt usage chưa đầy đủ · ${d.cacheRuns} cache · ${d.refundedRuns} lượt đã hoàn.`, 'hint'));
-    root.append(el('p','Ước tính AI tạo nội dung theo đơn giá VND đã lưu lúc chạy, không phải hóa đơn hoặc tổng chi phí. Chưa gồm embedding, ưu đãi token cache của provider, browser/nguồn, lưu trữ, hỗ trợ và thuế. Lượt cũ không được tự gán đơn giá hiện tại.','hint'));
-    root.append(el('p',`Khách hàng: ${q.usefulAnswers} hữu ích · ${q.partialAnswers} một phần · ${q.notUsefulAnswers} chưa hữu ích. Tỷ lệ phản hồi: ${q.responsePercent==null?'chưa có mẫu':q.responsePercent+'%'}. ${q.excludedRatings} đánh giá ngoài phạm vi đủ điều kiện. Đây là phản hồi tự chọn, không phải độ chính xác AI; không tính cache thành kết quả mới hoặc phiếu admin.`, 'hint'));
-    if(q.reasons.length){const list=el('ul');for(const r of q.reasons)list.append(el('li',`${reasons[r.reason]||r.reason}: ${r.count}`));root.append(list);}
-    const detail=el('details');detail.append(el('summary','30 lượt mới nhất · đối chiếu chi phí'));
-    for(const item of d.items){const row=el('article',null,'business-row');row.append(el('strong',`${item.provider||'Chưa lưu provider'} / ${item.model||'Chưa lưu model'}`),el('p',`${costStatus[item.estimate.status]||item.estimate.status} · ${amount(item.estimate.estimatedAiVnd)}`),el('small',`${item.id} · ${businessDate(item.createdUtc)} · ${item.rateVersion||'Chưa có phiên bản giá'}${item.refunded?' · Đã hoàn lượt; chi phí vẫn có thể phát sinh':''}`));detail.append(row);}root.append(detail);
-    const refresh=el('button','Cập nhật số liệu','secondary');refresh.onclick=load;root.append(refresh);
-   }catch(e){root.textContent=e.message+' Đóng và mở lại để thử lại.';}finally{busy=false;}
+    const d=await api('/api/admin/business/research-metrics');const q=d.quality;
+    const heroCard=el('section',null,'kt-card');
+    const head=el('div',null,'kt-card-header flex-wrap gap-3 py-4 upgrade-bg');
+    const lead=el('div',null,'flex items-center gap-3 min-w-0');
+    const icon=el('span',null,'inline-flex items-center justify-center size-10 rounded-xl bg-primary/10 text-primary shrink-0');icon.setAttribute('aria-hidden','true');icon.append(el('i',null,'ki-filled ki-chart-simple-2 text-xl'));
+    const copy=el('div',null,'min-w-0');
+    copy.append(el('h2','Theo dõi chất lượng nghiên cứu & Chi phí AI 30 ngày','kt-card-title text-base font-bold text-mono'),el('p','Ước tính AI tạo nội dung theo đơn giá VND đã lưu lúc chạy; phản hồi khách là tự chọn, không phải độ chính xác AI.','text-xs text-secondary-foreground mt-0.5'));
+    lead.append(icon,copy);
+    const refresh=el('button','Cập nhật số liệu','kt-btn kt-btn-outline kt-btn-sm');refresh.type='button';refresh.onclick=load;
+    head.append(lead,refresh);
+
+    const body=el('div',null,'kt-card-content grid gap-4');
+    const grid=el('div',null,'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4');
+    for(const [title,value,ic]of [['AI ước tính · phần đã biết',amount(d.configuredRateEstimateVnd),'ki-wallet'],['Lượt chưa xác định chi phí',`${d.unknownCostRuns}/${d.sampledRuns}`,'ki-information-2'],['Kết quả đã được đánh giá',`${q.ratedAnswers}/${q.eligibleAnswers}`,'ki-star'],['Hữu ích trong số đã đánh giá',q.usefulAmongRatedPercent==null?'Chưa có đánh giá':q.usefulAmongRatedPercent+'%','ki-verify']]){
+     const card=el('article',null,'rounded-xl border border-dashed border-border bg-muted/40 p-4 flex flex-col justify-between gap-2');
+     const top=el('div',null,'flex items-center justify-between gap-2');
+     top.append(el('span',title,'text-xs font-semibold text-secondary-foreground'),el('i',null,`ki-filled ${ic} text-primary text-base`));
+     card.append(top,el('strong',value,'text-xl font-extrabold text-mono tabular-nums'));grid.append(card);
+    }
+    body.append(grid);
+    body.append(el('p',`${d.sampledRuns} lượt trong phạm vi${d.truncated?' · chỉ tính '+d.limit+' lượt mới nhất':''}. ${d.inputTokens} input / ${d.outputTokens} output token đã ghi · ${d.incompleteRuns} lượt usage chưa đầy đủ · ${d.cacheRuns} cache · ${d.refundedRuns} lượt đã hoàn.`,'text-xs text-secondary-foreground'));
+    const fbRow=el('div',null,'flex flex-wrap items-center gap-2');
+    fbRow.append(
+     el('span',`Hữu ích: ${q.usefulAnswers}`,'kt-badge kt-badge-outline kt-badge-success kt-badge-sm'),
+     el('span',`Một phần: ${q.partialAnswers}`,'kt-badge kt-badge-outline kt-badge-warning kt-badge-sm'),
+     el('span',`Chưa hữu ích: ${q.notUsefulAnswers}`,'kt-badge kt-badge-outline kt-badge-destructive kt-badge-sm'),
+     el('span',`Tỷ lệ phản hồi: ${q.responsePercent==null?'chưa có mẫu':q.responsePercent+'%'}`,'kt-badge kt-badge-outline kt-badge-sm')
+    );
+    for(const r of q.reasons||[])fbRow.append(el('span',`${reasons[r.reason]||r.reason}: ${r.count}`,'kt-badge kt-badge-outline kt-badge-sm'));
+    body.append(fbRow);
+    heroCard.append(head,body);
+
+    const tableCard=el('section',null,'kt-card kt-card-grid min-w-full');
+    const tHead=el('div',null,'kt-card-header py-3.5');
+    tHead.append(el('h3','30 lượt nghiên cứu mới nhất · đối chiếu chi phí','kt-card-title text-sm font-bold text-mono'));
+    const wrap=el('div',null,'kt-scrollable-x-auto');
+    const tbl=el('table',null,'kt-table table-auto kt-table-border w-full');
+    const thead=el('thead'),trH=el('tr');
+    for(const col of ['Provider / Model','Trạng thái chi phí','Ước tính AI','Thời gian & Phiên bản giá']){const th=el('th',col);th.scope='col';trH.append(th);}
+    thead.append(trH);tbl.append(thead);
+    const tbody=el('tbody');
+    if(!(d.items||[]).length){
+     const tr=el('tr'),td=el('td','Chưa có lượt nghiên cứu nào trong 30 ngày gần nhất.','py-6 text-center text-sm text-muted-foreground');td.colSpan=4;tr.append(td);tbody.append(tr);
+    }else{
+     for(const item of d.items){
+      const tr=el('tr');
+      tr.append(
+       el('td',`${item.provider||'Chưa lưu provider'} / ${item.model||'Chưa lưu model'}`,'font-semibold text-mono'),
+       el('td',costStatus[item.estimate.status]||item.estimate.status),
+       el('td',amount(item.estimate.estimatedAiVnd),'tabular-nums font-semibold'),
+       el('td',`${businessDate(item.createdUtc)} · ${item.rateVersion||'Chưa có phiên bản giá'}${item.refunded?' · Đã hoàn lượt':''}`,'text-xs text-muted-foreground')
+      );
+      tbody.append(tr);
+     }
+    }
+    tbl.append(tbody);wrap.append(tbl);tableCard.append(tHead,wrap);
+    panel.replaceChildren(heroCard,tableCard);
+   }catch(e){initialized=false;panel.replaceChildren(el('div',e.message,'kt-alert kt-alert-destructive'));}finally{busy=false;}
   }
-  panel.addEventListener('toggle',()=>{if(panel.open)load();});
+  panel.addEventListener('bt:admin-panel-activate',()=>{if(!initialized){initialized=true;load();}});
  }
  new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});mount();
 })();

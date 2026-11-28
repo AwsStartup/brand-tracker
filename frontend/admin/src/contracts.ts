@@ -1,4 +1,4 @@
-export type AdminPage = 'overview'|'customers'|'plans'|'orders'|'payments'|'audit'|'operations'|'system-config'|'measurement'|'ai-calls'|'email'|'widgets';
+export type AdminPage = 'overview'|'customers'|'plans'|'orders'|'payments'|'audit'|'operations'|'system-config'|'collection'|'measurement'|'ai-calls'|'email'|'widgets';
 export interface AdminShellProps {
  page: AdminPage; title: string; description: string; userName: string;
  theme: 'light'|'dark'; busy: boolean; message: string; error: string;

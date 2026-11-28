@@ -19,6 +19,9 @@ function showPage(name, updateUrl = true) {
   } else if (session?.enabled && ((!session.user && !['account', 'pricing', 'landing'].includes(name)) || (session.user?.role !== 'Admin' && ['admin', 'sources', 'audiences'].includes(name)))) {
     route = BrandTrackerRoutes.resolve('account');
     name = route.page;
+  } else if (session?.enabled && session.user?.role === 'Admin' && route.route === 'sources') {
+    route = BrandTrackerRoutes.resolve('admin/collection');
+    name = route.page;
   }
   if (route.page === 'thread' && !currentThreadId) route = BrandTrackerRoutes.resolve('conversations');
   name = route.page;
@@ -34,7 +37,10 @@ function showPage(name, updateUrl = true) {
   if (crmRoot && route.crmTab) crmRoot.dataset.crmSection = route.crmTab;
   window.updateStudioRoute?.(name);
   document.getElementById('studio-route-title').textContent = route.title;
-  document.querySelectorAll('.page-view').forEach(node => node.hidden = node.dataset.page !== name);
+  document.querySelectorAll('.page-view').forEach(node => {
+    const keepInAdminCollection = route.route === 'admin/collection' && node.dataset.page === 'sources';
+    node.hidden = node.dataset.page !== name && !keepInAdminCollection;
+  });
   $('discovery').hidden = !['explore', 'problems'].includes(name);
   $('discovery').classList.toggle('compact', name === 'problems');
   document.querySelector('.results-heading').hidden = name !== 'problems';

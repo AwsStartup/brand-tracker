@@ -2,7 +2,7 @@
   let view=null,owner=null,runs=[],selected=null,selectedId=null,timer=null,listVersion=0,detailVersion=0;
   const actor=()=>window.businessSession?.user?.id||'local';
   const allowed=()=>!window.businessSession?.enabled||window.businessSession?.user?.role==='Admin';
-  const active=()=>document.body.dataset.workspaceRoute==='sources';
+  const active=()=>document.body.dataset.workspaceRoute==='sources'||document.body.dataset.workspaceRoute==='admin/collection';
   const names={youtube:'YouTube',facebook:'Facebook',tiktok:'TikTok',threads:'Threads',reddit:'Reddit','reddit-archive':'Reddit Archive',hackernews:'Hacker News'};
   const labels={Queued:'Đang chờ xử lý',Running:'Đang thu thập',Deferred:'Chờ nguồn sẵn sàng',Complete:'Hoàn tất lượt thu thập',Partial:'Đã lưu một phần',Failed:'Chưa hoàn tất',Cancelled:'Đã dừng'};
   Object.assign(friendlyErrors,{CrawlCancelled:'Lượt thu thập đã dừng theo yêu cầu.',CrawlExecutionLost:'Tiến trình đã nhường quyền xử lý cho lượt khôi phục.',CrawlInterrupted:'Lượt bị gián đoạn. Phần đã lưu vẫn được giữ.',CrawlRecoveryLimit:'Đã đạt giới hạn tự tiếp tục. Kiểm tra nguồn trước khi tiếp tục thủ công.',CrawlRecoveryDeadline:'Đã hết thời gian tự tiếp tục. Phần đã lưu vẫn được giữ.',LiveResearchRequiresNewRun:'Tạo lượt tìm mới để tiếp tục tìm trực tiếp với hạn mức phù hợp.',SourceBusy:'Nguồn đang có tác vụ khác.',SourceCoolingDown:'Nguồn đang tạm nghỉ.',WorkspaceUnavailable:'Quyền thu thập đã thay đổi. Lượt này đã dừng.'});

@@ -1,7 +1,7 @@
 /* Mounts the React 19 + Twenty UI Crawl API & Cookie Session Vault in /admin/system-config and /sources. */
 (() => {
   'use strict';
-  const bundleVersion = '20261127-metronic95-r3';
+  const bundleVersion = '20261128-metronic95-demo10-v3';
   let host = null, view = null, actor = null, activeSurface = null, seq = 0;
   let busy = false, providers = [], sessions = [], billing = null, message = '', error = '', loadingBundle = null, scheduled = false;
 
@@ -11,7 +11,9 @@
   function targetSurface() {
     if (!isAdmin()) return null;
     const route = document.body.dataset.workspaceRoute || '';
-    if (route === 'admin/system-config' && !document.querySelector('[data-page="admin"]')?.hidden) return 'admin';
+    if (route === 'admin/collection' && !document.querySelector('[data-page="admin"]')?.hidden) return 'admin-collection';
+    if (route === 'admin/system-config' && !document.querySelector('[data-page="admin"]')?.hidden) return 'admin-config';
+    if (route === 'sources' && window.businessSession?.enabled === false && !document.querySelector('[data-page="sources"]')?.hidden) return 'sources-local';
     return null;
   }
 
@@ -89,7 +91,7 @@
       const [apiRes, sesRes, billRes] = await Promise.all([
         api('/api/admin/crawl-apis').catch(() => null),
         api('/api/admin/crawl-sessions').catch(() => null),
-        surface === 'admin' ? api('/api/admin/billing-gateways').catch(() => null) : Promise.resolve(null)
+        surface.startsWith('admin-') ? api('/api/admin/billing-gateways').catch(() => null) : Promise.resolve(null)
       ]);
       if (ticket !== seq || capturedActor !== actor || !targetSurface()) return;
       // Gracefully ignore synthetic test mocks that return [] for unmocked routes
@@ -228,7 +230,13 @@
 
     host = document.createElement('div');
     host.id = 'crawl-vault-center';
-    if (surface === 'admin') {
+    if (surface === 'admin-collection') {
+      host.dataset.adminPanel = 'collection';
+      const adminRoot = document.querySelector('[data-page="admin"]');
+      const slot = adminRoot?.querySelector('[data-admin-slot="collection"]') || adminRoot;
+      if (!slot) { host = null; return; }
+      slot.prepend(host);
+    } else if (surface === 'admin-config') {
       host.dataset.adminPanel = 'system-config';
       const adminRoot = document.querySelector('[data-page="admin"]');
       const slot = adminRoot?.querySelector('[data-admin-slot="system-config"]') || adminRoot;

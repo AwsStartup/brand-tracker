@@ -15,7 +15,7 @@
     { id: 'crm', label: 'Xử lý vấn đề & hành động (CRM)', section: 'Vấn đề & hành động', path: '/crm', keywords: 'crm van de case kanban hanh dong' },
     { id: 'pricing', label: 'Gói dịch vụ & Thanh toán (SePay / VNPay)', section: 'Thương mại', path: '/pricing', keywords: 'goi dich vu bang gia thanh toan vnpay sepay' },
     { id: 'account', label: 'Tài khoản, bảo mật & thông báo', section: 'Tài khoản', path: '/account', keywords: 'tai khoan dang nhap mat khau thong bao' },
-    { id: 'sources', label: 'Nguồn dữ liệu, API Free Trial & Cookie Vault', section: 'Quản trị nguồn', path: '/sources', adminOnly: true, keywords: 'nguon api key cookie playwright quota' },
+    { id: 'admin/collection', label: 'Thu thập, Nguồn, API Free Trial & Cookie Vault', section: 'Quản trị', path: '/admin/collection', adminOnly: true, keywords: 'nguon sources api key cookie playwright quota thu thap' },
     { id: 'admin/system-config', label: 'Trung tâm cấu hình hệ thống & AI', section: 'Quản trị', path: '/admin/system-config', adminOnly: true, keywords: 'admin cau hinh system config bedrock openai' },
     { id: 'admin/payments', label: 'Đối soát thanh toán SePay & VNPay', section: 'Quản trị', path: '/admin/payments', adminOnly: true, keywords: 'admin doi soat thanh toan don hang' },
     { id: 'admin/widgets', label: 'Thư viện 175 Widget Metronic Demo 10', section: 'Quản trị', path: '/admin/widgets', adminOnly: true, keywords: 'admin widget demo 10 m001 m175 thu vien' }

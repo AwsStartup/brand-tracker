@@ -198,8 +198,11 @@ async function auditNavigation(page){
   assert.equal(await page.locator('#workspace-context-nav').isVisible(),false);
   sessionMode='Admin';await page.goto('http://127.0.0.1:'+server.address().port+'/?fixture=admin#research');
   await page.waitForFunction(()=>window.businessSession?.user?.role==='Admin');
-  await page.locator('#workspace-context-nav [data-route=sources]').waitFor();
-  assert.equal(await page.locator('#workspace-context-nav a').count(),5);
+  await page.locator('#workspace-context-nav [data-route=audiences]').waitFor();
+  assert.equal(await page.locator('#workspace-context-nav [data-route=sources]').count(),0);
+  assert.equal(await page.locator('#workspace-context-nav a').count(),4);
+  await page.evaluate(()=>showPage('sources'));
+  assert.equal(await page.locator('body').getAttribute('data-workspace-route'),'admin/collection');
   checks.push('Member, Admin, guest and API-key presentation matches resolved permissions');
   assert.deepEqual(errors,[]);
   await fs.writeFile(path.join(out,'verdict.json'),JSON.stringify({verdict:'PASS',checks,sizes,accessibility,errors,writes},null,2));
