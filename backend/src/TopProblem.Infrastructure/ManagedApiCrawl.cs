@@ -119,7 +119,8 @@ public sealed class CrawlApiVault(Func<ProblemDbContext> createDb, ISecretCipher
             var monthBucket = buckets.FirstOrDefault(b => b.ProviderId == spec.Id && b.PeriodKind == "Month");
             var dailyUsed = dayBucket?.UnitsUsed ?? 0;
             var monthlyUsed = monthBucket?.UnitsUsed ?? 0;
-            var blocked = (dayBucket?.BlockedCalls ?? 0) + (monthBucket?.BlockedCalls ?? 0);
+            // Each denial is already counted in the UTC month, including today's denials.
+            var blocked = monthBucket?.BlockedCalls ?? 0;
             var configured = !spec.RequiresKey || !string.IsNullOrWhiteSpace(row?.EncryptedSecretsJson);
             var dailyCutoff = Math.Max(1L, (long)dailyLimit * cutoff / 100);
             var monthlyCutoff = Math.Max(1L, (long)monthlyLimit * cutoff / 100);
@@ -288,14 +289,16 @@ public sealed class CrawlApiVault(Func<ProblemDbContext> createDb, ISecretCipher
         var month = await db.CrawlApiQuotaBuckets.SingleOrDefaultAsync(x => x.ProviderId == providerId && x.PeriodKind == "Month" && x.PeriodKey == monthKey, ct);
         if (month == null) { month = new CrawlApiQuotaBucket { ProviderId = providerId, PeriodKind = "Month", PeriodKey = monthKey }; db.CrawlApiQuotaBuckets.Add(month); }
 
-        if (day.UnitsUsed + units > maxDaily || month.UnitsUsed + units > maxMonthly)
+        var monthExceeded = month.UnitsUsed + units > maxMonthly;
+        if (day.UnitsUsed + units > maxDaily || monthExceeded)
         {
             day.BlockedCalls++;
             month.BlockedCalls++;
             day.UpdatedUtc = month.UpdatedUtc = now;
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            throw new SourceException("GatewayQuotaExhausted") { RetryAfterUtc = now.Date.AddDays(1) };
+            var reset = monthExceeded ? now.Date.AddDays(1 - now.Day).AddMonths(1) : now.Date.AddDays(1);
+            throw new SourceException("GatewayQuotaExhausted") { RetryAfterUtc = reset };
         }
 
         day.UnitsUsed += units;
@@ -419,8 +422,11 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
                 Complete: true, Usage: Meter(1, req));
         }
 
-        // Fetch Video + Comments via commentThreads.list (only 1-2 units total!)
+        // Older jobs store the upstream commentThreads page token directly.
         var videoId = req.PostId ?? throw new SourceException("GatewayInvalidPayload");
+        var checkpoint = ReadYouTubeCursor(req.Cursor);
+        if (checkpoint.Parents.Length > 0)
+            return await FetchYouTubeRepliesAsync(videoId, apiKey, checkpoint, req, ct);
         var contents = new List<Content>();
         var httpCalls = 0;
 
@@ -454,13 +460,14 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
         }
 
         if (httpCalls >= req.MaxRequests)
-            return new CrawlGatewayResponse(1, "youtube", "fetch", Page: new SourcePage(contents, null, "GatewayRequestBudget"), Complete: false, Usage: Meter(httpCalls, req));
+            return new CrawlGatewayResponse(1, "youtube", "fetch",
+                Page: new SourcePage(contents, checkpoint.Encode()), Complete: false, Usage: Meter(httpCalls, req));
 
         await vault.ReserveQuotaAsync("youtube-data-api", 1, ct);
         httpCalls++;
         var cUrl = new StringBuilder("https://www.googleapis.com/youtube/v3/commentThreads?part=snippet,replies&maxResults=50&order=time&textFormat=plainText&videoId=")
             .Append(Uri.EscapeDataString(videoId));
-        if (!string.IsNullOrWhiteSpace(req.Cursor)) cUrl.Append("&pageToken=").Append(Uri.EscapeDataString(req.Cursor));
+        if (checkpoint.ThreadsToken != null) cUrl.Append("&pageToken=").Append(Uri.EscapeDataString(checkpoint.ThreadsToken));
 
         using var cReq = new HttpRequestMessage(HttpMethod.Get, cUrl.ToString());
         cReq.Headers.Add("X-Goog-Api-Key", apiKey);
@@ -476,8 +483,8 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
         }
         EnsureUpstreamSuccess(cResp);
         using var cDoc = JsonDocument.Parse(await cResp.Content.ReadAsStringAsync(ct));
-        var postRootKey = "youtube:v_" + videoId;
         var seen = new HashSet<string>(contents.Select(x => x.Id), StringComparer.Ordinal);
+        var incompleteParents = new List<string>();
 
         if (cDoc.RootElement.TryGetProperty("items", out var threads) && threads.ValueKind == JsonValueKind.Array)
         {
@@ -486,61 +493,93 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
                 if (!thread.TryGetProperty("snippet", out var ts) || !ts.TryGetProperty("topLevelComment", out var top)) continue;
                 var topId = CleanToken(JStr(top, "id"));
                 if (topId == null || !top.TryGetProperty("snippet", out var topSnip)) continue;
-                var topCommentKey = "youtube:c_" + topId;
-                if (seen.Add(topCommentKey))
-                {
-                    contents.Add(new Content
-                    {
-                        Id = topCommentKey,
-                        Source = "youtube",
-                        ExternalId = "c_" + topId,
-                        PostId = postRootKey,
-                        ParentId = postRootKey,
-                        Kind = "Comment",
-                        Body = Clip(JStr(topSnip, "textDisplay") ?? JStr(topSnip, "textOriginal"), 200000),
-                        Author = Clip(JStr(topSnip, "authorDisplayName"), 128),
-                        Score = JInt(topSnip, "likeCount"),
-                        CreatedUtc = JDate(topSnip, "publishedAt"),
-                        Permalink = $"https://www.youtube.com/watch?v={videoId}&lc={topId}"
-                    });
-                }
-
+                var topComment = YouTubeComment(videoId, topId, "youtube:v_" + videoId, topSnip);
+                if (seen.Add(topComment.Id)) contents.Add(topComment);
+                var includedReplies = 0;
                 if (thread.TryGetProperty("replies", out var repliesObj) && repliesObj.TryGetProperty("comments", out var replies) && replies.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var rep in replies.EnumerateArray())
                     {
                         var repId = CleanToken(JStr(rep, "id"));
                         if (repId == null || !rep.TryGetProperty("snippet", out var repSnip)) continue;
-                        var repKey = "youtube:c_" + repId;
-                        if (seen.Add(repKey))
+                        var reply = YouTubeComment(videoId, repId, topComment.Id, repSnip);
+                        if (seen.Add(reply.Id))
                         {
-                            contents.Add(new Content
-                            {
-                                Id = repKey,
-                                Source = "youtube",
-                                ExternalId = "c_" + repId,
-                                PostId = postRootKey,
-                                ParentId = topCommentKey,
-                                Kind = "Comment",
-                                Body = Clip(JStr(repSnip, "textDisplay") ?? JStr(repSnip, "textOriginal"), 200000),
-                                Author = Clip(JStr(repSnip, "authorDisplayName"), 128),
-                                Score = JInt(repSnip, "likeCount"),
-                                CreatedUtc = JDate(repSnip, "publishedAt"),
-                                Permalink = $"https://www.youtube.com/watch?v={videoId}&lc={repId}"
-                            });
+                            contents.Add(reply);
+                            includedReplies++;
                         }
                     }
                 }
+                if (JInt(ts, "totalReplyCount") > includedReplies && !incompleteParents.Contains(topId))
+                    incompleteParents.Add(topId);
             }
         }
 
         var nextCursor = JStr(cDoc.RootElement, "nextPageToken");
-        if (nextCursor == req.Cursor) nextCursor = null;
+        if (nextCursor != null && nextCursor == checkpoint.ThreadsToken)
+            return Error(req, "InvalidSourceCursor", httpCalls);
+        if (incompleteParents.Count > 0)
+            nextCursor = new YouTubeCursor(nextCursor, incompleteParents.ToArray(), null).Encode();
         return new CrawlGatewayResponse(1, "youtube", "fetch",
             Page: new SourcePage(contents, nextCursor),
             Complete: nextCursor == null,
             Usage: Meter(httpCalls, req));
     }
+
+    private sealed record YouTubeCursor(string? ThreadsToken, string[] Parents, string? ReplyToken)
+    {
+        public const string Prefix = "bt-yt-replies-v1:";
+        public string Encode() => Prefix + JsonSerializer.Serialize(this);
+    }
+
+    private static YouTubeCursor ReadYouTubeCursor(string? raw)
+    {
+        if (raw == null || !raw.StartsWith(YouTubeCursor.Prefix, StringComparison.Ordinal))
+            return new(raw, [], null);
+        try
+        {
+            var cursor = JsonSerializer.Deserialize<YouTubeCursor>(raw[YouTubeCursor.Prefix.Length..]);
+            if (cursor?.Parents is { Length: <= 50 } && cursor.Parents.All(p => p != null && CleanToken(p) == p)
+                && (cursor.Parents.Length > 0 || cursor.ReplyToken == null))
+                return cursor;
+        }
+        catch (JsonException) { }
+        throw new SourceException("InvalidSourceCursor");
+    }
+
+    private async Task<CrawlGatewayResponse> FetchYouTubeRepliesAsync(string videoId, string apiKey,
+        YouTubeCursor cursor, CrawlGatewayRequest request, CancellationToken ct)
+    {
+        var parent = cursor.Parents[0];
+        var url = "https://www.googleapis.com/youtube/v3/comments?part=snippet&maxResults=100&textFormat=plainText&parentId=" + Uri.EscapeDataString(parent);
+        if (cursor.ReplyToken != null) url += "&pageToken=" + Uri.EscapeDataString(cursor.ReplyToken);
+        await vault.ReserveQuotaAsync("youtube-data-api", 1, ct);
+        using var doc = await SendGoogleJsonAsync(url, apiKey, ct);
+        if (!doc.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+            return Error(request, "GatewayInvalidPayload", 1);
+        var contents = new List<Content>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in items.EnumerateArray())
+        {
+            var id = CleanToken(JStr(item, "id"));
+            if (id == null || !item.TryGetProperty("snippet", out var snippet) || JStr(snippet, "parentId") != parent)
+                return Error(request, "GatewayInvalidPayload", 1);
+            if (seen.Add(id)) contents.Add(YouTubeComment(videoId, id, "youtube:c_" + parent, snippet));
+        }
+        var token = JStr(doc.RootElement, "nextPageToken");
+        if (token != null && token == cursor.ReplyToken) return Error(request, "InvalidSourceCursor", 1);
+        var remaining = token == null ? cursor.Parents[1..] : cursor.Parents;
+        var next = remaining.Length == 0 ? cursor.ThreadsToken : new YouTubeCursor(cursor.ThreadsToken, remaining, token).Encode();
+        return new(1, "youtube", "fetch", Page: new SourcePage(contents, next), Complete: next == null, Usage: Meter(1, request));
+    }
+
+    private static Content YouTubeComment(string videoId, string id, string parent, JsonElement snippet) => new()
+    {
+        Id = "youtube:c_" + id, Source = "youtube", ExternalId = "c_" + id, PostId = "youtube:v_" + videoId,
+        ParentId = parent, Kind = "Comment", Body = Clip(JStr(snippet, "textDisplay") ?? JStr(snippet, "textOriginal"), 200000),
+        Author = Clip(JStr(snippet, "authorDisplayName"), 128), Score = JInt(snippet, "likeCount"),
+        CreatedUtc = JDate(snippet, "publishedAt"), Permalink = $"https://www.youtube.com/watch?v={videoId}&lc={id}"
+    };
 
     // 2. Serper.dev Google SERP Discovery (Free Trial: 2,500 queries)
     private async Task<CrawlGatewayResponse> ExecuteSerperSearchAsync(Dictionary<string, string> secrets, CrawlGatewayRequest req, CancellationToken ct)
@@ -692,8 +731,9 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
         if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
             throw new SourceException("GatewayNotInstalled");
 
+        var (token, authCalls) = await GetRedditBearerAsync(clientId, clientSecret, refresh, userAgent, ct);
+        if (authCalls >= req.MaxRequests) return Error(req, "REQUEST_BUDGET", authCalls);
         await vault.ReserveQuotaAsync("reddit-oauth", 1, ct);
-        var token = await GetRedditBearerAsync(clientId, clientSecret, refresh, userAgent, ct);
 
         if (req.Operation == "search")
         {
@@ -725,7 +765,7 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
             }
             return new CrawlGatewayResponse(1, "reddit", "search",
                 Search: new SocialSearchResult(urls.ToArray(), null, hits.ToArray(), req.Query, Ranking: "gateway-discovery", TimeRange: req.TimeRange),
-                Complete: true, Usage: Meter(1, req));
+                Complete: true, Usage: Meter(authCalls + 1, req));
         }
 
         // Reddit Fetch Thread
@@ -736,10 +776,10 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
         using var fResp = await http.SendAsync(fMsg, ct);
         EnsureUpstreamSuccess(fResp);
         using var fDoc = JsonDocument.Parse(await fResp.Content.ReadAsStringAsync(ct));
-        var parsed = ParseRedditListing(postId, fDoc.RootElement);
+        var (contents, hasMore) = ParseRedditListing(postId, fDoc.RootElement);
         return new CrawlGatewayResponse(1, "reddit", "fetch",
-            Page: new SourcePage(parsed, null),
-            Complete: true, Usage: Meter(1, req));
+            Page: new SourcePage(contents, null, hasMore ? "GatewayCoverageUnverified" : null),
+            Complete: !hasMore, Usage: Meter(authCalls + 1, req));
     }
 
     // 8. Apify Official Free Tier ($5/month free recurring credits for Facebook/TikTok/Threads)
@@ -982,11 +1022,12 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
         return contents;
     }
 
-    private static List<Content> ParseRedditListing(string postId, JsonElement root)
+    private static (List<Content> Contents, bool HasMore) ParseRedditListing(string postId, JsonElement root)
     {
         var postKey = "reddit:t3_" + postId;
         var results = new List<Content>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var hasMore = false;
 
         void Walk(JsonElement node)
         {
@@ -997,6 +1038,11 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
             }
             if (node.ValueKind != JsonValueKind.Object) return;
             var kind = JStr(node, "kind");
+            if (kind == "more")
+            {
+                hasMore = true;
+                return;
+            }
             if (kind == "Listing" && node.TryGetProperty("data", out var lData) && lData.TryGetProperty("children", out var ch))
             {
                 Walk(ch);
@@ -1039,15 +1085,16 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
             }
         }
         Walk(root);
-        return results;
+        return (results, hasMore);
     }
 
-    private async Task<string> GetRedditBearerAsync(string clientId, string clientSecret, string? refreshToken, string userAgent, CancellationToken ct)
+    private async Task<(string Token, int Calls)> GetRedditBearerAsync(string clientId, string clientSecret, string? refreshToken, string userAgent, CancellationToken ct)
     {
         var cacheKey = clientId + ":" + (refreshToken?.GetHashCode() ?? 0);
         if (redditTokens.TryGetValue(cacheKey, out var entry) && entry.ExpiresUtc > DateTime.UtcNow.AddMinutes(1))
-            return entry.Token;
+            return (entry.Token, 0);
 
+        await vault.ReserveQuotaAsync("reddit-oauth", 1, ct);
         using var msg = new HttpRequestMessage(HttpMethod.Post, "https://www.reddit.com/api/v1/access_token");
         var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{clientId}:{clientSecret}"));
         msg.Headers.Authorization = new AuthenticationHeaderValue("Basic", basic);
@@ -1064,7 +1111,7 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
         var token = JStr(doc.RootElement, "access_token") ?? throw new SourceException("GatewayUnavailable");
         var ttl = JInt(doc.RootElement, "expires_in") ?? 3600;
         redditTokens[cacheKey] = (token, DateTime.UtcNow.AddSeconds(Math.Clamp(ttl - 60, 60, 7200)));
-        return token;
+        return (token, 1);
     }
 
     private async Task<JsonDocument> SendGoogleJsonAsync(string url, string apiKey, CancellationToken ct)
@@ -1086,6 +1133,15 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
     private static void EnsureUpstreamSuccess(HttpResponseMessage resp)
     {
         if (resp.IsSuccessStatusCode) return;
+        DateTime? retryAfterUtc = null;
+        if (resp.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+        {
+            var header = resp.Headers.RetryAfter;
+            var now = DateTime.UtcNow;
+            retryAfterUtc = header?.Date?.UtcDateTime;
+            if (header?.Delta is { } delay)
+                retryAfterUtc = delay < DateTime.MaxValue - now ? now.Add(delay) : DateTime.MaxValue;
+        }
         throw new SourceException(resp.StatusCode switch
         {
             HttpStatusCode.TooManyRequests => "SourceRateLimited",
@@ -1093,7 +1149,7 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
             HttpStatusCode.NotFound => "SourceNotFound",
             HttpStatusCode.PaymentRequired => "GatewayQuotaExhausted",
             _ => "GatewayUnavailable"
-        });
+        }) { RetryAfterUtc = retryAfterUtc };
     }
 
     private static string BuildSiteSearchQuery(string source, string query) => source switch

@@ -1,6 +1,7 @@
 name: Offline quality and Release build
 
 on:
+  workflow_call:
   push:
     branches: [main]
   pull_request:
@@ -25,6 +26,12 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+      - name: Test rollout decisions without AWS
+        run: python -m unittest discover -s scripts/tests -p test_ecs_rollout.py
+      - name: Validate commercial CloudFormation for the deployment region
+        run: |
+          python -m pip install cfn-lint==1.60.1
+          cfn-lint -r ap-southeast-1 -t infra/aws/cloudformation-commercial.yaml
       - name: Test retrieval and answer scoring contracts
         run: python -m unittest discover -s tools/research-evaluation -v
       - name: Test Agent Reach bridge contracts without external requests

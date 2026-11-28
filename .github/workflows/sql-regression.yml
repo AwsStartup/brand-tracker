@@ -1,5 +1,6 @@
 name: SQL workflow regression
 on:
+  workflow_call:
   push:
     paths: ['backend/**', 'BrandTracker.slnx', '.github/workflows/sql-regression.yml']
   pull_request:

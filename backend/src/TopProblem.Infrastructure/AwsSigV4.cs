@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Amazon.Runtime;
 
 namespace TopProblem.Infrastructure;
 
@@ -8,6 +9,27 @@ public sealed record AwsCredentials(string AccessKeyId, string SecretAccessKey, 
 
 public static class AwsSigV4
 {
+    private static readonly Lazy<GenericContainerCredentials> ContainerRole = new(() => new());
+
+    internal static bool UsesAmbientCredentials(string? setting) =>
+        string.IsNullOrWhiteSpace(setting) || string.Equals(setting.Trim(), "iam", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(setting.Trim(), "aws-env", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasContainerRole(string? setting) =>
+        UsesAmbientCredentials(setting) && (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"))
+            || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_CONTAINER_CREDENTIALS_FULL_URI")));
+
+    public static bool HasCredentialSource(string? setting) => ResolveCredentials(setting) != null || HasContainerRole(setting);
+
+    public static async Task<AwsCredentials?> ResolveCredentialsAsync(string? setting, CancellationToken ct)
+    {
+        var credentials = ResolveCredentials(setting);
+        if (credentials != null || !HasContainerRole(setting)) return credentials;
+        // Keep the SDK provider alive to share its cache and refresh the task's temporary credentials.
+        var role = await ContainerRole.Value.GetCredentialsAsync().WaitAsync(ct);
+        return new AwsCredentials(role.AccessKey, role.SecretKey, role.Token);
+    }
+
     public static AwsCredentials? ResolveCredentials(string? configuredSecret)
     {
         if (!string.IsNullOrWhiteSpace(configuredSecret))
@@ -19,9 +41,7 @@ public static class AwsSigV4
                 if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[0]) && !string.IsNullOrWhiteSpace(parts[1]))
                     return new AwsCredentials(parts[0].Trim(), parts[1].Trim(), parts.Length == 3 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2].Trim() : null);
             }
-            if (!trimmed.Equals("aws-env", StringComparison.OrdinalIgnoreCase) &&
-                !trimmed.Equals("iam", StringComparison.OrdinalIgnoreCase))
-                return null;
+            if (!UsesAmbientCredentials(trimmed)) return null;
         }
 
         var accessKey = Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID");

@@ -23,7 +23,7 @@ public sealed class ArtifactStorageOptions
             ? !string.IsNullOrWhiteSpace(LocalDirectory)
             : !string.IsNullOrWhiteSpace(Bucket) &&
               !string.IsNullOrWhiteSpace(Region) &&
-              AwsSigV4.ResolveCredentials(Credentials) != null;
+              AwsSigV4.HasCredentialSource(Credentials);
 
     public void Validate()
     {
@@ -178,7 +178,7 @@ public sealed class S3CompatibleArtifactStore(ProblemDbContext db, HttpClient ht
         if (request.Content.Length > 25_000_000)
             throw new ArgumentException("Artifact exceeds maximum allowed size (25 MB).");
 
-        var creds = AwsSigV4.ResolveCredentials(options.Credentials)
+        var creds = await AwsSigV4.ResolveCredentialsAsync(options.Credentials, ct)
             ?? throw new InvalidOperationException("AWS credentials are required for S3 artifact storage.");
 
         var artifactId = Guid.NewGuid();
@@ -224,7 +224,7 @@ public sealed class S3CompatibleArtifactStore(ProblemDbContext db, HttpClient ht
         var row = await LocalArtifactStore.AuthorizeReadAsync(db, artifactId, actorUserId, isAdmin, ct);
         ArtifactKeyRules.EnsureSafeObjectKey(row.ObjectKey);
 
-        var creds = AwsSigV4.ResolveCredentials(options.Credentials)
+        var creds = await AwsSigV4.ResolveCredentialsAsync(options.Credentials, ct)
             ?? throw new InvalidOperationException("AWS credentials are required for S3 artifact storage.");
 
         using var req = new HttpRequestMessage(HttpMethod.Get, BuildObjectUri(row.ObjectKey));
@@ -245,7 +245,7 @@ public sealed class S3CompatibleArtifactStore(ProblemDbContext db, HttpClient ht
         if (row == null || row.PurgedUtc != null) return;
         ArtifactKeyRules.EnsureSafeObjectKey(row.ObjectKey);
 
-        var creds = AwsSigV4.ResolveCredentials(options.Credentials)
+        var creds = await AwsSigV4.ResolveCredentialsAsync(options.Credentials, ct)
             ?? throw new InvalidOperationException("AWS credentials are required for S3 artifact storage.");
 
         using var req = new HttpRequestMessage(HttpMethod.Delete, BuildObjectUri(row.ObjectKey));

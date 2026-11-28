@@ -21,7 +21,7 @@ public sealed class AiModelOptions
         !string.IsNullOrWhiteSpace(Model) &&
         (Provider is "OpenAI" or "Gemini"
             ? !string.IsNullOrWhiteSpace(ApiKey)
-            : Provider == "Bedrock" && (!string.IsNullOrWhiteSpace(ApiKey) || AwsSigV4.ResolveCredentials(null) != null));
+            : Provider == "Bedrock" && (!AwsSigV4.UsesAmbientCredentials(ApiKey) || AwsSigV4.HasCredentialSource(ApiKey)));
     public string Space => $"{Provider}/{Model}/{Revision}/problem-v1";
 }
 public sealed class IntelligenceOptions
@@ -243,8 +243,9 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
         if (cfg.Provider == "OpenAI") request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cfg.ApiKey);
         else if (cfg.Provider == "Bedrock")
         {
-            var creds = AwsSigV4.ResolveCredentials(cfg.ApiKey);
+            var creds = await AwsSigV4.ResolveCredentialsAsync(cfg.ApiKey, token);
             if (creds != null) AwsSigV4.SignRequest(request, bedrockBytes!, creds, cfg.EffectiveRegion, "bedrock");
+            else if (AwsSigV4.UsesAmbientCredentials(cfg.ApiKey)) throw new AnalysisException("AiNotConfigured");
             else request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cfg.ApiKey);
         }
         else request.Headers.Add("x-goog-api-key", cfg.ApiKey);

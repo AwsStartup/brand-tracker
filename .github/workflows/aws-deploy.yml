@@ -1,4 +1,4 @@
-name: Build, Verify & Deploy BrandTracker to AWS ECS
+name: Build, verify and deploy to ECS
 
 on:
   workflow_dispatch:
@@ -13,98 +13,60 @@ on:
     branches: [main]
 
 permissions:
-  id-token: write
   contents: read
 
-env:
-  AWS_REGION: ap-southeast-1
-  WEB_REPO: brandtracker-web
-  WORKER_REPO: brandtracker-worker
+concurrency:
+  group: ecs-release-${{ inputs.environment || 'staging' }}
+  cancel-in-progress: false
 
 jobs:
-  verify:
-    name: Backend & Frontend Quality Gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-
-      - name: Setup Node 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Check & Verify Twenty UI Admin Bundle
-        run: |
-          npm --prefix frontend/admin ci
-          npm --prefix frontend/admin run check
-          node --test frontend/tests/*.test.cjs
-
-      - name: Build & Run Non-SQL Unit Tests
-        run: |
-          dotnet build BrandTracker.slnx -c Release
-          dotnet test BrandTracker.slnx -c Release --no-build
-
+  quality:
+    uses: ./.github/workflows/quality-build.yml
+  sql:
+    uses: ./.github/workflows/sql-regression.yml
   deploy:
-    name: Build Split Images, Migrate DB & Deploy ECS
-    needs: verify
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    needs: [quality, sql]
+    runs-on: ubuntu-24.04
     environment: ${{ inputs.environment || 'staging' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-southeast-1
+      ENVIRONMENT_NAME: ${{ inputs.environment || 'staging' }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Configure AWS Credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR
-        id: login-ecr
+      - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build & Push Web + Worker Images
+      - name: Push both images and resolve their digests
+        id: images
         env:
-          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ github.sha }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
-          docker build -f infra/docker/Dockerfile.web -t "$REGISTRY/$WEB_REPO:$IMAGE_TAG" -t "$REGISTRY/$WEB_REPO:latest" .
-          docker push "$REGISTRY/$WEB_REPO:$IMAGE_TAG"
-          docker push "$REGISTRY/$WEB_REPO:latest"
-
-          docker build -f infra/docker/Dockerfile.worker -t "$REGISTRY/$WORKER_REPO:$IMAGE_TAG" -t "$REGISTRY/$WORKER_REPO:latest" .
-          docker push "$REGISTRY/$WORKER_REPO:$IMAGE_TAG"
-          docker push "$REGISTRY/$WORKER_REPO:latest"
-
-      - name: Run One-Off EF Core Migration Task on ECS
+          set -euo pipefail
+          tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          for component in web worker; do
+            repository="brandtracker-$component"
+            image="$REGISTRY/$repository:$tag"
+            docker build -f "infra/docker/Dockerfile.$component" -t "$image" .
+            docker push "$image"
+            digest=$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            echo "$component=$REGISTRY/$repository@$digest" >> "$GITHUB_OUTPUT"
+          done
+      - name: Migrate and roll out the verified revisions
         env:
-          ENV_NAME: ${{ inputs.environment || 'staging' }}
+          WEB_IMAGE: ${{ steps.images.outputs.web }}
+          WORKER_IMAGE: ${{ steps.images.outputs.worker }}
+        run: python scripts/ecs_rollout.py "$ENVIRONMENT_NAME" "$WEB_IMAGE" "$WORKER_IMAGE"
+      - name: Save release and rollback references
+        if: always() && hashFiles('ecs-release.json') != ''
+        shell: bash
         run: |
-          CLUSTER="brandtracker-$ENV_NAME"
-          TASK_ARN=$(aws ecs run-task \
-            --cluster "$CLUSTER" \
-            --launch-type FARGATE \
-            --task-definition "brandtracker-$ENV_NAME-web" \
-            --network-configuration "${{ secrets.ECS_PRIVATE_NETWORK_JSON }}" \
-            --overrides '{"containerOverrides":[{"name":"web","command":["dotnet","TopProblem.Api.dll","--migrate"]}]}' \
-            --query 'tasks[0].taskArn' --output text)
-          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
-          EXIT_CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" --query 'tasks[0].containers[0].exitCode' --output text)
-          if [ "$EXIT_CODE" != "0" ]; then
-            echo "Database migration task failed with exit code $EXIT_CODE"
-            exit 1
-          fi
-
-      - name: Update ECS Web & Worker Services
-        env:
-          ENV_NAME: ${{ inputs.environment || 'staging' }}
-        run: |
-          CLUSTER="brandtracker-$ENV_NAME"
-          aws ecs update-service --cluster "$CLUSTER" --service "brandtracker-$ENV_NAME-web" --force-new-deployment
-          aws ecs update-service --cluster "$CLUSTER" --service "brandtracker-$ENV_NAME-worker" --force-new-deployment
-          aws ecs wait services-stable --cluster "$CLUSTER" --services "brandtracker-$ENV_NAME-web" "brandtracker-$ENV_NAME-worker"
+          cat ecs-release.json >> "$GITHUB_STEP_SUMMARY"

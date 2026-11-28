@@ -1,10 +1,8 @@
 FROM node:24-bookworm-slim AS admin-build
-WORKDIR /admin
+WORKDIR /frontend/admin
 COPY frontend/admin/package.json frontend/admin/package-lock.json ./
 RUN npm ci
-COPY THIRD_PARTY_NOTICES.md /THIRD_PARTY_NOTICES.md
 COPY frontend/admin/ ./
-COPY frontend/public/ /frontend/public/
 RUN npm run check && node build.mjs
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS dotnet-build
@@ -15,7 +13,8 @@ COPY backend/src/TopProblem.Infrastructure/TopProblem.Infrastructure.csproj back
 COPY backend/src/TopProblem.Api/TopProblem.Api.csproj backend/src/TopProblem.Api/
 RUN dotnet restore backend/src/TopProblem.Api/TopProblem.Api.csproj
 COPY backend/src/ backend/src/
-COPY --from=admin-build /frontend/public/ frontend/public/
+COPY frontend/public/ frontend/public/
+COPY --from=admin-build /frontend/public/admin/ frontend/public/admin/
 COPY tools/public-crawl/ tools/public-crawl/
 COPY tools/agent-reach/bridge.py tools/agent-reach/bridge.py
 COPY THIRD_PARTY_NOTICES.md ./

@@ -1,13 +1,13 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  BrandTracker Commercial AWS Stack (2-AZ VPC, ALB + CloudFront Clean URLs,
+  BrandTracker Commercial AWS Stack (2-AZ VPC, HTTPS ALB,
   ECS Fargate Split Web & Worker Services, RDS SQL Server Express, Private S3 Artifact Store,
   Secrets Manager, and IAM Bedrock Least-Privilege Roles).
 
 Parameters:
   EnvironmentName:
     Type: String
-    Default: prod
+    Default: staging
     AllowedValues: [staging, prod]
   WebImageUri:
     Type: String
@@ -15,11 +15,9 @@ Parameters:
   WorkerImageUri:
     Type: String
     Description: ECR URI for BrandTracker Worker image (infra/docker/Dockerfile.worker)
-  DbMasterPassword:
+  CertificateArn:
     Type: String
-    NoEcho: true
-    MinLength: 16
-    Description: Master password for RDS SQL Server Express
+    Description: ACM certificate in the stack region for the public application hostname
   BedrockModelId:
     Type: String
     Default: anthropic.claude-3-5-sonnet-20241022-v2:0
@@ -28,13 +26,14 @@ Parameters:
     Default: amazon.titan-embed-text-v2:0
   WebDesiredCount:
     Type: Number
-    Default: 2
-    MinValue: 1
+    Description: Use zero until the initial migration succeeds, then select the steady-state replica count
+    Default: 0
+    MinValue: 0
     MaxValue: 10
   WorkerDesiredCount:
     Type: Number
-    Default: 1
-    MinValue: 1
+    Default: 0
+    MinValue: 0
     MaxValue: 6
 
 Resources:
@@ -205,12 +204,23 @@ Resources:
 
   DataProtectionFileSystem:
     Type: AWS::EFS::FileSystem
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       Encrypted: true
       PerformanceMode: generalPurpose
       FileSystemTags:
         - Key: Name
           Value: !Sub brandtracker-${EnvironmentName}-keys
+
+  KeyRingAccessPoint:
+    Type: AWS::EFS::AccessPoint
+    Properties:
+      FileSystemId: !Ref DataProtectionFileSystem
+      PosixUser: {Uid: '1654', Gid: '1654'}
+      RootDirectory:
+        Path: /brandtracker-keys
+        CreationInfo: {OwnerUid: '1654', OwnerGid: '1654', Permissions: '0700'}
 
   EfsSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -245,6 +255,8 @@ Resources:
 
   SqlDatabase:
     Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
     Properties:
       Engine: sqlserver-ex
       DBInstanceClass: db.t3.small
@@ -252,7 +264,7 @@ Resources:
       StorageType: gp3
       StorageEncrypted: true
       MasterUsername: btadmin
-      MasterUserPassword: !Ref DbMasterPassword
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${AppSecrets}:SecretString:password}}'
       DBSubnetGroupName: !Ref DbSubnetGroup
       VPCSecurityGroups: [!Ref RdsSecurityGroup]
       PubliclyAccessible: false
@@ -260,15 +272,15 @@ Resources:
 
   AppSecrets:
     Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       Name: !Sub /brandtracker/${EnvironmentName}/app-secrets
-      SecretString: !Sub |
-        {
-          "ConnectionString": "Server=${SqlDatabase.Endpoint.Address},${SqlDatabase.Endpoint.Port};Database=BrandTracker;User Id=btadmin;Password=${DbMasterPassword};Encrypt=True;TrustServerCertificate=True;",
-          "SePayWebhookKey": "CHANGE_ME_MIN_32_CHARS_SEPAY_WEBHOOK_SECRET",
-          "VnPayTmnCode": "SANDBOX_TMN",
-          "VnPayHashSecret": "CHANGE_ME_VNPAY_HMAC_SHA512_SECRET"
-        }
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"btadmin"}'
+        GenerateStringKey: password
+        PasswordLength: 40
+        ExcludeCharacters: '"/@ '
 
   AppLogGroup:
     Type: AWS::Logs::LogGroup
@@ -316,8 +328,10 @@ Resources:
                 Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
                 Resource: !Sub ${ArtifactsBucket.Arn}/*
               - Effect: Allow
-                Action: [bedrock:InvokeModel, bedrock:Converse]
-                Resource: '*'
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${BedrockModelId}'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${BedrockEmbeddingModelId}'
 
   EcsCluster:
     Type: AWS::ECS::Cluster
@@ -325,8 +339,9 @@ Resources:
       ClusterName: !Sub brandtracker-${EnvironmentName}
 
   LoadBalancer:
-    Type: AWS::ElasticLoadBalancingV2::ApplicationLoadBalancer
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
     Properties:
+      Type: application
       Scheme: internet-facing
       Subnets: [!Ref PublicSubnetA, !Ref PublicSubnetB]
       SecurityGroups: [!Ref AlbSecurityGroup]
@@ -353,6 +368,22 @@ Resources:
       Port: 80
       Protocol: HTTP
       DefaultActions:
+        - Type: redirect
+          RedirectConfig:
+            Protocol: HTTPS
+            Port: '443'
+            StatusCode: HTTP_301
+
+  HttpsListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Port: 443
+      Protocol: HTTPS
+      Certificates:
+        - CertificateArn: !Ref CertificateArn
+      SslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      DefaultActions:
         - Type: forward
           TargetGroupArn: !Ref WebTargetGroup
 
@@ -371,6 +402,8 @@ Resources:
           EFSVolumeConfiguration:
             FilesystemId: !Ref DataProtectionFileSystem
             TransitEncryption: ENABLED
+            AuthorizationConfig:
+              AccessPointId: !Ref KeyRingAccessPoint
       ContainerDefinitions:
         - Name: web
           Image: !Ref WebImageUri
@@ -385,6 +418,10 @@ Resources:
               Value: Production
             - Name: Jobs__Enabled
               Value: 'false'
+            - Name: Db__Host
+              Value: !Sub '${SqlDatabase.Endpoint.Address},${SqlDatabase.Endpoint.Port}'
+            - Name: Db__Username
+              Value: btadmin
             - Name: ForwardedHeaders__Enabled
               Value: 'true'
             - Name: ForwardedHeaders__KnownNetworks
@@ -392,7 +429,7 @@ Resources:
             - Name: Business__DataProtectionPath
               Value: /app/state/dataprotection
             - Name: Business__CheckoutEnabled
-              Value: 'true'
+              Value: 'false'
             - Name: ArtifactStorage__Provider
               Value: S3
             - Name: ArtifactStorage__Bucket
@@ -408,14 +445,8 @@ Resources:
             - Name: Intelligence__Embedding__Model
               Value: !Ref BedrockEmbeddingModelId
           Secrets:
-            - Name: ConnectionStrings__BrandTracker
-              ValueFrom: !Sub ${AppSecrets}:ConnectionString::
-            - Name: Business__SePayWebhookKey
-              ValueFrom: !Sub ${AppSecrets}:SePayWebhookKey::
-            - Name: VnPay__TmnCode
-              ValueFrom: !Sub ${AppSecrets}:VnPayTmnCode::
-            - Name: VnPay__HashSecret
-              ValueFrom: !Sub ${AppSecrets}:VnPayHashSecret::
+            - Name: Db__Password
+              ValueFrom: !Sub '${AppSecrets}:password::'
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -438,6 +469,8 @@ Resources:
           EFSVolumeConfiguration:
             FilesystemId: !Ref DataProtectionFileSystem
             TransitEncryption: ENABLED
+            AuthorizationConfig:
+              AccessPointId: !Ref KeyRingAccessPoint
       ContainerDefinitions:
         - Name: worker
           Image: !Ref WorkerImageUri
@@ -452,6 +485,10 @@ Resources:
               Value: Production
             - Name: Jobs__Enabled
               Value: 'true'
+            - Name: Db__Host
+              Value: !Sub '${SqlDatabase.Endpoint.Address},${SqlDatabase.Endpoint.Port}'
+            - Name: Db__Username
+              Value: btadmin
             - Name: Jobs__WorkerCount
               Value: '2'
             - Name: Jobs__QueuePollIntervalSeconds
@@ -473,8 +510,8 @@ Resources:
             - Name: Intelligence__Embedding__Model
               Value: !Ref BedrockEmbeddingModelId
           Secrets:
-            - Name: ConnectionStrings__BrandTracker
-              ValueFrom: !Sub ${AppSecrets}:ConnectionString::
+            - Name: Db__Password
+              ValueFrom: !Sub '${AppSecrets}:password::'
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -484,7 +521,7 @@ Resources:
 
   WebService:
     Type: AWS::ECS::Service
-    DependsOn: [HttpListener, EfsMountA, EfsMountB]
+    DependsOn: [HttpsListener, EfsMountA, EfsMountB]
     Properties:
       Cluster: !Ref EcsCluster
       ServiceName: !Sub brandtracker-${EnvironmentName}-web
