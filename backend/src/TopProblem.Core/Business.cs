@@ -107,3 +107,16 @@ public sealed class BusinessDiscount
     public Guid? PlanId { get; set; }
     public Guid? EligibleUserId { get; set; }
 }
+
+public sealed class BusinessExternalLogin
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public string Provider { get; set; } = ""; // google | github
+    public string ProviderSubject { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string? AvatarUrl { get; set; }
+    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime LastLoginUtc { get; set; } = DateTime.UtcNow;
+}

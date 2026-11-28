@@ -17,6 +17,7 @@ public static class BusinessAccess
         "/api/account/login",
         "/api/account/register",
         "/api/account/reset",
+        "/api/account/oauth/providers",
         "/api/billing/plans",
         "/api/billing/sepay/webhook",
         "/api/billing/vnpay/ipn",
@@ -25,7 +26,8 @@ public static class BusinessAccess
 
     public static bool IsPublicRoute(string method, string path) =>
         Public.Contains(path) ||
-        method == "GET" && Regex.IsMatch(path, @"^/api/account/invites/[A-Za-z0-9_-]{16,128}$");
+        method == "GET" && Regex.IsMatch(path, @"^/api/account/invites/[A-Za-z0-9_-]{16,128}$") ||
+        method == "GET" && Regex.IsMatch(path, @"^/api/account/oauth/(?:google|github)/(?:start|callback)$");
 
     public static bool MemberRoute(string method, string path) =>
         method == "GET" && path is "/api/config/evidence" or "/api/events/stream" ||

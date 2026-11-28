@@ -79,8 +79,8 @@ public static class SiteSettingsEndpoints
 {
     public static void MapSiteSettingsEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config/public", (SiteSettingsService service, BillingGatewayConfiguration billingCfg, CancellationToken ct) =>
-            service.ReadPublicAsync(billingCfg, ct));
+        app.MapGet("/api/config/public", (SiteSettingsService service, BillingGatewayConfiguration billingCfg, OAuthGatewayConfiguration? oauthCfg, CancellationToken ct) =>
+            service.ReadPublicAsync(billingCfg, ct, oauthCfg));
 
         app.MapGet("/api/admin/site-settings", (HttpContext c, SiteSettingsService service, CancellationToken ct) =>
             service.ListAsync(BusinessEndpoints.UserId(c), ct));
@@ -131,7 +131,7 @@ public sealed class SiteSettingsService(
         DefaultBusinessMaxSeats: 50,
         DefaultExtraSeatPriceVnd: 99000);
 
-    public async Task<object> ReadPublicAsync(BillingGatewayConfiguration gateways, CancellationToken ct)
+    public async Task<object> ReadPublicAsync(BillingGatewayConfiguration gateways, CancellationToken ct, OAuthGatewayConfiguration? oauthCfg = null)
     {
         var published = await LoadPublishedMapAsync(ct);
         var identity = Decode(published, "site-identity", new SiteIdentitySettings());
@@ -147,6 +147,7 @@ public sealed class SiteSettingsService(
             Landing = landing,
             PricingAuth = pricingAuth,
             WorkspaceLimits = limits,
+            OAuth = oauthCfg?.ReadPublicProviders(defaultBusiness.Enabled, effectiveBiz.RegistrationEnabled),
             Commercial = new
             {
                 RegistrationEnabled = effectiveBiz.RegistrationEnabled,

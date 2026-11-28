@@ -21,6 +21,7 @@ public sealed class ProblemDbContext(DbContextOptions<ProblemDbContext> options)
     public DbSet<WorkspaceMemberBrand> WorkspaceMemberBrands => Set<WorkspaceMemberBrand>();
     public DbSet<WorkspaceInvite> WorkspaceInvites => Set<WorkspaceInvite>();
     public DbSet<BusinessUser> BusinessUsers => Set<BusinessUser>();
+    public DbSet<BusinessExternalLogin> BusinessExternalLogins => Set<BusinessExternalLogin>();
     public DbSet<BusinessPlan> BusinessPlans => Set<BusinessPlan>();
     public DbSet<BusinessOrder> BusinessOrders => Set<BusinessOrder>();
     public DbSet<BusinessPayment> BusinessPayments => Set<BusinessPayment>();

@@ -37,5 +37,15 @@ internal static class BusinessModel
         usage.HasIndex(x=>new{x.WorkspaceId,x.PeriodStartUtc,x.OrderId});
         usage.HasOne<BusinessUser>().WithMany().HasForeignKey(x=>x.UserId).OnDelete(DeleteBehavior.Restrict);
         var audit=b.Entity<BusinessAudit>();audit.HasKey(x=>x.Id);audit.Property(x=>x.Action).HasMaxLength(80);audit.Property(x=>x.Target).HasMaxLength(120);audit.Property(x=>x.Note).HasMaxLength(1000);
+        var ext=b.Entity<BusinessExternalLogin>();
+        ext.HasKey(x=>x.Id);
+        ext.Property(x=>x.Provider).HasMaxLength(24);
+        ext.Property(x=>x.ProviderSubject).HasMaxLength(160);
+        ext.Property(x=>x.Email).HasMaxLength(254);
+        ext.Property(x=>x.DisplayName).HasMaxLength(120);
+        ext.Property(x=>x.AvatarUrl).HasMaxLength(512);
+        ext.HasIndex(x=>new{x.Provider,x.ProviderSubject}).IsUnique();
+        ext.HasIndex(x=>new{x.UserId,x.Provider}).IsUnique();
+        ext.HasOne<BusinessUser>().WithMany().HasForeignKey(x=>x.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

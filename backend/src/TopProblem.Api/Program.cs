@@ -47,6 +47,11 @@ if (!builder.Environment.IsDevelopment() && !businessOptions.Enabled && string.I
     throw new InvalidOperationException("Set Security__ApiKey outside local Development.");
 builder.Services.AddSingleton(businessOptions);
 builder.Services.AddSingleton(vnpayOptions);
+var oauthOptions = builder.Configuration.GetSection("OAuth").Get<OAuthOptions>() ?? new();
+builder.Services.AddSingleton(oauthOptions);
+builder.Services.AddSingleton<OAuthTransport>();
+builder.Services.AddScoped<OAuthGatewayConfiguration>();
+builder.Services.AddScoped<AnalysisPipelineConfigService>();
 builder.Services.AddSingleton<AppEventBus>();
 builder.Services.AddScoped<BillingGatewayConfiguration>();
 builder.Services.AddScoped<BusinessService>(sp =>
@@ -347,9 +352,11 @@ app.MapLiveResearchEndpoints();
 app.MapEngagementEndpoints();
 app.MapCollectionEndpoints();
 app.MapBusinessEndpoints();
+app.MapOAuthEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapWorkspaceContentEndpoints();
 app.MapSystemConfigEndpoints();
+app.MapAnalysisPipelineEndpoints();
 app.MapSiteSettingsEndpoints();
 app.MapPost("/api/admin/quality-policy/preview", (HttpContext c, QualityPreviewInput input, QualityPolicyPreview service, CancellationToken ct) =>
     service.Read(BusinessEndpoints.UserId(c), input, ct));
