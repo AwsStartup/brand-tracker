@@ -27,10 +27,12 @@ public static partial class CommentQuality
 
     public static CommentQualityReport Assess(Content post, IEnumerable<Content> rows, DateTime now, CommentQualityPolicy? policy = null,
         IReadOnlyDictionary<string, LocalSentimentHint>? localSentiments = null,
-        IReadOnlyDictionary<string, string>? semanticDuplicateGroups = null)
+        IReadOnlyDictionary<string, string>? semanticDuplicateGroups = null,
+        AnalysisPipelinePolicy? pipelinePolicy = null)
     {
         policy ??= new();
         policy.Validate();
+        var pipe = pipelinePolicy ?? AnalysisPipelinePolicy.Default;
         var method = policy.Method();
         if (!Intelligence.Available(post, now)) return new(post.Id, method, 0, 0, 0, 0, 0, [], PolicyHash: policy.Fingerprint(), Policy: policy);
         var comments = rows.Where(c => c.Kind == "Comment" && c.PostId == post.Id && c.Source == post.Source && Intelligence.Available(c, now))
@@ -119,8 +121,10 @@ public static partial class CommentQuality
                 needsReview = hint.NeedsReview;
                 if (hint.ClauseMixed) reasons.Add("local-sentiment-clause-mixed");
                 else if (hint.Sentiment is "Negative" or "Positive") reasons.Add("local-sentiment-" + hint.Sentiment.ToLowerInvariant());
-                if (substantive && (hint.MaxNegativeScore >= 0.70 || hint.ClauseMixed))
-                    priority = Math.Min(100, priority + 4);
+                if (substantive && hint.ClauseMixed)
+                    priority = Math.Min(100, priority + pipe.ClauseMixedPriorityBoost);
+                else if (substantive && hint.MaxNegativeScore >= 0.70)
+                    priority = Math.Min(100, priority + pipe.NegativePriorityBoost);
             }
             if (text.Length == 0) { priority = 0; reasons.Add("empty"); }
             if (agreement) reasons.Add("retain-with-parent");

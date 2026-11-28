@@ -9,8 +9,10 @@ namespace TopProblem.Infrastructure;
 /// </summary>
 public static partial class RemediationPlaybookBuilder
 {
-    public static ResearchPlaybook? Build(ResearchFindingDraft finding, ResearchSource[] sources)
+    public static ResearchPlaybook? Build(ResearchFindingDraft finding, ResearchSource[] sources, AnalysisPipelinePolicy? pipelinePolicy = null)
     {
+        var policy = pipelinePolicy ?? AnalysisPipelinePolicy.Default;
+        if (!policy.GeneratePlaybooks) return null;
         var map = sources.ToDictionary(s => s.Id, StringComparer.Ordinal);
         var cited = finding.Evidence.Select(q => map.GetValueOrDefault(q.SourceId)).Where(s => s != null).Cast<ResearchSource>().DistinctBy(s => s.ContentId).ToArray();
         var counters = finding.CounterEvidence.Select(q => map.GetValueOrDefault(q.SourceId)).Where(s => s != null).Cast<ResearchSource>().DistinctBy(s => s.ContentId).ToArray();
@@ -60,7 +62,7 @@ public static partial class RemediationPlaybookBuilder
             SuggestedOwnerRole: suggestedRole,
             NegativeEvidenceCount: negCount,
             CounterOrPositiveCount: Math.Max(counters.Length, posCount),
-            Actions: actions.Take(3).ToArray());
+            Actions: actions.Take(Math.Clamp(policy.MaxPlaybookActionsPerFinding, 1, 5)).ToArray());
     }
 
     public static ResearchSentimentSummary Summarize(IEnumerable<CommentAssessment> assessments, int skippedNoise = 0, int brandExcluded = 0)

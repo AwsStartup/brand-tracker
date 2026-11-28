@@ -40,18 +40,20 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         var rows = await RowsAsync(postId, token); var now = DateTime.UtcNow;
         var post = rows.SingleOrDefault(c => c.Id == postId && c.Kind == "Post" && Intelligence.Available(c, now)) ?? throw new AnalysisException("ThreadUnavailable");
         var live = rows.Where(c => Intelligence.Available(c, now)).ToArray();
-        var eligible = live.Where(c => c.Source == post.Source && Intelligence.Eligible(c)).ToArray();
-        var localSentiments = sentimentIndex?.Enabled == true
+        var eligible = live.Where(c => c.Source == post.Source && (c.Kind == "Post" || SignalFilter.Evaluate(c, options.Pipeline).Decision == "Keep")).ToArray();
+        var rawSentiments = options.Pipeline.LocalSentimentEnabled && sentimentIndex?.Enabled == true
             ? await sentimentIndex.ReadOrClassifyAsync(eligible, token)
             : null;
-        var semDuplicates = await PreAiFilterPipeline.SemanticDuplicateGroupsAsync(db, post, eligible, token);
+        var localSentiments = PreAiFilterPipeline.ApplySentimentPolicy(rawSentiments, options.Pipeline);
+        var semDuplicates = await PreAiFilterPipeline.SemanticDuplicateGroupsAsync(db, post, eligible, token, options.Pipeline);
         var quality = CommentQuality.Assess(
             post,
             eligible,
             now,
             options.Quality,
             localSentiments is { Count: > 0 } ? localSentiments : null,
-            semDuplicates.Count > 0 ? semDuplicates : null);
+            semDuplicates.Count > 0 ? semDuplicates : null,
+            options.Pipeline);
         var ranked = CommentQuality.Select(quality, request.MaxUnits);
         var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
         var selected = eligible.Where(c => c.Id == post.Id).Concat(ranked.Select(id => map[id])).Take(request.MaxUnits).ToArray();
@@ -115,9 +117,10 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
             if (Intelligence.ThreadHash(rows, DateTime.UtcNow) != run.ContextHash) { await ObsoleteAsync(run, token); return; }
             var post = rows.Single(c => c.Id == run.PostId); var map = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
             var units = await db.AnalysisUnits.IgnoreQueryFilters().AsNoTracking().Where(u => u.RunId == id && u.State == "Pending").OrderBy(u => u.AnchorId).ToListAsync(token);
-            var unitSentiments = sentimentIndex?.Enabled == true && sentimentOptions?.PreFilterExtraction == true
+            var rawUnitSentiments = options.Pipeline.LocalSentimentEnabled && sentimentIndex?.Enabled == true && sentimentOptions?.PreFilterExtraction == true
                 ? await sentimentIndex.ReadOrClassifyAsync(units.Select(u => map.GetValueOrDefault(u.AnchorId)).Where(c => c != null).Cast<Content>(), token)
                 : null;
+            var unitSentiments = PreAiFilterPipeline.ApplySentimentPolicy(rawUnitSentiments, options.Pipeline);
             foreach (var unit in units)
             {
                 token.ThrowIfCancellationRequested();
@@ -149,7 +152,7 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
                     await WorkspaceAnalysisAccess.EnsureAsync(db, scope, run.PostId, token);
                     var localGateSkipped = cached == null && unitSentiments != null &&
                         unitSentiments.TryGetValue(unit.AnchorId, out var unitHint) &&
-                        PreAiFilterPipeline.ShouldSkipProblemExtraction(map[unit.AnchorId], unitHint);
+                        PreAiFilterPipeline.ShouldSkipProblemExtraction(map[unit.AnchorId], unitHint, options.Pipeline);
                     var output = cached != null
                         ? new ExtractionResponse(cached.Document, 0, 0)
                         : localGateSkipped
@@ -236,7 +239,8 @@ public sealed class ThreadIntelligence(ProblemDbContext db, IntelligenceOptions 
         var version = $"{Intelligence.Version}/{Intelligence.PromptVersion}/{options.Extraction.Revision}/{options.MaxContextChars}/{options.MaxOutputTokens}/{options.Quality.Method()}" +
         (options.Jev.Enabled ? "/jev-choice-v1/" + Intelligence.Hash(JsonSerializer.Serialize(new
         { options.Jev.Model, options.Jev.MinConfidence }, Intelligence.Json)) : "") +
-        (sentimentOptions?.Enabled == true ? "/local-sentiment-v1" : "");
+        (sentimentOptions?.Enabled == true ? "/local-sentiment-v1" : "") +
+        (!options.Pipeline.IsDefault ? "/pipe:" + Intelligence.Hash(JsonSerializer.Serialize(options.Pipeline, Intelligence.Json))[..16] : "");
         return version.Length <= 200 ? version : $"{Intelligence.Version}/{Intelligence.PromptVersion}/config:" + Intelligence.Hash(version);
     }
     public static string EmbeddingText(ProblemMention p) => string.Join("\n", p.Industry, p.Audience, p.Job, p.Pain, p.Category);

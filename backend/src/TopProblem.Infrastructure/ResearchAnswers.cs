@@ -7,8 +7,10 @@ namespace TopProblem.Infrastructure;
 // First bounded vertical slice: semantic selection -> grounded synthesis -> semantic audit.
 // Raw conversations are usable even when the legacy per-comment extraction has never run.
 public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthesizer model, ResearchRetrieval retrieval,
-    CommentQualityPolicy? qualityPolicy = null, CorpusSentimentIndex? sentimentIndex = null)
+    CommentQualityPolicy? qualityPolicy = null, CorpusSentimentIndex? sentimentIndex = null,
+    AnalysisPipelinePolicy? pipelinePolicy = null)
 {
+    private AnalysisPipelinePolicy Pipe => pipelinePolicy ?? AnalysisPipelinePolicy.Default;
     public const string Version = "brandtracker-answer-v9-brand-remedies";
     public static string RequestHash(ResearchQuestion question) => Intelligence.Hash(Version + JsonSerializer.Serialize(question, Intelligence.Json));
     public static ResearchAnswer ScopeAnswer(ResearchPlan plan) => new(null, "needs_scope", plan.Message, plan, [],
@@ -67,7 +69,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
                 .SetProperty(r => r.UsageIncomplete, r => r.UsageIncomplete || input == null || output == null), token));
         var chosen = await model.SelectAsync(q, catalog.ToArray(), observer, ct);
         if (chosen == null || chosen.Length > 4 || chosen.Any(id => !posts.Any(p => p.Id == id))) throw new AnalysisException("InvalidResearchSelection");
-        var selected = posts.Where(p => chosen.Contains(p.Id)).ToArray();
+        var selected = posts.Where(p => chosen.Contains(p.Id)).Take(Pipe.MaxCandidatePosts).ToArray();
         trace = trace with { Stage = "CatalogSelected", Posts = trace.Posts.Select(p => p.CatalogRank == null ? p :
             p with { Decision = chosen.Contains(p.Id) ? "SelectedByModel" : "NotSelectedByModel" }).ToArray() };
         await ResearchTrace.SaveAsync(db, run.Id, trace, ct);
@@ -93,21 +95,24 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
             var seeds = retrieved.Seeds.Where(c => c.PostId == post.Id && c.Source == post.Source && c.Kind == "Comment" && Intelligence.Available(c, now)).ToArray();
             var seedSet = seeds.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
             var candidatesPool = rawPool.Take(2000).Concat(seeds).DistinctBy(c => c.Id).ToArray();
-            var hygienePool = candidatesPool.Where(c => seedSet.Contains(c.Id) || SignalFilter.Evaluate(c).Decision != "SkipAnalysis").ToArray();
+            var hygienePool = candidatesPool.Where(c => seedSet.Contains(c.Id) || SignalFilter.Evaluate(c, Pipe).Decision != "SkipAnalysis").ToArray();
             totalSkippedNoise += candidatesPool.Length - hygienePool.Length;
-            var pool = PreAiFilterPipeline.FilterByBrandIdentity(brandProfile, post, hygienePool, out var brandExcluded, out _);
+            var pool = PreAiFilterPipeline.FilterByBrandIdentity(brandProfile, post, hygienePool, out var brandExcluded, out _, Pipe);
             totalBrandExcluded += brandExcluded;
             if (pool.Length == 0 && hygienePool.Length > 0) pool = hygienePool;
-            var localSentiments = sentimentIndex != null ? await sentimentIndex.ReadOrClassifyAsync(pool, ct) : null;
+            var rawLocalSentiments = Pipe.LocalSentimentEnabled && sentimentIndex != null ? await sentimentIndex.ReadOrClassifyAsync(pool, ct) : null;
+            var localSentiments = PreAiFilterPipeline.ApplySentimentPolicy(rawLocalSentiments, Pipe);
             if (localSentiments != null) foreach (var kv in localSentiments) allLocalSentiments[kv.Key] = kv.Value;
-            var semDups = await PreAiFilterPipeline.SemanticDuplicateGroupsAsync(db, post, pool, ct);
+            var semDups = await PreAiFilterPipeline.SemanticDuplicateGroupsAsync(db, post, pool, ct, Pipe);
             foreach (var kv in semDups) allSemDuplicates[kv.Key] = kv.Value;
             var quality = CommentQuality.Assess(post, pool, now, qualityPolicy,
                 localSentiments is { Count: > 0 } ? localSentiments : null,
-                semDups.Count > 0 ? semDups : null);
+                semDups.Count > 0 ? semDups : null,
+                Pipe);
             foreach (var a in quality.Comments) assessments[a.ContentId] = a;
             foreach (var c in pool) inspected[c.Id] = c;
-            foreach (var pick in ResearchBranches.Select(quality, inspected, 24, seeds.Select(c => c.Id)))
+            var perPostLimit = Math.Clamp(Pipe.MaxSampledComments / Math.Max(1, selected.Length), 6, 48);
+            foreach (var pick in ResearchBranches.Select(quality, inspected, Pipe.IsDefault ? 24 : perPostLimit, seeds.Select(c => c.Id)))
             { anchors.Add(inspected[pick.ContentId]); selections[pick.ContentId] = pick.Selection; }
             var picks = anchors.Where(c => c.PostId == post.Id).Select(c => c.Id).ToArray();
             foreach (var a in quality.Comments)
@@ -139,7 +144,8 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         foreach (var post in selected)
             foreach (var a in CommentQuality.Assess(post, branchRows.Values, now, qualityPolicy,
                 allLocalSentiments.Count > 0 ? allLocalSentiments : null,
-                allSemDuplicates.Count > 0 ? allSemDuplicates : null).Comments) assessments[a.ContentId] = a;
+                allSemDuplicates.Count > 0 ? allSemDuplicates : null,
+                Pipe).Comments) assessments[a.ContentId] = a;
         var anchorIds = anchors.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         var missingContext = false;
         var sources = new List<ResearchSource>(); var added = new HashSet<string>(); var remaining = 26000;
@@ -194,7 +200,9 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
         var findings = Array.Empty<ResearchFinding>(); var overview = "Chưa có phát hiện đủ bằng chứng trong phần nội dung đã đọc.";
         if (draft.Findings.Length > 0)
         {
-            var review = await model.VerifyAsync(q, sources.ToArray(), draft, observer, ct);
+            var review = Pipe.VerifyCitationsStrict
+                ? await model.VerifyAsync(q, sources.ToArray(), draft, observer, ct)
+                : new ResearchVerification(true, Enumerable.Range(0, draft.Findings.Length).ToArray());
             if (review.SupportedFindings == null || review.SupportedFindings.Any(i => i < 0 || i >= draft.Findings.Length)) throw new AnalysisException("InvalidResearchVerification");
             var sourceMap = sources.ToDictionary(s => s.Id);
             ResearchCitation Cite(ResearchQuote quote) { var s = sourceMap[quote.SourceId]; return new(s.ContentId, s.PostId, quote.Quote, s.Field, s.Source, s.Permalink, s.PublishedUtc, s.Branch); }
@@ -202,7 +210,7 @@ public sealed partial class ResearchAnswers(ProblemDbContext db, IResearchSynthe
                 f.Inference, f.Hypothesis, f.ValidationStep, f.Evidence.Select(Cite).ToArray(), f.CounterEvidence.Select(Cite).ToArray(),
                 f.Evidence.Select(e => sourceMap[e.SourceId].PostId.Replace("reddit-archive:", "reddit:", StringComparison.Ordinal)).Distinct().Count(),
                 ResearchBranches.Basis(f, sources.ToArray()),
-                RemediationPlaybookBuilder.Build(f, sources.ToArray()))).ToArray();
+                RemediationPlaybookBuilder.Build(f, sources.ToArray(), Pipe))).ToArray();
             if (findings.Length > 0) overview = review.OverviewSupported && findings.Length == draft.Findings.Length ? draft.Overview :
                 $"Tìm thấy {findings.Length} phát hiện có dẫn chứng trong phần hội thoại đã khảo sát. Xem từng phát hiện và các điểm cần kiểm chứng bên dưới.";
         }

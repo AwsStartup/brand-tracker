@@ -7,8 +7,9 @@ namespace TopProblem.Core;
 public static partial class SignalFilter
 {
     public const string Version = "rules-v2-vi-social";
-    public static FilterResult Evaluate(Content content)
+    public static FilterResult Evaluate(Content content, AnalysisPipelinePolicy? policy = null)
     {
+        var p = policy ?? AnalysisPipelinePolicy.Default;
         if (content.Availability != "Available") return new("Purge", ["source-unavailable"], []);
         var text = string.Join(' ', content.Title, content.Body).Trim();
         if (text.Length == 0) return new("SkipAnalysis", ["empty"], []);
@@ -32,12 +33,14 @@ public static partial class SignalFilter
         if (!vi.Pain && !vi.Attempt && !vi.Counter && !vi.Experience)
         {
             var normalized = language.Text.Trim();
-            if (SocialPlaceholder().IsMatch(normalized))
+            if (p.FilterPlaceholders && SocialPlaceholder().IsMatch(normalized))
                 return new("SkipAnalysis", ["social-placeholder"], signals.ToArray());
-            if (GiveawaySpam().IsMatch(normalized))
+            if (p.FilterGiveawaySpam && GiveawaySpam().IsMatch(normalized))
                 return new("SkipAnalysis", ["giveaway-entry"], signals.ToArray());
-            if (PromoSpam().IsMatch(text))
+            if (p.FilterAffiliatePromo && PromoSpam().IsMatch(text))
                 return new("SkipAnalysis", ["promo-spam"], signals.ToArray());
+            if (p.MinMeaningfulChars > 1 && normalized.Count(char.IsLetterOrDigit) < p.MinMeaningfulChars && !signals.Contains("CONTEXT_REQUIRED"))
+                return new("SkipAnalysis", ["below-min-chars"], signals.ToArray());
         }
         return new("Keep", reasons.ToArray(), signals.ToArray());
     }
@@ -54,7 +57,7 @@ public static partial class SignalFilter
     [GeneratedRegex(@"[$€£]|\b(paid|cost|price|dollars)\b", RegexOptions.IgnoreCase)] private static partial Regex Money();
     [GeneratedRegex(@"\b\d+\s*(minutes?|hours?|days?)\b", RegexOptions.IgnoreCase)] private static partial Regex TimeCost();
     [GeneratedRegex(@"^(me too|same here|no|yes)[.!\s]*$", RegexOptions.IgnoreCase)] private static partial Regex Confirmation();
-    [GeneratedRegex(@"^([.,!~…]+|(chấm|cham|hóng|hong|ib|inbox|check\s+ib|đã\s+ib|check\s+inbox|xin\s+giá|ib\s+shop|up| chấm )[.!\s]*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex SocialPlaceholder();
+    [GeneratedRegex(@"^([.,!~…]+|(chấm\s+hóng|cham\s+hong|chấm|cham|hóng|hong|ib\s+giá|ib|inbox|check\s+ib|đã\s+ib|check\s+inbox|xin\s+giá|ib\s+shop|up)[.!\s]*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex SocialPlaceholder();
     [GeneratedRegex(@"\b(số\s+may\s+mắn|tham\s+gia\s+minigame|chia\s+sẻ\s+ở\s+chế\s+độ\s+công\s+khai|tag\s+\d+\s+người\s+bạn)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex GiveawaySpam();
     [GeneratedRegex(@"(https?://(s\.shopee\.vn|shope\.ee|vt\.tiktok\.com/Z|s\.lazada\.vn)/\S+|\b(nhận\s+kéo\s+nhóm|liên\s+hệ\s+zalo\s+0\d{8,10}|ib\s+zalo\s+0\d{8,10})\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex PromoSpam();
 }

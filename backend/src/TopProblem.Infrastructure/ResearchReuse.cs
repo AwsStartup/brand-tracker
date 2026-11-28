@@ -14,7 +14,11 @@ public static class ResearchReuse
     {
         static string? Clean(string? value)=>value==null?null:Regex.Replace(value.Normalize(NormalizationForm.FormC).Trim(),@"\s+"," ").ToLowerInvariant();
         var normalized=scope with {Q=Clean(scope.Q)!,Focus=Clean(scope.Focus),PostIds=scope.PostIds?.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()};
-        if (sentiment?.Enabled != true)
+        var nonDefaultBedrock = options.Bedrock.HasGuardrail || options.Bedrock.PromptCaching ||
+            options.Bedrock.StructuredMode != "auto" || options.Bedrock.EmbeddingDimensions != null ||
+            !string.IsNullOrWhiteSpace(options.Extraction.Region) || !string.IsNullOrWhiteSpace(options.Embedding.Region);
+        var customPipeline = !options.Pipeline.IsDefault;
+        if (sentiment?.Enabled != true && !nonDefaultBedrock && !customPipeline)
         {
             return Intelligence.Hash(JsonSerializer.Serialize(new {
                 Version="research-reuse-v1",Question=normalized,AnswerVersion=ResearchAnswers.Version,QualityVersion=options.Quality.Method(),
@@ -25,10 +29,12 @@ public static class ResearchReuse
         }
         return Intelligence.Hash(JsonSerializer.Serialize(new {
             Version="research-reuse-v1",Question=normalized,AnswerVersion=ResearchAnswers.Version,QualityVersion=options.Quality.Method(),
-            Extraction=new {options.Extraction.Provider,options.Extraction.Model,options.Extraction.Revision},
+            Extraction=new {options.Extraction.Provider,options.Extraction.Model,options.Extraction.Revision,options.Extraction.Region},
+            Bedrock=nonDefaultBedrock ? options.Bedrock : null,
+            Pipeline=customPipeline ? options.Pipeline : null,
             options.MaxContextChars,options.MaxOutputTokens,options.VectorReady,Embedding=options.Embedding.Space,
             Local=new {Enabled=local?.Enabled??false,PersistentIndex=local?.PersistentIndex??true,MaxDocuments=local?.MaxDocuments??256},
-            Sentiment=new {sentiment.Enabled,Space=CorpusSentimentIndex.Space}
+            Sentiment=new {Enabled=sentiment?.Enabled??false,Space=CorpusSentimentIndex.Space}
         },Intelligence.Json));
     }
     // Exact, streaming snapshot of the selected corpus, including unselected comments and reactions.

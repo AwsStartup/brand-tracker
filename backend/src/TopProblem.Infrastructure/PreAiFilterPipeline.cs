@@ -25,10 +25,13 @@ public static class PreAiFilterPipeline
         ProblemDbContext db,
         Content post,
         IReadOnlyCollection<Content> comments,
-        CancellationToken ct)
+        CancellationToken ct,
+        AnalysisPipelinePolicy? pipelinePolicy = null)
     {
+        var policy = pipelinePolicy ?? AnalysisPipelinePolicy.Default;
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (comments.Count < 2 || comments.Count > 1000) return result;
+        if (!policy.SemanticDedupeEnabled || comments.Count < 2 || comments.Count > 1000) return result;
+        var threshold = policy.SemanticDedupeCosineThreshold;
 
         var ids = comments.Select(c => c.Id).ToArray();
         var entries = await db.Set<CorpusEmbedding>().AsNoTracking()
@@ -57,7 +60,7 @@ public static class PreAiFilterPipeline
             {
                 double dot = 0;
                 for (var i = 0; i < 384; i++) dot += vec[i] * leader.Vec[i];
-                if (dot >= NearDuplicateCosineThreshold)
+                if (dot >= threshold)
                 {
                     assigned = leader.GroupKey;
                     break;
@@ -115,11 +118,13 @@ public static class PreAiFilterPipeline
         Content post,
         Content[] comments,
         out int excludedCount,
-        out HashSet<string> ambiguousIds)
+        out HashSet<string> ambiguousIds,
+        AnalysisPipelinePolicy? pipelinePolicy = null)
     {
+        var policy = pipelinePolicy ?? AnalysisPipelinePolicy.Default;
         excludedCount = 0;
         ambiguousIds = new HashSet<string>(StringComparer.Ordinal);
-        if (profile == null || comments.Length == 0) return comments;
+        if (!policy.EnforceApprovedBrandProfile || profile == null || comments.Length == 0) return comments;
 
         var byId = comments.Append(post).DistinctBy(c => c.Id).ToDictionary(c => c.Id, StringComparer.Ordinal);
         var postText = ((post.Title ?? "") + "\n" + (post.Body ?? "")).Trim();
@@ -146,20 +151,77 @@ public static class PreAiFilterPipeline
                 continue;
             }
             if (decision.Status == "Ambiguous" || decision.MultipleTargets)
+            {
+                if (!policy.RetainAmbiguousBrandMentions)
+                {
+                    excludedCount++;
+                    continue;
+                }
                 ambiguousIds.Add(c.Id);
+            }
 
             kept.Add(c);
         }
         return kept.ToArray();
     }
 
+    public static IReadOnlyDictionary<string, LocalSentimentHint>? ApplySentimentPolicy(
+        IReadOnlyDictionary<string, LocalSentimentHint>? rawHints,
+        AnalysisPipelinePolicy? pipelinePolicy)
+    {
+        var policy = pipelinePolicy ?? AnalysisPipelinePolicy.Default;
+        if (!policy.LocalSentimentEnabled || rawHints == null || rawHints.Count == 0)
+            return policy.LocalSentimentEnabled ? rawHints : null;
+        if (policy.IsDefault) return rawHints;
+
+        var adjusted = new Dictionary<string, LocalSentimentHint>(rawHints.Count, StringComparer.Ordinal);
+        foreach (var (id, h) in rawHints)
+        {
+            var margin = Math.Abs(h.PositiveScore - h.NegativeScore);
+            var clauseMixed = policy.ClauseMixedSplittingEnabled && h.ClauseMixed;
+            string sentiment;
+            string? binaryPolarity;
+            bool needsReview;
+
+            if (clauseMixed)
+            {
+                sentiment = "Mixed";
+                binaryPolarity = h.MaxNegativeScore >= h.PositiveScore ? "Negative" : "Positive";
+                needsReview = true;
+            }
+            else if (margin < policy.PolarityDeadzoneMargin || h.Confidence < policy.MinPolarizedConfidence)
+            {
+                sentiment = h.Sentiment == "Unknown" ? "Unknown" : "Neutral";
+                binaryPolarity = null;
+                needsReview = h.NeedsReview || margin < policy.PolarityDeadzoneMargin;
+            }
+            else
+            {
+                var isNeg = h.NegativeScore >= h.PositiveScore;
+                sentiment = isNeg ? "Negative" : "Positive";
+                binaryPolarity = sentiment;
+                needsReview = h.Confidence < Math.Min(0.95, policy.MinPolarizedConfidence + 0.12);
+            }
+
+            adjusted[id] = h with
+            {
+                Sentiment = sentiment,
+                BinaryPolarity = binaryPolarity,
+                ClauseMixed = clauseMixed,
+                NeedsReview = needsReview
+            };
+        }
+        return adjusted;
+    }
+
     /// <summary>
     /// Determines whether a selected comment can bypass paid problem-extraction LLM calls
     /// because the local model confidently classified it as pure positive/neutral with zero pain/request/counter cues.
     /// </summary>
-    public static bool ShouldSkipProblemExtraction(Content comment, LocalSentimentHint? sentiment)
+    public static bool ShouldSkipProblemExtraction(Content comment, LocalSentimentHint? sentiment, AnalysisPipelinePolicy? pipelinePolicy = null)
     {
-        if (comment.Kind == "Post" || sentiment == null) return false;
+        var policy = pipelinePolicy ?? AnalysisPipelinePolicy.Default;
+        if (!policy.SkipPurePraiseInExtraction || comment.Kind == "Post" || sentiment == null) return false;
         var view = VietnameseText.Normalize(comment.Body);
         var cues = VietnameseSignals.Analyze(view.Text);
         if (cues.Pain || cues.Attempt || cues.Counter || cues.Question || cues.Impact || cues.Agreement || cues.Quoted)
@@ -167,7 +229,7 @@ public static class PreAiFilterPipeline
 
         // Pure high-confidence praise without any complaint/workaround/counter-evidence cue has no problem to extract.
         if (sentiment.Sentiment == "Positive" && !sentiment.ClauseMixed && !sentiment.NeedsReview &&
-            sentiment.Confidence >= 0.80 && sentiment.MaxNegativeScore < 0.18)
+            sentiment.Confidence >= policy.PraiseSkipMinConfidence && sentiment.MaxNegativeScore < 0.18)
         {
             return true;
         }
