@@ -60,7 +60,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
   await page.waitForFunction(()=>document.querySelector('[data-page=admin]')?.dataset.adminReady==='true');
   const shell=page.locator('[data-admin-shell]');await shell.waitFor();
   await page.locator('#studio-analytics .analytics-chart svg').first().waitFor();
-  assert.equal(await shell.locator('[data-admin-slot]').count(),11);assert.equal(await page.locator('#studio-sidebar').isVisible(),false);
+  assert.equal(await shell.locator('[data-admin-slot]').count(),12);assert.equal(await page.locator('#studio-sidebar').isVisible(),false);
   assert.equal(await page.locator('#business-kpis>*').count(),8);assert.equal(await page.locator('#studio-analytics .analytics-kpi').count(),6);assert.equal(writes.length,0,'mount must not mutate business/config or trigger providers');
   assert.equal(requests.some(p=>p.startsWith('/minia/')||p.includes('minia-admin')||p.includes('/admin/template/')),false);
   const pages=['overview','customers','plans','orders','payments','audit','operations','system-config','measurement','ai-calls','email'];

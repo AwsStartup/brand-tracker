@@ -1,5 +1,6 @@
 const {chromium}=require('../../tools/native-search/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const getContrast=require('./fixtures/contrast.cjs');
 const root=path.resolve(__dirname,'../public'),out=path.resolve(__dirname,'../../artifacts/ui-check/configuration-center');
 const field=(key,label,type,value,rest={})=>({key,label,type,value,...rest});
 const baseline={groups:[{kind:'providers',title:'Kết nối & xử lý AI',description:'Áp dụng cho tác vụ mới',status:'Available',applyMode:'NextOperation',revision:4,hash:'hash-four',fields:[
@@ -10,7 +11,7 @@ const baseline={groups:[{kind:'providers',title:'Kết nối & xử lý AI',desc
 (async()=>{
  const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
-  if(pathname==='/test')return res.end(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/admin/admin.css"><style>body{margin:0}.bt-admin-shell{display:block;padding:16px;min-width:0}</style></head><body data-workspace-route="admin/system-config"><main class="bt-admin-shell" data-theme="light"><section data-page="admin"></section></main><script>window.businessSession={user:{id:'admin-1',role:'Admin'}};window.api=async(p,method='GET',body)=>{const r=await fetch(p,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const v=await r.json();if(!r.ok)throw Error(v.title||'Chưa tải được');return v;};</script><script src="/admin/admin.js"></script><script src="/system-config-controller.js"></script></body></html>`);
+  if(pathname==='/test')return res.end(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/admin/workspace.css"><link rel="stylesheet" href="/admin/admin.css"><style>body{margin:0}.bt-admin-shell{display:block;padding:16px;min-width:0}</style></head><body data-workspace-route="admin/system-config"><main class="bt-admin-shell" data-theme="light"><section data-page="admin"></section></main><script>window.businessSession={user:{id:'admin-1',role:'Admin'}};window.api=async(p,method='GET',body)=>{const r=await fetch(p,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const v=await r.json();if(!r.ok)throw Error(v.title||'Chưa tải được');return v;};</script><script src="/admin/admin.js"></script><script src="/system-config-controller.js"></script></body></html>`);
   const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep))return res.writeHead(404).end();
   fs.readFile(file,(e,b)=>{if(e)return res.writeHead(404).end();res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/plain');res.end(b);});
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -61,11 +62,9 @@ const baseline={groups:[{kind:'providers',title:'Kết nối & xử lý AI',desc
   await page.waitForTimeout(50);assert.equal(await secret.count(),0);release();await secret.waitFor();assert.equal(await secret.inputValue(),'');
   fs.mkdirSync(out,{recursive:true});
   for(const theme of ['light','dark'])for(const width of [1440,768,390]){
-   await page.setViewportSize({width,height:1000});await page.evaluate(t=>{document.documentElement.dataset.theme=t;document.querySelector('.bt-admin-shell').dataset.theme=t;},theme);await page.waitForTimeout(50);
+   await page.setViewportSize({width,height:1000});await page.evaluate(t=>{document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark');document.querySelector('.bt-admin-shell').dataset.theme=t;},theme);await page.waitForTimeout(50);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,theme+'/'+width);
-   const colors=await panel.locator('[data-badge-size]').first().evaluate(n=>({text:getComputedStyle(n).color,bg:getComputedStyle(n).backgroundColor}));
-   const lum=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(v=>+v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-   assert.ok((Math.max(lum(colors.text),lum(colors.bg))+.05)/(Math.min(lum(colors.text),lum(colors.bg))+.05)>=4.5,theme+' badge contrast');
+   assert.ok(await getContrast(panel.locator('[data-slot="badge"]').first())>=4.5,theme+' badge contrast');
    if(width===390)assert.ok((await publish.boundingBox()).height>=44);
    await page.screenshot({path:path.join(out,theme+'-'+width+'.png'),fullPage:true});
   }

@@ -31,7 +31,7 @@ const assert=require('node:assert/strict');
   await route.fulfill({json});
  });
  await page.goto('http://127.0.0.1:5188/#research');await page.locator('.topic-toolbar h2').getByText('FPT',{exact:true}).waitFor();
- await page.getByRole('tab',{name:'Theo dõi',exact:true}).click();const host=page.locator('.topic-follow');await host.getByRole('button',{name:'YouTube · Bài 0',exact:true}).waitFor();
+ await page.getByRole('tab',{name:'Cài đặt',exact:true}).click();const host=page.locator('.topic-follow');await host.getByRole('button',{name:'YouTube · Bài 0',exact:true}).waitFor();
  assert.equal(await host.locator('.topic-follow-event').count(),20);assert.equal(writes.length,0);
  failFilter=true;await host.getByLabel('Lọc lịch theo dõi',{exact:true}).selectOption('changes');await host.getByText('Tạm lỗi tải lịch sử',{exact:true}).waitFor();assert.equal(await host.getByLabel('Lọc lịch theo dõi',{exact:true}).inputValue(),'all');assert.equal(await host.locator('.topic-follow-event').count(),20);failFilter=false;
  fail=true;await host.getByRole('button',{name:'Cũ hơn',exact:true}).click();await host.getByText('Tạm lỗi tải lịch sử',{exact:true}).waitFor();assert.equal(await host.getByRole('button',{name:'YouTube · Bài 0',exact:true}).count(),1);

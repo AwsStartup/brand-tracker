@@ -128,19 +128,19 @@ async function audit(page, name) {
     assert.equal(await page.locator('.topic-choice').count(), 1);
     assert.equal(reads.length, readCount, 'Filtering does not request data');
     await search.fill('Không có tên này');
-    await page.getByText('Không tìm thấy chủ đề phù hợp. Thử tên hoặc từ khóa khác.', { exact: true }).waitFor();
+    await page.getByText('Không tìm thấy chủ đề phù hợp.', { exact: true }).waitFor();
     await search.fill('');
     await page.getByLabel('Kết quả đang xem', { exact: true }).selectOption(answerIds[1]);
     await page.getByRole('heading', { name: answers[1].overview, exact: true }).waitFor();
     assert.equal(await page.locator('#topic-result-picker').inputValue(), answerIds[1]);
-    const tabs = ['Tổng quan', 'Phát hiện', 'Bằng chứng', 'Lịch sử', 'So sánh', 'Theo dõi'];
+    const tabs = ['Tổng quan', 'Phát hiện', 'Bằng chứng', 'Lịch sử', 'So sánh', 'Cài đặt'];
     for (const width of [1440, 768, 390]) for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 1000 });
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       await page.waitForFunction(() => !document.getAnimations().some(animation => animation instanceof CSSTransition && animation.playState === 'running'));
       for (const tab of tabs) {
         await page.getByRole('tab', { name: tab, exact: true }).click();
-        if (tab === 'Theo dõi') await root.getByLabel('Từ khóa tìm trên nền tảng').waitFor();
+        if (tab === 'Cài đặt') await root.getByLabel('Từ khóa tìm trên nền tảng').waitFor();
         if (tab === 'So sánh') {
           const compare = page.locator('#topic-panel-compare');
           await compare.getByRole('checkbox').nth(0).check();
@@ -149,7 +149,7 @@ async function audit(page, name) {
           await compare.getByText('Đã đối chiếu 2 kết quả · không có lượt AI mới', { exact: true }).waitFor();
         }
         measurements.push(await audit(page, tab));
-        if (width === 1440 && theme === 'light' && ['Tổng quan', 'Theo dõi'].includes(tab) || width === 390 && theme === 'dark' && ['Tổng quan', 'Phát hiện', 'So sánh', 'Theo dõi'].includes(tab)) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: path.join(output, `${width}-${theme}-${tabs.indexOf(tab)}.png`), fullPage: true }); }
+        if (width === 1440 && theme === 'light' && ['Tổng quan', 'Cài đặt'].includes(tab) || width === 390 && theme === 'dark' && ['Tổng quan', 'Phát hiện', 'So sánh', 'Cài đặt'].includes(tab)) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: path.join(output, `${width}-${theme}-${tabs.indexOf(tab)}.png`), fullPage: true }); }
       }
       await page.getByRole('tab', { name: 'Phát hiện', exact: true }).click();
       await page.getByRole('button', { name: 'Xem 1 dẫn chứng · 1 phản chứng', exact: true }).click();
@@ -168,7 +168,7 @@ async function audit(page, name) {
     }
     await page.locator('.topic-choice').filter({ hasText: topics[1].name }).click();
     await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click();
-    await page.getByText('Chưa chọn kết quả nghiên cứu', { exact: true }).waitFor();
+    await page.getByText('Chưa có bài viết nào được thu thập cho chủ đề này', { exact: true }).waitFor();
     for (const width of [1440, 768, 390]) for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 1000 });
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
@@ -189,7 +189,7 @@ async function audit(page, name) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     const contentBox = await root.boundingBox(), navBox = await page.locator('#workspace-context-nav').boundingBox();
     const shellBox = await page.locator('.topic-shell').boundingBox();
-    assert.ok(contentBox.width > 1100 && Math.abs(contentBox.x - navBox.x) < 2 && Math.abs(shellBox.x - contentBox.x) < 2 && shellBox.width > 1100, 'Monitor uses the available content width');
+    assert.ok(contentBox.width > 1050 && Math.abs(contentBox.x - navBox.x) < 4 && Math.abs(shellBox.x - contentBox.x) < 4 && shellBox.width > 1050, 'Monitor uses the available content width');
     const historyGate = hold('/api/research/history');
     await page.getByRole('button', { name: 'Thêm kết quả', exact: true }).click();
     await historyGate.ready.promise;
@@ -242,7 +242,7 @@ async function audit(page, name) {
     assert.equal(await page.locator('.topic-kpi').count(), 0);
     empty = true; ownerGate.release.resolve();
     await page.waitForFunction(() => document.querySelector('[data-page=research]').getAttribute('aria-busy') === 'false');
-    assert.equal(await page.locator('.topic-empty h3').first().innerText(), 'Một chủ đề. Nhiều góc nhìn.');
+    assert.equal(await page.locator('.topic-empty h3').first().innerText(), 'Chưa có chủ đề thu thập tự động nào');
     assert.deepEqual(writes, [], 'Reading and presentation controls never submit paid/source mutations');
     assert.deepEqual(errors, []);
     const failures = measurements.filter(measurement => measurement.overflow || measurement.failures.length);

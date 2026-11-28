@@ -29,7 +29,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await route.fulfill({json});
  });
  await page.goto('http://127.0.0.1:5188/#research');await page.locator('.topic-toolbar h2').getByText(topic.name,{exact:true}).waitFor();
- await page.getByRole('tab',{name:'Theo dõi',exact:true}).click();const panel=page.locator('#topic-panel-watch');await panel.getByText('Chưa theo dõi',{exact:true}).waitFor();assert.equal(writes.length,0);
+ await page.getByRole('tab',{name:'Cài đặt',exact:true}).click();const panel=page.locator('#topic-panel-watch');await panel.getByText('Chưa theo dõi',{exact:true}).waitFor();assert.equal(writes.length,0);
  await panel.getByRole('button',{name:'Bật theo dõi từ bản nháp',exact:true}).click();let dialog=page.getByRole('dialog');await dialog.getByText('FPT lỗi mạng',{exact:true}).waitFor();assert.equal(writes.length,0);
  assert.equal(await dialog.getByRole('checkbox').isDisabled(),true);assert.equal(await dialog.getByRole('checkbox').isChecked(),false);
  await dialog.getByRole('button',{name:'Xác nhận bật theo dõi',exact:true}).click();await panel.getByText('Đang theo dõi',{exact:true}).waitFor();assert.equal(writes.length,1);assert.equal(writes[0].body.emailEnabled,false);assert.equal(writes[0].body.draftRevision,1);

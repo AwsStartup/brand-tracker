@@ -1,7 +1,16 @@
 // Runtime spot audit for opaque CRM surfaces; this is not a full WCAG certification.
 module.exports = async function auditCrm(page) {
   return page.locator('#crm-workspace').evaluate(root => {
-    const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+    const canvas=document.createElement('canvas');
+ const context=canvas.getContext('2d',{willReadFrequently:true});
+ const rgb=s=>{
+  if (s.startsWith('rgb')) return (s.match(/[\d.]+/g)||[]).map(Number);
+  context.clearRect(0,0,1,1);
+  context.fillStyle=s;
+  context.fillRect(0,0,1,1);
+  const [r,g,b,a]=context.getImageData(0,0,1,1).data;
+  return [r,g,b,a/255];
+ };
     const luminance = c => c.slice(0, 3).map(v => {
       const n = v / 255; return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4;
     }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);

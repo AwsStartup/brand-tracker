@@ -1,5 +1,5 @@
 // Verifies Clean URLs, Enterprise Command Palette (Ctrl+K), Dual SePay VietQR + VNPay Sandbox Checkout,
-// and Twenty UI React 19 Crawl API Free Trial & Encrypted Cookie Vault.
+// and Metronic React Crawl API Free Trial & Encrypted Cookie Vault.
 const { chromium } = require('../../tools/native-search/node_modules/playwright');
 const assert = require('node:assert/strict');
 const withStaticUI = require('./static-ui-server.cjs');
@@ -141,9 +141,9 @@ const withStaticUI = require('./static-ui-server.cjs');
 
       // 1. Direct Clean URL entry to /checkout/:orderId renders both SePay VietQR & VNPay Sandbox cards!
       await page.goto(`${base}/checkout/${orderId}`);
-      await page.getByText('Chuyển khoản Ngân hàng 24/7', { exact: true }).waitFor();
-      await page.getByText('Thẻ ATM Nội địa / Quốc tế / VNPay-QR', { exact: true }).waitFor();
-      assert.equal(await page.locator('.bt-vietqr-frame img').isVisible(), true);
+      await page.getByRole('heading', { name: 'Chuyển khoản ngân hàng qua VietQR', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Thanh toán qua VNPay Sandbox', exact: true }).waitFor();
+      assert.equal(await page.getByRole('img', { name: /Mã VietQR thanh toán đơn/ }).isVisible(), true);
       assert.equal(await page.getByRole('button', { name: 'Thanh toán qua VNPay →', exact: true }).isVisible(), true);
 
       // 2. Alt+K Enterprise Command Palette opens & navigates cleanly via History API without reload!
@@ -156,10 +156,11 @@ const withStaticUI = require('./static-ui-server.cjs');
       await page.waitForFunction(() => location.pathname === '/admin/system-config');
       assert.equal(await page.evaluate(() => location.hash), '');
 
-      // 3. Twenty UI React 19 Crawl Vault renders Free Trial API Quota meters & Frozen Cookie Session safety banner!
+      // 3. Metronic Crawl Vault renders free-tier quota meters and frozen-session status.
       await page.getByText('Cổng API Free Trial & Kho Phiên Playwright/Cookie', { exact: true }).waitFor();
       await page.getByText('YouTube Data API v3', { exact: true }).waitFor();
       await page.getByText('Serper.dev Google Search API', { exact: true }).waitFor();
+      assert.ok(await page.getByRole('progressbar', { name: 'Mức sử dụng hạn ngạch hằng ngày' }).count() > 0);
       await page.getByRole('tab', { name: /Kho Cookie & Playwright/ }).click();
       await page.getByText('Đã đóng băng an toàn', { exact: true }).waitFor();
       await page.getByText('NativeSearchChallenge', { exact: false }).waitFor();

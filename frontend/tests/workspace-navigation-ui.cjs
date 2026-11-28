@@ -44,6 +44,8 @@ async function auditNavigation(page){
    const request=route.request(),p=new URL(request.url()).pathname;let json=[];
    if(request.method()!=='GET')writes.push({path:p,body:request.postDataJSON()});
    if(p==='/api/account/me')json={enabled:sessionMode!=='api-key',user:['api-key','Guest'].includes(sessionMode)?null:{id:'11111111-1111-1111-1111-111111111111',name:'UI fixture operator',email:'fixture@example.test',role:sessionMode},entitlement:{plan:'Fixture',used:0,limit:10,end:'2026-12-01T00:00:00Z'}};
+   else if(p==='/api/dashboard/overview')json={asOfUtc:'2026-11-27T08:00:00Z',asOfDate:'2026-11-27',days:14,timeZone:'Asia/Ho_Chi_Minh',brandsCount:1,openCases:0,inProgressCases:0,waitingCases:0,resolvedCases30d:0,totalCases:0,totalActions:0,doneActions:0,overdueActions:0,dueSoonActions:0,totalEvidence:0,storedPosts:0,storedComments:0,trackedTopics:0,savedAnswers:0,stages:[],priorities:[],daily:[],sources:[],brands:[],upcomingActions:[],recentActivities:[],recentThreads:[],alerts:[]};
+   else if(p==='/api/crm/calendar')json={asOfDate:'2026-11-27',timeZone:'Asia/Ho_Chi_Minh',events:[]};
    else if(p==='/api/account/csrf')json={token:'fixture-only'};
    else if(p==='/api/billing/subscription')json={current:{plan:'Fixture',used:0,limit:10,end:'2026-12-01T00:00:00Z'},remaining:10,upcomingCount:0,upcoming:[]};
    else if(p==='/api/billing/plans')json={plans:[],proposals:[],checkoutEnabled:false,freeSearchLimit:10};
@@ -60,7 +62,9 @@ async function auditNavigation(page){
    await route.fulfill({json});
   });
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
-  await page.waitForFunction(()=>window.businessSession?.user && document.body.dataset.workspaceSection==='brands');
+  await page.waitForFunction(()=>window.businessSession?.user && document.body.dataset.workspaceRoute==='dashboard');
+  await page.evaluate(()=>showPage('brands'));
+  await page.waitForFunction(()=>document.body.dataset.workspaceSection==='brands');
   await page.locator('.crm-brand-card').waitFor();
   await page.getByRole('heading',{name:'Danh bạ thương hiệu',exact:true}).waitFor();
   assert.equal(await page.locator('#workspace-primary-nav a').count(),5);
