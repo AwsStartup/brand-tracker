@@ -21,3 +21,7 @@
 :root[data-theme] .research-form input:disabled{opacity:.65}
 @media(max-width:640px){:root[data-theme] .discovery .research-form{padding:12px;gap:12px 8px}.research-form .research-modes button{font-size:12px;padding:8px}.research-form .discovery-input{grid-column:1/-1}.research-form .search-bottom{grid-column:1/-1;grid-row:6}.research-form .search-bottom button{width:100%}.research-form .research-examples{gap:6px}.research-form .research-examples>span{width:100%}}
 .research-branch-coverage{margin:12px 0;font-size:13px}.research-branch-coverage ul{padding-left:18px;margin:8px 0}.research-branch-coverage li{padding:3px 0;line-height:1.6;overflow-wrap:anywhere}.research-branch-coverage .text-button{padding:2px 0;min-height:28px}.research-branch-coverage summary,.research-finding-basis summary{cursor:pointer}.research-finding-basis .hint{margin:8px 0;font-size:12px}
+.bt-playbook-well{background:#F6F8FC;border:1px dashed #DCE3EE;color:#071437}
+html[data-theme=dark] .bt-playbook-well{background:#151724;border-color:#2C3047;color:#F8FAFC}
+.bt-playbook-crm-dialog .bt-auto-modal-box{max-width:580px;width:min(580px,94vw)}
+@media(max-width:640px){.research-finding button,.bt-playbook-crm-dialog button,.bt-playbook-crm-dialog select,.bt-playbook-crm-dialog input{min-height:44px}}

@@ -507,6 +507,13 @@
       staleBadge.hidden = !row.stale;
       authorRow.appendChild(staleBadge);
 
+      if (row.suggestedSentiment && row.suggestedSentiment !== 'Unknown' && row.origin !== 'human') {
+        var sentNames = { Negative: 'Tiêu cực', Positive: 'Tích cực', Mixed: 'Hỗn hợp khen/chê', Neutral: 'Trung tính' };
+        var pct = typeof row.suggestedConfidence === 'number' ? ' · ' + Math.round(row.suggestedConfidence * 100) + '%' : '';
+        var aiBadge = el('span', 'bt-badge bt-badge-rule', 'Gợi ý ONNX: ' + (sentNames[row.suggestedSentiment] || row.suggestedSentiment) + pct);
+        authorRow.appendChild(aiBadge);
+      }
+
       metaColumn.appendChild(authorRow);
 
       var revText = el(

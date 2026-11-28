@@ -114,6 +114,315 @@
     sym.innerHTML = `<span class="symbol-label bg-light-${tone} text-${tone}"><i class="ki-duotone ki-${name} fs-3 text-${tone}">${sp}</i></span>`;
     return sym;
   }
+
+  const AREA_LABELS = {
+    Product: 'Sản phẩm & Kỹ thuật',
+    Operations: 'Vận hành dịch vụ',
+    CustomerSupport: 'Chăm sóc khách hàng',
+    Pricing: 'Giá & Thanh toán',
+    Communication: 'Truyền thông'
+  };
+  const PRIORITY_BADGES = {
+    Critical: ['Khẩn cấp', 'danger'],
+    High: ['Ưu tiên cao', 'warning'],
+    Normal: ['Bình thường', 'primary'],
+    Low: ['Theo dõi', 'info']
+  };
+
+  async function openPlaybookToCrmModal(finding, focusName) {
+    if (!window.businessSession?.user) { showPage('crm'); return; }
+    let brands = [];
+    try { brands = await api('/api/crm/brands'); } catch { showPage('crm'); return; }
+    if (!Array.isArray(brands) || brands.length === 0) { showPage('brands'); return; }
+
+    const existingDialog = document.getElementById('bt-playbook-crm-modal');
+    if (existingDialog) existingDialog.remove();
+
+    const dialog = el('dialog', null, 'bt-auto-modal bt-collect-tpl-dialog');
+    dialog.id = 'bt-playbook-crm-modal';
+    dialog.setAttribute('aria-label', 'Chuyển giải pháp đề xuất sang hồ sơ CRM');
+    const box = el('div', null, 'bt-auto-modal-box bt-collect-tpl-box');
+    const head = el('div', null, 'bt-collect-tpl-head');
+    const headText = el('div');
+    headText.append(
+      el('h3', 'Khởi tạo Hồ sơ Vấn đề & Hành động CRM', 'fs-5 fw-bolder mb-1'),
+      el('p', 'Kiểm tra và chỉnh sửa đề xuất trước khi lưu vào không gian CRM riêng của bạn.', 'bt-collect-tpl-sub mb-0')
+    );
+    const closeBtn = el('button', 'Đóng', 'bt-modal-close-btn'); closeBtn.type = 'button';
+    closeBtn.onclick = () => { dialog.close(); dialog.remove(); };
+    head.append(headText, closeBtn);
+
+    const pb = finding.playbook;
+    const body = el('form', null, 'd-grid gap-3 mt-3');
+    const brandField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    brandField.append(el('span', 'Thương hiệu áp dụng'));
+    const brandSelect = el('select', null, 'form-select form-select-sm');
+    const normFocus = (focusName || '').trim().toLowerCase();
+    for (const b of brands) {
+      const opt = new Option(b.name, b.id);
+      if (normFocus && b.name.toLowerCase().includes(normFocus)) opt.selected = true;
+      brandSelect.append(opt);
+    }
+    brandField.append(brandSelect);
+
+    const titleField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    titleField.append(el('span', 'Tiêu đề vấn đề'));
+    const titleInput = el('input', null, 'form-control form-control-sm');
+    titleInput.maxLength = 160; titleInput.required = true; titleInput.value = (finding.title || '').slice(0, 160);
+    titleField.append(titleInput);
+
+    const prioField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    prioField.append(el('span', 'Mức độ ưu tiên'));
+    const prioSelect = el('select', null, 'form-select form-select-sm');
+    for (const [val, [lbl]] of Object.entries(PRIORITY_BADGES)) {
+      const opt = new Option(lbl, val);
+      if ((pb?.suggestedPriority || 'Normal') === val) opt.selected = true;
+      prioSelect.append(opt);
+    }
+    prioField.append(prioSelect);
+
+    const descField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    descField.append(el('span', 'Mô tả & Giả thuyết nguyên nhân'));
+    const descArea = el('textarea', null, 'form-control form-control-sm');
+    descArea.rows = 3; descArea.maxLength = 4000;
+    descArea.value = [
+      finding.observation ? `Quan sát: ${finding.observation}` : '',
+      finding.inference ? `Nguyên nhân giả định: ${finding.inference}` : '',
+      finding.hypothesis ? `Giải pháp đề xuất: ${finding.hypothesis}` : '',
+      finding.validationStep ? `Bước kiểm chứng: ${finding.validationStep}` : ''
+    ].filter(Boolean).join('\n\n').slice(0, 4000);
+    descField.append(descArea);
+
+    const actionsWrap = el('div', null, 'border border-dashed rounded p-3 d-grid gap-2');
+    actionsWrap.append(el('strong', 'Hành động gợi ý đưa vào checklist CRM', 'fs-7'));
+    const actionChecks = [];
+    const proposedActions = pb?.actions?.length ? pb.actions : (finding.hypothesis ? [{ title: finding.hypothesis.slice(0, 140), notes: finding.validationStep || '', suggestedRole: 'Người phụ trách', verificationMetric: '' }] : []);
+    for (const act of proposedActions) {
+      const row = el('label', null, 'd-flex align-items-start gap-2 fs-7');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
+      const txt = el('span', `${act.title}${act.suggestedRole ? ' · [' + act.suggestedRole + ']' : ''}`);
+      row.append(cb, txt); actionsWrap.append(row);
+      actionChecks.push({ cb, act });
+    }
+
+    const statusMsg = el('p', '', 'hint mb-0');
+    const footer = el('div', null, 'd-flex justify-content-end gap-2 pt-2');
+    const cancelBtn = el('button', 'Hủy', 'secondary'); cancelBtn.type = 'button';
+    cancelBtn.onclick = () => { dialog.close(); dialog.remove(); };
+    const saveBtn = el('button', 'Tạo hồ sơ & Hành động CRM →', 'btn btn-sm btn-primary fw-bold'); saveBtn.type = 'submit';
+    footer.append(cancelBtn, saveBtn);
+
+    body.append(brandField, titleField, prioField, descField);
+    if (actionChecks.length) body.append(actionsWrap);
+    body.append(statusMsg, footer);
+    box.append(head, body);
+    dialog.append(box);
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) { dialog.close(); dialog.remove(); } });
+    document.body.append(dialog);
+    dialog.showModal?.();
+
+    body.onsubmit = async ev => {
+      ev.preventDefault();
+      saveBtn.disabled = true; statusMsg.textContent = 'Đang khởi tạo hồ sơ vấn đề và các hành động kiểm chứng…';
+      try {
+        const caseId = crypto.randomUUID();
+        await api('/api/crm/cases/' + caseId, 'PUT', {
+          brandId: brandSelect.value,
+          title: titleInput.value.trim(),
+          description: descArea.value.trim(),
+          stage: 'New',
+          priority: prioSelect.value,
+          dueDate: null,
+          resolution: '',
+          revision: 0
+        });
+        for (const { cb, act } of actionChecks) {
+          if (!cb.checked) continue;
+          const notes = [act.notes, act.suggestedRole ? `Vai trò gợi ý: ${act.suggestedRole}` : '', act.verificationMetric ? `Chỉ số kiểm chứng: ${act.verificationMetric}` : ''].filter(Boolean).join('\n').slice(0, 2000);
+          await api(`/api/crm/cases/${caseId}/actions/${crypto.randomUUID()}`, 'PUT', {
+            title: (act.title || 'Thực hiện bước kiểm chứng').slice(0, 160),
+            notes,
+            status: 'Todo',
+            dueDate: null,
+            revision: 0
+          });
+        }
+        for (const cite of (finding.evidence || []).slice(0, 4)) {
+          await api(`/api/crm/cases/${caseId}/evidence/${crypto.randomUUID()}`, 'PUT', {
+            title: `Trích dẫn từ ${cite.source || 'nguồn công khai'}`.slice(0, 160),
+            url: cite.permalink || '',
+            note: (`[${cite.contentId}] "${cite.quote}"`).slice(0, 4000),
+            revision: 0
+          });
+        }
+        dialog.close(); dialog.remove();
+        showPage('crm');
+        await window.BrandTrackerCrm?.openCase?.(caseId);
+      } catch (err) {
+        statusMsg.textContent = err?.message || 'Chưa tạo được hồ sơ CRM. Hãy kiểm tra lại thông tin.';
+        saveBtn.disabled = false;
+      }
+    };
+  }
+  const PRIO_BADGES = {
+    Critical: ['Khẩn cấp', 'danger'],
+    High: ['Ưu tiên cao', 'warning'],
+    Normal: ['Bình thường', 'primary'],
+    Low: ['Theo dõi', 'info']
+  };
+  let playbookDialog = null;
+  async function openPlaybookCrmDialog(finding, answer) {
+    playbookDialog?.close();
+    playbookDialog?.remove();
+    const dlg = el('dialog', null, 'bt-auto-modal bt-playbook-crm-dialog');
+    dlg.addEventListener('click', ev => { if (ev.target === dlg) { dlg.close(); dlg.remove(); } });
+    dlg.setAttribute('aria-label', 'Chuyển giải pháp đề xuất sang CRM');
+    const box = el('div', null, 'bt-auto-modal-box p-5');
+    const head = el('div', null, 'd-flex align-items-center justify-content-between gap-3 pb-3 mb-3 border-bottom');
+    const titleWrap = el('div', null, 'd-flex align-items-center gap-3 min-w-0');
+    titleWrap.append(kiIcon('rocket', 2, 'primary', 'symbol-35px'), el('h3', 'Tạo hồ sơ xử lý vấn đề & hành động CRM', 'fs-5 fw-bolder mb-0'));
+    const closeBtn = el('button', 'Đóng', 'bt-modal-close-btn'); closeBtn.type = 'button';
+    closeBtn.onclick = () => { dlg.close(); dlg.remove(); };
+    head.append(titleWrap, closeBtn);
+    box.append(head);
+
+    const status = el('p', 'Đang tải danh sách thương hiệu của bạn…', 'hint mb-3');
+    status.setAttribute('role', 'status');
+    box.append(status);
+    dlg.append(box);
+    document.body.append(dlg);
+    playbookDialog = dlg;
+    dlg.showModal?.();
+
+    let brands = [];
+    try { brands = await api('/api/crm/brands') || []; } catch (err) {
+      status.textContent = err.message || 'Không tải được danh sách thương hiệu.';
+      return;
+    }
+    if (!brands.length) {
+      status.textContent = 'Bạn cần khởi tạo ít nhất một hồ sơ thương hiệu trước khi lưu vấn đề CRM.';
+      const goBrands = el('button', 'Mở trang Thương hiệu →', 'btn btn-sm btn-primary fw-bold');
+      goBrands.type = 'button';
+      goBrands.onclick = () => { dlg.close(); dlg.remove(); showPage('brands'); };
+      box.append(goBrands);
+      return;
+    }
+
+    status.textContent = 'Kiểm tra và chỉnh sửa đề xuất trước khi tạo hồ sơ CRM (AI không tự động lưu khi chưa xác nhận).';
+    const pb = finding.playbook;
+    const focusName = (answer?.plan?.scope?.focus || '').trim().toLowerCase();
+    const form = el('form', null, 'd-grid gap-3');
+
+    const brandField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    brandField.append(el('span', 'Thương hiệu'));
+    const brandSel = el('select', null, 'form-select form-select-sm');
+    for (const b of brands) {
+      const opt = new Option(b.name, b.id);
+      if (focusName && b.name.trim().toLowerCase().includes(focusName)) opt.selected = true;
+      brandSel.append(opt);
+    }
+    brandField.append(brandSel);
+
+    const titleField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    titleField.append(el('span', 'Tên vấn đề CRM'));
+    const titleInp = el('input', null, 'form-control form-control-sm');
+    titleInp.maxLength = 160; titleInp.required = true; titleInp.value = (finding.title || '').slice(0, 160);
+    titleField.append(titleInp);
+
+    const prioField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    prioField.append(el('span', 'Mức độ ưu tiên'));
+    const prioSel = el('select', null, 'form-select form-select-sm');
+    for (const [val, lbl] of [['Normal', 'Bình thường'], ['High', 'Cao'], ['Critical', 'Khẩn cấp'], ['Low', 'Thấp']]) {
+      const opt = new Option(lbl, val);
+      if ((pb?.suggestedPriority || 'Normal') === val) opt.selected = true;
+      prioSel.append(opt);
+    }
+    prioField.append(prioSel);
+
+    const descParts = [
+      finding.observation ? `Quan sát từ phản hồi: ${finding.observation}` : '',
+      finding.inference ? `Nguyên nhân giả thuyết: ${finding.inference}` : '',
+      finding.hypothesis ? `Giải pháp đề xuất: ${finding.hypothesis}` : '',
+      finding.validationStep ? `Bước kiểm chứng: ${finding.validationStep}` : ''
+    ].filter(Boolean).join('\n\n');
+    const descField = el('label', null, 'd-grid gap-1 fw-semibold fs-7');
+    descField.append(el('span', 'Mô tả & Giả thuyết nguyên nhân'));
+    const descArea = el('textarea', null, 'form-control form-control-sm');
+    descArea.rows = 4; descArea.maxLength = 4000; descArea.value = descParts.slice(0, 4000);
+    descField.append(descArea);
+
+    const actionChecks = [];
+    const rawActions = pb?.actions?.length ? pb.actions : (finding.hypothesis ? [{ title: finding.hypothesis.slice(0, 150), notes: finding.validationStep || '', suggestedRole: 'Vận hành', verificationMetric: finding.validationStep || '' }] : []);
+    if (rawActions.length) {
+      const actWrap = el('div', null, 'bt-playbook-well p-3 rounded');
+      actWrap.append(el('strong', `Hành động khắc phục gợi ý (${rawActions.length})`, 'd-block fs-7 mb-2'));
+      rawActions.forEach((act, idx) => {
+        const row = el('label', null, 'd-flex align-items-start gap-2 py-1 fs-7');
+        const cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
+        const txt = el('span', `${act.title}${act.suggestedRole ? ' · [' + act.suggestedRole + ']' : ''}`);
+        row.append(cb, txt);
+        actWrap.append(row);
+        actionChecks.push({ cb, act, idx });
+      });
+      form.append(brandField, titleField, prioField, descField, actWrap);
+    } else {
+      form.append(brandField, titleField, prioField, descField);
+    }
+
+    const btnRow = el('div', null, 'd-flex flex-wrap justify-content-end gap-2 pt-2');
+    const cancelB = el('button', 'Hủy', 'secondary'); cancelB.type = 'button';
+    cancelB.onclick = () => { dlg.close(); dlg.remove(); };
+    const saveB = el('button', 'Xác nhận tạo hồ sơ CRM →', 'btn btn-sm btn-primary fw-bold'); saveB.type = 'submit';
+    btnRow.append(cancelB, saveB);
+    form.append(btnRow);
+    box.append(form);
+
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      saveB.disabled = true; status.textContent = 'Đang tạo hồ sơ vấn đề, hành động và gắn dẫn chứng…';
+      try {
+        const caseId = crypto.randomUUID();
+        await api('/api/crm/cases/' + caseId, 'PUT', {
+          brandId: brandSel.value,
+          title: titleInp.value.trim(),
+          description: descArea.value.trim(),
+          stage: 'New',
+          priority: prioSel.value,
+          dueDate: null,
+          resolution: '',
+          revision: 0
+        });
+        for (const item of actionChecks.filter(x => x.cb.checked)) {
+          const notes = [item.act.suggestedRole ? `Vai trò gợi ý: ${item.act.suggestedRole}` : '', item.act.verificationMetric ? `Kiểm chứng: ${item.act.verificationMetric}` : '', item.act.notes || ''].filter(Boolean).join('\n').slice(0, 2000);
+          await api(`/api/crm/cases/${caseId}/actions/${crypto.randomUUID()}`, 'PUT', {
+            title: (item.act.title || 'Thực hiện cải thiện').slice(0, 160),
+            notes,
+            status: 'Todo',
+            dueDate: null,
+            revision: 0
+          });
+        }
+        for (const cite of (finding.evidence || []).slice(0, 5)) {
+          const validUrl = cite.permalink && /^https?:\/\//i.test(cite.permalink) ? cite.permalink : '';
+          const noteText = `[${cite.source}] ${cite.quote}`.slice(0, 4000);
+          if (validUrl || noteText.length >= 10) {
+            await api(`/api/crm/cases/${caseId}/evidence/${crypto.randomUUID()}`, 'PUT', {
+              title: `Trích dẫn gốc (${cite.source})`.slice(0, 160),
+              url: validUrl,
+              note: noteText,
+              revision: 0
+            });
+          }
+        }
+        dlg.close(); dlg.remove();
+        showPage('crm');
+        await window.BrandTrackerCrm?.openCase?.(caseId);
+      } catch (err) {
+        saveB.disabled = false;
+        status.textContent = err.message || 'Chưa tạo được hồ sơ CRM. Vui lòng thử lại.';
+      }
+    };
+  }
   function render(answer) {
     queueMicrotask(()=>window.dispatchEvent(new CustomEvent('research-answer-rendered',{detail:answer})));
     const area = $('discovery-results'); area.replaceChildren();
@@ -146,6 +455,24 @@
       window.BrandTrackerMetronic?.animateCountUp?.(numNode, rawNum, kVal);
     }
     leadBody.append(kpiStrip);
+    if (c.sentiment && c.sentiment.assessedComments > 0) {
+      const s = c.sentiment;
+      const sentStrip = el('div', null, 'bt-playbook-well rounded p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2');
+      const left = el('div', null, 'd-flex align-items-center gap-2');
+      left.append(kiIcon('filter-search', 3, 'info', 'symbol-35px'),
+        el('div', `${s.localModelScored > 0 ? 'Phễu lọc đa tầng & Cảm xúc ONNX cục bộ' : 'Phễu lọc Pre-AI & Tín hiệu cảm xúc'} · Đã loại ${s.skippedNoise + s.brandExcluded} nhiễu/sai đối tượng`, 'fw-bold fs-7'));
+      const pills = el('div', null, 'd-flex flex-wrap gap-2');
+      for (const [lbl, cnt, tone] of [
+        ['Tiêu cực', s.negative, 'danger'],
+        ['Khen chê đan xen', s.mixed, 'warning'],
+        ['Tích cực', s.positive, 'success'],
+        ['Trung tính', s.neutral, 'info']
+      ]) {
+        pills.append(el('span', `${lbl}: ${cnt}`, `badge badge-light-${tone} fw-bold`));
+      }
+      sentStrip.append(left, pills);
+      leadBody.append(sentStrip);
+    }
     leadBody.append(el('p', `${c.selectedPosts} bài được chọn · ${c.sampledComments}/${c.availableComments} bình luận được đọc trong các bài đó · Khảo sát ${c.catalogPosts}/${c.availablePosts} bài trong phạm vi`, 'hint mb-1'));
     leadBody.append(el('p', 'Kết quả từ mẫu trong kho, chưa được người đánh giá xác nhận. Không phải thống kê toàn thị trường.', 'hint mb-2'));
     const branches=window.renderResearchBranchCoverage?.(c);if(branches)leadBody.append(branches);
@@ -185,6 +512,30 @@
         if (!text) continue; const part = el('div', null, 'research-part ' + cls); part.append(el('h4', label), el('p', text)); partsGrid.append(part);
       }
       cardBody.append(partsGrid);
+      if (finding.playbook && finding.playbook.actions?.length) {
+        const pb = finding.playbook;
+        const [prioText, prioTone] = PRIO_BADGES[pb.suggestedPriority] || PRIO_BADGES.Normal;
+        const pbBox = el('section', null, 'bt-playbook-well rounded p-4 mt-3');
+        const pbHead = el('div', null, 'd-flex flex-wrap align-items-center justify-content-between gap-2 mb-2');
+        const pbLeft = el('div', null, 'd-flex align-items-center gap-2');
+        pbLeft.append(kiIcon('setting-2', 2, 'primary', 'symbol-35px'),
+          el('strong', `Playbook hành động đề xuất · ${AREA_LABELS[pb.impactArea] || pb.impactArea}`, 'fs-6 fw-bold'));
+        const pbBadges = el('div', null, 'd-flex flex-wrap gap-2');
+        pbBadges.append(
+          el('span', prioText, `badge badge-light-${prioTone} fw-bold`),
+          el('span', pb.suggestedOwnerRole, 'badge badge-light-primary fw-semibold')
+        );
+        pbHead.append(pbLeft, pbBadges);
+        pbBox.append(pbHead);
+        const pbList = el('ol', null, 'mb-0 ps-4 d-grid gap-1 fs-7');
+        for (const act of pb.actions) {
+          const li = el('li');
+          li.append(el('strong', act.title), document.createTextNode(act.verificationMetric ? ` — Kiểm chứng: ${act.verificationMetric}` : ''));
+          pbList.append(li);
+        }
+        pbBox.append(pbList);
+        cardBody.append(pbBox);
+      }
       const actionRow = el('div', null, 'd-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 mt-3 border-top');
       const evidence = el('button', `Đối chiếu ${finding.evidence.length} dẫn chứng · ${finding.counterEvidence.length} trái chiều`, 'secondary');
       evidence.type='button';evidence.onclick=()=>window.inspectResearchFinding?.(finding);
@@ -192,7 +543,7 @@
       if (window.businessSession?.user) {
         const toCrm = el('button', 'Đưa vào xử lý vấn đề (CRM) →', 'btn btn-sm btn-primary fw-bold');
         toCrm.type = 'button';
-        toCrm.onclick = () => showPage('crm');
+        toCrm.onclick = () => openPlaybookCrmDialog(finding, answer);
         actionRow.append(toCrm);
       }
       cardBody.append(actionRow);

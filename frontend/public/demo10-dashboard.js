@@ -230,7 +230,70 @@
       return { ...hit, count, pct };
     });
 
+    const sent = data.sentiment || { scoredComments: 0, negative: 0, positive: 0, mixed: 0, neutral: 0, needsReview: 0, filteredNoiseComments: 0 };
+    const sentTotal = Math.max(1, sent.scoredComments || 0);
+    const negPct = sent.scoredComments > 0 ? Math.round(((sent.negative + sent.mixed) * 100) / sentTotal) : 0;
+    const posPct = sent.scoredComments > 0 ? Math.round((sent.positive * 100) / sentTotal) : 0;
+
     return `
+      <!-- Multi-Layer Pre-AI Filter & Local ONNX Sentiment Strip -->
+      <div class="card card-flush mb-5">
+        <div class="card-header py-4 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-3">
+            <span class="symbol symbol-35px"><span class="symbol-label bg-light-primary text-primary">${ki('shield-search', 'fs-3 text-primary', 2)}</span></span>
+            <div>
+              <h3 class="fs-5 fw-bolder mb-0">Phễu lọc đa tầng &amp; Phân cực cảm xúc (Local ONNX INT8)</h3>
+              <span class="text-muted fs-8">Tiền xử lý bình luận công khai trước khi gọi AI tổng hợp giải pháp</span>
+            </div>
+          </div>
+          <span class="badge badge-light-primary fw-bold">${sent.scoredComments.toLocaleString('vi-VN')} bình luận đã chấm cực tính</span>
+        </div>
+        <div class="card-body py-4">
+          <div class="row g-3">
+            <div class="col-6 col-xl-3">
+              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
+                <div>
+                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${(sent.negative + sent.mixed).toLocaleString('vi-VN')}</strong>
+                  <span class="fw-bold fs-8 d-block">Tiêu cực &amp; Hỗn hợp (${negPct}%)</span>
+                  <span class="text-muted fs-8 d-block">${sent.negative} tiêu cực · ${sent.mixed} khen/chê đan xen</span>
+                </div>
+                <span class="symbol symbol-35px"><span class="symbol-label bg-light-danger text-danger">${ki('information-5', 'fs-3 text-danger', 3)}</span></span>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
+                <div>
+                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${sent.positive.toLocaleString('vi-VN')}</strong>
+                  <span class="fw-bold fs-8 d-block">Tích cực &amp; Điểm mạnh (${posPct}%)</span>
+                  <span class="text-muted fs-8 d-block">Giữ làm đối chứng &amp; cơ hội phát huy</span>
+                </div>
+                <span class="symbol symbol-35px"><span class="symbol-label bg-light-success text-success">${ki('verify', 'fs-3 text-success', 2)}</span></span>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
+                <div>
+                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${sent.neutral.toLocaleString('vi-VN')}</strong>
+                  <span class="fw-bold fs-8 d-block">Vùng đệm Trung tính</span>
+                  <span class="text-muted fs-8 d-block">${sent.needsReview} mẫu cần kiểm duyệt kỹ</span>
+                </div>
+                <span class="symbol symbol-35px"><span class="symbol-label bg-light-info text-info">${ki('messages', 'fs-3 text-info', 5)}</span></span>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="border border-dashed rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
+                <div>
+                  <strong class="fs-3 fw-bolder d-block lh-1 mb-1">${(sent.filteredNoiseComments || 0).toLocaleString('vi-VN')}</strong>
+                  <span class="fw-bold fs-8 d-block">Đã lọc nhiễu MXH</span>
+                  <span class="text-muted fs-8 d-block">Minigame, chấm hóng &amp; spam quảng cáo</span>
+                </div>
+                <span class="symbol symbol-35px"><span class="symbol-label bg-light-warning text-warning">${ki('filter', 'fs-3 text-warning', 2)}</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Website Analytics / Research Dashboard (demo10/dist/dashboards/website-analytics.html) -->
       <div class="row g-5 g-xl-8 mb-5">
         <!-- Chart Widget 27: Corpus Composition -->
