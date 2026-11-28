@@ -29,7 +29,7 @@ try{
   else if(p.endsWith('/problem-graph'))json={nodes:[],edges:[]};
   else if(p.endsWith('/comment-quality'))json={observed:123,concreteCandidates:0,contextMissing:0,repeatedComments:0,items:[],nextOffset:null,snapshot:'fixture'};
   else if(p==='/api/research/communities')json={items:[]};
-  else if(p==='/api/config/evidence')json={};
+  else if(p==='/api/config/evidence'||p==='/api/config/public')json={};
   else if(['/api/research/audiences','/api/collection/schedules','/api/runs'].includes(p))json=[];
   else throw Error('Unexpected API '+p);
   await route.fulfill({json});
@@ -48,19 +48,23 @@ try{
  assert.equal(await page.locator('.conversation-card .bt-conv-row-title').first().getAttribute('title'),items[0].title);
  await page.screenshot({path:out+'/articles-light.png'});
  await page.locator('#theme-toggle').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await page.waitForTimeout(200);await page.screenshot({path:out+'/articles-dark.png'});
- await page.getByRole('button',{name:'Mở bài viết & bình luận →',exact:true}).first().click();await page.locator('#thread-comments .comment').nth(49).waitFor();
- assert.equal(await page.locator('#thread-comments .comment').count(),50);assert.ok(await page.evaluate(()=>scrollY<5),'plain thread opens at top');
+ await page.getByRole('button',{name:'Mở bài viết & bình luận →',exact:true}).first().click();await page.locator('#thread-comments .comment').nth(14).waitFor();
+ assert.equal(await page.locator('#thread-comments .comment').count(),15,'initial view paginates to 15 comments per page');assert.ok(await page.evaluate(()=>scrollY<5),'plain thread opens at top');
  const indent=await page.locator('#thread-comments .comment').evaluateAll(nodes=>nodes.slice(0,3).map(n=>parseFloat(getComputedStyle(n).marginLeft)));assert.ok(indent[1]>indent[0]);assert.equal(indent[2],indent[0]);
- await page.getByRole('button',{name:'Xem thêm 50 bình luận',exact:true}).click();await page.getByRole('alert').getByText('Mất kết nối thử nghiệm').waitFor();assert.equal(await page.locator('#thread-comments .comment').count(),50);
- await page.getByRole('button',{name:'Xem thêm 50 bình luận',exact:true}).click();await page.locator('#thread-comments .comment').nth(99).waitFor();assert.equal(await page.locator('#thread-comments .comment').count(),100);
- await page.getByRole('button',{name:'Xem thêm 50 bình luận',exact:true}).click();await page.locator('#thread-comments .comment').nth(122).waitFor();assert.equal(await page.locator('#thread-comments .comment').count(),123);assert.equal(await page.getByRole('button',{name:'Xem thêm 50 bình luận',exact:true}).isVisible(),false);
- await page.evaluate(id=>openThread(id,'c120'),postIds[0]);assert.ok(await page.locator('#comment-c120').isVisible());assert.equal(await page.locator('#thread-comments .comment').count(),23,'deep link requests only its page');
+ // Page 2 instant client switch
+ await page.getByRole('button',{name:'Trang bình luận sau',exact:true}).click();await page.locator('#comment-c15').waitFor();assert.equal(await page.locator('#thread-comments .comment').count(),15);
+ // Server batch load failure & retry
+ await page.getByRole('button',{name:'Tải thêm 50 bình luận',exact:true}).click();await page.getByRole('alert').getByText('Mất kết nối thử nghiệm').waitFor();
+ await page.getByRole('button',{name:'Tải thêm 50 bình luận',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.bt-comments-footer [role=status]')?.textContent.includes('đã nạp 100'));
+ await page.getByRole('button',{name:'Tải thêm 50 bình luận',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.bt-pager-more')?.offsetParent);
+ // Deep link jumps directly to page containing c120
+ await page.evaluate(id=>openThread(id,'c120'),postIds[0]);await page.locator('#comment-c120').waitFor();assert.ok(await page.locator('#comment-c120').isVisible());assert.ok(await page.locator('#thread-comments .comment').count()<=15,'deep link stays paginated');
  await page.locator('[data-route="conversations"]').click();await page.locator('.conversation-card').first().waitFor();assert.equal(await page.locator('.conversation-card .comment').count(),0);
  await page.reload();await page.locator('.conversation-card').first().waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  await page.evaluate(id=>{showPage('graph');$('graph-empty').hidden=true;renderEvidenceGraph({status:'Complete',nodes:[{id:'one',kind:'Comment',label:'Dữ liệu mô phỏng',strength:50,topics:[],categories:[],audiences:[],stances:[],sentiments:[],signals:[],reasons:[],contextComplete:true}],edges:[],shownComments:1,availableComments:1,shownProblems:0,availableProblems:0},id);},postIds[0]);
  await page.locator('#theme-toggle').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');assert.equal(await page.locator('.graph-workspace').evaluate(n=>getComputedStyle(n).getPropertyValue('--graph-bg').trim()),'#fafbfd');await page.waitForTimeout(650);await page.screenshot({path:out+'/graph-light.png'});
  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>showPage('conversations'));await page.locator('.conversation-card').first().waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/articles-mobile.png'});
- assert.deepEqual(errors,[]);console.log('PASS inline Metronic stat widgets with countUp, ellipsis title truncation, zero comment/statistics pre-fetches, dedicated reader 50/50/23 pages, branch indentation, focused page, global theme and mobile.');
+ assert.deepEqual(errors,[]);console.log('PASS inline Metronic stat widgets with countUp, ellipsis title truncation, zero comment/statistics pre-fetches, 15/page reader with server batching, branch indentation, focused deep-link page, global theme and mobile.');
 }finally{await browser.close();}
 }
 const base=process.env.BRANDTRACKER_TEST_BASE;
