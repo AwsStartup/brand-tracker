@@ -12,6 +12,7 @@ public static class BusinessAccess
     private static readonly HashSet<string> Public =
     [
         "/api/config/public",
+        "/api/feature-catalog",
         "/api/account/me",
         "/api/account/csrf",
         "/api/account/login",
@@ -50,15 +51,17 @@ public static class BusinessAccess
         (method == "GET" && (path is "/api/status" or "/api/search" or "/api/research/audiences" or "/api/research/communities" or "/api/research/live/capabilities" or "/api/research/history" or "/api/research/progress" ||
             Regex.IsMatch(path, @"^/api/research/answers/[0-9a-fA-F-]{36}$") ||
             Regex.IsMatch(path, @"^/api/research/live/[0-9a-fA-F-]{36}$") ||
-            Regex.IsMatch(path, @"^/api/threads/[^/]+(?:/(?:comments|statistics|engagement|intelligence|comment-quality|graph|problem-graph|export))?$"))) ||
+            Regex.IsMatch(path, @"^/api/threads/[^/]+(?:/(?:comments|statistics|engagement|intelligence|comment-quality|latest-insight|graph|problem-graph|export))?$"))) ||
+        method == "POST" && Regex.IsMatch(path, @"^/api/threads/[^/]+/quick-insight$") ||
         method == "POST" && Regex.IsMatch(path, @"^/api/research/live/[0-9a-fA-F-]{36}/cancel$") ||
-        method == "POST" && path is ("/api/research/live" or "/api/discovery/search" or "/api/discovery/network" or "/api/research/plan" or "/api/research/answers") ||
+        method == "POST" && path is ("/api/research/live" or "/api/discovery/search" or "/api/discovery/network" or "/api/research/plan" or "/api/research/answers" or "/api/research/quick-insight") ||
         path.StartsWith("/api/account/", StringComparison.Ordinal) ||
         path.StartsWith("/api/billing/", StringComparison.Ordinal) && path is not ("/api/billing/sepay/webhook" or "/api/billing/vnpay/ipn" or "/api/billing/vnpay/return");
 
     public static string? RequiredWorkspacePermission(string method, string path)
     {
-        if (method == "POST" && path is "/api/research/answers" or "/api/research/plan" or "/api/discovery/search" or "/api/discovery/network")
+        if (method == "POST" && (path is "/api/research/answers" or "/api/research/quick-insight" or "/api/research/plan" or "/api/discovery/search" or "/api/discovery/network" ||
+            Regex.IsMatch(path, @"^/api/threads/[^/]+/quick-insight$")))
             return WorkspacePermissions.AnalysisRun;
         if (method == "POST" && (path == "/api/research/live" || Regex.IsMatch(path, @"^/api/research/live/[0-9a-fA-F-]{36}/cancel$")))
             return WorkspacePermissions.CollectionManual;

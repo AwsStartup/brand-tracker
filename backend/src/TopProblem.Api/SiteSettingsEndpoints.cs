@@ -79,8 +79,8 @@ public static class SiteSettingsEndpoints
 {
     public static void MapSiteSettingsEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config/public", (SiteSettingsService service, BillingGatewayConfiguration billingCfg, OAuthGatewayConfiguration? oauthCfg, CancellationToken ct) =>
-            service.ReadPublicAsync(billingCfg, ct, oauthCfg));
+        app.MapGet("/api/config/public", (SiteSettingsService service, BillingGatewayConfiguration billingCfg, OAuthGatewayConfiguration? oauthCfg, FeatureCatalogPolicies? featureCatalog, CancellationToken ct) =>
+            service.ReadPublicAsync(billingCfg, ct, oauthCfg, featureCatalog));
 
         app.MapGet("/api/admin/site-settings", (HttpContext c, SiteSettingsService service, CancellationToken ct) =>
             service.ListAsync(BusinessEndpoints.UserId(c), ct));
@@ -131,7 +131,7 @@ public sealed class SiteSettingsService(
         DefaultBusinessMaxSeats: 50,
         DefaultExtraSeatPriceVnd: 99000);
 
-    public async Task<object> ReadPublicAsync(BillingGatewayConfiguration gateways, CancellationToken ct, OAuthGatewayConfiguration? oauthCfg = null)
+    public async Task<object> ReadPublicAsync(BillingGatewayConfiguration gateways, CancellationToken ct, OAuthGatewayConfiguration? oauthCfg = null, FeatureCatalogPolicies? featureCatalog = null)
     {
         var published = await LoadPublishedMapAsync(ct);
         var identity = Decode(published, "site-identity", new SiteIdentitySettings());
@@ -140,6 +140,7 @@ public sealed class SiteSettingsService(
         var limits = Decode(published, "workspace-limits", new WorkspaceLimitsSettings());
         var commercial = Decode(published, "commercial-policy", DefaultCommercial());
         var (effectiveBiz, effectiveVnPay) = gateways.Resolve();
+        var catalogSnap = featureCatalog == null ? null : await featureCatalog.ReadAsync(ct);
 
         return new
         {
@@ -148,6 +149,7 @@ public sealed class SiteSettingsService(
             PricingAuth = pricingAuth,
             WorkspaceLimits = limits,
             OAuth = oauthCfg?.ReadPublicProviders(defaultBusiness.Enabled, effectiveBiz.RegistrationEnabled),
+            FeatureCatalog = catalogSnap == null ? null : FeatureCatalogEndpoints.FormatPublicPayload(catalogSnap),
             Commercial = new
             {
                 RegistrationEnabled = effectiveBiz.RegistrationEnabled,

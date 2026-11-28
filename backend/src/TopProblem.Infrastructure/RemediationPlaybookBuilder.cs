@@ -86,6 +86,19 @@ public static partial class RemediationPlaybookBuilder
             BrandExcluded: brandExcluded);
     }
 
+    public static string InferImpactArea(string? text) => ClassifyArea(text ?? "");
+
+    public static string AreaOwner(string area) => DefaultRole(area);
+
+    public static string AreaLabel(string area) => area switch
+    {
+        "Product" => "Sản phẩm & Kỹ thuật",
+        "CustomerSupport" => "Chăm sóc khách hàng & Bảo hành",
+        "Pricing" => "Giá, Thanh toán & Chính sách",
+        "Communication" => "Truyền thông & Minh bạch thông tin",
+        _ => "Vận hành & Giao nhận dịch vụ"
+    };
+
     private static string ClassifyArea(string text)
     {
         var lower = text.ToLowerInvariant();

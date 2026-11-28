@@ -52,6 +52,9 @@ builder.Services.AddSingleton(oauthOptions);
 builder.Services.AddSingleton<OAuthTransport>();
 builder.Services.AddScoped<OAuthGatewayConfiguration>();
 builder.Services.AddScoped<AnalysisPipelineConfigService>();
+builder.Services.AddScoped<FeatureCatalogPolicies>();
+builder.Services.AddScoped<FeatureCatalogService>();
+builder.Services.AddScoped<QuickInsightService>();
 builder.Services.AddSingleton<AppEventBus>();
 builder.Services.AddScoped<BillingGatewayConfiguration>();
 builder.Services.AddScoped<BusinessService>(sp =>
@@ -348,6 +351,7 @@ app.MapCrawlVaultEndpoints();
 app.MapIntelligenceEndpoints();
 app.MapResearchEndpoints();
 app.MapResearchAnswerEndpoints();
+app.MapQuickInsightEndpoints();
 app.MapLiveResearchEndpoints();
 app.MapEngagementEndpoints();
 app.MapCollectionEndpoints();
@@ -357,6 +361,7 @@ app.MapWorkspaceEndpoints();
 app.MapWorkspaceContentEndpoints();
 app.MapSystemConfigEndpoints();
 app.MapAnalysisPipelineEndpoints();
+app.MapFeatureCatalogEndpoints();
 app.MapSiteSettingsEndpoints();
 app.MapPost("/api/admin/quality-policy/preview", (HttpContext c, QualityPreviewInput input, QualityPolicyPreview service, CancellationToken ct) =>
     service.Read(BusinessEndpoints.UserId(c), input, ct));
