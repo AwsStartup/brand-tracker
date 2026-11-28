@@ -32,7 +32,7 @@ x-app: &app
     Intelligence__Jev__ApiKey: ${JEV_API_KEY:-}
     Intelligence__Jev__MinConfidence: ${JEV_MIN_CONFIDENCE:-0.8}
     LocalSentiment__Enabled: ${LOCAL_SENTIMENT_ENABLED:-false}
-    LocalSentiment__Endpoint: ${LOCAL_SENTIMENT_ENDPOINT:-http://sentiment:5192}
+    LocalSentiment__Endpoint: http://127.0.0.1:5192
     LocalSentiment__Token: ${LOCAL_SENTIMENT_TOKEN:-}
     Reddit__Enabled: ${REDDIT_ENABLED:-true}
     Reddit__Mode: ${REDDIT_MODE:-PublicJson}
@@ -83,8 +83,11 @@ services:
     build:
       context: .
       dockerfile: infra/docker/Dockerfile.sentiment
+    network_mode: "service:api"
+    depends_on:
+      - api
     environment:
-      BRANDTRACKER_SENTIMENT_HOST: "0.0.0.0"
+      BRANDTRACKER_SENTIMENT_HOST: "127.0.0.1"
       BRANDTRACKER_SENTIMENT_TOKEN: ${LOCAL_SENTIMENT_TOKEN:-}
     restart: unless-stopped
 
