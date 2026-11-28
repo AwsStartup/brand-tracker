@@ -62,7 +62,7 @@
             <span>Tạo hồ sơ</span>
           </a>
 
-          <a href="/launcher" data-nav="launcher" class="bt-d10-topbtn bt-d10-icon-only" title="Trung tâm khởi chạy (Launcher)" aria-label="Mở trung tâm khởi chạy">
+          <a href="/launcher" data-nav="launcher" data-bt-feature="nav.launcher" class="bt-d10-topbtn bt-d10-icon-only" title="Trung tâm khởi chạy (Launcher)" aria-label="Mở trung tâm khởi chạy">
             ${ki('element-11', 'fs-2 text-white', 4)}
           </a>
         </div>
@@ -88,7 +88,7 @@
                       <span class="menu-title">Tổng quan Dashboard</span>
                     </a>
                   </div>
-                  <div class="menu-item">
+                  <div class="menu-item" data-bt-feature="nav.launcher">
                     <a href="/launcher" data-nav="launcher" class="menu-link" id="bt-aside-launcher-link">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                       <span class="menu-title">Trung tâm khởi chạy</span>
@@ -137,19 +137,19 @@
                       <span class="menu-title">Thu thập thủ công</span>
                     </button>
                   </div>
-                  <div class="menu-item">
+                  <div class="menu-item" data-bt-feature="nav.collectedRaw">
                     <button type="button" class="menu-link bt-d10-sub-btn" data-nav="collected">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                       <span class="menu-title">Kết quả thu thập</span>
                     </button>
                   </div>
-                  <div class="menu-item" data-bt-admin-sub="true">
+                  <div class="menu-item" data-bt-local-only="true" data-bt-feature="nav.audiencesAndSources" hidden>
                     <button type="button" class="menu-link bt-d10-sub-btn" data-nav="sources">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                       <span class="menu-title">Nhập URL &amp; kỹ thuật nguồn</span>
                     </button>
                   </div>
-                  <div class="menu-item" data-bt-admin-sub="true">
+                  <div class="menu-item" data-bt-admin-sub="true" data-bt-feature="nav.audiencesAndSources">
                     <button type="button" class="menu-link bt-d10-sub-btn" data-nav="audiences">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                       <span class="menu-title">Nhóm cộng đồng</span>
@@ -190,7 +190,7 @@
                       <span class="menu-title">Kết quả phân tích</span>
                     </button>
                   </div>
-                  <div class="menu-item" data-bt-expert="true">
+                  <div class="menu-item" data-bt-expert="true" data-bt-feature="nav.evidenceGraph">
                     <button type="button" class="menu-link bt-d10-sub-btn" data-nav="graph">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                       <span class="menu-title">Đồ thị bằng chứng 2D/3D</span>
@@ -257,7 +257,13 @@
                   <div class="menu-item">
                     <a href="/admin/system-config" data-nav="admin/system-config" class="menu-link">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-                      <span class="menu-title">Cấu hình dữ liệu &amp; AI</span>
+                      <span class="menu-title">Thông số &amp; Nội dung (CMS)</span>
+                    </a>
+                  </div>
+                  <div class="menu-item">
+                    <a href="/admin/collection" data-nav="admin/collection" class="menu-link">
+                      <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+                      <span class="menu-title">Thu thập, Nguồn &amp; Cookie</span>
                     </a>
                   </div>
                   <div class="menu-item">
@@ -786,39 +792,54 @@
                 </div>
               </section>
 
-              <!-- 7. Sources & Technical Crawler Ops (Admin only — Silent Focal + Native Metronic Popovers on technical fields only) -->
-              <section class="page-view" data-page="sources" hidden>
-                <div class="card card-flush bt-sources-scope-card mb-2">
-                  <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
-                      <span class="badge badge-light fw-semibold">0 Token AI · Tối đa 50 URL/lô</span>
+              <!-- 7. Sources & Technical Crawler Ops (Mounted inside /admin/collection for Admin; standalone only in local 503 API-key mode) -->
+              <section class="page-view grid gap-5" data-page="sources" hidden>
+                <div class="kt-card card card-flush bt-sources-scope-card mb-2">
+                  <div class="card-body flex items-center flex-wrap justify-between gap-4 p-5 [background-position:121%_41%] bg-no-repeat bg-[length:660px_310px] upgrade-bg d-flex align-items-center justify-content-between">
+                    <div class="flex items-center gap-4 min-w-0 d-flex align-items-center">
+                      <div class="relative shrink-0" style="position:relative;width:50px;height:50px;flex-shrink:0;" aria-hidden="true">
+                        <svg width="44" height="48" viewBox="0 0 44 48" fill="none" style="width:100%;height:100%;display:block;stroke:rgba(0,106,230,0.35);fill:rgba(0,106,230,0.08);">
+                          <path d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z"></path>
+                          <path d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z"></path>
+                        </svg>
+                        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;" class="text-primary">
+                          <i class="ki-filled ki-cloud-download text-xl"></i>
+                        </div>
+                      </div>
+                      <div class="grid gap-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 d-flex">
+                          <strong class="text-base font-bold text-mono fs-6">Vận hành Thu thập Kỹ thuật, Nguồn &amp; Lịch Quét Nền</strong>
+                          <span class="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary badge badge-light fw-semibold">0 Token AI · Tối đa 50 URL/lô</span>
+                        </div>
+                        <span class="text-xs text-secondary-foreground text-muted">Nhập URL đơn lẻ / lô TXT-XLSX, điều tiết sức khỏe nguồn, đặt lịch quét nền và khôi phục snapshot lịch sử.</span>
+                      </div>
                     </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-                      <button type="button" id="bt-open-sources-tools-modal" class="secondary bt-compact-btn">Công cụ dữ liệu &amp; API Key</button>
-                      <a href="/admin/system-config" data-nav="admin/system-config" class="secondary bt-compact-btn">API Keys &amp; Cookie Vault →</a>
-                      <a href="/research" data-nav="research" class="btn btn-sm btn-primary fw-bold bt-compact-btn">
-                        ${ki('shield-search', 'fs-5 me-1 text-white', 2)}<span>Thu thập tự động →</span>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0 d-flex align-items-center">
+                      <button type="button" id="bt-open-sources-tools-modal" class="kt-btn kt-btn-sm kt-btn-outline bg-background secondary bt-compact-btn">Công cụ dữ liệu &amp; API Key</button>
+                      <a href="/admin/system-config" data-nav="admin/system-config" class="kt-btn kt-btn-sm kt-btn-outline bg-background secondary bt-compact-btn">Chính sách &amp; Thông số →</a>
+                      <a href="/research" data-nav="research" class="kt-btn kt-btn-sm kt-btn-primary btn btn-sm btn-primary fw-bold bt-compact-btn">
+                        <span>Thu thập tự động →</span>
                       </a>
                     </div>
                   </div>
                 </div>
 
-                <div class="row g-4 mb-3 align-items-stretch bt-sources-primary-grid">
-                  <div class="col-lg-6">
-                    <section class="panel card card-flush h-100 bt-sources-intake-card bt-focal-primary-card">
-                      <div class="card-header min-h-40px py-2 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 bt-focal-card-head">
-                        <div class="d-flex align-items-center gap-2">
-                          <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                            <span class="symbol-label bg-light-primary text-primary">${ki('cloud-add', 'fs-3 text-primary', 2)}</span>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 row g-4 mb-3 align-items-stretch bt-sources-primary-grid">
+                  <div class="col-lg-6 min-w-0">
+                    <section class="panel kt-card card card-flush h-full h-100 bt-sources-intake-card bt-focal-primary-card">
+                      <div class="kt-card-header card-header py-3.5 px-5 border-bottom flex flex-wrap items-center justify-between gap-2 d-flex align-items-center justify-content-between bt-focal-card-head">
+                        <div class="flex items-center gap-2.5 d-flex align-items-center">
+                          <span class="inline-flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary shrink-0 symbol symbol-35px" aria-hidden="true">
+                            <i class="ki-filled ki-cloud-add text-base"></i>
                           </span>
-                          <h2 class="fs-5 fw-bold mb-0">Nhập URL</h2>
+                          <h2 class="kt-card-title text-base font-bold text-mono fs-5 fw-bold mb-0">Nhập URL &amp; Lô Thu Thập</h2>
                         </div>
                       </div>
-                      <div class="card-body py-3 px-4 d-flex flex-column gap-3">
-                        <form id="crawl-form" class="d-grid gap-2 pb-3 border-bottom">
-                          <div class="row g-2 align-items-end">
-                            <label class="col-sm-3 fs-8 fw-semibold"><span class="text-nowrap">Nguồn</span>
-                              <select id="crawl-source" class="form-select form-select-sm form-select-solid mt-1">
+                      <div class="kt-card-content card-body p-5 grid gap-4 d-flex flex-column">
+                        <form id="crawl-form" class="grid gap-3 pb-4 border-b border-border d-grid border-bottom">
+                          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end row g-2 align-items-end">
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-sm-3 fs-8"><span class="text-nowrap">Nguồn</span>
+                              <select id="crawl-source" class="kt-select form-select form-select-sm form-select-solid mt-1">
                                 <option value="auto" selected>Tự nhận diện</option>
                                 <option value="reddit-archive">Reddit · Arctic Shift archive</option>
                                 <option value="hackernews">Hacker News</option>
@@ -829,110 +850,89 @@
                                 <option value="reddit">Reddit · Live</option>
                               </select>
                             </label>
-                            <label class="col-sm-3 fs-8 fw-semibold"><span class="text-nowrap">Chủ đề</span>
-                              <input id="topic" maxlength="250" class="form-control form-control-sm form-control-solid mt-1" placeholder="Tùy chọn" />
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-sm-3 fs-8"><span class="text-nowrap">Chủ đề</span>
+                              <input id="topic" maxlength="250" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="Tùy chọn" />
                             </label>
-                            <label class="col-6 col-sm-3 fs-8 fw-semibold"><span class="text-nowrap">Bình luận</span>
-                              <input id="max-comments" type="number" min="1" max="5000" value="500" class="form-control form-control-sm form-control-solid mt-1" />
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 col-sm-3 fs-8"><span class="text-nowrap">Bình luận</span>
+                              <input id="max-comments" type="number" min="1" max="5000" value="500" class="kt-input form-control form-control-sm form-control-solid mt-1" />
                             </label>
-                            <label class="col-6 col-sm-3 fs-8 fw-semibold"><span class="d-inline-flex align-items-center text-nowrap">Request<span class="lh-1 ms-1 cursor-pointer" tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="right" data-bs-content="Ngân sách số lượt gọi HTTP tối đa crawler thực hiện trên mỗi bài viết (từ 1 đến 500 request)."><i class="ki-duotone ki-information-5 text-gray-500 fs-6"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></span></span>
-                              <input id="max-requests" type="number" min="1" max="500" value="40" class="form-control form-control-sm form-control-solid mt-1" />
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 col-sm-3 fs-8"><span class="text-nowrap">Request</span>
+                              <input id="max-requests" type="number" min="1" max="500" value="40" class="kt-input form-control form-control-sm form-control-solid mt-1" title="Ngân sách số lượt gọi HTTP tối đa crawler thực hiện trên mỗi bài viết (từ 1 đến 500 request)." />
                             </label>
                           </div>
-                          <div class="d-flex flex-wrap align-items-end gap-2">
-                            <label class="flex-grow-1 fs-8 fw-semibold">URL đơn lẻ
-                              <input id="url" type="url" class="form-control form-control-sm form-control-solid mt-1" placeholder="https://…" required />
+                          <div class="flex flex-wrap items-end gap-2.5 d-flex align-items-end">
+                            <label class="flex-1 min-w-[200px] grid gap-1 text-xs font-semibold text-secondary-foreground flex-grow-1 fs-8">URL đơn lẻ
+                              <input id="url" type="url" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="https://…" required />
                             </label>
-                            <button id="crawl-button" type="submit" class="btn btn-sm btn-primary fw-bold bt-compact-btn">Thu thập hội thoại</button>
+                            <button id="crawl-button" type="submit" class="kt-btn kt-btn-primary btn btn-sm btn-primary fw-bold bt-compact-btn">Thu thập hội thoại</button>
                           </div>
-                          <p id="crawl-help" class="hint text-muted fs-8 mb-0" hidden></p>
-                          <div id="run"></div>
+                          <p id="crawl-help" class="hint text-xs text-muted-foreground mb-0" hidden></p>
+                          <div id="run" class="text-xs text-secondary-foreground"></div>
                         </form>
 
-                        <div class="d-grid gap-2">
-                          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                            <label for="batch-urls" class="fs-8 fw-bold mb-0 d-inline-flex align-items-center">Danh sách URL<span class="lh-1 ms-1 cursor-pointer" tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="right" data-bs-content="Mỗi dòng 1 URL (tối đa 50 bài). Nhập từ file TXT UTF-8 hoặc Excel .xlsx (1 sheet, ô A1 ghi URL, dữ liệu từ A2, không dùng công thức, tối đa 1 MB)."><i class="ki-duotone ki-information-5 text-gray-500 fs-6"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></span></label>
-                            <details class="bt-subreddit-inline-details">
-                              <summary class="fs-8 fw-semibold text-primary cursor-pointer">＋ Từ Subreddit</summary>
-                              <div class="bt-subreddit-popover card card-body p-3 mt-1 d-grid gap-2">
-                                <label class="fs-8 fw-semibold">Subreddit<input id="discover-community" class="form-control form-control-sm form-control-solid mt-1" placeholder="Ví dụ: redditdev" /></label>
-                                <div class="row g-2">
-                                  <label class="col-6 fs-8 fw-semibold">Sắp xếp<select id="discover-sort" class="form-select form-select-sm form-select-solid mt-1"><option value="new">Mới nhất</option><option value="hot">Hot</option><option value="top">Top</option></select></label>
-                                  <label class="col-6 fs-8 fw-semibold">Thời gian<select id="discover-time" class="form-select form-select-sm form-select-solid mt-1"><option value="day">Ngày</option><option value="week">Tuần</option><option value="month">Tháng</option><option value="all">Tất cả</option></select></label>
+                        <div class="grid gap-3 d-grid">
+                          <div class="flex flex-wrap items-center justify-between gap-2 d-flex align-items-center justify-content-between">
+                            <label for="batch-urls" class="text-xs font-bold text-mono mb-0 fs-8">Danh sách URL (tối đa 50 bài / lô)</label>
+                            <details class="bt-subreddit-inline-details relative">
+                              <summary class="text-xs font-semibold text-primary cursor-pointer fs-8">＋ Từ Subreddit</summary>
+                              <div class="bt-subreddit-popover kt-card card card-body p-4 mt-2 grid gap-3 d-grid shadow-lg">
+                                <label class="grid gap-1 text-xs font-semibold text-secondary-foreground fs-8">Subreddit<input id="discover-community" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="Ví dụ: redditdev" /></label>
+                                <div class="grid grid-cols-2 gap-2 row g-2">
+                                  <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 fs-8">Sắp xếp<select id="discover-sort" class="kt-select form-select form-select-sm form-select-solid mt-1"><option value="new">Mới nhất</option><option value="hot">Hot</option><option value="top">Top</option></select></label>
+                                  <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 fs-8">Thời gian<select id="discover-time" class="kt-select form-select form-select-sm form-select-solid mt-1"><option value="day">Ngày</option><option value="week">Tuần</option><option value="month">Tháng</option><option value="all">Tất cả</option></select></label>
                                 </div>
-                                <div class="d-flex gap-2">
-                                  <button id="discover-button" type="button" class="secondary bt-compact-btn">Lấy 25 bài</button>
-                                  <button id="discover-next" type="button" class="secondary bt-compact-btn" disabled>Trang tiếp</button>
+                                <div class="flex flex-wrap gap-2 d-flex">
+                                  <button id="discover-button" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Lấy 25 bài</button>
+                                  <button id="discover-next" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn" disabled>Trang tiếp</button>
                                 </div>
-                                <p id="discover-result" class="hint text-muted fs-8 mb-0"></p>
+                                <p id="discover-result" class="hint text-xs text-muted-foreground mb-0"></p>
                               </div>
                             </details>
                           </div>
-                          <textarea id="batch-urls" rows="2" class="form-control form-control-sm form-control-solid" placeholder="Mỗi dòng 1 URL (tối đa 50)…"></textarea>
+                          <textarea id="batch-urls" rows="3" class="kt-textarea form-control form-control-sm form-control-solid py-2" placeholder="Mỗi dòng 1 URL (tối đa 50)…"></textarea>
                           <div id="crawl-import-tools" class="bt-crawl-import-inline"></div>
-                          <div class="d-flex flex-wrap align-items-center gap-2">
-                            <button id="crawl-preview-button" type="button" class="secondary bt-compact-btn">Kiểm tra danh sách</button>
-                            <button id="batch-button" type="button" class="btn btn-sm btn-primary fw-bold bt-compact-btn">Đưa danh sách vào hàng đợi</button>
-                            <p id="batch-result" role="status" class="fs-8 fw-semibold mb-0"></p>
+                          <div class="flex flex-wrap items-center gap-2.5 d-flex align-items-center">
+                            <button id="crawl-preview-button" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Kiểm tra danh sách</button>
+                            <button id="batch-button" type="button" class="kt-btn kt-btn-sm kt-btn-primary btn btn-sm btn-primary fw-bold bt-compact-btn">Đưa danh sách vào hàng đợi</button>
+                            <p id="batch-result" role="status" class="text-xs font-semibold text-mono mb-0 fs-8"></p>
                           </div>
-                          <div id="crawl-url-preview"></div>
+                          <div id="crawl-url-preview" class="text-xs"></div>
                         </div>
                       </div>
                     </section>
                   </div>
 
-                  <div class="col-lg-6">
-                    <section class="panel card card-flush h-100 bt-sources-queue-card">
-                      <div class="card-header min-h-40px py-2 px-4 border-bottom d-flex align-items-center justify-content-between gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                          <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                            <span class="symbol-label bg-light-info text-info">${ki('time', 'fs-3 text-info', 2)}</span>
+                  <div class="col-lg-6 min-w-0 grid gap-5 d-flex flex-column">
+                    <section class="panel scheduled-collection kt-card card card-flush">
+                      <div class="kt-card-header card-header py-3.5 px-5 border-bottom flex flex-wrap items-center justify-between gap-2 d-flex align-items-center justify-content-between">
+                        <div class="flex items-center gap-2.5 d-flex align-items-center">
+                          <span class="inline-flex items-center justify-center size-9 rounded-lg bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 shrink-0 symbol symbol-35px" aria-hidden="true">
+                            <i class="ki-filled ki-calendar-8 text-base"></i>
                           </span>
-                          <h2 class="fs-5 fw-bold mb-0">Hàng đợi gần đây</h2>
+                          <h2 class="kt-card-title text-base font-bold text-mono fs-5 fw-bold mb-0">Lịch quét kho nền</h2>
                         </div>
-                        <button id="refresh-runs" type="button" class="secondary bt-compact-btn">Cập nhật</button>
+                        <button id="schedules-refresh" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Cập nhật lịch</button>
                       </div>
-                      <div class="card-body py-3 px-4 bt-sources-queue-body">
-                        <div id="run-list"></div>
-                      </div>
-                    </section>
-                  </div>
-                </div>
-
-                <div class="row g-4 align-items-start bt-sources-secondary-grid">
-                  <div class="col-lg-6" id="bt-sources-health-slot"></div>
-
-                  <div class="col-lg-6 d-flex flex-column gap-3">
-                    <section class="panel scheduled-collection card card-flush">
-                      <div class="card-header min-h-40px py-2 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                          <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                            <span class="symbol-label bg-light-warning text-warning">${ki('calendar-8', 'fs-3 text-warning', 6)}</span>
-                          </span>
-                          <h2 class="fs-5 fw-bold mb-0">Lịch quét kho nền</h2>
-                        </div>
-                        <button id="schedules-refresh" type="button" class="secondary bt-compact-btn">Cập nhật lịch</button>
-                      </div>
-                      <div class="card-body py-3 px-4">
-                        <p id="schedule-engine" class="hint text-muted fs-8 mb-2" role="status">Đang kiểm tra bộ lập lịch…</p>
-                        <details class="mb-2 bt-schedule-details">
-                          <summary class="fw-semibold fs-7 cursor-pointer">＋ Tạo / chỉnh lịch quét kho nền</summary>
-                          <form id="schedule-form" class="mt-2 pt-2 border-top">
-                            <div class="row g-2 mb-2">
-                              <label class="col-md-4 fs-8 fw-semibold">Tên lịch<input id="schedule-name" class="form-control form-control-sm form-control-solid mt-1" required maxlength="120" placeholder="Ví dụ: Phản hồi FPT Internet" /></label>
-                              <label class="col-md-4 fs-8 fw-semibold">Chế độ
-                                <select id="schedule-mode" class="form-select form-select-sm form-select-solid mt-1">
+                      <div class="kt-card-content card-body p-5 grid gap-3">
+                        <p id="schedule-engine" class="hint text-xs text-muted-foreground mb-1 fs-8" role="status">Đang kiểm tra bộ lập lịch…</p>
+                        <details class="rounded-lg border border-dashed border-input bg-muted/30 p-3.5 bt-schedule-details">
+                          <summary class="text-sm font-semibold text-mono cursor-pointer fw-semibold fs-7">＋ Tạo / chỉnh lịch quét kho nền</summary>
+                          <form id="schedule-form" class="mt-3 pt-3 border-t border-border grid gap-3 border-top">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 row g-2 mb-2">
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Tên lịch<input id="schedule-name" class="kt-input form-control form-control-sm form-control-solid mt-1" required maxlength="120" placeholder="Ví dụ: Phản hồi FPT Internet" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Chế độ
+                                <select id="schedule-mode" class="kt-select form-select form-select-sm form-select-solid mt-1">
                                   <option value="topic">Tìm bài theo chủ đề</option>
                                   <option value="listing">Theo dõi danh sách / subreddit</option>
                                 </select>
                               </label>
-                              <label class="col-md-4 fs-8 fw-semibold">Nguồn theo dõi<select id="schedule-source" class="form-select form-select-sm form-select-solid mt-1"></select></label>
-                              <label class="col-md-6 fs-8 fw-semibold">Chủ đề / từ khóa<input id="schedule-query" class="form-control form-control-sm form-control-solid mt-1" maxlength="250" required placeholder="Ví dụ: FPT Internet mất kết nối" /></label>
-                              <label class="col-md-3 fs-8 fw-semibold">Thứ tự bài<select id="schedule-sort" class="form-select form-select-sm form-select-solid mt-1"></select></label>
-                              <label class="col-md-3 fs-8 fw-semibold">Thời gian đăng<select id="schedule-time" class="form-select form-select-sm form-select-solid mt-1"></select></label>
-                              <label class="col-md-3 fs-8 fw-semibold">Subreddit<input id="schedule-community" class="form-control form-control-sm form-control-solid mt-1" disabled maxlength="32" placeholder="Ví dụ: aws" /></label>
-                              <label class="col-md-3 fs-8 fw-semibold">Lặp lại sau
-                                <select id="schedule-interval" class="form-select form-select-sm form-select-solid mt-1">
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Nguồn theo dõi<select id="schedule-source" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground sm:col-span-2 col-md-6 fs-8">Chủ đề / từ khóa<input id="schedule-query" class="kt-input form-control form-control-sm form-control-solid mt-1" maxlength="250" required placeholder="Ví dụ: FPT Internet mất kết nối" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Thứ tự bài<select id="schedule-sort" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Thời gian đăng<select id="schedule-time" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Subreddit<input id="schedule-community" class="kt-input form-control form-control-sm form-control-solid mt-1" disabled maxlength="32" placeholder="Ví dụ: aws" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Lặp lại sau
+                                <select id="schedule-interval" class="kt-select form-select form-select-sm form-select-solid mt-1">
                                   <option value="60">Mỗi giờ</option>
                                   <option value="120">Mỗi 2 giờ</option>
                                   <option value="360" selected>Mỗi 6 giờ</option>
@@ -941,67 +941,86 @@
                                   <option value="10080">Mỗi tuần</option>
                                 </select>
                               </label>
-                              <label class="col-4 fs-8 fw-semibold">Tác vụ<input id="schedule-posts" class="form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="10" required value="2" /></label>
-                              <label class="col-4 fs-8 fw-semibold">Comment<input id="schedule-comments" class="form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="200" required value="50" /></label>
-                              <label class="col-4 fs-8 fw-semibold">Request<input id="schedule-requests" class="form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="100" required value="30" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-4 fs-8">Tác vụ<input id="schedule-posts" class="kt-input form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="10" required value="2" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-4 fs-8">Comment<input id="schedule-comments" class="kt-input form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="200" required value="50" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-4 fs-8">Request<input id="schedule-requests" class="kt-input form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="100" required value="30" /></label>
                             </div>
-                            <p id="schedule-source-help" class="hint text-muted fs-8 mb-2"></p>
-                            <div class="d-flex gap-2">
-                              <button id="schedule-save" type="submit" class="btn btn-sm btn-primary fw-bold">Bật lịch thu thập</button>
-                              <button id="schedule-cancel-edit" type="button" class="secondary bt-compact-btn" hidden>Hủy chỉnh sửa</button>
+                            <p id="schedule-source-help" class="hint text-xs text-muted-foreground mb-1 fs-8"></p>
+                            <div class="flex flex-wrap gap-2 d-flex">
+                              <button id="schedule-save" type="submit" class="kt-btn kt-btn-sm kt-btn-primary btn btn-sm btn-primary fw-bold">Bật lịch thu thập</button>
+                              <button id="schedule-cancel-edit" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn" hidden>Hủy chỉnh sửa</button>
                             </div>
                           </form>
                         </details>
-                        <p id="schedule-status" role="status" class="fs-8 mb-2"></p>
-                        <div id="schedule-list" class="schedule-list bt-scroll-box-md"></div>
+                        <p id="schedule-status" role="status" class="text-xs font-medium text-mono mb-1 fs-8"></p>
+                        <div id="schedule-list" class="schedule-list bt-scroll-box-md max-h-[420px] overflow-y-auto"></div>
                       </div>
                     </section>
                     <div id="bt-sources-recovery-slot"></div>
                   </div>
                 </div>
 
-                <dialog id="bt-sources-tools-modal" class="bt-auto-modal" aria-label="Công cụ dữ liệu và API Key">
-                  <div class="bt-auto-modal-box bt-auto-modal-lg">
-                    <div class="d-flex align-items-center justify-content-between gap-3 pb-3 mb-3 border-bottom">
-                      <div>
-                        <h3 class="fs-5 fw-bolder mb-1">Công cụ dữ liệu &amp; Kết nối API Key</h3>
-                        <p class="text-muted fs-8 mb-0">Tiện ích kiểm thử dữ liệu mô phỏng, nhập JSON/NDJSON gốc và khóa phiên làm việc.</p>
+                <div class="grid grid-cols-1 gap-5 bt-sources-secondary-grid">
+                  <section class="panel kt-card card card-flush w-full min-w-0 bt-sources-queue-card">
+                    <div class="kt-card-header card-header py-3.5 px-5 border-bottom flex items-center justify-between gap-2 d-flex align-items-center justify-content-between">
+                      <div class="flex items-center gap-2.5 d-flex align-items-center">
+                        <span class="inline-flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary shrink-0 symbol symbol-35px" aria-hidden="true">
+                          <i class="ki-filled ki-time text-base"></i>
+                        </span>
+                        <h2 class="kt-card-title text-base font-bold text-mono fs-5 fw-bold mb-0">Hàng đợi gần đây</h2>
                       </div>
-                      <button type="button" id="bt-close-sources-tools-modal" class="secondary">Đóng</button>
+                      <button id="refresh-runs" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Cập nhật</button>
                     </div>
-                    <div class="row g-3">
+                    <div class="kt-card-content card-body p-5 min-w-0 bt-sources-queue-body">
+                      <div id="run-list" class="min-w-0"></div>
+                    </div>
+                  </section>
+
+                  <div class="w-full min-w-0" id="bt-sources-health-slot"></div>
+                </div>
+
+                <dialog id="bt-sources-tools-modal" class="bt-admin-portal v95-modal bt-auto-modal" aria-label="Công cụ dữ liệu và API Key">
+                  <div class="kt-card bt-auto-modal-box bt-auto-modal-lg w-full">
+                    <div class="kt-card-header py-3.5 px-5 flex items-center justify-between gap-3 d-flex align-items-center justify-content-between border-bottom">
+                      <div>
+                        <h3 class="kt-card-title text-base font-bold text-mono fs-5 fw-bolder mb-1">Công cụ dữ liệu &amp; Kết nối API Key</h3>
+                        <p class="text-xs text-muted-foreground fs-8 mb-0">Tiện ích kiểm thử dữ liệu mô phỏng, nhập JSON/NDJSON gốc và khóa phiên làm việc.</p>
+                      </div>
+                      <button type="button" id="bt-close-sources-tools-modal" class="kt-btn kt-btn-sm kt-btn-outline secondary">Đóng</button>
+                    </div>
+                    <div class="kt-card-content p-5 grid grid-cols-1 md:grid-cols-3 gap-4 row g-3">
                       <div class="col-md-4">
-                        <section class="panel card card-flush border h-100">
-                          <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+                        <section class="panel kt-card card card-flush border h-full h-100">
+                          <div class="kt-card-content card-body p-4 flex flex-col justify-between gap-3 d-flex flex-column justify-content-between">
                             <div>
-                              <h4 class="fs-6 fw-bold mb-1">Dữ liệu mô phỏng nhanh</h4>
-                              <p class="text-muted fs-8 mb-0">Tạo mẫu hội thoại kiểm thử gồm phản hồi, giải pháp và phản biện.</p>
+                              <h4 class="text-sm font-bold text-mono fs-6 fw-bold mb-1">Dữ liệu mô phỏng nhanh</h4>
+                              <p class="text-xs text-muted-foreground fs-8 mb-0">Tạo mẫu hội thoại kiểm thử gồm phản hồi, giải pháp và phản biện.</p>
                             </div>
-                            <div><button id="demo" type="button" class="secondary w-100">Tạo dữ liệu mô phỏng</button></div>
+                            <div><button id="demo" type="button" class="kt-btn kt-btn-sm kt-btn-outline w-full secondary w-100">Tạo dữ liệu mô phỏng</button></div>
                           </div>
                         </section>
                       </div>
                       <div class="col-md-4">
-                        <section class="panel card card-flush border h-100">
-                          <div class="card-body p-4 d-grid gap-2">
-                            <h4 class="fs-6 fw-bold mb-0">Nhập JSON / NDJSON gốc</h4>
-                            <input type="file" id="import-file" accept=".json,.jsonl,.ndjson" class="form-control form-control-sm form-control-solid" />
-                            <label class="d-flex align-items-center gap-2 fs-8"><input id="rights" type="checkbox" /> Tôi có quyền lưu và xử lý dữ liệu này.</label>
-                            <div class="d-flex gap-2">
-                              <button id="import-preview" type="button" class="secondary bt-compact-btn">Kiểm tra file</button>
-                              <button id="import-save" type="button" class="btn btn-sm btn-primary fw-bold">Nhập dữ liệu</button>
+                        <section class="panel kt-card card card-flush border h-full h-100">
+                          <div class="kt-card-content card-body p-4 grid gap-2.5 d-grid">
+                            <h4 class="text-sm font-bold text-mono fs-6 fw-bold mb-0">Nhập JSON / NDJSON gốc</h4>
+                            <input type="file" id="import-file" accept=".json,.jsonl,.ndjson" class="kt-input form-control form-control-sm form-control-solid py-1.5" />
+                            <label class="flex items-center gap-2 text-xs text-secondary-foreground d-flex align-items-center fs-8"><input id="rights" type="checkbox" class="kt-checkbox" /> Tôi có quyền lưu và xử lý dữ liệu này.</label>
+                            <div class="flex flex-wrap gap-2 d-flex">
+                              <button id="import-preview" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Kiểm tra file</button>
+                              <button id="import-save" type="button" class="kt-btn kt-btn-sm kt-btn-primary btn btn-sm btn-primary fw-bold">Nhập dữ liệu</button>
                             </div>
-                            <pre id="import-result" class="mb-0 fs-9"></pre>
+                            <pre id="import-result" class="mb-0 text-xs font-mono whitespace-pre-wrap fs-9"></pre>
                           </div>
                         </section>
                       </div>
                       <div class="col-md-4">
-                        <section class="panel card card-flush border h-100">
-                          <div class="card-body p-4 d-grid gap-2">
-                            <h4 class="fs-6 fw-bold mb-0">Kết nối bằng API Key</h4>
-                            <label class="fs-8 fw-semibold">API key (nếu server yêu cầu)<input id="api-key" type="password" autocomplete="off" class="form-control form-control-sm form-control-solid mt-1" /></label>
-                            <div><button id="connect" type="button" class="secondary w-100">Kết nối</button></div>
-                            <p class="hint text-muted fs-8 mb-0">Key chỉ giữ trong bộ nhớ của tab hiện tại.</p>
+                        <section class="panel kt-card card card-flush border h-full h-100">
+                          <div class="kt-card-content card-body p-4 grid gap-2.5 d-grid">
+                            <h4 class="text-sm font-bold text-mono fs-6 fw-bold mb-0">Kết nối bằng API Key</h4>
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground fs-8">API key (nếu server yêu cầu)<input id="api-key" type="password" autocomplete="off" class="kt-input form-control form-control-sm form-control-solid mt-1" /></label>
+                            <div><button id="connect" type="button" class="kt-btn kt-btn-sm kt-btn-outline w-full secondary w-100">Kết nối</button></div>
+                            <p class="hint text-xs text-muted-foreground fs-8 mb-0">Key chỉ giữ trong bộ nhớ của tab hiện tại.</p>
                           </div>
                         </section>
                       </div>
@@ -1057,21 +1076,32 @@
                   <section id="comment-quality" aria-live="polite" class="mb-4"></section>
                   <p class="comment-order text-muted fw-semibold">Bình luận nổi bật · Điểm cao trước trong từng nhánh</p>
                   <div id="thread-comments" class="mb-5"></div>
-                  <details class="thread-analysis card card-body">
-                    <summary class="fw-bold fs-5">Phân tích &amp; đồ thị</summary>
-                    <section class="intelligence mt-3">
-                      <div class="eyebrow fw-bold text-uppercase">PHÂN TÍCH CÓ DẪN CHỨNG</div>
-                      <h3 class="fs-4 fw-bold">Vấn đề và bằng chứng</h3>
-                      <p id="ai-ready" class="hint text-muted"></p>
-                      <div class="analysis-controls d-flex flex-wrap align-items-end gap-3 mb-3">
-                        <label>Số nội dung tối đa<input id="analysis-budget" type="number" min="1" max="100" value="20" class="form-control form-control-solid mt-1" /></label>
-                        <button id="analyze-thread" type="button" class="btn btn-primary">Phân tích hội thoại</button>
-                        <button id="cancel-analysis" type="button" class="secondary" hidden>Dừng phân tích</button>
+                  <details class="thread-analysis card card-flush bt-thread-analysis-card mt-4">
+                    <summary class="card-header bt-analysis-card-head d-flex align-items-center justify-content-between gap-2 fw-bold fs-5">
+                      <span class="d-inline-flex align-items-center gap-2">
+                        <span class="symbol symbol-30px flex-shrink-0" aria-hidden="true">
+                          <span class="symbol-label bg-light-info text-info">${ki('graph-up', 'fs-4 text-info', 6)}</span>
+                        </span>
+                        <span>Phân tích &amp; đồ thị</span>
+                      </span>
+                    </summary>
+                    <section class="intelligence card-body bt-analysis-card-body">
+                      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
+                        <div>
+                          <div class="eyebrow fw-bold text-uppercase">PHÂN TÍCH CÓ DẪN CHỨNG</div>
+                          <h3 class="fs-5 fw-bold mb-1">Vấn đề và bằng chứng</h3>
+                          <p id="ai-ready" class="hint text-muted mb-0"></p>
+                        </div>
+                        <button type="button" data-nav="graph" class="secondary bt-compact-btn">Xem đồ thị bằng chứng ↗</button>
                       </div>
-                      <p id="analysis-status" role="status"></p>
-                      <div id="analysis-metrics" class="metrics"></div>
-                      <div id="analysis-results"></div>
-                      <button type="button" data-nav="graph" class="secondary mt-3">Xem đồ thị bằng chứng ↗</button>
+                      <div class="analysis-controls d-flex flex-wrap align-items-end gap-3 mb-3">
+                        <label class="fs-8 fw-semibold mb-0">Số nội dung tối đa<input id="analysis-budget" type="number" min="1" max="100" value="20" class="form-control form-control-sm form-control-solid mt-1" /></label>
+                        <button id="analyze-thread" type="button" class="btn btn-sm btn-primary fw-bold">Phân tích hội thoại</button>
+                        <button id="cancel-analysis" type="button" class="secondary bt-compact-btn" hidden>Dừng phân tích</button>
+                        <p id="analysis-status" role="status" class="mb-0 text-muted fw-semibold fs-8"></p>
+                      </div>
+                      <div id="analysis-metrics" class="metrics bt-analysis-metrics-grid mb-3"></div>
+                      <div id="analysis-results" class="bt-analysis-results-grid"></div>
                     </section>
                   </details>
                 </div>
@@ -1137,8 +1167,16 @@
     return uid ? 'brandtracker.workspace-mode.v1.' + uid : null;
   }
 
-  function applyWorkspaceMode(mode, persist = false) {
-    const next = mode === 'advanced' ? 'advanced' : 'basic';
+  function applyWorkspaceMode(mode, persist = false, bypassPolicy = false) {
+    const features = window.BrandTrackerFeatures;
+    let next = mode === 'advanced' ? 'advanced' : 'basic';
+    if (!bypassPolicy && features?.isLoaded?.()) {
+      const policy = features.getModePolicy();
+      if (policy?.allowUserModeSwitch === false) {
+        next = policy.defaultMode === 'advanced' ? 'advanced' : 'basic';
+        persist = false;
+      }
+    }
     document.documentElement.dataset.metronicMode = next;
     const key = modePrefKey();
     if (persist && key) {
@@ -1152,8 +1190,9 @@
 
   window.BrandTrackerMode = Object.freeze({
     get: () => document.documentElement.dataset.metronicMode || 'basic',
-    set: (mode) => applyWorkspaceMode(mode, true),
-    toggle: () => applyWorkspaceMode((document.documentElement.dataset.metronicMode || 'basic') === 'advanced' ? 'basic' : 'advanced', true)
+    set: (mode) => applyWorkspaceMode(mode, true, false),
+    applyPolicyMode: (mode) => applyWorkspaceMode(mode, false, true),
+    toggle: () => applyWorkspaceMode((document.documentElement.dataset.metronicMode || 'basic') === 'advanced' ? 'basic' : 'advanced', true, false)
   });
 
   window.BrandTrackerGoldenFlow = Object.freeze({
@@ -1186,9 +1225,17 @@
     const key = modePrefKey();
     if (key === lastModeKey) return;
     lastModeKey = key;
-    let stored = 'basic';
-    try { if (key && localStorage.getItem(key) === 'advanced') stored = 'advanced'; } catch {}
-    applyWorkspaceMode(stored, false);
+    const policy = window.BrandTrackerFeatures?.isLoaded?.() ? window.BrandTrackerFeatures.getModePolicy() : null;
+    if (policy && policy.allowUserModeSwitch === false) {
+      applyWorkspaceMode(policy.defaultMode, false, true);
+      return;
+    }
+    let stored = policy?.defaultMode || 'basic';
+    try {
+      const saved = key ? localStorage.getItem(key) : null;
+      if (saved === 'advanced' || saved === 'basic') stored = saved;
+    } catch {}
+    applyWorkspaceMode(stored, false, false);
   }
 
   document.querySelectorAll('[data-bt-mode]').forEach((btn) => {
@@ -1336,6 +1383,10 @@
     document.querySelectorAll('#kt_aside_menu_wrapper [data-bt-admin-sub="true"]').forEach((el) => {
       el.hidden = !isAdminOrLocal;
     });
+    document.querySelectorAll('#kt_aside_menu_wrapper [data-bt-local-only="true"]').forEach((el) => {
+      el.hidden = window.businessSession?.enabled !== false;
+    });
+    window.BrandTrackerFeatures?.applyDomVisibility?.();
   }
 
   // Interactive Sidebar Accordion Toggle (Metronic Demo 10 menu-accordion show/hide)

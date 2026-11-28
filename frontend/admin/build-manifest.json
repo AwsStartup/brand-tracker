@@ -15,13 +15,14 @@
   },
   "inputs": {
     "src/AdminModuleControls.tsx": "f240c075ad2151cd96fb84d182cf9ce7e6aa1faf02896693ef9d4399a4c2f672",
-    "src/AdminShell.tsx": "47ab1b74dffa213ca3002f8c0bcab9b67b8097ad5e4b955c0b0495bf8221c163",
+    "src/AdminShell.tsx": "3d62db0134007692429a37a2f0e44915c47b9bb4e577adc0f9a424e3f0e7741b",
     "src/AdminTemplateShowcase.tsx": "950ca8654e9ba99529494147d91a660d6651b8ee6ad2b40ab6505892d036d9b1",
     "src/BedrockAssistantPanel.tsx": "d9efd2f60e367677cc9e28310771852572c86f628211beba271f71105405eb9b",
-    "src/configuration-contracts.ts": "325a7e9e605b0fad403d0023fdc8717f39ad26bc44af3f594e463228b7d1fe62",
-    "src/ConfigurationCenter.tsx": "20078641dace107120a0f0fd73798fb232aeae2bf9e29a841fd3558d6a3e9c90",
+    "src/configuration-contracts.ts": "dc5e70add03ca84347234a680618242c2ebae7761b54af518cee16ed5a3dddd5",
+    "src/ConfigurationCenter.tsx": "f97e1fe19b3a721f9d75e54e42f164487e77417a345aab6111051fbb2f0c6da3",
     "src/contracts.ts": "557be249cbbfc312a7a5b1a7c68a1eed4019575e103007c00bcbe96a195f9c48",
     "src/CrawlVaultCenter.tsx": "8654c691d911e393a4ba6c5765f2057d87a9606ed7f53101df83631950dfc7d1",
+    "src/FeatureCatalogPanel.tsx": "636db0477f4c4a47e56534522d0bff8071b69ec10299e998ce48b3bd28e3cc8d",
     "src/main.tsx": "f492e2dd6c4ab975e8588900a0abf95fd3322b6756696761ef3ee27bafe74dd4",
     "src/metronic-admin-shell.css": "f1dfbe235889b4fcdb2f5280d811da0651b97e2eab964ce78e3f1cb94141f556",
     "src/metronic-crm-dialog.css": "0ac63c73f73fee54a2de9a43ea957a01b5df5db1891873f1943c87ebed0d6a31",
@@ -79,9 +80,9 @@
     "build.mjs": "ff2174946a201db2e33e2e2ddab9f17d0e4cc7a7420de9e1d6ada4ab3cbd6fd4"
   },
   "outputs": {
-    "admin.js": "bce1b59331cd4395aec0950baa318e0a7e58a919aff6f2506314a09c4674e3f0",
+    "admin.js": "d33dd0cc8e0d118945a99e7c5bf083687a30c1396309c1246e57d533547ecb16",
     "admin.css": "a61e2388ed9203fdef24556daf809bda3a652ea6962e5484698ae3b14c099fae",
     "workspace.js": "8b4d6811f383e3728a6b00c89d476a13a810316dfb6d51f614f951c27f765ae3",
-    "workspace.css": "7e175166268ea484e578a0bafeca6c79a14a62e2c8cf7622088a0e53f644a9c9"
+    "workspace.css": "1487c23d3e29282a30e3f876c472ec78cbde1dd597cd53f5dca3f2fb22bc307c"
   }
 }

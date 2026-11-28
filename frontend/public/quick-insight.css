@@ -1,0 +1,522 @@
+/* ==========================================================================
+   BrandTracker · 1-Click Quick AI Insight & Local Sentiment Pulse Styles
+   Strict Metronic v8.2.0 Demo 10 + Apple HIG 3-Layer Tonal Hierarchy
+   Scoped strictly to #thread-quick-insight, #thread-sentiment-pulse,
+   #research-quick-insight, and .bt-qi-*
+   ========================================================================== */
+
+/* --- 1. Feature-Catalog Context-Scoped Hiding (never leaks to /collect or tests) --- */
+html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #discovery-form,
+html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #bt-explore-template-btn,
+html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #discovery > .bt-discovery-card-head,
+html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #discovery .connection {
+  display: none !important;
+}
+
+html[data-bt-feat-analysis-diagnostics="off"] #research-technical-diagnostics,
+html[data-bt-feat-analysis-diagnostics="off"] .research-retrieval,
+html[data-bt-feat-analysis-diagnostics="off"] .research-usage,
+html[data-bt-feat-analysis-diagnostics="off"] .research-branch-coverage,
+html[data-bt-feat-analysis-diagnostics="off"] #bt-explore-history-slot,
+html[data-bt-feat-analysis-diagnostics="off"] #research-history {
+  display: none !important;
+}
+
+html[data-bt-feat-analysis-playbook="off"] #research-answer-findings {
+  display: none !important;
+}
+
+html[data-bt-feat-thread-quality="off"] #comment-quality,
+html[data-bt-feat-thread-quality="off"] #thread-quality {
+  display: none !important;
+}
+
+html[data-bt-feat-brand-advanced="off"] #brand-advanced-identity {
+  display: none !important;
+}
+
+html[data-bt-feat-collect-advanced="off"] #collect-advanced-watch {
+  display: none !important;
+}
+
+/* Only show #research-quick-insight on /explore (analysis mode) */
+body:not([data-workspace-mode="analysis"]) #research-quick-insight {
+  display: none !important;
+}
+
+/* --- 2. Thread Top Quick-Insight & Sentiment Pulse Stack --- */
+.bt-thread-qi-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.bt-thread-qi-zone:empty {
+  display: none;
+}
+
+.bt-qi-card {
+  background: var(--bt-d10-surface, #ffffff);
+  border: 1px solid var(--bt-d10-border, #dce3ee);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.bt-qi-card.bt-focal-primary-card {
+  background: linear-gradient(180deg, #eaf3ff 0%, #f5f9ff 42%, #ffffff 100%);
+  border: 2px solid #2563eb;
+  box-shadow: 0 8px 22px -12px rgba(37, 99, 235, 0.28);
+}
+
+html[data-theme="dark"] .bt-qi-card.bt-focal-primary-card {
+  background: linear-gradient(180deg, #162b4d 0%, #19243b 48%, #1b1d2b 100%);
+  border-color: #3b82f6;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+}
+
+.bt-qi-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 14px 18px;
+  background: var(--bt-d10-card-head, #f8fafd);
+  border-bottom: 1px solid var(--bt-d10-border, #dce3ee);
+}
+
+.bt-qi-card.bt-focal-primary-card > .bt-qi-card-head {
+  background: rgba(37, 99, 235, 0.06);
+  border-bottom-color: rgba(37, 99, 235, 0.18);
+}
+
+html[data-theme="dark"] .bt-qi-card-head {
+  background: var(--bt-d10-card-head, #212436);
+  border-bottom-color: var(--bt-d10-border, #2c3047);
+}
+
+html[data-theme="dark"] .bt-qi-card.bt-focal-primary-card > .bt-qi-card-head {
+  background: rgba(59, 130, 246, 0.12);
+  border-bottom-color: rgba(59, 130, 246, 0.25);
+}
+
+.bt-qi-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--bt-d10-text, #071437);
+}
+
+html[data-theme="dark"] .bt-qi-title {
+  color: #f8fafc;
+}
+
+.bt-qi-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--bt-d10-muted, #475569);
+}
+
+html[data-theme="dark"] .bt-qi-subtitle {
+  color: #b4bcd0;
+}
+
+.bt-qi-card-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- 3. Local Sentiment Pulse (0 token) --- */
+.bt-qi-pulse-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-qi-areas-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bt-qi-area-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  border: 1px dashed var(--bt-d10-border, #dce3ee);
+  color: var(--bt-d10-text, #071437);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+html[data-theme="dark"] .bt-qi-area-chip {
+  background: #151724;
+  border-color: #2c3047;
+  color: #f8fafc;
+}
+
+.bt-qi-area-chip-role {
+  font-size: 12px;
+  color: var(--bt-d10-muted, #475569);
+}
+
+html[data-theme="dark"] .bt-qi-area-chip-role {
+  color: #b4bcd0;
+}
+
+.bt-qi-signals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bt-qi-signal-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  border-left: 3px solid #dc2626;
+  min-width: 0;
+}
+
+.bt-qi-signal-item.is-mixed {
+  border-left-color: #d97706;
+}
+
+html[data-theme="dark"] .bt-qi-signal-item {
+  background: #151724;
+}
+
+.bt-qi-signal-quote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bt-d10-text, #071437);
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="dark"] .bt-qi-signal-quote {
+  color: #e2e8f0;
+}
+
+.bt-qi-signal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--bt-d10-muted, #475569);
+}
+
+html[data-theme="dark"] .bt-qi-signal-foot {
+  color: #b4bcd0;
+}
+
+/* --- 4. Quick AI Insight Findings & Playbook Cards --- */
+.bt-qi-overview-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  border: 1px dashed var(--bt-d10-border, #dce3ee);
+}
+
+html[data-theme="dark"] .bt-qi-overview-box {
+  background: #151724;
+  border-color: #2c3047;
+}
+
+.bt-qi-findings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bt-qi-finding-card {
+  background: var(--bt-d10-surface, #ffffff);
+  border: 1px solid var(--bt-d10-border, #dce3ee);
+  border-radius: 11px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html[data-theme="dark"] .bt-qi-finding-card {
+  background: #1b1d2b;
+  border-color: #2c3047;
+}
+
+.bt-qi-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.bt-qi-finding-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.bt-qi-finding-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--bt-d10-text, #071437);
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="dark"] .bt-qi-finding-title {
+  color: #f8fafc;
+}
+
+.bt-qi-location-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bt-qi-area-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #e0ecff;
+  color: #0b4db7;
+}
+
+html[data-theme="dark"] .bt-qi-area-badge {
+  background: #1a335c;
+  color: #93c5fd;
+}
+
+.bt-qi-owner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+html[data-theme="dark"] .bt-qi-owner-badge {
+  background: #25293e;
+  color: #cbd5e1;
+}
+
+.bt-qi-quote-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-qi-quote {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid #2563eb;
+  border-radius: 0 8px 8px 0;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bt-d10-text, #071437);
+}
+
+html[data-theme="dark"] .bt-qi-quote {
+  background: #151724;
+  border-left-color: #60a5fa;
+  color: #e2e8f0;
+}
+
+.bt-qi-actions-well {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  border: 1px dashed var(--bt-d10-border, #dce3ee);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-theme="dark"] .bt-qi-actions-well {
+  background: #151724;
+  border-color: #2c3047;
+}
+
+.bt-qi-actions-ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bt-d10-text, #071437);
+}
+
+html[data-theme="dark"] .bt-qi-actions-ol {
+  color: #e2e8f0;
+}
+
+.bt-qi-finding-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bt-d10-border, #dce3ee);
+}
+
+html[data-theme="dark"] .bt-qi-finding-foot {
+  border-top-color: #2c3047;
+}
+
+/* --- 5. /explore 1-Click Brand Quick Insight Focal Zone (#research-quick-insight) --- */
+#research-quick-insight {
+  margin-bottom: 16px;
+}
+
+.bt-explore-qi-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.bt-explore-qi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.bt-explore-qi-field > label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bt-d10-text-secondary, #1e293b);
+  margin: 0;
+}
+
+html[data-theme="dark"] .bt-explore-qi-field > label {
+  color: #e2e8f0;
+}
+
+.bt-explore-qi-field select,
+.bt-explore-qi-field input {
+  min-height: 40px;
+  border-radius: 9px;
+}
+
+.bt-explore-qi-cta {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.bt-qi-status-pill {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bt-d10-muted, #475569);
+  margin: 0;
+}
+
+html[data-theme="dark"] .bt-qi-status-pill {
+  color: #b4bcd0;
+}
+
+/* Primary button high-contrast AA enforcement in both themes */
+.bt-qi-card .btn-primary,
+#research-quick-insight .btn-primary {
+  background-color: #005fb8 !important;
+  border-color: #005fb8 !important;
+  color: #ffffff !important;
+}
+
+.bt-qi-card .btn-primary:hover:not(:disabled),
+#research-quick-insight .btn-primary:hover:not(:disabled) {
+  background-color: #004c94 !important;
+  border-color: #004c94 !important;
+}
+
+html[data-theme="dark"] .bt-qi-card .btn-primary,
+html[data-theme="dark"] #research-quick-insight .btn-primary {
+  background-color: #1d6fe2 !important;
+  border-color: #1d6fe2 !important;
+  color: #ffffff !important;
+}
+
+/* Notice banner on /research when scheduled watch is in Advanced mode */
+.bt-basic-advanced-notice {
+  background: var(--bt-d10-surface, #ffffff);
+  border: 1px dashed var(--bt-d10-border, #dce3ee);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+html[data-theme="dark"] .bt-basic-advanced-notice {
+  background: #1b1d2b;
+  border-color: #2c3047;
+}
+
+/* --- 6. Responsive & Mobile >= 44px Hit Targets --- */
+@media (max-width: 760px) {
+  .bt-qi-signals-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bt-qi-card-head,
+  .bt-qi-card-body {
+    padding: 13px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .bt-qi-card button,
+  .bt-qi-card a.btn,
+  #research-quick-insight button,
+  #research-quick-insight select,
+  #research-quick-insight input,
+  .bt-basic-advanced-notice button {
+    min-height: 44px !important;
+  }
+  .bt-explore-qi-cta {
+    width: 100%;
+  }
+}

@@ -159,6 +159,7 @@ async function openThread(id, focus) {
   clearTimeout(analysisTimer);analysisVersion++;
   showPage('/threads/' + encodeURIComponent(id));$('thread-title').textContent='Đang tải bài viết…';$('thread-body').textContent='';
   window.ThreadEvidenceWorkspace?.begin(id);
+  window.BrandTrackerQuickInsight?.onThreadOpen?.(id);
   $('thread-coverage').textContent='';$('metrics').replaceChildren();$('thread-comments').replaceChildren();
   $('analysis-results').replaceChildren();$('analysis-status').textContent='';
   const motion=window.BrandTrackerMotion?.begin($('thread-loading-motion'),{title:'Đang mở hội thoại',description:'Tải bài viết, bình luận và ngữ cảnh đã lưu.',kind:'reader'});

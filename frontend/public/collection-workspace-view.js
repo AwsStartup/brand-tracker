@@ -152,6 +152,11 @@
       var sourcesSlotDef = createSlotSection('sources', 'Nền tảng', 'bt-section-sources', { name: 'abstract-26', paths: 2, tone: 'success' });
       var limitsSlotDef = createSlotSection('limits', 'Giới hạn', 'bt-section-limits', { name: 'slider-horizontal-2', paths: 3, tone: 'warning' }, 'Mỗi lượt tính 1 lượt tìm trực tiếp (tối đa 50 bình luận/bài; tự hoàn lượt nếu không tìm được bài khả dụng). Bật Tổng hợp AI dùng thêm tối đa 1 lượt nghiên cứu.');
       var advancedSlotDef = createSlotSection('advanced', 'URL bổ sung', 'bt-section-advanced', { name: 'fasten', paths: 2, tone: 'primary' });
+      advancedSlotDef.section.id = 'collect-advanced-watch';
+      advancedSlotDef.section.setAttribute('data-bt-feature', 'collect.scheduledWatchAndBatch');
+      if (window.BrandTrackerFeatures && window.BrandTrackerFeatures.isLoaded && window.BrandTrackerFeatures.isLoaded() && !window.BrandTrackerFeatures.isVisible('collect.scheduledWatchAndBatch')) {
+        advancedSlotDef.section.hidden = true;
+      }
 
       var topPairGrid = document.createElement('div');
       topPairGrid.className = 'bt-collect-pair-grid bt-collect-top-pair';

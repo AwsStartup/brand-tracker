@@ -144,6 +144,10 @@
   window.loadCommentQuality = async id => {
     const version = ++generation, host = $('comment-quality');
     if (!host) return;
+    host.dataset.btFeature = 'thread.qualityMatrixDetail';
+    if (window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('thread.qualityMatrixDetail')) {
+      host.hidden = true;
+    }
     host.replaceChildren(el('p', 'Đang đánh giá tín hiệu trong hội thoại…', 'hint'));
     const current = () => version === generation && currentThreadId === id;
     try {
@@ -165,6 +169,7 @@
         : 'Sàng lọc bằng quy tắc, không tốn lượt AI. Điểm ưu tiên đọc chưa phải độ tin cậy; chưa kết luận bot/người.', 'hint mb-2');
 
       const details = el('details', null, 'bt-quality-details'), title = el('summary', 'Xem thang đánh giá từng comment'), list = el('div', null, 'd-grid gap-2 mt-2');
+      details.id = 'thread-quality';
       details.append(title, list);
       host.append(headRow, summary, ...(funnelPanel ? [funnelPanel] : []), note, details);
       if (!window.ThreadEvidenceWorkspace) window.mountThreadSynthesis?.(host, id, current);

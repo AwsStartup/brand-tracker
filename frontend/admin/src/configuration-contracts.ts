@@ -173,6 +173,71 @@ export interface OAuthGatewayUpdateInput {
   clearGitHubClientSecret: boolean;
 }
 
+export interface FeatureModePolicy {
+  defaultMode: 'basic' | 'advanced';
+  allowUserModeSwitch: boolean;
+}
+
+export interface FeatureCatalogSectionInfo {
+  key: string;
+  title: string;
+  description: string;
+  order: number;
+}
+
+export interface FeatureCatalogItem {
+  key: string;
+  section: string;
+  title: string;
+  description: string;
+  tier: 'core' | 'advanced';
+  enabled: boolean;
+  order: number;
+  coreLocked: boolean;
+  routes?: string[] | null;
+  surface?: string | null;
+}
+
+export interface FeatureCatalogSummary {
+  total: number;
+  coreCount: number;
+  advancedCount: number;
+  disabledCount: number;
+  visibleInBasicCount: number;
+  visibleInAdvancedCount: number;
+}
+
+export interface FeatureCatalogHistoryRow {
+  revision: number;
+  state: string;
+  createdUtc: string;
+  actor?: string | null;
+  hash: string;
+  restoredFrom?: number | null;
+}
+
+export interface AdminFeatureCatalogPayload {
+  kind: string;
+  revision: number;
+  hash: string;
+  modePolicy: FeatureModePolicy;
+  sections: FeatureCatalogSectionInfo[];
+  items: FeatureCatalogItem[];
+  summary: FeatureCatalogSummary;
+  history: FeatureCatalogHistoryRow[];
+}
+
+export interface FeatureCatalogUpdateInput {
+  expectedRevision: number;
+  modePolicy: FeatureModePolicy;
+  items: Array<{
+    key: string;
+    tier: 'core' | 'advanced';
+    enabled: boolean;
+    order?: number | null;
+  }>;
+}
+
 export interface ConfigurationCenterProps {
   groups: ConfigGroup[];
   selectedKind?: string;
@@ -197,4 +262,11 @@ export interface ConfigurationCenterProps {
   onPipelinePreview?: (input: PipelinePreviewInput) => Promise<PipelinePreviewResult>;
   oauthGateways?: OAuthGatewayStatus | null;
   onSaveOAuthGateways?: (input: OAuthGatewayUpdateInput) => Promise<OAuthGatewayStatus>;
+  featureCatalog?: AdminFeatureCatalogPayload | null;
+  onSaveFeatureCatalog?: (input: FeatureCatalogUpdateInput) => Promise<AdminFeatureCatalogPayload>;
+  onResetFeatureCatalog?: (expectedRevision: number) => Promise<AdminFeatureCatalogPayload>;
+  onRollbackFeatureCatalog?: (
+    expectedRevision: number,
+    targetRevision: number,
+  ) => Promise<AdminFeatureCatalogPayload>;
 }

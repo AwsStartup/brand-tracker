@@ -283,6 +283,10 @@
       () => window.BrandTrackerGoldenFlow?.setupAutoWatch({ id, name }),
       'Cài lịch thu gom phản hồi tự động theo chu kỳ'
     );
+    btnAutoCollect.dataset.btFeature = 'collect.scheduledWatchAndBatch';
+    if (window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('collect.scheduledWatchAndBatch')) {
+      btnAutoCollect.hidden = true;
+    }
     const btnCases = makeCardBtn(
       'secondary bt-brand-act-btn w-100',
       'flag', 2, 'Xem vấn đề',
@@ -2891,10 +2895,15 @@
     colCrm.appendChild(lblCrm);
 
     // 3. Workspace Complexity Mode (Basic vs Advanced)
-    const curMode = window.BrandTrackerMode?.get?.() || document.documentElement.dataset.metronicMode || 'basic';
+    const featPolicy = window.BrandTrackerFeatures?.isLoaded?.() ? window.BrandTrackerFeatures.getModePolicy() : null;
+    const modeLockedByAdmin = Boolean(featPolicy && featPolicy.allowUserModeSwitch === false);
+    const curMode = window.BrandTrackerFeatures?.isLoaded?.()
+      ? window.BrandTrackerFeatures.getEffectiveMode()
+      : (window.BrandTrackerMode?.get?.() || document.documentElement.dataset.metronicMode || 'basic');
     const colMode = el('div', 'col-md-6');
     const lblMode = el('label', 'fw-semibold fs-7 d-block', 'Chế độ công cụ phân tích');
     const selMode = el('select', 'form-select form-select-sm form-select-solid mt-1');
+    selMode.id = 'bt-account-mode-select';
     for (const [val, txt] of [
       ['basic', 'Cơ bản · Tinh gọn theo luồng chính'],
       ['advanced', 'Nâng cao · Mở Đồ thị 2D/3D & So sánh']
@@ -2903,11 +2912,15 @@
       opt.selected = val === curMode;
       selMode.appendChild(opt);
     }
+    selMode.disabled = modeLockedByAdmin;
     selMode.onchange = () => {
       window.BrandTrackerMode?.set?.(selMode.value);
       prefNotice.textContent = `✓ Đã chuyển sang chế độ ${selMode.value === 'advanced' ? 'Nâng cao' : 'Cơ bản'}.`;
     };
-    lblMode.appendChild(selMode);
+    const lockNote = el('span', 'd-block text-muted fs-8 mt-1', 'Quản trị viên đang khóa cố định chế độ hiển thị cho toàn hệ thống.');
+    lockNote.id = 'bt-account-mode-lock-note';
+    lockNote.hidden = !modeLockedByAdmin;
+    lblMode.append(selMode, lockNote);
     colMode.appendChild(lblMode);
 
     // 4. Visual Theme (Light vs Dark)
@@ -3784,24 +3797,47 @@
     if (oauthCfg && typeof oauthCfg === 'object') {
       applyOAuthProviders(oauthCfg);
     }
+
+    if (cfg.featureCatalog && typeof cfg.featureCatalog === 'object' && Array.isArray(cfg.featureCatalog.items)) {
+      window.BrandTrackerFeatures?.apply?.(cfg.featureCatalog);
+    }
+  }
+
+  function isOAuthSurfaceRoute() {
+    const r = String(document.body?.dataset?.workspaceRoute || '').toLowerCase();
+    if (r === 'account' || r === 'sign-in' || r === 'sign-up') return true;
+    const p = String(location.pathname || '').toLowerCase();
+    const h = String(location.hash || '').toLowerCase();
+    return (
+      p === '/account' || p.startsWith('/account/') || p === '/sign-in' || p === '/sign-up' ||
+      h === '#account' || h === '#sign-in' || h === '#sign-up'
+    );
   }
 
   async function hydratePublicSiteConfig() {
     try {
       const r = await fetch('/api/config/public', { cache: 'no-store', credentials: 'same-origin' });
       if (!r.ok) {
-        void hydrateOAuthProviders();
+        if (isOAuthSurfaceRoute()) void hydrateOAuthProviders();
         return;
       }
       const data = await r.json();
       applyPublicSiteConfig(data);
-      if (!data || typeof data !== 'object' || (!data.oauth && !data.oAuth)) {
+      if ((!data || typeof data !== 'object' || (!data.oauth && !data.oAuth)) && isOAuthSurfaceRoute()) {
         void hydrateOAuthProviders();
       }
     } catch {
-      void hydrateOAuthProviders();
+      if (isOAuthSurfaceRoute()) void hydrateOAuthProviders();
+    } finally {
+      window.BrandTrackerFeatures?.markReady?.();
     }
   }
+
+  window.addEventListener('brandtracker:page', () => {
+    if (!oauthProvidersState.loaded && isOAuthSurfaceRoute()) {
+      void hydrateOAuthProviders();
+    }
+  });
 
   window.addEventListener('brandtracker:site-config-updated', () => {
     void hydratePublicSiteConfig();

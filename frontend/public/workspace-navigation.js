@@ -88,24 +88,33 @@
 
     const session = window.businessSession;
     const isAdminOrNoAccount = !session?.enabled || session?.user?.role === 'Admin';
+    const features = window.BrandTrackerFeatures;
+    const catalogLoaded = Boolean(features?.isLoaded?.());
+    const allowFeat = (key) => !catalogLoaded || features.isVisible(key);
 
     let tabs = [];
     if (section === 'collection') {
       tabs = [
         { route: 'research', label: 'Thu thập tự động', icon: 'radar', isPrimary: true },
-        { route: 'collect', label: 'Thu thập thủ công', icon: 'plus', isPrimary: false },
-        { route: 'collected', label: 'Kết quả thu thập', icon: 'layers', isPrimary: false }
+        { route: 'collect', label: 'Thu thập thủ công', icon: 'plus', isPrimary: false }
       ];
-      if (isAdminOrNoAccount) {
-        tabs.push({ route: 'sources', label: 'Kỹ thuật nguồn (Admin)', icon: 'database', isPrimary: false });
+      if (allowFeat('nav.collectedRaw')) {
+        tabs.push({ route: 'collected', label: 'Kết quả thu thập', icon: 'layers', isPrimary: false });
+      }
+      if (session?.enabled === false && allowFeat('nav.audiencesAndSources')) {
+        tabs.push({ route: 'sources', label: 'Kỹ thuật nguồn', icon: 'database', isPrimary: false });
+      }
+      if (isAdminOrNoAccount && allowFeat('nav.audiencesAndSources')) {
         tabs.push({ route: 'audiences', label: 'Nhóm cộng đồng', icon: 'users', isPrimary: false });
       }
     } else if (section === 'analysis') {
       tabs = [
         { route: 'explore', label: 'Phân tích', icon: 'search', isPrimary: true },
-        { route: 'problems', label: 'Kết quả phân tích', icon: 'file', isPrimary: false },
-        { route: 'graph', label: 'Đồ thị', icon: 'network', isPrimary: false }
+        { route: 'problems', label: 'Kết quả phân tích', icon: 'file', isPrimary: false }
       ];
+      if (allowFeat('nav.evidenceGraph')) {
+        tabs.push({ route: 'graph', label: 'Đồ thị', icon: 'network', isPrimary: false });
+      }
     }
 
     mount.hidden = false;
@@ -508,11 +517,43 @@
       syncAll(e.detail);
     });
 
+    window.addEventListener('brandtracker:workspace-context', () => {
+      scheduleSync();
+    });
+
+    window.addEventListener('brandtracker:session-changed', () => {
+      scheduleSync();
+    });
+
+    window.addEventListener('brandtracker:workspace-context', () => {
+      syncAll();
+    });
+
+    window.addEventListener('brandtracker:session-changed', () => {
+      syncAll();
+    });
+
+    window.addEventListener('brandtracker:workspace-context', () => {
+      scheduleSync();
+    });
+
+    window.addEventListener('brandtracker:session-changed', () => {
+      scheduleSync();
+    });
+
     window.addEventListener('hashchange', () => {
       scheduleSync();
     });
 
     window.addEventListener('popstate', () => {
+      scheduleSync();
+    });
+
+    window.addEventListener('brandtracker:feature-catalog-changed', () => {
+      scheduleSync();
+    });
+
+    window.addEventListener('brandtracker:mode-change', () => {
       scheduleSync();
     });
 

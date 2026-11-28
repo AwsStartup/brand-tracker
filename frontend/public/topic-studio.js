@@ -32,8 +32,23 @@
  let cachedBrands=[],activeBrand=null,activeIdentity=null,identityReqGen=0;
 
  /* Compact 1-Row Top Creator: Select Brand (pre-configured at /brands) + Enter/Pick Issue to Auto-Collect */
+ const autoBasicNotice=el('div',null,'bt-basic-advanced-notice');
+ autoBasicNotice.id='bt-auto-basic-notice';
+ autoBasicNotice.hidden=true;
+ const autoBasicCopy=el('div',null,'min-w-0');
+ autoBasicCopy.append(
+  el('strong','Lịch theo dõi định kỳ tự động thuộc chế độ Nâng cao','d-block fs-6 fw-bold mb-1'),
+  el('span','Ở chế độ Cơ bản, bạn có thể dùng Thu thập thủ công nhanh hoặc bật chế độ Nâng cao để lập lịch quét định kỳ theo chu kỳ.','text-muted fs-7 d-block')
+ );
+ const autoBasicActions=el('div',null,'d-flex flex-wrap align-items-center gap-2');
+ autoBasicActions.append(button('Thu thập thủ công ngay →',()=>window.showPage?.('collect'),'btn btn-sm btn-primary fw-bold'));
+ const autoBasicSwitchBtn=button('Mở chế độ Nâng cao',()=>window.BrandTrackerMode?.set?.('advanced'),'secondary bt-compact-btn');
+ autoBasicActions.append(autoBasicSwitchBtn);
+ autoBasicNotice.append(autoBasicCopy,autoBasicActions);
+
  const autoHero=el('section',null,'card card-flush bt-auto-studio-card mb-4');
  autoHero.id='bt-auto-studio';
+ autoHero.dataset.btFeature='collect.scheduledWatchAndBatch';
  autoHero.setAttribute('aria-label','Tạo chủ đề thu thập tự động theo thương hiệu');
 
  const kiSym=(name,paths=2,tone='primary',size='symbol-35px')=>{
@@ -168,7 +183,22 @@
  tabs.onkeydown=e=>{const items=[...tabs.children].filter(x=>!x.hidden),i=items.indexOf(document.activeElement);if(i<0)return;let next;if(e.key==='ArrowRight')next=(i+1)%items.length;if(e.key==='ArrowLeft')next=(i+items.length-1)%items.length;if(e.key==='Home')next=0;if(e.key==='End')next=items.length-1;if(next!==undefined){e.preventDefault();items[next].focus();switchTab(items[next].dataset.tab);}};
  projectBody.append(toolbar,resultBar,notice,retry,loadingHost,tabs);
  projectCard.append(projectBody);
- main.append(projectCard,...Object.values(panels));shell.append(rail,main);root.append(autoHero,shell);
+ main.append(projectCard,...Object.values(panels));shell.append(rail,main);root.append(autoBasicNotice,autoHero,shell);
+
+ function syncScheduledFeatureVisibility(){
+  const features=window.BrandTrackerFeatures;
+  const loaded=Boolean(features?.isLoaded?.());
+  const allowed=!loaded||features.isVisible('collect.scheduledWatchAndBatch');
+  autoHero.hidden=!allowed;
+  autoBasicNotice.hidden=allowed;
+  autoBasicSwitchBtn.hidden=Boolean(loaded&&features.getModePolicy()?.allowUserModeSwitch===false);
+  const watchTabBtn=document.getElementById('topic-tab-watch');
+  if(watchTabBtn)watchTabBtn.hidden=!allowed;
+  if(!allowed&&tab==='watch')switchTab('overview');
+ }
+ window.addEventListener('brandtracker:feature-catalog-changed',syncScheduledFeatureVisibility);
+ window.addEventListener('brandtracker:mode-change',syncScheduledFeatureVisibility);
+ syncScheduledFeatureVisibility();
 
  const dialog=el('dialog',null,'topic-dialog monitor-dialog');document.body.append(dialog);let returnFocus,dialogVersion=0;
  function close(){dialog.close();}

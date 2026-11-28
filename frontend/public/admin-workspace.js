@@ -1,33 +1,47 @@
-/* Authenticated integration bridge. The React island owns its Metronic v9.5.0 Demo 10 shell; native modules own their bound controls. */
+/* Authenticated integration bridge — Metronic v9.5.0 Tailwind Demo 10 Shell & Component Showcase. */
 (() => {
-  const version='20261128-metronic95-demo10-v1';
-  const descriptions={overview:'Điều hành tổng thể doanh thu, khách hàng, chất lượng AI và tiến độ thu thập dữ liệu.',customers:'Quản lý tài khoản, phân quyền truy cập và cấp mã khôi phục đã xác minh.',plans:'Thiết lập gói dịch vụ, ghế Business, chiến dịch ưu đãi và cổng thanh toán VietQR / VNPay.',orders:'Theo dõi vòng đời đơn hàng, thời hạn gói và quyền truy cập đã cấp.',payments:'Kiểm tra chứng từ chuyển khoản trước khi đối soát và kích hoạt quyền.',audit:'Truy vết lịch sử thao tac quản trị, cấu hình và đối soát bảo mật.',operations:'Mô phỏng chi phí biên và cấu trúc định giá gói dịch vụ.','system-config':'Quản trị thông số hệ thống, chính sách thương mại, mô hình AI, thu thập và nội dung giao diện (CMS).',measurement:'Theo dõi chất lượng câu trả lời, độ phủ mẫu và chi phí vận hành AI.','ai-calls':'Giám sát từng lượt gọi LLM/Embedding, độ trễ và lượng token tiêu thụ.',email:'Theo dõi hàng đợi gửi email thông báo và trạng thái SMTP.',widgets:'Tra cứu danh mục mẫu thành phần giao diện chuẩn hệ thống.'};
+  const version='20261128-metronic95-feature-tier1';
+  const descriptions={overview:'Điều hành tổng thể doanh thu, khách hàng, chất lượng AI và tiến độ thu thập dữ liệu.',customers:'Quản lý tài khoản, phân quyền truy cập và cấp mã khôi phục đã xác minh.',plans:'Thiết lập gói dịch vụ, ghế Business, chiến dịch ưu đãi và cổng thanh toán VietQR / VNPay.',orders:'Theo dõi vòng đời đơn hàng, thời hạn gói và quyền truy cập đã cấp.',payments:'Kiểm tra chứng từ chuyển khoản trước khi đối soát và kích hoạt quyền.',audit:'Truy vết lịch sử thao tác quản trị, cấu hình và đối soát bảo mật.',operations:'Mô phỏng chi phí biên và cấu trúc định giá gói dịch vụ.','system-config':'Quản trị thông số hệ thống, chính sách thương mại, mô hình AI và nội dung giao diện (CMS).',collection:'Điều hành cổng API Free Trial, kho phiên Cookie/Playwright, nhập URL/lô, sức khỏe nguồn, lịch quét nền và khôi phục dữ liệu.',measurement:'Theo dõi chất lượng câu trả lời, độ phủ mẫu và chi phí vận hành AI.','ai-calls':'Giám sát từng lượt gọi LLM/Embedding, độ trễ và lượng token tiêu thụ.',email:'Theo dõi hàng đợi gửi email thông báo và trạng thái SMTP.',widgets:'Danh mục thành phần chuẩn Metronic v9.5.0 Tailwind Demo 10 dành riêng cho cổng Quản trị.'};
   const modules={'business-operations':'operations','research-measurement':'measurement','provider-calls':'ai-calls','admin-email-outbox':'email','system-config':'system-config'};
   let root=null,handle=null,mount=null,stash=null,bundle=null,actor=null,epoch=0,signature='',busy=false,error='',message='',refreshing=null,queued=false,lastPage=null;
   const permitted=()=>window.businessSession?.user?.role==='Admin';
   const selected=()=>BrandTrackerRoutes.resolve(document.body.dataset.workspaceRoute);
   const visible=()=>permitted()&&root&&!root.hidden&&selected().page==='admin';
   function navigate(page){if(!Object.hasOwn(descriptions,page)||!permitted())return false;showPage(page==='overview'?'admin':'admin/'+page);return true;}
+
   function collect(){
     if(!handle)return;
+    const activeAdminPage=selected().adminPage;
     for(const node of [...root.children,...stash.children]){
       if(node===mount||node===stash||!(node instanceof HTMLElement))continue;
       let page=node.dataset.adminPanel||modules[node.id];
       if(node.matches('#bt-v95-overview-hero,#studio-analytics,#admin-readiness,#business-kpis,.analytics-management-heading'))page='overview';
       const slot=page?root.querySelector('[data-admin-slot="'+page+'"]'):null;
-      if(slot&&node.parentElement!==slot){slot.append(node);if(node.matches('details')&&page===selected().adminPage)node.open=true;}
+      if(slot&&node.parentElement!==slot){slot.append(node);if(node.matches('details')&&page===activeAdminPage)node.open=true;}
       else if(!slot&&node.parentElement!==stash)stash.append(node);
     }
-    for(const node of root.querySelectorAll('[data-admin-panel]')){const hide=node.dataset.adminPanel!==selected().adminPage;if(node.hidden!==hide)node.hidden=hide;}
-    for(const node of root.querySelectorAll('[data-admin-slot="'+selected().adminPage+'"]>details'))if(!node.open)node.open=true;
-    for(const node of root.querySelectorAll('[data-admin-tab]'))node.setAttribute('aria-pressed',String(node.dataset.adminTab===selected().adminPage));
-    if(selected().adminPage==='widgets'){
-      const wSlot=root.querySelector('[data-admin-slot="widgets"]');
-      if(wSlot&&!wSlot.dataset.showcaseMounted&&window.BrandTrackerDemo10Showcase){
-        wSlot.dataset.showcaseMounted='true';
-        window.BrandTrackerDemo10Showcase.mount(wSlot);
+    const sourcesSection=document.querySelector('[data-page="sources"]');
+    const collectionSlot=root.querySelector('[data-admin-slot="collection"]');
+    if(sourcesSection&&collectionSlot){
+      if(sourcesSection.parentElement!==collectionSlot)collectionSlot.append(sourcesSection);
+      const hideSources=activeAdminPage!=='collection';
+      if(sourcesSection.hidden!==hideSources)sourcesSection.hidden=hideSources;
+    }
+    for(const node of root.querySelectorAll('[data-admin-panel]')){const hide=node.dataset.adminPanel!==activeAdminPage;if(node.hidden!==hide)node.hidden=hide;}
+    for(const slot of root.querySelectorAll('[data-admin-slot]')){
+      const isCurrent=slot.dataset.adminSlot===activeAdminPage;
+      for(const child of slot.children){
+        if(isCurrent){
+          if(child.matches('details')&&!child.open)child.open=true;
+          child.dispatchEvent(new CustomEvent('bt:admin-panel-activate'));
+          child.dispatchEvent(new CustomEvent('bt:admin-activate'));
+        }else{
+          child.dispatchEvent(new CustomEvent('bt:admin-panel-deactivate'));
+          child.dispatchEvent(new CustomEvent('bt:admin-deactivate'));
+        }
       }
     }
+    for(const node of root.querySelectorAll('[data-admin-tab]'))node.setAttribute('aria-pressed',String(node.dataset.adminTab===activeAdminPage));
   }
   function ensureKeeniconsV95(){
     if(document.querySelector('link[data-v95-keenicons]'))return;
@@ -59,7 +73,12 @@
   function paint(){if(!handle||!visible())return;const next=props(),key=JSON.stringify([actor,next.page,next.title,next.userName,next.theme,busy,message,error]);if(key!==signature){signature=key;handle.update(next);}collect();}
   function leave(){document.body.classList.remove('bt-admin-active');}
   function release(){
-    if(handle){for(const slot of root.querySelectorAll('[data-admin-slot]'))root.append(...slot.childNodes);handle.dispose();handle=null;mount.remove();stash.replaceWith(...stash.childNodes);mount=stash=null;}
+    if(handle){
+      const sourcesSection=root.querySelector('[data-page="sources"]');
+      if(sourcesSection&&root.parentElement){sourcesSection.hidden=true;root.parentElement.append(sourcesSection);}
+      for(const slot of root.querySelectorAll('[data-admin-slot]'))root.append(...slot.childNodes);
+      handle.dispose();handle=null;mount.remove();stash.replaceWith(...stash.childNodes);mount=stash=null;
+    }
     signature='';busy=false;message=error='';refreshing=null;leave();
   }
   async function sync(){
@@ -82,7 +101,7 @@
   }
   function schedule(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync().catch(e=>{if(visible()){error=e.message;paint();}});});}
   new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
-  new MutationObserver(()=>paint()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  new MutationObserver(()=>{const dark=document.documentElement.dataset.theme==='dark';const shellEl=root?.querySelector('.bt-admin-shell');if(shellEl){shellEl.classList.toggle('dark',dark);shellEl.dataset.theme=dark?'dark':'light';}paint();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   const notice=document.getElementById('message');if(notice)new MutationObserver(()=>{if(visible()){message=notice.textContent.trim();paint();}}).observe(notice,{childList:true,subtree:true,characterData:true});
   window.addEventListener('brandtracker:page',schedule);schedule();
 })();

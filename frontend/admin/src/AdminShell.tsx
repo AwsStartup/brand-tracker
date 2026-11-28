@@ -165,7 +165,7 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
         href: '/admin/system-config',
         groupId: 'operations',
         groupLabel: 'Cấu hình, Nội dung & AI',
-        keywords: 'cau hinh du lieu ai system config chinh sach policy model noi dung cms trang chu banner bedrock aws oauth google github pipeline onnx pheu 5 tang',
+        keywords: 'cau hinh du lieu ai system config chinh sach policy model noi dung cms trang chu banner bedrock aws oauth google github pipeline onnx pheu 5 tang tinh nang co ban nang cao feature catalog an hien',
         kiClass: 'ki-setting-2',
         icon: IconSettings,
       },
@@ -643,6 +643,10 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                     <IconHome size={15} />
                     <span>Tổng quan hệ thống</span>
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => handleJumpConfig('ui-feature-catalog')}>
+                    <IconList size={15} />
+                    <span>Phân loại &amp; Ẩn/Hiện Tính năng</span>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handleJumpConfig('site-identity')}>
                     <IconFileText size={15} />
                     <span>Nội dung &amp; Banner Web (CMS)</span>
@@ -867,6 +871,19 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                       <IconSettings size={13} />
                     </span>
                     <span className="bt-admin-nav-text">Đăng ký &amp; Hạn mức</span>
+                  </button>
+                </li>
+                <li className="bt-admin-nav-item">
+                  <button
+                    type="button"
+                    className="bt-v95-outline-link"
+                    title={sidebarCollapsed ? 'Phân loại & Ẩn/Hiện Tính năng (Core / Advanced)' : undefined}
+                    onClick={() => handleJumpConfig('ui-feature-catalog')}
+                  >
+                    <span className="bt-v95-outline-badge" aria-hidden="true">
+                      <IconTag size={13} />
+                    </span>
+                    <span className="bt-admin-nav-text">Phân loại Tính năng</span>
                   </button>
                 </li>
                 <li className="bt-admin-nav-item">

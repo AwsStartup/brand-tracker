@@ -20,6 +20,7 @@ import {
   X as IconX,
 } from 'lucide-react';
 import type {
+  AdminFeatureCatalogPayload,
   BedrockEmbeddingModel,
   BedrockExtractionModel,
   ConfigAction,
@@ -27,10 +28,12 @@ import type {
   ConfigGroup,
   ConfigHistory,
   ConfigurationCenterProps,
+  FeatureCatalogUpdateInput,
   IntelligenceProbeResult,
   OAuthGatewayUpdateInput,
 } from './configuration-contracts';
 import { BedrockCatalogStrip, LiveProbeCard } from './BedrockAssistantPanel';
+import { FeatureCatalogPanel } from './FeatureCatalogPanel';
 import { OAuthGatewaysPanel } from './OAuthGatewaysPanel';
 import { PipelineSimulator } from './PipelineSimulator';
 import { QualityComparison } from './QualityComparison';
@@ -129,6 +132,8 @@ function groupVisualIcon(kind: string): React.ReactNode {
       return <IconFilter size={15} aria-hidden />;
     case 'oauth-gateways':
       return <IconKeyRound size={15} aria-hidden />;
+    case 'ui-feature-catalog':
+      return <IconSliders size={15} aria-hidden />;
     case 'collection':
     case 'recovery':
     case 'sources':
@@ -245,6 +250,10 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
     onPipelinePreview,
     oauthGateways,
     onSaveOAuthGateways,
+    featureCatalog,
+    onSaveFeatureCatalog,
+    onResetFeatureCatalog,
+    onRollbackFeatureCatalog,
   } = props;
   const baseId = useId();
 
@@ -886,7 +895,24 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                 </div>
               </div>
 
-              {activeGroup.kind === 'oauth-gateways' && oauthGateways && onSaveOAuthGateways ? (
+              {activeGroup.kind === 'ui-feature-catalog' &&
+              featureCatalog &&
+              onSaveFeatureCatalog &&
+              onResetFeatureCatalog &&
+              onRollbackFeatureCatalog ? (
+                <FeatureCatalogPanel
+                  catalog={featureCatalog}
+                  busy={isBusy}
+                  onSave={async (input: FeatureCatalogUpdateInput) => onSaveFeatureCatalog(input)}
+                  onReset={async (expectedRevision: number) =>
+                    onResetFeatureCatalog(expectedRevision)
+                  }
+                  onRollback={async (expectedRevision: number, targetRevision: number) =>
+                    onRollbackFeatureCatalog(expectedRevision, targetRevision)
+                  }
+                  onReload={handleRefreshClick}
+                />
+              ) : activeGroup.kind === 'oauth-gateways' && oauthGateways && onSaveOAuthGateways ? (
                 <OAuthGatewaysPanel
                   status={oauthGateways}
                   busy={isBusy}

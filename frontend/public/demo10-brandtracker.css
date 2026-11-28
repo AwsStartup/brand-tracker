@@ -228,8 +228,9 @@ html, body {
   }
 }
 
-/* Progressive Disclosure ([data-bt-expert]) */
-html:not([data-metronic-mode="advanced"]) [data-bt-expert="true"] {
+/* Progressive Disclosure ([data-bt-expert]) — respects dynamic Feature Catalog when loaded */
+html:not([data-metronic-mode="advanced"]) [data-bt-expert="true"]:not([data-bt-feature]),
+html:not([data-metronic-mode="advanced"]):not([data-bt-catalog-loaded="true"]) [data-bt-expert="true"] {
   display: none !important;
 }
 

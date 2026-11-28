@@ -1,6 +1,8 @@
 /* Durable history is read-only: reopening a result never submits a paid request. */
 (()=>{
  const form=$('discovery-form'),panel=el('details',null,'research-history');panel.id='research-history';
+ panel.dataset.btFeature='analysis.technicalDiagnostics';
+ if(window.BrandTrackerFeatures?.isLoaded?.()&&!window.BrandTrackerFeatures.isVisible('analysis.technicalDiagnostics'))panel.hidden=true;
  panel.append(el('summary','Lịch sử tìm kiếm & phân tích'));
  const controls=el('div',null,'research-history-controls'),filter=el('select'),refresh=el('button','Cập nhật','secondary');
  filter.setAttribute('aria-label','Loại lịch sử');refresh.type='button';

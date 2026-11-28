@@ -283,6 +283,13 @@
   window.addEventListener('popstate', () => {
     checkActorOrWipe();
   });
+  window.addEventListener('brandtracker:feature-catalog-changed', () => {
+    if (!isOpen) return;
+    const allowAdv = !window.BrandTrackerFeatures?.isLoaded?.() || window.BrandTrackerFeatures.isVisible('brands.advancedIdentityRules');
+    if (!allowAdv && activeTab !== 'profile') {
+      switchTab('profile');
+    }
+  });
 
   // --- CSRF & API Client (Task 5 & Item 2: Double actor check & 401 handling) ---
   async function biApiCall(path, method = 'GET', body = undefined) {
@@ -767,6 +774,8 @@
           type: 'button',
           role: 'tab',
           id: 'bi-tab-btn-preview',
+          'data-bt-feature': 'brands.advancedIdentityRules',
+          hidden: Boolean(window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('brands.advancedIdentityRules')),
           className: `bi-tab-btn ${activeTab === 'preview' ? 'is-active' : ''}`,
           'aria-selected': activeTab === 'preview' ? 'true' : 'false',
           'aria-controls': 'bi-tab-panel-preview',
@@ -777,6 +786,8 @@
           type: 'button',
           role: 'tab',
           id: 'bi-tab-btn-queries',
+          'data-bt-feature': 'brands.advancedIdentityRules',
+          hidden: Boolean(window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('brands.advancedIdentityRules')),
           className: `bi-tab-btn ${activeTab === 'queries' ? 'is-active' : ''}`,
           'aria-selected': activeTab === 'queries' ? 'true' : 'false',
           'aria-controls': 'bi-tab-panel-queries',
@@ -787,6 +798,8 @@
           type: 'button',
           role: 'tab',
           id: 'bi-tab-btn-history',
+          'data-bt-feature': 'brands.advancedIdentityRules',
+          hidden: Boolean(window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('brands.advancedIdentityRules')),
           className: `bi-tab-btn ${activeTab === 'history' ? 'is-active' : ''}`,
           'aria-selected': activeTab === 'history' ? 'true' : 'false',
           'aria-controls': 'bi-tab-panel-history',
@@ -1245,7 +1258,13 @@
     container.appendChild(aliasesCard);
 
     // Multi-line Arrays Section (Item 5: Không cắt dòng âm thầm, giữ nguyên người dùng nhập)
-    const multiCard = biEl('section', { className: 'bi-card' },
+    const showAdvancedIdentity = !window.BrandTrackerFeatures?.isLoaded?.() || window.BrandTrackerFeatures.isVisible('brands.advancedIdentityRules');
+    const multiCard = biEl('section', {
+      id: 'brand-advanced-identity',
+      className: 'bi-card',
+      'data-bt-feature': 'brands.advancedIdentityRules',
+      hidden: !showAdvancedIdentity
+    },
       biEl('div', { className: 'bi-card-header' },
         biEl('h3', { className: 'bi-card-title' }, 'Từ khóa ngữ cảnh, loại trừ & Tên miền'),
         biEl('p', { className: 'bi-card-desc' }, 'Mỗi mục trên một dòng. Hệ thống sẽ kiểm tra và báo lỗi nếu vượt quá giới hạn hợp đồng.')

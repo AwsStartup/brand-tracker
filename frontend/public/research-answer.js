@@ -117,10 +117,10 @@
 
   const AREA_LABELS = {
     Product: 'Sản phẩm & Kỹ thuật',
-    Operations: 'Vận hành dịch vụ',
-    CustomerSupport: 'Chăm sóc khách hàng',
-    Pricing: 'Giá & Thanh toán',
-    Communication: 'Truyền thông'
+    Operations: 'Vận hành & Giao nhận dịch vụ',
+    CustomerSupport: 'Chăm sóc khách hàng & Bảo hành',
+    Pricing: 'Giá, Thanh toán & Chính sách',
+    Communication: 'Truyền thông & Minh bạch thông tin'
   };
   const PRIO_BADGES = {
     Critical: ['Khẩn cấp', 'danger'],
@@ -129,7 +129,7 @@
     Low: ['Theo dõi', 'info']
   };
   let playbookDialog = null;
-  async function openPlaybookCrmDialog(finding, answer) {
+  async function openPlaybookCrmDialog(finding, answer, preferredBrandId = null) {
     playbookDialog?.close();
     playbookDialog?.remove();
     const dlg = el('dialog', null, 'bt-auto-modal bt-playbook-crm-dialog');
@@ -199,7 +199,8 @@
     const brandSel = el('select', null, 'form-select form-select-sm');
     for (const b of brands) {
       const opt = new Option(b.name, b.id);
-      if (focusName && b.name.trim().toLowerCase().includes(focusName)) opt.selected = true;
+      if (preferredBrandId && b.id === preferredBrandId) opt.selected = true;
+      else if (!preferredBrandId && focusName && b.name.trim().toLowerCase().includes(focusName)) opt.selected = true;
       brandSel.append(opt);
     }
     brandField.append(brandSel);
@@ -449,7 +450,13 @@
     }
     leadBody.append(el('p', `${c.selectedPosts} bài được chọn · ${c.sampledComments}/${c.availableComments} bình luận được đọc trong các bài đó · Khảo sát ${c.catalogPosts}/${c.availablePosts} bài trong phạm vi`, 'hint mb-1'));
     leadBody.append(el('p', 'Kết quả từ mẫu trong kho, chưa được người đánh giá xác nhận. Không phải thống kê toàn thị trường.', 'hint mb-2'));
-    const branches=window.renderResearchBranchCoverage?.(c);if(branches)leadBody.append(branches);
+    const diagWrap = el('div', null, 'bt-ra-diagnostics-wrap');
+    diagWrap.id = 'research-technical-diagnostics';
+    diagWrap.dataset.btFeature = 'analysis.technicalDiagnostics';
+    if (window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('analysis.technicalDiagnostics')) {
+      diagWrap.hidden = true;
+    }
+    const branches=window.renderResearchBranchCoverage?.(c);if(branches)diagWrap.append(branches);
     if (c.retrieval) {
       const retrieval = c.retrieval;
       const reasons = {EmbeddingNotConfigured:'Chưa cấu hình embedding.', NoEmbeddingsInScope:'Chưa có vector phù hợp trong phạm vi này.',
@@ -462,13 +469,20 @@
         : retrieval.mode === 'hybrid-corpus-rrf'
         ? `Tìm ứng viên trên toàn phạm vi, kết hợp nội dung gốc và vector đã lưu (${retrieval.semanticPosts} bài có tín hiệu vector).`
         : `Tìm ứng viên theo nội dung gốc trên toàn phạm vi, bổ sung bài mới. ${reasons[retrieval.degradedReason] || ''} AI chọn lại theo nghĩa trước khi tổng hợp.`;
-      leadBody.append(el('p', text, 'hint research-retrieval mb-0'));
-      if (retrieval.localError) leadBody.append(el('p',retrieval.localError === 'CorpusIndexPending'
+      diagWrap.append(el('p', text, 'hint research-retrieval mb-0'));
+      if (retrieval.localError) diagWrap.append(el('p',retrieval.localError === 'CorpusIndexPending'
         ? 'Chỉ mục đang cập nhật ở nền; một phần nội dung mới hoặc vừa sửa chưa có vector còn hiệu lực.'
         : 'Bộ tìm ngữ nghĩa cục bộ chưa hoàn tất; kết quả dùng các đường truy hồi còn hoạt động.','hint mt-1 mb-0'));
     }
+    if (diagWrap.childNodes.length) leadBody.append(diagWrap);
     lead.append(leadBody);
     area.append(lead);
+    const findingsHost = el('div', null, 'bt-research-findings-host');
+    findingsHost.id = 'research-answer-findings';
+    findingsHost.dataset.btFeature = 'analysis.problemLocationAndPlaybook';
+    if (window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('analysis.problemLocationAndPlaybook')) {
+      findingsHost.hidden = true;
+    }
     answer.findings.forEach((finding, index) => {
       const card = el('article', null, 'research-finding card card-flush mb-4');
       const cardBody = el('div', null, 'card-body p-5');
@@ -477,7 +491,19 @@
       const numBadge = el('span', null, 'symbol symbol-35px flex-shrink-0');
       numBadge.setAttribute('aria-hidden', 'true');
       numBadge.append(el('span', String(index + 1).padStart(2, '0'), 'symbol-label bg-light-primary text-primary fw-bolder fs-6 research-number'));
-      heading.append(numBadge, el('h3', finding.title, 'fs-5 fw-bolder mb-0'));
+      const titleStack = el('div', null, 'min-w-0');
+      titleStack.append(el('h3', finding.title, 'fs-5 fw-bolder mb-0'));
+      if (finding.playbook?.impactArea || finding.playbook?.suggestedOwnerRole) {
+        const locRow = el('div', null, 'd-flex flex-wrap align-items-center gap-2 mt-2');
+        if (finding.playbook.impactArea) {
+          locRow.append(el('span', `Vấn đề ở đâu: ${AREA_LABELS[finding.playbook.impactArea] || finding.playbook.impactArea}`, 'badge badge-light-info fw-bold'));
+        }
+        if (finding.playbook.suggestedOwnerRole) {
+          locRow.append(el('span', `Phụ trách: ${finding.playbook.suggestedOwnerRole}`, 'badge badge-light-primary fw-semibold'));
+        }
+        titleStack.append(locRow);
+      }
+      heading.append(numBadge, titleStack);
       headBar.append(heading, el('span', finding.conversations > 1 ? `${finding.conversations} hội thoại có dẫn chứng` : 'Tín hiệu trong một hội thoại', 'research-scope-tag badge badge-light-primary fw-bold'));
       cardBody.append(headBar);
       const basis=window.renderResearchFindingBasis?.(finding);if(basis)cardBody.append(basis);
@@ -543,8 +569,9 @@
       }
       cardBody.append(actionRow);
       card.append(cardBody);
-      area.append(card);
+      findingsHost.append(card);
     });
+    if (findingsHost.childNodes.length) area.append(findingsHost);
     const gaps = el('section', null, 'research-gaps'); gaps.append(el('h3', 'Phần cần tìm hiểu thêm'));
     const list = el('ul'); answer.dataGaps.forEach(gap => list.append(el('li', gap))); gaps.append(list);
     const refine = el('button', 'Thu hẹp câu hỏi', 'secondary'); refine.onclick = () => focus.focus(); gaps.append(refine);
@@ -553,12 +580,18 @@
     }
     area.append(gaps);
     const feedback=window.createResearchFeedback?.(answer.id);if(feedback)area.append(feedback);
-    const usage = el('details', null, 'research-usage'); usage.append(el('summary', 'Phạm vi & lượt sử dụng'));
+    const usage = el('details', null, 'research-usage');
+    usage.dataset.btFeature = 'analysis.technicalDiagnostics';
+    if (window.BrandTrackerFeatures?.isLoaded?.() && !window.BrandTrackerFeatures.isVisible('analysis.technicalDiagnostics')) {
+      usage.hidden = true;
+    }
+    usage.append(el('summary', 'Phạm vi & lượt sử dụng'));
     usage.append(el('p', `${answer.replayed ? 'Đang xem lại kết quả đã lưu; không trừ lượt mới.' : answer.usage.calls === 0 ? 'Không gọi AI; không trừ lượt.' : 'Lượt tổng hợp mới dùng 1 lượt tìm kiếm của gói (quản trị viên được miễn).'} Cache tối đa 24 giờ, tự vô hiệu khi dữ liệu hoặc cấu hình đổi. Lịch sử được giữ riêng.`, 'hint'));
     usage.append(el('p', `${answer.usage.calls}/3 lượt gọi AI · ${answer.usage.inputTokens} input / ${answer.usage.outputTokens} output tokens${answer.usage.incomplete ? ' · usage chưa đầy đủ' : ''}. Không chạy thu thập mới.`, 'hint')); area.append(usage);
     if(answer.cache?.originalUsage){const original=answer.cache.originalUsage;usage.append(el('p',`Lượt gốc: ${original.calls} lần gọi AI · ${original.inputTokens} input / ${original.outputTokens} output tokens`,'hint'));}
     if (answer.usage.embeddingRequests) usage.append(el('p', `${answer.usage.embeddingRequests}/1 yêu cầu embedding truy vấn, có thể dùng cache. Token embedding chưa nằm trong số token tổng hợp phía trên.`, 'hint'));
   }
+  window.BrandTrackerPlaybookCrm = Object.freeze({ open: openPlaybookCrmDialog, AREA_LABELS, PRIO_BADGES });
   window.renderResearchAnswer = render;
   window.submitResearchQuestion = async () => {
     if (busy) return;

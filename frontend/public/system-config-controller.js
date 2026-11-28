@@ -9,7 +9,7 @@
   ]);
   let host = null, view = null, actor = null, active = false, sequence = 0;
   let busy = false, groups = [], error = '', message = '', selectedKind, scheduled = false;
-  let bedrockCatalog = null, pipelineRuntime = null, oauthGateways = null;
+  let bedrockCatalog = null, pipelineRuntime = null, oauthGateways = null, featureCatalog = null;
   const user = () => window.businessSession?.user;
   const eligible = () => user()?.role === 'Admin' && !!user()?.id &&
     document.body.dataset.workspaceRoute === 'admin/system-config' && !document.querySelector('[data-page="admin"]')?.hidden;
@@ -39,20 +39,38 @@
         pipelineRuntime,
         onPipelinePreview: previewPipeline,
         oauthGateways,
-        onSaveOAuthGateways: saveOAuthGateways
+        onSaveOAuthGateways: saveOAuthGateways,
+        featureCatalog,
+        onSaveFeatureCatalog: saveFeatureCatalog,
+        onResetFeatureCatalog: resetFeatureCatalog,
+        onRollbackFeatureCatalog: rollbackFeatureCatalog
       });
     }
   }
 
   function clear() {
     sequence++; active = false; busy = false; groups = []; error = ''; message = ''; selectedKind = undefined;
-    bedrockCatalog = null; pipelineRuntime = null; oauthGateways = null;
+    bedrockCatalog = null; pipelineRuntime = null; oauthGateways = null; featureCatalog = null;
     view?.dispose(); view = null; host?.remove(); host = null;
   }
 
   function readGroups(model) {
     if (!model || !Array.isArray(model.groups)) throw Error('Chưa đọc được danh mục cấu hình. Hãy tải lại.');
     return model.groups;
+  }
+
+  function makeFeatureCatalogGroup(fc) {
+    return {
+      kind: 'ui-feature-catalog',
+      title: 'Phân loại & Ẩn/Hiện Tính năng',
+      description: 'Xếp loại 23 tính năng Web Product theo Cơ bản (Core) / Nâng cao (Advanced), bật/tắt tức thì và khóa công tắc chế độ trên Header.',
+      applyMode: 'Immediate',
+      status: 'Available',
+      revision: Number(fc.revision || 0),
+      hash: String(fc.hash || ''),
+      fields: [],
+      history: Array.isArray(fc.history) ? fc.history : []
+    };
   }
 
   function makeOAuthGroup(gw) {
@@ -69,9 +87,12 @@
     };
   }
 
-  function mergeAllGroups(sysModel, siteModel, pipeModel, oauthModel) {
+  function mergeAllGroups(sysModel, siteModel, pipeModel, oauthModel, featureModel) {
     const base = readGroups(sysModel);
     const extra = [];
+    if (featureModel && !Array.isArray(featureModel) && Array.isArray(featureModel.items) && featureModel.items.length > 0) {
+      extra.push(makeFeatureCatalogGroup(featureModel));
+    }
     if (siteModel && !Array.isArray(siteModel) && Array.isArray(siteModel.groups)) {
       extra.push(...siteModel.groups);
     }
@@ -100,15 +121,17 @@
         groups: readGroups(model),
         bedrockCatalog: null,
         pipelineRuntime: null,
-        oauthGateways: null
+        oauthGateways: null,
+        featureCatalog: null
       };
     }
-    const [sysModel, siteModel, pipeModel, oauthModel, catalogModel] = await Promise.all([
+    const [sysModel, siteModel, pipeModel, oauthModel, catalogModel, featureModel] = await Promise.all([
       api('/api/admin/system-config'),
       api('/api/admin/site-settings').catch(() => null),
       api('/api/admin/pipeline-config').catch(() => null),
       api('/api/admin/oauth-gateways').catch(() => null),
-      api('/api/admin/bedrock/catalog').catch(() => null)
+      api('/api/admin/bedrock/catalog').catch(() => null),
+      api('/api/admin/feature-catalog').catch(() => null)
     ]);
     const validCatalog =
       catalogModel && !Array.isArray(catalogModel) && Array.isArray(catalogModel.extractionModels)
@@ -122,11 +145,16 @@
       oauthModel && !Array.isArray(oauthModel) && typeof oauthModel.googleCallbackUrl === 'string'
         ? oauthModel
         : null;
+    const validFeatures =
+      featureModel && !Array.isArray(featureModel) && Array.isArray(featureModel.items) && featureModel.items.length > 0
+        ? featureModel
+        : null;
     return {
-      groups: mergeAllGroups(sysModel, siteModel, pipeModel, validOAuth),
+      groups: mergeAllGroups(sysModel, siteModel, pipeModel, validOAuth, validFeatures),
       bedrockCatalog: validCatalog,
       pipelineRuntime: validRuntime,
-      oauthGateways: validOAuth
+      oauthGateways: validOAuth,
+      featureCatalog: validFeatures
     };
   }
 
@@ -142,6 +170,7 @@
         bedrockCatalog = next.bedrockCatalog;
         pipelineRuntime = next.pipelineRuntime;
         oauthGateways = next.oauthGateways;
+        featureCatalog = next.featureCatalog;
       }
     } catch (e) {
       if (current(ticket, owner)) error = e?.message || 'Chưa tải được cấu hình. Hãy thử lại.';
@@ -185,6 +214,7 @@
             bedrockCatalog = next.bedrockCatalog;
             pipelineRuntime = next.pipelineRuntime;
             oauthGateways = next.oauthGateways;
+            featureCatalog = next.featureCatalog;
             selectedKind = kind;
           }
         } catch {
@@ -238,6 +268,38 @@
     return updated;
   }
 
+  async function refreshFeatureCatalogAfterMutation(owner, ticket, action) {
+    const fresh = await api('/api/admin/feature-catalog');
+    if (!current(ticket, owner)) throw Error('Phiên quản trị danh mục tính năng đã thay đổi. Hãy tải lại.');
+    featureCatalog = fresh;
+    groups = groups.map((g) => (g.kind === 'ui-feature-catalog' ? makeFeatureCatalogGroup(fresh) : g));
+    selectedKind = 'ui-feature-catalog';
+    paint();
+    window.dispatchEvent(new CustomEvent('brandtracker:site-config-updated', { detail: { kind: 'ui-feature-catalog', action } }));
+    return fresh;
+  }
+
+  async function saveFeatureCatalog(input) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const owner = actor, ticket = sequence;
+    await api('/api/admin/feature-catalog', 'PUT', input);
+    return refreshFeatureCatalogAfterMutation(owner, ticket, 'publish');
+  }
+
+  async function resetFeatureCatalog(expectedRevision) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const owner = actor, ticket = sequence;
+    await api('/api/admin/feature-catalog/reset', 'POST', { expectedRevision });
+    return refreshFeatureCatalogAfterMutation(owner, ticket, 'reset');
+  }
+
+  async function rollbackFeatureCatalog(expectedRevision, targetRevision) {
+    if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
+    const owner = actor, ticket = sequence;
+    await api('/api/admin/feature-catalog/rollback', 'POST', { expectedRevision, targetRevision });
+    return refreshFeatureCatalogAfterMutation(owner, ticket, 'rollback');
+  }
+
   function sync() {
     const owner = user()?.id || null;
     if (actor !== owner || !eligible()) {
@@ -272,7 +334,11 @@
       pipelineRuntime,
       onPipelinePreview: previewPipeline,
       oauthGateways,
-      onSaveOAuthGateways: saveOAuthGateways
+      onSaveOAuthGateways: saveOAuthGateways,
+      featureCatalog,
+      onSaveFeatureCatalog: saveFeatureCatalog,
+      onResetFeatureCatalog: resetFeatureCatalog,
+      onRollbackFeatureCatalog: rollbackFeatureCatalog
     });
     active = true;
     load();

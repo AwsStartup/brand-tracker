@@ -38,12 +38,10 @@
       throw new Error('ConversationWorkspaceView.mount requires a valid DOM element.');
     }
 
-    // Idempotent mount: return existing API instance if already mounted
     if (root.__btWorkspaceView) {
       return root.__btWorkspaceView;
     }
 
-    // Apply module root class
     root.classList.add('bt-conversation-workspace');
 
     // 1. Locate original nodes preserving references, IDs, and attached handlers
@@ -77,17 +75,9 @@
                          findNode(root, 'details#thread-analysis') ||
                          findNode(root, '.thread-analysis');
 
-    // 2. Build Workspace UI Containers (Pure DOM, NO innerHTML / HTML strings)
-    // R01: Compact record header
+    // 2. Compact Record Header (Pure DOM, NO innerHTML)
     var header = document.createElement('header');
     header.className = 'bt-cw-header';
-
-    if (eyebrow) {
-      var eyebrowRow = document.createElement('div');
-      eyebrowRow.className = 'bt-cw-eyebrow-row';
-      eyebrowRow.appendChild(eyebrow);
-      header.appendChild(eyebrowRow);
-    }
 
     var titleRow = document.createElement('div');
     titleRow.className = 'bt-cw-title-row';
@@ -102,6 +92,12 @@
 
     var titleWrapper = document.createElement('div');
     titleWrapper.className = 'bt-cw-title-wrapper min-w-0 flex-grow-1';
+    if (eyebrow) {
+      var eyebrowRow = document.createElement('div');
+      eyebrowRow.className = 'bt-cw-eyebrow-row';
+      eyebrowRow.appendChild(eyebrow);
+      titleWrapper.appendChild(eyebrowRow);
+    }
     if (threadTitle) {
       titleWrapper.appendChild(threadTitle);
     }
@@ -110,11 +106,18 @@
 
     var actionsWrapper = document.createElement('div');
     actionsWrapper.className = 'bt-cw-header-actions';
+    var advActions = document.createElement('div');
+    advActions.id = 'thread-advanced-actions';
+    advActions.className = 'd-inline-flex align-items-center gap-2 flex-wrap';
+    advActions.dataset.btFeature = 'thread.headerGraphAndExport';
     if (graphBtn) {
-      actionsWrapper.appendChild(graphBtn);
+      advActions.appendChild(graphBtn);
     }
     if (exportThread) {
-      actionsWrapper.appendChild(exportThread);
+      advActions.appendChild(exportThread);
+    }
+    if (advActions.childNodes.length) {
+      actionsWrapper.appendChild(advActions);
     }
     if (closeThread) {
       actionsWrapper.appendChild(closeThread);
@@ -122,7 +125,7 @@
     titleRow.appendChild(actionsWrapper);
     header.appendChild(titleRow);
 
-    // R02: Loading motion container under header
+    // Loading motion container under header
     var loadingContainer = document.createElement('div');
     loadingContainer.className = 'bt-cw-loading-slot';
     loadingContainer.id = 'bt-cw-loading-slot';
@@ -130,7 +133,7 @@
       loadingContainer.appendChild(loadingMotion);
     }
 
-    // R03: Accessible Tabs navigation
+    // Accessible Tabs navigation
     var nav = document.createElement('nav');
     nav.className = 'bt-cw-nav';
     nav.setAttribute('aria-label', 'Điều hướng không gian làm việc');
@@ -147,7 +150,6 @@
 
     var tabButtons = {};
     var panelElements = {};
-
     var idPrefix = 'bt-cw-' + Math.random().toString(36).substr(2, 6);
 
     TAB_DEFS.forEach(function (def) {
@@ -182,47 +184,43 @@
       panelElements[def.key] = panel;
     });
 
-    // R04: Conversation panel (two columns: main + aside)
+    // Tab 1: Conversation panel (compact 2-column: main + sticky aside)
     var convLayout = document.createElement('div');
     convLayout.className = 'bt-cw-layout';
 
     var convMain = document.createElement('div');
     convMain.className = 'bt-cw-main';
-
-    if (threadBody) {
-      convMain.appendChild(threadBody);
-    }
-    if (commentOrder) {
-      convMain.appendChild(commentOrder);
-    }
-    if (threadComments) {
-      convMain.appendChild(threadComments);
-    }
+    var quickInsightZone = document.createElement('div');
+    quickInsightZone.id = 'thread-quick-insight-zone';
+    quickInsightZone.className = 'bt-thread-qi-zone';
+    convMain.appendChild(quickInsightZone);
+    if (threadBody) convMain.appendChild(threadBody);
+    if (commentOrder) convMain.appendChild(commentOrder);
+    if (threadComments) convMain.appendChild(threadComments);
 
     var convAside = document.createElement('aside');
     convAside.className = 'bt-cw-aside';
     convAside.setAttribute('aria-label', 'Thông số và phân tích phụ');
 
-    if (threadCoverage) {
-      convAside.appendChild(threadCoverage);
-    }
-    if (metrics) {
-      convAside.appendChild(metrics);
-    }
-    if (commentQuality) {
-      convAside.appendChild(commentQuality);
-    }
+    // Unified compact KPI overview card in sticky aside
+    var asideSummaryCard = document.createElement('div');
+    asideSummaryCard.className = 'bt-cw-aside-kpi-card card card-flush';
+    if (threadCoverage) asideSummaryCard.appendChild(threadCoverage);
+    if (metrics) asideSummaryCard.appendChild(metrics);
+    convAside.appendChild(asideSummaryCard);
+
+    if (commentQuality) convAside.appendChild(commentQuality);
 
     convLayout.appendChild(convMain);
     convLayout.appendChild(convAside);
     panelElements.conversation.appendChild(convLayout);
 
-    // R05: Review panel empty slot for controller
+    // Tab 2: Review panel slot
     var reviewSlot = document.createElement('div');
     reviewSlot.className = 'bt-cw-slot bt-cw-review-slot';
     panelElements.review.appendChild(reviewSlot);
 
-    // R06: Analysis panel moves original details.thread-analysis intact
+    // Tab 3: Analysis panel slot
     var analysisSlot = document.createElement('div');
     analysisSlot.className = 'bt-cw-slot bt-cw-analysis-slot';
     if (threadAnalysis) {
@@ -230,7 +228,7 @@
     }
     panelElements.analysis.appendChild(analysisSlot);
 
-    // R07: Properties panel empty slot and guidance about original source/collection
+    // Tab 4: Properties panel (compact guidance callout + rich 2-column properties slot)
     var propertiesSlot = document.createElement('div');
     propertiesSlot.className = 'bt-cw-slot bt-cw-properties-slot';
 
@@ -238,30 +236,8 @@
     guidanceCard.className = 'bt-cw-guidance-card';
     guidanceCard.setAttribute('aria-label', 'Hướng dẫn thông tin nguồn và thu thập');
 
-    var guidanceHeading = document.createElement('h3');
-    guidanceHeading.className = 'bt-cw-guidance-title';
-    guidanceHeading.textContent = 'Thông tin nguồn & Thu thập';
-
-    var guidanceDesc = document.createElement('p');
-    guidanceDesc.className = 'bt-cw-guidance-desc';
-    guidanceDesc.textContent = 'Đối chiếu nguồn gốc, thời gian thu thập và tình trạng dữ liệu trước khi đánh giá phản hồi.';
-
-    var guidanceMetaList = document.createElement('ul');
-    guidanceMetaList.className = 'bt-cw-guidance-list';
-
-    var guidanceItems = [
-      'Nguồn gốc và liên kết cố định (permalink) của thảo luận.',
-      'Mốc thời gian: tạo bài viết, thu thập hệ thống và quan sát nguồn.',
-      'Trạng thái sẵn sàng và độ toàn vẹn của nội dung hội thoại.'
-    ];
-    guidanceItems.forEach(function (text) {
-      var li = document.createElement('li');
-      li.textContent = text;
-      guidanceMetaList.appendChild(li);
-    });
-
     var guidanceHeadRow = document.createElement('div');
-    guidanceHeadRow.className = 'd-flex align-items-center gap-2 mb-2';
+    guidanceHeadRow.className = 'd-flex align-items-center gap-3 flex-wrap';
     var guidanceSym = document.createElement('span');
     guidanceSym.className = 'symbol symbol-35px flex-shrink-0';
     guidanceSym.setAttribute('aria-hidden', 'true');
@@ -269,17 +245,25 @@
     guidanceSymLbl.className = 'symbol-label bg-light-info text-info';
     guidanceSymLbl.appendChild(createKiIcon('information-2', 3, 'fs-3 text-info'));
     guidanceSym.appendChild(guidanceSymLbl);
-    guidanceHeadRow.appendChild(guidanceSym);
-    guidanceHeadRow.appendChild(guidanceHeading);
 
+    var guidanceCopy = document.createElement('div');
+    guidanceCopy.className = 'min-w-0 flex-grow-1';
+    var guidanceHeading = document.createElement('h3');
+    guidanceHeading.className = 'bt-cw-guidance-title';
+    guidanceHeading.textContent = 'Thông tin nguồn & Thu thập';
+    var guidanceDesc = document.createElement('p');
+    guidanceDesc.className = 'bt-cw-guidance-desc';
+    guidanceDesc.textContent = 'Đối chiếu nguồn gốc, liên kết cố định, mốc thời gian quan sát và độ toàn vẹn thu thập trước khi đánh giá phản hồi.';
+    guidanceCopy.appendChild(guidanceHeading);
+    guidanceCopy.appendChild(guidanceDesc);
+    guidanceHeadRow.appendChild(guidanceSym);
+    guidanceHeadRow.appendChild(guidanceCopy);
     guidanceCard.appendChild(guidanceHeadRow);
-    guidanceCard.appendChild(guidanceDesc);
-    guidanceCard.appendChild(guidanceMetaList);
 
     panelElements.properties.appendChild(guidanceCard);
     panelElements.properties.appendChild(propertiesSlot);
 
-    // Preserve any remaining pre-existing child nodes in root without dropping or deleting them
+    // Preserve any remaining pre-existing child nodes
     var child = root.firstChild;
     while (child) {
       var next = child.nextSibling;
@@ -289,17 +273,53 @@
       child = next;
     }
 
-    // Assemble components into root
     root.appendChild(header);
     root.appendChild(loadingContainer);
     root.appendChild(nav);
     root.appendChild(panelsContainer);
 
-    // 3. Tab state management
+    // 3. Tab state management & Feature-Catalog visibility sync
     var currentTabKey = 'conversation';
+    var TAB_FEATURE_MAP = {
+      review: 'thread.manualReviewTab',
+      analysis: 'thread.snapshotAnalysisTab',
+      properties: 'thread.propertiesTab'
+    };
+
+    function getVisibleTabKeys() {
+      return TAB_DEFS.map(function (def) { return def.key; }).filter(function (k) {
+        return tabButtons[k] && !tabButtons[k].hidden;
+      });
+    }
+
+    function syncFeatureVisibility() {
+      var features = window.BrandTrackerFeatures;
+      var loaded = Boolean(features && features.isLoaded && features.isLoaded());
+      if (advActions) {
+        advActions.hidden = loaded ? !features.isVisible('thread.headerGraphAndExport') : false;
+      }
+      var visibleCount = 0;
+      TAB_DEFS.forEach(function (def) {
+        var k = def.key;
+        var featKey = TAB_FEATURE_MAP[k];
+        var allowed = !loaded || !featKey ? true : features.isVisible(featKey);
+        if (tabButtons[k]) {
+          tabButtons[k].hidden = !allowed;
+          if (allowed) visibleCount++;
+        }
+      });
+      // Hide redundant single-tab bar when only the main Conversation tab is active in Basic mode
+      nav.hidden = loaded && visibleCount <= 1;
+      if (tabButtons[currentTabKey] && tabButtons[currentTabKey].hidden) {
+        setTab('conversation');
+      }
+    }
 
     function setTab(key) {
       if (!tabButtons[key]) return;
+      if (tabButtons[key].hidden && key !== 'conversation') {
+        key = 'conversation';
+      }
       currentTabKey = key;
 
       TAB_DEFS.forEach(function (def) {
@@ -322,15 +342,19 @@
         }
       });
 
-      // R06: set open=true on details.thread-analysis when analysis tab selected
       if (key === 'analysis' && threadAnalysis) {
         threadAnalysis.open = true;
       }
+
+      try {
+        window.dispatchEvent(new CustomEvent('brandtracker:thread-tab-change', { detail: { key: key } }));
+      } catch (e) {}
     }
 
-    // 4. Keyboard Navigation (Arrow keys, Home, End)
+    // 4. Keyboard Navigation (cycles only visible tabs)
     function onTabKeyDown(e) {
-      var keys = ['conversation', 'review', 'analysis', 'properties'];
+      var keys = getVisibleTabKeys();
+      if (!keys.length) return;
       var currentIndex = keys.indexOf(currentTabKey);
       if (currentIndex === -1) currentIndex = 0;
       var targetIndex = -1;
@@ -367,22 +391,28 @@
 
     function onTabClick(e) {
       var btn = e.target.closest('.bt-cw-tab');
-      if (btn && btn.dataset.tabKey) {
+      if (btn && !btn.hidden && btn.dataset.tabKey) {
         setTab(btn.dataset.tabKey);
       }
     }
 
+    function onCatalogOrModeChange() {
+      syncFeatureVisibility();
+    }
+
     tablist.addEventListener('keydown', onTabKeyDown);
     tablist.addEventListener('click', onTabClick);
+    window.addEventListener('brandtracker:feature-catalog-changed', onCatalogOrModeChange);
+    window.addEventListener('brandtracker:mode-change', onCatalogOrModeChange);
 
-    // Initial default tab: conversation
+    syncFeatureVisibility();
     setTab('conversation');
 
-    // 5. Dispose function (removes own event listeners, preserves all original nodes)
     function dispose() {
       tablist.removeEventListener('keydown', onTabKeyDown);
       tablist.removeEventListener('click', onTabClick);
-
+      window.removeEventListener('brandtracker:feature-catalog-changed', onCatalogOrModeChange);
+      window.removeEventListener('brandtracker:mode-change', onCatalogOrModeChange);
       if (root.__btWorkspaceView === api) {
         delete root.__btWorkspaceView;
       }
@@ -391,6 +421,8 @@
 
     var api = {
       setTab: setTab,
+      getTab: function () { return currentTabKey; },
+      syncFeatureVisibility: syncFeatureVisibility,
       slots: {
         review: reviewSlot,
         analysis: analysisSlot,
