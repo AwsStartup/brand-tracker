@@ -396,7 +396,59 @@ html[data-theme="dark"] .bt-eng-detail-btn,
   }
   .bt-eng-detail-btn,
   .bt-eng-modal-close,
-  .engagement-history > summary {
+  .engagement-history > summary,
+  .bt-comment-sig-chip {
     min-height: 44px;
   }
+}
+
+.bt-comment-signal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px dashed var(--bt-d10-border, #dce3ee);
+}
+
+html[data-theme="dark"] .bt-comment-signal-bar {
+  border-top-color: #2c3047;
+}
+
+.bt-comment-sig-chip {
+  appearance: none;
+  border: 1px solid var(--bt-d10-border, #dce3ee);
+  background: var(--bt-d10-surface, #ffffff);
+  color: var(--bt-d10-text-secondary, #1e293b);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-comment-sig-chip:hover {
+  border-color: #2563eb;
+  color: #0b4db7;
+}
+
+.bt-comment-sig-chip.is-active {
+  background: #005fb8;
+  border-color: #005fb8;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .bt-comment-sig-chip {
+  background: #1b1d2b;
+  border-color: #2c3047;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .bt-comment-sig-chip.is-active {
+  background: #1d6fe2;
+  border-color: #1d6fe2;
+  color: #ffffff;
 }

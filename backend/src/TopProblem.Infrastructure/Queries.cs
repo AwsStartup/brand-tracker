@@ -7,7 +7,7 @@ namespace TopProblem.Infrastructure;
 public sealed class SearchOptions { public bool FullTextEnabled { get; set; } }
 public sealed record SearchHit(string Id, string Kind, string Source, string? PostId, string? ParentId,
     string? Title, string? Snippet, string? Community, string? Permalink, int? SourceScore,
-    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null, int? CommentCount = null, EngagementInfo? Engagement = null, DateTime? RetrievedUtc = null);
+    DateTime? CreatedUtc, string? Topic, bool ContextAvailable, string[] Signals, YouTubeMetadata? YouTube = null, int? CommentCount = null, EngagementInfo? Engagement = null, DateTime? RetrievedUtc = null, PostIssueHint? IssueHint = null);
 public sealed record SearchResult(string Engine, int Total, int Page, int PageSize, IReadOnlyList<SearchHit> Items);
 public sealed record SearchRequest(string Q = "", string? Source = null, string? Community = null,
     string? Kind = null, string? Topic = null, DateTime? From = null, DateTime? To = null, int Page = 1, int PageSize = 20, bool GroupThreads = false, string Sort = "newest");
@@ -71,14 +71,27 @@ public sealed class Queries(ProblemDbContext db, SearchOptions options)
             .Where(c => c.Kind == "Comment" && postIds.Contains(c.PostId) && c.Availability == "Available" && c.ExpiresUtc > now)
             .GroupBy(c => c.PostId!).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Count, token)
             : new Dictionary<string, int>();
+        var pageCommentsByPost = request.GroupThreads && postIds.Length > 0
+            ? (await db.Contents.AsNoTracking()
+                .Where(c => c.Kind == "Comment" && postIds.Contains(c.PostId) && c.Availability == "Available" && c.ExpiresUtc > now)
+                .OrderByDescending(c => c.Score)
+                .ThenBy(c => c.Id)
+                .Take(1200)
+                .ToListAsync(token))
+                .GroupBy(c => c.PostId!, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => (IReadOnlyCollection<Content>)g.Take(80).ToArray(), StringComparer.Ordinal)
+            : new Dictionary<string, IReadOnlyCollection<Content>>(StringComparer.Ordinal);
         return new(options.FullTextEnabled ? "sql-full-text" : "sql-substring", count, request.Page, request.PageSize,
             rows.Select(c =>
             {
                 posts.TryGetValue(c.Kind == "Post" ? c.Id : c.PostId ?? "", out var p);
+                var issueHint = request.GroupThreads && c.Kind == "Post"
+                    ? PostIssueDiagnostics.BuildPostHint(c, pageCommentsByPost.GetValueOrDefault(c.Id) ?? [])
+                    : null;
                 return new SearchHit(c.Id, c.Kind, c.Source, c.Kind == "Post" ? c.Id : c.PostId, c.ParentId, c.Title ?? p?.Title,
                     Snippet(c.Body ?? c.Title ?? "", terms.FirstOrDefault()), c.Community ?? p?.Community,
                     c.Permalink, c.Score, c.CreatedUtc, c.Topic ?? p?.Topic, p != null,
-                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c), request.GroupThreads ? counts.GetValueOrDefault(c.Id) : null, Engagement.From(c), c.RetrievedUtc);
+                    JsonSerializer.Deserialize<string[]>(c.SignalLabels) ?? [], YouTubeMetadata.From(c), request.GroupThreads ? counts.GetValueOrDefault(c.Id) : null, Engagement.From(c), c.RetrievedUtc, issueHint);
             }).ToArray());
     }
     public async Task<ThreadDetail?> ThreadAsync(string id, CancellationToken token)

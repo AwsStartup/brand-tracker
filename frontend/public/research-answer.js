@@ -119,7 +119,7 @@
     Product: 'Sản phẩm & Kỹ thuật',
     Operations: 'Vận hành & Giao nhận dịch vụ',
     CustomerSupport: 'Chăm sóc khách hàng & Bảo hành',
-    Pricing: 'Giá, Thanh toán & Chính sách',
+    Pricing: 'Giá & Thanh toán · Chính sách',
     Communication: 'Truyền thông & Minh bạch thông tin'
   };
   const PRIO_BADGES = {

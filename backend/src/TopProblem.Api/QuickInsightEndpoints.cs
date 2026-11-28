@@ -68,6 +68,20 @@ public static class QuickInsightEndpoints
             var isAdmin = !options.Enabled || BusinessEndpoints.IsAdmin(context);
             return Results.Ok(await service.RunBrandQuickInsightAsync(input ?? new(), actor, isAdmin, ct));
         });
+
+        app.MapGet("/api/insights/issue-radar", async (
+            Guid? brandId,
+            string? focus,
+            string? source,
+            int? days,
+            HttpContext context,
+            QuickInsightService service,
+            BusinessOptions options,
+            CancellationToken ct) =>
+        {
+            var actor = options.Enabled ? BusinessEndpoints.UserId(context) : (Guid?)null;
+            return Results.Ok(await service.ReadCorpusIssueRadarAsync(actor, brandId, focus, source, days, ct));
+        });
     }
 }
 
@@ -177,6 +191,147 @@ public sealed partial class QuickInsightService(
         };
     }
 
+    public async Task<object> ReadCorpusIssueRadarAsync(
+        Guid? userId,
+        Guid? brandId,
+        string? explicitFocus,
+        string? source,
+        int? days,
+        CancellationToken ct)
+    {
+        if (days.HasValue && days.Value is < 1 or > 365)
+            throw new ArgumentException("Khoảng thời gian khảo sát phải từ 1 đến 365 ngày.");
+
+        var now = DateTime.UtcNow;
+        ResolvedInsightTarget resolved;
+        try
+        {
+            resolved = await ResolveCorpusTargetAsync(userId, brandId, explicitFocus, ct);
+        }
+        catch (ArgumentException)
+        {
+            resolved = new ResolvedInsightTarget("Kho hội thoại hiện có", "corpus-wide");
+        }
+
+        var postsQuery = db.Contents.AsNoTracking()
+            .Where(c => c.Kind == "Post" && c.Availability == "Available" && c.ExpiresUtc > now);
+
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            var src = source.Trim().ToLowerInvariant();
+            postsQuery = postsQuery.Where(c => c.Source == src);
+        }
+
+        if (days.HasValue)
+        {
+            var cutoff = now.AddDays(-days.Value);
+            postsQuery = postsQuery.Where(c => (c.CreatedUtc ?? c.RetrievedUtc) >= cutoff);
+        }
+
+        var candidatePosts = await postsQuery
+            .OrderByDescending(c => c.RetrievedUtc)
+            .ThenBy(c => c.Id)
+            .Take(80)
+            .ToArrayAsync(ct);
+
+        // Prefer real collected posts over synthetic demo fixtures when real posts exist.
+        if (candidatePosts.Any(p => p.Source != "fixture"))
+            candidatePosts = candidatePosts.Where(p => p.Source != "fixture").ToArray();
+
+        Content[] scopedPosts = candidatePosts;
+        if (resolved.ResolutionSource != "corpus-wide" && !string.IsNullOrWhiteSpace(resolved.Focus) && candidatePosts.Length > 0)
+        {
+            var approvedProfile = await PreAiFilterPipeline.ResolveApprovedBrandProfileAsync(db, resolved.Focus, ct);
+            var terms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { resolved.Focus };
+            if (!string.IsNullOrWhiteSpace(resolved.BrandName)) terms.Add(resolved.BrandName);
+            if (approvedProfile != null)
+            {
+                terms.Add(approvedProfile.CanonicalName);
+                foreach (var al in approvedProfile.Aliases.Where(a => a.Status == "Approved" && !string.IsNullOrWhiteSpace(a.Value)))
+                    terms.Add(al.Value);
+            }
+            var needles = terms.Where(t => t.Trim().Length >= 2).Select(t => t.Trim().ToLowerInvariant()).ToArray();
+            if (needles.Length > 0)
+            {
+                var directMatches = candidatePosts.Where(p =>
+                {
+                    var hay = $"{p.Topic} {p.Title} {p.Body} {p.Community}".ToLowerInvariant();
+                    return needles.Any(n => hay.Contains(n, StringComparison.Ordinal));
+                }).ToArray();
+
+                if (directMatches.Length > 0)
+                {
+                    scopedPosts = directMatches;
+                }
+                else
+                {
+                    // Also check posts whose comments mention the brand (e.g. multi-brand comparison threads)
+                    var candIds = candidatePosts.Select(p => p.Id).ToArray();
+                    var commentMatchPostIds = (await db.Contents.AsNoTracking()
+                        .Where(c => c.Kind == "Comment" && c.PostId != null && candIds.Contains(c.PostId) && c.Availability == "Available" && c.ExpiresUtc > now && c.Body != null)
+                        .Select(c => new { PostId = c.PostId!, Body = c.Body! })
+                        .Take(1200)
+                        .ToListAsync(ct))
+                        .Where(x => needles.Any(n => x.Body.ToLowerInvariant().Contains(n, StringComparison.Ordinal)))
+                        .Select(x => x.PostId)
+                        .ToHashSet(StringComparer.Ordinal);
+
+                    scopedPosts = candidatePosts.Where(p => commentMatchPostIds.Contains(p.Id)).ToArray();
+                }
+            }
+        }
+
+        scopedPosts = scopedPosts.Take(40).ToArray();
+        var postIds = scopedPosts.Select(p => p.Id).ToArray();
+
+        var comments = postIds.Length == 0
+            ? []
+            : await db.Contents.AsNoTracking()
+                .Where(c => c.Kind == "Comment" && c.PostId != null && postIds.Contains(c.PostId) && c.Availability == "Available" && c.ExpiresUtc > now)
+                .OrderByDescending(c => c.Score)
+                .ThenBy(c => c.Id)
+                .Take(1600)
+                .ToArrayAsync(ct);
+
+        var allContentIds = postIds.Concat(comments.Select(c => c.Id)).Distinct(StringComparer.Ordinal).ToArray();
+        Dictionary<string, LocalSentimentHint>? cachedHints = null;
+        if (pipelinePolicy.LocalSentimentEnabled && allContentIds.Length > 0)
+        {
+            var stored = await db.Set<ContentSentimentAssessment>().AsNoTracking()
+                .Where(s => s.Space == CorpusSentimentIndex.Space && allContentIds.Contains(s.ContentId))
+                .ToArrayAsync(ct);
+            if (stored.Length > 0)
+            {
+                var rawMap = stored.ToDictionary(
+                    s => s.ContentId,
+                    s => new LocalSentimentHint(s.Sentiment, s.BinaryPolarity, s.NegativeScore, s.PositiveScore, s.MaxNegativeScore, s.Confidence, s.ClauseMixed, s.NeedsReview),
+                    StringComparer.Ordinal);
+                var adjusted = PreAiFilterPipeline.ApplySentimentPolicy(rawMap, pipelinePolicy);
+                cachedHints = adjusted?.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+            }
+        }
+
+        var radar = PostIssueDiagnostics.BuildCorpusRadar(
+            new ResolvedCorpusRadarTarget(resolved.Focus, resolved.ResolutionSource, resolved.BrandId, resolved.BrandName),
+            scopedPosts,
+            comments,
+            cachedHints,
+            qualityPolicy,
+            pipelinePolicy,
+            now);
+
+        return new
+        {
+            AiReady = intelligenceOptions.Ready,
+            AsOfUtc = now,
+            radar.Target,
+            radar.Summary,
+            radar.AspectMatrix,
+            radar.Issues,
+            radar.HotspotPosts
+        };
+    }
+
     private async Task<object> BuildLocalSpotlightAsync(
         Content post,
         IReadOnlyCollection<Content> rows,
@@ -188,8 +343,9 @@ public sealed partial class QuickInsightService(
             .ToArray();
 
         var skippedNoise = liveComments.Count(c => SignalFilter.Evaluate(c, pipelinePolicy).Decision == "SkipAnalysis");
-        var rawSentiments = pipelinePolicy.LocalSentimentEnabled && sentimentIndex?.Enabled == true && liveComments.Length > 0
-            ? await sentimentIndex.ReadOrClassifyAsync(liveComments.Take(400).ToArray(), ct)
+        var classifyTargets = liveComments.Take(400).Append(post).ToArray();
+        var rawSentiments = pipelinePolicy.LocalSentimentEnabled && sentimentIndex?.Enabled == true
+            ? await sentimentIndex.ReadOrClassifyAsync(classifyTargets, ct)
             : null;
         var localSentiments = PreAiFilterPipeline.ApplySentimentPolicy(rawSentiments, pipelinePolicy);
         var report = CommentQuality.Assess(
@@ -201,12 +357,14 @@ public sealed partial class QuickInsightService(
             null,
             pipelinePolicy);
 
-        var contentMap = rows.ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var contentMap = rows.DistinctBy(c => c.Id).ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var diagnostics = PostIssueDiagnostics.AnalyzeThread(post, report, contentMap, localSentiments);
+
         var negativeCount = report.Comments.Count(c => c.Sentiment is "Negative" or "NegativeCue");
         var mixedCount = report.Comments.Count(c => c.Sentiment is "Mixed" or "MixedCue");
         var positiveCount = report.Comments.Count(c => c.Sentiment is "Positive" or "PositiveCue");
         var neutralCount = report.Comments.Count(c => c.Sentiment == "Neutral");
-        var painCandidateCount = report.Comments.Count(c => c.Roles.Contains("pain-candidate"));
+        var painCandidateCount = report.Comments.Count(c => c.Roles.Contains("pain-candidate")) + (diagnostics.PostHasIssueSignal ? 1 : 0);
 
         var complaintAssessments = report.Comments
             .Where(c => c.Sentiment is "Negative" or "Mixed" or "NegativeCue" or "MixedCue" ||
@@ -236,6 +394,20 @@ public sealed partial class QuickInsightService(
             })
             .ToArray();
 
+        if (areaBuckets.Length == 0 && diagnostics.DetectedIssues.Length > 0)
+        {
+            areaBuckets = diagnostics.DetectedIssues
+                .Take(3)
+                .Select(d => new
+                {
+                    d.ImpactArea,
+                    d.AreaLabel,
+                    d.SuggestedOwnerRole,
+                    CommentCount = d.EvidenceCount
+                })
+                .ToArray();
+        }
+
         var topSignals = complaintAssessments
             .Take(4)
             .Select(a =>
@@ -259,6 +431,27 @@ public sealed partial class QuickInsightService(
             })
             .ToArray();
 
+        if (topSignals.Length == 0 && diagnostics.DetectedIssues.Length > 0)
+        {
+            topSignals = diagnostics.DetectedIssues
+                .SelectMany(d => d.Evidence.Select(ev => new
+                {
+                    ev.ContentId,
+                    ev.Author,
+                    Sentiment = "NegativeCue",
+                    Confidence = (double?)null,
+                    Priority = 90,
+                    d.ImpactArea,
+                    d.AreaLabel,
+                    ev.Quote,
+                    ev.Permalink,
+                    ev.PublishedUtc
+                }))
+                .DistinctBy(x => x.ContentId)
+                .Take(4)
+                .ToArray();
+        }
+
         return new
         {
             SourceKind = "local-pre-ai-0-token",
@@ -272,6 +465,13 @@ public sealed partial class QuickInsightService(
             PositiveCount = positiveCount,
             NeutralCount = neutralCount,
             PainCandidateCount = painCandidateCount,
+            PostHasIssueSignal = diagnostics.PostHasIssueSignal,
+            PostImpactArea = diagnostics.PostImpactArea,
+            PostAreaLabel = diagnostics.PostAreaLabel,
+            PostExcerpt = diagnostics.PostExcerpt,
+            AspectBreakdown = diagnostics.AspectBreakdown,
+            DetectedIssues = diagnostics.DetectedIssues,
+            Workarounds = diagnostics.Workarounds,
             SuspectedAreas = areaBuckets,
             TopSignals = topSignals
         };

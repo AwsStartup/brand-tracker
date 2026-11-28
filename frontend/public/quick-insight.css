@@ -39,8 +39,9 @@ html[data-bt-feat-collect-advanced="off"] #collect-advanced-watch {
   display: none !important;
 }
 
-/* Only show #research-quick-insight on /explore (analysis mode) */
-body:not([data-workspace-mode="analysis"]) #research-quick-insight {
+/* Only show #research-quick-insight and #research-issue-radar on /explore (analysis mode) */
+body:not([data-workspace-mode="analysis"]) #research-quick-insight,
+body:not([data-workspace-mode="analysis"]) #research-issue-radar {
   display: none !important;
 }
 
@@ -496,9 +497,224 @@ html[data-theme="dark"] .bt-basic-advanced-notice {
   border-color: #2c3047;
 }
 
-/* --- 6. Responsive & Mobile >= 44px Hit Targets --- */
+/* --- 6. 5-Aspect ABSA Matrix, Extracted Issue Diagnostics & Corpus Issue Radar --- */
+#research-issue-radar {
+  margin-bottom: 16px;
+}
+
+.bt-radar-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bt-radar-kpi-tile {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  border: 1px dashed var(--bt-d10-border, #dce3ee);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+html[data-theme="dark"] .bt-radar-kpi-tile {
+  background: #151724;
+  border-color: #2c3047;
+}
+
+.bt-radar-kpi-num {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--bt-d10-text, #071437);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="dark"] .bt-radar-kpi-num {
+  color: #f8fafc;
+}
+
+.bt-radar-kpi-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--bt-d10-text-secondary, #1e293b);
+  margin-top: 2px;
+}
+
+html[data-theme="dark"] .bt-radar-kpi-label {
+  color: #e2e8f0;
+}
+
+.bt-aspect-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.bt-aspect-tile {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  border: 1px dashed var(--bt-d10-border, #dce3ee);
+  color: var(--bt-d10-text, #071437);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+button.bt-aspect-tile:hover,
+button.bt-aspect-tile.is-active {
+  border-style: solid;
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+html[data-theme="dark"] .bt-aspect-tile {
+  background: #151724;
+  border-color: #2c3047;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] button.bt-aspect-tile:hover,
+html[data-theme="dark"] button.bt-aspect-tile.is-active {
+  border-color: #60a5fa;
+  background: #172744;
+}
+
+.bt-aspect-mini-bar {
+  display: flex;
+  height: 5px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+html[data-theme="dark"] .bt-aspect-mini-bar {
+  background: #272b40;
+}
+
+.bt-qi-risk-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bt-qi-risk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+html[data-theme="dark"] .bt-qi-risk-pill {
+  background: #451a1f;
+  color: #fecaca;
+}
+
+.bt-qi-counter-quote {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid #15803d;
+  border-radius: 0 8px 8px 0;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--bt-d10-text, #071437);
+}
+
+html[data-theme="dark"] .bt-qi-counter-quote {
+  background: #151724;
+  border-left-color: #4ade80;
+  color: #e2e8f0;
+}
+
+.bt-qi-workaround-well {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border-left: 3px solid #0284c7;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--bt-d10-text, #071437);
+}
+
+html[data-theme="dark"] .bt-qi-workaround-well {
+  background: #151724;
+  border-left-color: #38bdf8;
+  color: #e2e8f0;
+}
+
+.bt-hotspot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bt-hotspot-item {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  border: 1px dashed var(--bt-d10-border, #dce3ee);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+html[data-theme="dark"] .bt-hotspot-item {
+  background: #151724;
+  border-color: #2c3047;
+}
+
+.bt-hotspot-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--bt-d10-text, #071437);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+html[data-theme="dark"] .bt-hotspot-title {
+  color: #f8fafc;
+}
+
+/* --- 7. Responsive & Mobile >= 44px Hit Targets --- */
+@media (max-width: 992px) {
+  .bt-radar-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bt-hotspot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
-  .bt-qi-signals-grid {
+  .bt-qi-signals-grid,
+  .bt-radar-kpi-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .bt-qi-card-head,
@@ -513,6 +729,8 @@ html[data-theme="dark"] .bt-basic-advanced-notice {
   #research-quick-insight button,
   #research-quick-insight select,
   #research-quick-insight input,
+  #research-issue-radar button,
+  #research-issue-radar select,
   .bt-basic-advanced-notice button {
     min-height: 44px !important;
   }
