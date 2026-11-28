@@ -110,7 +110,7 @@
     let m = /^(?:feedback\/)?threads\/([^/]+)$/.exec(cleaned);
     if (m) {
       const threadId = safeParam(m[1], 180);
-      if (threadId && /^[a-z0-9-]+:[A-Za-z0-9_.-]+$/i.test(threadId)) {
+      if (threadId && /^[a-z0-9][a-z0-9_-]*(?::[A-Za-z0-9_.-]+)?$/i.test(threadId)) {
         return buildInfo('thread', { threadId, path: '/threads/' + encodeURIComponent(threadId) });
       }
       return buildInfo('conversations');
