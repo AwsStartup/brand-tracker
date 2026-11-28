@@ -1,8 +1,14 @@
 # Frontend BrandTracker
 
-`public/` là toàn bộ HTML, CSS, JavaScript và asset được phục vụ trực tiếp. `tests/` chứa unit test JavaScript và các script kiểm tra browser. `package.json` chỉ cung cấp lệnh test; giao diện hiện không cần bundler hay server Node riêng.
+React là điểm vào giao diện web. Shell dùng banner xanh và sidebar bo góc của Demo 10 theo mẫu giao diện BrandTracker đã chọn. Card, Button, Sheet, Table và Kanban dùng component trong gói Metronic Tailwind React 9.5.0 tại `admin/metronic`. Kanban tải giai đoạn từ CRM. Ngăn thông báo đọc lịch sử email của tài khoản đang đăng nhập. Admin tải bundle Metronic của khu vực quản trị khi được cấp quyền.
 
-ASP.NET phục vụ frontend tại cùng origin với `/api`, giữ cookie/CSRF đơn giản. Khi phát triển trên host, API đọc asset trực tiếp tại `frontend/public`; khi publish hoặc build Docker, project API copy chúng vào `wwwroot`. Chỉnh sửa giao diện tại `public/`, không chỉnh output `bin`, `obj` hoặc `artifacts`.
+ASP.NET phục vụ frontend cùng origin với `/api`. Shell, widget và các màn React nằm trong `admin/src`. Controller nghiệp vụ của từng tính năng nằm trong `public/`. Build sinh `public/admin/workspace.js`, `workspace.css`, `admin.js` và manifest hash. Docker dùng cùng build.
+
+```sh
+npm --prefix frontend/admin ci
+npm --prefix frontend/admin run check
+npm --prefix frontend/admin run build
+```
 
 ```bash
 cd frontend
@@ -16,7 +22,7 @@ Bản thiết kế cũ nằm trong [docs/archive/designs](../docs/archive/design
 
 ## Giao diện doanh nghiệp
 
-Bốn stylesheet `enterprise-tokens`, `enterprise-shell`, `enterprise-workspace`, `enterprise-evidence` được nạp theo đúng thứ tự này, trước `crm-workspace.css`, `workspace-navigation.css` và `brand-identity.css` trong `index.html`. Chúng thống nhất light/dark, navigation, tracker và bằng chứng trên DOM/JS hiện hữu. Chỉnh semantic tokens trước khi thêm override; giữ `[hidden]`, focus và các biến màu riêng của graph. Không sao chép Twenty core/frontend vào đây; tích hợp SDK/app là phase riêng trong [kế hoạch CRM/AWS](../docs/plans/2026-11-07-gitnexus-plan-twenty-crm-aws-integration.md).
+`workspace.css` biên dịch token và tiện ích Metronic. `metronic-workspace.css` bố trí shell và định phạm vi cho cầu nối CSS. Các stylesheet nghiệp vụ hiện hành áp dụng cho tracker, graph và các panel bằng chứng vẫn do controller tương ứng render. Giữ `[hidden]`, focus và các biến màu đọc bằng chứng khi chuyển từng panel sang component Metronic.
 
 Gemini triển khai theo lô, Codex review/QC và tích hợp. [Báo cáo nghiệm thu UI](../docs/architecture/brandtracker-gemini-ui-qc-2026-11-07.vi.md) ghi rõ tests, ảnh và giới hạn.
 

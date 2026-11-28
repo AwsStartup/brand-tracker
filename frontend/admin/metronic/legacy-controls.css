@@ -1,0 +1,39 @@
+/* Native controls rendered by existing feature modules use the same theme
+   and variant geometry as the React Button, Input, Card and Table. */
+#brandtracker-app #main :where(.panel, .business-row, .topic-card),
+dialog.crm-dialog,
+#brand-identity-dialog {
+  @apply rounded-xl border border-border bg-card text-card-foreground shadow-xs;
+}
+
+#brandtracker-app #main :where(form input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), form textarea, form select),
+dialog.crm-dialog :where(input:not([type="checkbox"], [type="radio"]), textarea, select),
+#brand-identity-dialog :where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  @apply rounded-md border border-input bg-background text-foreground;
+}
+
+#brandtracker-app #main :where(form input, form textarea),
+dialog.crm-dialog :where(input, textarea),
+#brand-identity-dialog :where(input, textarea) {
+  &::placeholder { @apply text-muted-foreground; }
+  &:focus-visible { @apply border-ring; }
+}
+
+#brandtracker-app #main :where(form button[type="submit"]:not(.secondary):not([data-slot]), button.crm-btn-primary:not([data-slot])),
+dialog.crm-dialog :where(button.crm-btn-primary:not([data-slot])) {
+  @apply rounded-md border border-transparent bg-primary text-primary-foreground;
+  &:hover:enabled { @apply bg-primary/90; }
+}
+
+#brandtracker-app #main :where(form button.secondary:not([data-slot]), button.crm-btn-secondary:not([data-slot])),
+dialog.crm-dialog :where(button.crm-btn-secondary:not([data-slot])) {
+  @apply rounded-md border border-input bg-background text-accent-foreground;
+  &:hover:enabled { @apply bg-accent; }
+}
+
+#brandtracker-app #main :where(table:not([data-slot])) {
+  @apply text-foreground;
+  & thead th { @apply border-b border-border bg-muted text-muted-foreground; }
+  & tbody td { @apply border-border; }
+  & caption { @apply text-muted-foreground; }
+}

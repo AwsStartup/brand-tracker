@@ -1,5 +1,8 @@
 import React, { useId, useRef, useState } from 'react';
-import { Badge, Button } from 'twenty-ui';
+import {Badge, Button} from './AdminModuleControls';
+import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import type {
   QualityComparisonProps,
   QualityPreviewInput,
@@ -466,7 +469,7 @@ export function QualityComparison(props: QualityComparisonProps) {
         aria-label="Chế độ xem so sánh chất lượng"
         onKeyDown={handleTabKeyDown}
       >
-        <button
+        <Button
           ref={formTabRef}
           id={formTabId}
           type="button"
@@ -478,8 +481,8 @@ export function QualityComparison(props: QualityComparisonProps) {
           onClick={() => selectTab('form')}
         >
           Mẫu thử
-        </button>
-        <button
+        </Button>
+        <Button
           ref={resultTabRef}
           id={resultTabId}
           type="button"
@@ -492,7 +495,7 @@ export function QualityComparison(props: QualityComparisonProps) {
           onClick={() => selectTab('result')}
         >
           <span>Kết quả</span>
-        </button>
+        </Button>
       </div>
 
       {isBusy && (
@@ -534,7 +537,7 @@ export function QualityComparison(props: QualityComparisonProps) {
                 {title.length}/{MAX_TITLE_LENGTH} ký tự
               </span>
             </div>
-            <input
+            <Input
               id={titleInputId}
               type="text"
               className="bt-qc-input"
@@ -555,7 +558,7 @@ export function QualityComparison(props: QualityComparisonProps) {
                 {nonEmptyCount}/{MAX_NONEMPTY_LINES} dòng · {samplesText.length}/{MAX_TOTAL_CHARS} ký tự
               </span>
             </div>
-            <textarea
+            <Textarea
               id={samplesTextareaId}
               className="bt-qc-textarea"
               value={samplesText}
@@ -570,7 +573,7 @@ export function QualityComparison(props: QualityComparisonProps) {
             <label htmlFor={limitInputId} className="bt-qc-label">
               Giới hạn số bình luận được chọn (1–50)
             </label>
-            <input
+            <Input
               id={limitInputId}
               type="number"
               className="bt-qc-input bt-qc-input-limit"
@@ -665,25 +668,25 @@ export function QualityComparison(props: QualityComparisonProps) {
               </div>
             ) : (
               <div className="bt-qc-table-scroll">
-                <table className="bt-qc-table">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="bt-qc-col-comment">
+                <Table className="bt-qc-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col" className="bt-qc-col-comment">
                         Bình luận nguồn
-                      </th>
-                      <th scope="col">Vai trò ghi nhận</th>
-                      <th scope="col">Trước (Điểm / Hạng)</th>
-                      <th scope="col">Trạng thái trước</th>
-                      <th scope="col">Sau (Điểm / Hạng)</th>
-                      <th scope="col">Trạng thái sau</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                      </TableHead>
+                      <TableHead scope="col">Vai trò ghi nhận</TableHead>
+                      <TableHead scope="col">Trước (Điểm / Hạng)</TableHead>
+                      <TableHead scope="col">Trạng thái trước</TableHead>
+                      <TableHead scope="col">Sau (Điểm / Hạng)</TableHead>
+                      <TableHead scope="col">Trạng thái sau</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {activeResult.rows.map((row) => {
                       const transitionLabel = getSelectionTransitionLabel(row);
                       return (
-                        <tr key={row.id}>
-                          <td className="bt-qc-col-comment">
+                        <TableRow key={row.id}>
+                          <TableCell className="bt-qc-col-comment">
                             <div className="bt-qc-comment-header">
                               <span className="bt-qc-comment-id">{row.id}</span>
                               {!row.contextComplete && (
@@ -693,8 +696,8 @@ export function QualityComparison(props: QualityComparisonProps) {
                               )}
                             </div>
                             <p className="bt-qc-comment-text">{row.text}</p>
-                          </td>
-                          <td>
+                          </TableCell>
+                          <TableCell>
                             <div className="bt-qc-roles-list">
                               {Array.isArray(row.roles) && row.roles.length > 0 ? (
                                 row.roles.map((role, roleIdx) => (
@@ -711,12 +714,12 @@ export function QualityComparison(props: QualityComparisonProps) {
                                 <span className="bt-qc-metric-sub">Chưa gắn vai trò</span>
                               )}
                             </div>
-                          </td>
-                          <td className="bt-qc-metric-cell">
+                          </TableCell>
+                          <TableCell className="bt-qc-metric-cell">
                             <span>Điểm: {row.beforePriority}</span>
                             <span className="bt-qc-metric-sub">Hạng #{row.beforeRank}</span>
-                          </td>
-                          <td>
+                          </TableCell>
+                          <TableCell>
                             <Badge
                               size="xs"
                               color={row.beforeSelected ? 'primary' : 'tertiary'}
@@ -724,12 +727,12 @@ export function QualityComparison(props: QualityComparisonProps) {
                             >
                               {row.beforeSelected ? 'Được chọn' : 'Không chọn'}
                             </Badge>
-                          </td>
-                          <td className="bt-qc-metric-cell">
+                          </TableCell>
+                          <TableCell className="bt-qc-metric-cell">
                             <span>Điểm: {row.afterPriority}</span>
                             <span className="bt-qc-metric-sub">Hạng #{row.afterRank}</span>
-                          </td>
-                          <td>
+                          </TableCell>
+                          <TableCell>
                             <Badge
                               size="xs"
                               color={row.afterSelected ? 'accent' : 'tertiary'}
@@ -738,12 +741,12 @@ export function QualityComparison(props: QualityComparisonProps) {
                               {row.afterSelected ? 'Được chọn' : 'Không chọn'}
                             </Badge>
                             <span className="bt-qc-metric-sub">{transitionLabel}</span>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             )}
           </div>

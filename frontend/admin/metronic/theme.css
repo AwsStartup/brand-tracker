@@ -1,0 +1,19 @@
+@import "tailwindcss" source(none);
+@import "./css/config.reui.css";
+@import "./css/scrollable.css";
+@import "./legacy-controls.css";
+@source "./components/ui";
+@source "../src";
+@custom-variant dark (&:is(.dark *));
+
+/* The older renderers use --muted as a text color. Metronic uses it as a surface. */
+@theme inline {
+  --color-muted: var(--metronic-muted-surface);
+}
+:root { --metronic-muted-surface: var(--color-zinc-100); }
+:root.dark { --metronic-muted-surface: var(--color-zinc-900); }
+
+@layer base {
+  * { @apply border-border; }
+  :focus-visible { @apply outline-ring outline-2 outline-offset-2; }
+}

@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
-import {
-  Badge,
-  Button,
-  IconCircleCheck,
-  IconDatabase,
-  IconExternalLink,
-  IconLock,
-  IconRefresh,
-  IconSettings,
-  IconShield,
-  ThemeProvider,
-} from 'twenty-ui';
+import {Button} from './AdminModuleControls';
+import {CircleCheck as IconCircleCheck, Database as IconDatabase, ExternalLink as IconExternalLink, Lock as IconLock, RefreshCw as IconRefresh, Settings as IconSettings, Shield as IconShield} from 'lucide-react';
+import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
+import {Card} from '@/components/ui/card';
+import {Progress} from '@/components/ui/progress';
+import {Checkbox} from '@/components/ui/checkbox';
 import './crawl-vault.css';
 
 export interface CrawlApiProviderSpecDto {
@@ -241,7 +236,6 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
   const editingSession = sessions.find((x) => x.source === editingSource) ?? null;
 
   return (
-    <ThemeProvider applyToRoot={false} colorScheme={theme === 'dark' ? 'dark' : 'light'}>
       <section className="bt-cv-root" data-theme={theme} aria-label="Quản lý cổng API Free Trial và Kho phiên Cookie">
         <header className="bt-cv-header">
           <div className="bt-cv-heading-group">
@@ -267,7 +261,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
         </header>
 
         <div className="bt-cv-tabs" role="tablist" aria-label="Phân hệ kết nối nguồn">
-          <button
+          <Button
             type="button"
             role="tab"
             aria-selected={activeTab === 'apis'}
@@ -276,8 +270,8 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
           >
             <IconDatabase size={15} />
             <span>1. Cổng API Free Trial &amp; Quota ({providers.filter((p) => p.enabled).length}/{providers.length} bật)</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             role="tab"
             aria-selected={activeTab === 'cookies'}
@@ -286,9 +280,9 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
           >
             <IconShield size={15} />
             <span>2. Kho Cookie &amp; Playwright ({sessions.filter((s) => s.status === 'Active').length}/{sessions.length} hoạt động)</span>
-          </button>
+          </Button>
           {billing && (
-            <button
+            <Button
               type="button"
               role="tab"
               aria-selected={activeTab === 'billing'}
@@ -299,7 +293,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               <span>
                 3. Thanh toán SePay &amp; VNPay ({[billing.sepayReady, billing.vnPayReady].filter(Boolean).length}/2 sẵn sàng)
               </span>
-            </button>
+            </Button>
           )}
         </div>
 
@@ -329,7 +323,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                     : 'success';
 
               return (
-                <article key={item.spec.id} className={`bt-cv-card ${item.enabled ? 'is-enabled' : ''}`}>
+                <Card key={item.spec.id} className={`bt-cv-card ${item.enabled ? 'is-enabled' : ''}`}>
                   <div className="bt-cv-card-top">
                     <div>
                       <div className="bt-cv-badges">
@@ -381,9 +375,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                           {item.dailyUsed.toLocaleString('vi-VN')} / {item.dailyLimit.toLocaleString('vi-VN')} ({dailyPct}%)
                         </strong>
                       </div>
-                      <div className="bt-cv-progress-track">
-                        <div className={`bt-cv-progress-fill is-${tone}`} style={{ width: `${dailyPct}%` }} />
-                      </div>
+                      <Progress value={dailyPct} aria-label="Mức sử dụng hạn ngạch hằng ngày" className="bt-cv-progress-track" indicatorClassName={`bt-cv-progress-fill is-${tone}`} />
                     </div>
                     <div className="bt-cv-meter-row">
                       <div className="bt-cv-meter-label">
@@ -392,9 +384,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                           {item.monthlyUsed.toLocaleString('vi-VN')} / {item.monthlyLimit.toLocaleString('vi-VN')} ({monthlyPct}%)
                         </strong>
                       </div>
-                      <div className="bt-cv-progress-track">
-                        <div className={`bt-cv-progress-fill is-${tone}`} style={{ width: `${monthlyPct}%` }} />
-                      </div>
+                      <Progress value={monthlyPct} aria-label="Mức sử dụng hạn ngạch hằng tháng" className="bt-cv-progress-track" indicatorClassName={`bt-cv-progress-fill is-${tone}`} />
                     </div>
                   </div>
 
@@ -437,7 +427,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                       </Button>
                     )}
                     {item.configured && item.spec.requiresKey && (
-                      <button
+                      <Button
                         type="button"
                         className="bt-cv-danger-link"
                         disabled={busy}
@@ -446,10 +436,10 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                         }}
                       >
                         Xóa khóa
-                      </button>
+                      </Button>
                     )}
                   </div>
-                </article>
+                </Card>
               );
             })}
           </div>
@@ -465,7 +455,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                     ? 'danger'
                     : 'neutral';
               return (
-                <article key={s.source} className={`bt-cv-card ${s.status === 'Active' ? 'is-enabled' : ''}`}>
+                <Card key={s.source} className={`bt-cv-card ${s.status === 'Active' ? 'is-enabled' : ''}`}>
                   <div className="bt-cv-card-top">
                     <div>
                       <div className="bt-cv-badges">
@@ -520,7 +510,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                       {s.cookieCount > 0 ? 'Cập nhật Cookie / Proxy' : 'Nhập Cookie & Proxy'}
                     </Button>
                     {s.cookieCount > 0 && (
-                      <button
+                      <Button
                         type="button"
                         className="bt-cv-danger-link"
                         disabled={busy}
@@ -529,10 +519,10 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                         }}
                       >
                         Xóa phiên
-                      </button>
+                      </Button>
                     )}
                   </div>
-                </article>
+                </Card>
               );
             })}
           </div>
@@ -561,7 +551,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               setVnPaySecret('');
             }}
           >
-            <article className={`bt-cv-card ${billing.sepayReady ? 'is-enabled' : ''}`}>
+            <Card className={`bt-cv-card ${billing.sepayReady ? 'is-enabled' : ''}`}>
               <div className="bt-cv-card-top">
                 <div>
                   <div className="bt-cv-badges">
@@ -574,26 +564,26 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                 </div>
               </div>
               <label className="bt-cv-check">
-                <input type="checkbox" checked={checkoutEnabled} onChange={(e) => setCheckoutEnabled(e.target.checked)} />
+                <Checkbox checked={checkoutEnabled} onCheckedChange={checked => setCheckoutEnabled(checked === true)} />
                 <span>Mở cổng thanh toán Gói dịch vụ cho khách hàng (Checkout Enabled)</span>
               </label>
               <label className="bt-cv-field">
                 <span>Ngân hàng nhận (VD: Vietcombank, MBBank, ACB, Techcombank)</span>
-                <input type="text" value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="Vietcombank" />
+                <Input type="text" value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="Vietcombank" />
               </label>
               <div className="bt-cv-split">
                 <label className="bt-cv-field">
                   <span>Số tài khoản ngân hàng</span>
-                  <input type="text" value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder="0123456789" />
+                  <Input type="text" value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder="0123456789" />
                 </label>
                 <label className="bt-cv-field">
                   <span>Tên chủ tài khoản (Không dấu)</span>
-                  <input type="text" value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} placeholder="CONG TY BRANDTRACKER" />
+                  <Input type="text" value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} placeholder="CONG TY BRANDTRACKER" />
                 </label>
               </div>
               <label className="bt-cv-field">
                 <span>SePay Webhook API Key (Tối thiểu 32 ký tự · để trống nếu giữ nguyên)</span>
-                <input
+                <Input
                   type="password"
                   autoComplete="off"
                   value={sePayKey}
@@ -617,9 +607,9 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                   </Button>
                 </div>
               )}
-            </article>
+            </Card>
 
-            <article className={`bt-cv-card ${billing.vnPayReady ? 'is-enabled' : ''}`}>
+            <Card className={`bt-cv-card ${billing.vnPayReady ? 'is-enabled' : ''}`}>
               <div className="bt-cv-card-top">
                 <div>
                   <div className="bt-cv-badges">
@@ -632,17 +622,17 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                 </div>
               </div>
               <label className="bt-cv-check">
-                <input type="checkbox" checked={vnPayEnabled} onChange={(e) => setVnPayEnabled(e.target.checked)} />
+                <Checkbox checked={vnPayEnabled} onCheckedChange={checked => setVnPayEnabled(checked === true)} />
                 <span>Bật thanh toán qua cổng VNPay (ATM / Visa / MasterCard / VNPay-QR)</span>
               </label>
               <div className="bt-cv-split">
                 <label className="bt-cv-field">
                   <span>Mã Website Terminal (vnp_TmnCode)</span>
-                  <input type="text" value={vnPayTmnCode} onChange={(e) => setVnPayTmnCode(e.target.value)} placeholder="VD: DEMO2026" />
+                  <Input type="text" value={vnPayTmnCode} onChange={(e) => setVnPayTmnCode(e.target.value)} placeholder="VD: DEMO2026" />
                 </label>
                 <label className="bt-cv-field">
                   <span>Chuỗi bí mật ký số (vnp_HashSecret · ≥ 16 ký tự)</span>
-                  <input
+                  <Input
                     type="password"
                     autoComplete="off"
                     value={vnPaySecret}
@@ -653,7 +643,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               </div>
               <label className="bt-cv-field">
                 <span>VNPay Payment URL</span>
-                <input
+                <Input
                   type="url"
                   value={vnPayPaymentUrl}
                   onChange={(e) => setVnPayPaymentUrl(e.target.value)}
@@ -662,7 +652,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               </label>
               <label className="bt-cv-field">
                 <span>Return URL tùy chỉnh (Để trống để tự động nhận theo domain hiện tại)</span>
-                <input
+                <Input
                   type="text"
                   value={vnPayReturnUrl}
                   onChange={(e) => setVnPayReturnUrl(e.target.value)}
@@ -670,11 +660,11 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                 />
               </label>
               <div className="bt-cv-actions">
-                <button type="submit" className="bt-cv-submit-btn" disabled={busy}>
+                <Button type="submit" className="bt-cv-submit-btn" disabled={busy}>
                   Lưu &amp; Áp dụng cấu hình Thanh toán tức thì
-                </button>
+                </Button>
               </div>
-            </article>
+            </Card>
           </form>
         )}
 
@@ -705,14 +695,14 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               </p>
 
               <label className="bt-cv-check">
-                <input type="checkbox" checked={apiEnabled} onChange={(e) => setApiEnabled(e.target.checked)} />
+                <Checkbox checked={apiEnabled} onCheckedChange={checked => setApiEnabled(checked === true)} />
                 <span>Kích hoạt provider này trong chuỗi thu thập tự động</span>
               </label>
 
               {editingProvider.spec.secretFields.map((field) => (
                 <label key={field} className="bt-cv-field">
                   <span>{SECRET_FIELD_LABELS[field] ?? field}</span>
-                  <input
+                  <Input
                     type={field.toLowerCase().includes('actor') || field === 'userAgent' ? 'text' : 'password'}
                     autoComplete="off"
                     placeholder={editingProvider.keyHint ? `Đã lưu (${editingProvider.keyHint}) — nhập để thay thế` : 'Nhập giá trị mới…'}
@@ -725,22 +715,22 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               <div className="bt-cv-split">
                 <label className="bt-cv-field">
                   <span>Hạn mức ngày (units/calls)</span>
-                  <input type="number" min={1} max={10000000} value={apiDaily} onChange={(e) => setApiDaily(Number(e.target.value))} required />
+                  <Input type="number" min={1} max={10000000} value={apiDaily} onChange={(e) => setApiDaily(Number(e.target.value))} required />
                 </label>
                 <label className="bt-cv-field">
                   <span>Hạn mức tháng (units/calls)</span>
-                  <input type="number" min={1} max={100000000} value={apiMonthly} onChange={(e) => setApiMonthly(Number(e.target.value))} required />
+                  <Input type="number" min={1} max={100000000} value={apiMonthly} onChange={(e) => setApiMonthly(Number(e.target.value))} required />
                 </label>
               </div>
 
               <div className="bt-cv-split">
                 <label className="bt-cv-field">
                   <span>Cảnh báo ở (%)</span>
-                  <input type="number" min={50} max={98} value={apiWarn} onChange={(e) => setApiWarn(Number(e.target.value))} required />
+                  <Input type="number" min={50} max={98} value={apiWarn} onChange={(e) => setApiWarn(Number(e.target.value))} required />
                 </label>
                 <label className="bt-cv-field">
                   <span>Ngắt bảo vệ Free Trial ở (%)</span>
-                  <input type="number" min={55} max={100} value={apiCutoff} onChange={(e) => setApiCutoff(Number(e.target.value))} required />
+                  <Input type="number" min={55} max={100} value={apiCutoff} onChange={(e) => setApiCutoff(Number(e.target.value))} required />
                 </label>
               </div>
 
@@ -748,9 +738,9 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                 <Button type="button" variant="ghost" color="neutral" size="sm" onClick={() => setEditingApiId(null)}>
                   Hủy
                 </Button>
-                <button type="submit" className="bt-cv-submit-btn" disabled={busy}>
+                <Button type="submit" className="bt-cv-submit-btn" disabled={busy}>
                   Lưu cấu hình mã hóa
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -779,13 +769,13 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               </p>
 
               <label className="bt-cv-check">
-                <input type="checkbox" checked={sessionEnabled} onChange={(e) => setSessionEnabled(e.target.checked)} />
+                <Checkbox checked={sessionEnabled} onCheckedChange={checked => setSessionEnabled(checked === true)} />
                 <span>Cho phép worker sử dụng phiên này</span>
               </label>
 
               <label className="bt-cv-field">
                 <span>Nhãn nhận diện tài khoản vận hành (Tùy chọn)</span>
-                <input
+                <Input
                   type="text"
                   maxLength={120}
                   placeholder="Ví dụ: Tài khoản vận hành #1 (VN)"
@@ -796,7 +786,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
 
               <label className="bt-cv-field">
                 <span>Dữ liệu Cookie (JSON hoặc Netscape · để trống nếu chỉ đổi Proxy/trạng thái)</span>
-                <textarea
+                <Textarea
                   rows={5}
                   placeholder='[{"name":"c_user","value":"...","domain":".facebook.com"}] hoặc Netscape cookies.txt'
                   value={rawCookies}
@@ -807,14 +797,14 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               {editingSession.source === 'tiktok' && (
                 <label className="bt-cv-field">
                   <span>TikTok msToken (Tự trích xuất từ cookie nếu có, hoặc nhập riêng)</span>
-                  <input type="password" autoComplete="off" value={msToken} onChange={(e) => setMsToken(e.target.value)} />
+                  <Input type="password" autoComplete="off" value={msToken} onChange={(e) => setMsToken(e.target.value)} />
                 </label>
               )}
 
               <div className="bt-cv-split">
                 <label className="bt-cv-field">
                   <span>Sticky Proxy URL (http/https/socks5 — chống đổi IP bất thường)</span>
-                  <input
+                  <Input
                     type="text"
                     placeholder="http://user:pass@proxy.example.com:8080"
                     value={proxyUrl}
@@ -823,7 +813,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                 </label>
                 <label className="bt-cv-field">
                   <span>User-Agent cố định (Tùy chọn)</span>
-                  <input
+                  <Input
                     type="text"
                     placeholder="Mozilla/5.0 ..."
                     value={userAgent}
@@ -836,14 +826,13 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                 <Button type="button" variant="ghost" color="neutral" size="sm" onClick={() => setEditingSource(null)}>
                   Hủy
                 </Button>
-                <button type="submit" className="bt-cv-submit-btn" disabled={busy}>
+                <Button type="submit" className="bt-cv-submit-btn" disabled={busy}>
                   Mã hóa &amp; Đồng bộ phiên
-                </button>
+                </Button>
               </div>
             </form>
           </div>
         )}
       </section>
-    </ThemeProvider>
   );
 }

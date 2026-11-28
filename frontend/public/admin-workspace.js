@@ -1,7 +1,7 @@
-/* Authenticated integration bridge. The React island owns its shell; native modules own their bound controls. */
+/* Authenticated integration bridge. The React island owns its Metronic v9.5.0 Demo 10 shell; native modules own their bound controls. */
 (() => {
-  const version='20261125-crawlvault2';
-  const descriptions={overview:'Dữ liệu, chất lượng phân tích và vận hành kinh doanh trong cùng một góc nhìn.',customers:'Quản lý tài khoản, quyền truy cập và khôi phục tài khoản đã xác minh.',plans:'Thiết lập gói dịch vụ, hạn mức và ưu đãi có kiểm soát.',orders:'Theo dõi vòng đời đơn hàng, thời hạn sử dụng và quyền đã cấp.',payments:'Kiểm tra bằng chứng giao dịch trước khi khớp tiền và cấp quyền.',audit:'Truy vết thay đổi quản trị và căn cứ xử lý.',operations:'Ước tính cấu trúc chi phí từ giả định do bạn nhập.','system-config':'Quản lý bản nháp, kiểm tra và xuất bản cấu hình theo phiên bản.',measurement:'Theo dõi đánh giá, phạm vi mẫu và chi phí đã ghi nhận.','ai-calls':'Kiểm tra từng lượt gọi AI, token và chi phí đã biết.',email:'Theo dõi trạng thái gửi và xử lý thông báo email.'};
+  const version='20261128-metronic95-demo10-v1';
+  const descriptions={overview:'Điều hành tổng thể doanh thu, khách hàng, chất lượng AI và tiến độ thu thập dữ liệu.',customers:'Quản lý tài khoản, phân quyền truy cập và cấp mã khôi phục đã xác minh.',plans:'Thiết lập gói dịch vụ, ghế Business, chiến dịch ưu đãi và cổng thanh toán VietQR / VNPay.',orders:'Theo dõi vòng đời đơn hàng, thời hạn gói và quyền truy cập đã cấp.',payments:'Kiểm tra chứng từ chuyển khoản trước khi đối soát và kích hoạt quyền.',audit:'Truy vết lịch sử thao tac quản trị, cấu hình và đối soát bảo mật.',operations:'Mô phỏng chi phí biên và cấu trúc định giá gói dịch vụ.','system-config':'Quản trị thông số hệ thống, chính sách thương mại, mô hình AI, thu thập và nội dung giao diện (CMS).',measurement:'Theo dõi chất lượng câu trả lời, độ phủ mẫu và chi phí vận hành AI.','ai-calls':'Giám sát từng lượt gọi LLM/Embedding, độ trễ và lượng token tiêu thụ.',email:'Theo dõi hàng đợi gửi email thông báo và trạng thái SMTP.',widgets:'Tra cứu danh mục mẫu thành phần giao diện chuẩn hệ thống.'};
   const modules={'business-operations':'operations','research-measurement':'measurement','provider-calls':'ai-calls','admin-email-outbox':'email','system-config':'system-config'};
   let root=null,handle=null,mount=null,stash=null,bundle=null,actor=null,epoch=0,signature='',busy=false,error='',message='',refreshing=null,queued=false,lastPage=null;
   const permitted=()=>window.businessSession?.user?.role==='Admin';
@@ -13,7 +13,7 @@
     for(const node of [...root.children,...stash.children]){
       if(node===mount||node===stash||!(node instanceof HTMLElement))continue;
       let page=node.dataset.adminPanel||modules[node.id];
-      if(node.matches('#studio-analytics,#admin-readiness,#business-kpis,.analytics-management-heading'))page='overview';
+      if(node.matches('#bt-v95-overview-hero,#studio-analytics,#admin-readiness,#business-kpis,.analytics-management-heading'))page='overview';
       const slot=page?root.querySelector('[data-admin-slot="'+page+'"]'):null;
       if(slot&&node.parentElement!==slot){slot.append(node);if(node.matches('details')&&page===selected().adminPage)node.open=true;}
       else if(!slot&&node.parentElement!==stash)stash.append(node);
@@ -21,8 +21,25 @@
     for(const node of root.querySelectorAll('[data-admin-panel]')){const hide=node.dataset.adminPanel!==selected().adminPage;if(node.hidden!==hide)node.hidden=hide;}
     for(const node of root.querySelectorAll('[data-admin-slot="'+selected().adminPage+'"]>details'))if(!node.open)node.open=true;
     for(const node of root.querySelectorAll('[data-admin-tab]'))node.setAttribute('aria-pressed',String(node.dataset.adminTab===selected().adminPage));
+    if(selected().adminPage==='widgets'){
+      const wSlot=root.querySelector('[data-admin-slot="widgets"]');
+      if(wSlot&&!wSlot.dataset.showcaseMounted&&window.BrandTrackerDemo10Showcase){
+        wSlot.dataset.showcaseMounted='true';
+        window.BrandTrackerDemo10Showcase.mount(wSlot);
+      }
+    }
+  }
+  function ensureKeeniconsV95(){
+    if(document.querySelector('link[data-v95-keenicons]'))return;
+    const ki=document.createElement('link');
+    ki.rel='stylesheet';
+    ki.href='/admin-v95/keenicons/keenicons-scoped.css?v='+version;
+    ki.dataset.v95Keenicons='';
+    ki.onload=()=>{document.documentElement.dataset.v95Icons='ready';};
+    document.head.append(ki);
   }
   function loadBundle(){
+    ensureKeeniconsV95();
     if(window.BrandTrackerAdminUi)return Promise.resolve();if(bundle)return bundle;
     bundle=new Promise((resolve,reject)=>{
       const css=document.createElement('link');css.rel='stylesheet';css.href='/admin/admin.css?v='+version;css.dataset.adminIsland='';

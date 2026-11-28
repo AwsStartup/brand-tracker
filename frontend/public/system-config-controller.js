@@ -1,11 +1,25 @@
 /* A settings screen owns its requests and password buffers only while its actor is present. */
 (() => {
+  const SITE_SETTINGS_KINDS = new Set([
+    'site-identity',
+    'landing-content',
+    'pricing-auth-content',
+    'commercial-policy',
+    'workspace-limits'
+  ]);
   let host = null, view = null, actor = null, active = false, sequence = 0;
   let busy = false, groups = [], error = '', message = '', selectedKind, scheduled = false;
   const user = () => window.businessSession?.user;
   const eligible = () => user()?.role === 'Admin' && !!user()?.id &&
     document.body.dataset.workspaceRoute === 'admin/system-config' && !document.querySelector('[data-page="admin"]')?.hidden;
   const current = (ticket, owner) => ticket === sequence && owner === actor && user()?.id === owner && eligible();
+
+  function consumePendingJump() {
+    if (window.__btAdminConfigKind) {
+      selectedKind = window.__btAdminConfigKind;
+      delete window.__btAdminConfigKind;
+    }
+  }
 
   function paint() {
     if (view && eligible()) view.update({ groups, selectedKind, busy, error, message,
@@ -22,13 +36,41 @@
     return model.groups;
   }
 
+  function mergeGroups(sysModel, siteModel) {
+    const base = readGroups(sysModel);
+    const extra = siteModel && !Array.isArray(siteModel) && Array.isArray(siteModel.groups) ? siteModel.groups : [];
+    if (!extra.length) return base;
+    const seen = new Set(base.map((g) => g.kind));
+    const merged = [...base];
+    for (const g of extra) {
+      if (g && typeof g.kind === 'string' && !seen.has(g.kind)) {
+        seen.add(g.kind);
+        merged.push(g);
+      }
+    }
+    return merged;
+  }
+
+  async function fetchAllGroups() {
+    if (!window.BrandTrackerAdmin) {
+      const model = await api('/api/admin/system-config');
+      return readGroups(model);
+    }
+    const [sysModel, siteModel] = await Promise.all([
+      api('/api/admin/system-config'),
+      api('/api/admin/site-settings').catch(() => null)
+    ]);
+    return mergeGroups(sysModel, siteModel);
+  }
+
   async function load() {
     if (!eligible() || busy) return;
+    consumePendingJump();
     const ticket = ++sequence, owner = actor;
     busy = true; error = ''; message = ''; paint();
     try {
-      const model = await api('/api/admin/system-config');
-      if (current(ticket, owner)) groups = readGroups(model);
+      const nextGroups = await fetchAllGroups();
+      if (current(ticket, owner)) groups = nextGroups;
     } catch (e) {
       if (current(ticket, owner)) error = e?.message || 'Chưa tải được cấu hình. Hãy thử lại.';
     } finally {
@@ -40,18 +82,30 @@
     if (!eligible() || busy) throw Error('Phiên cấu hình chưa sẵn sàng. Hãy tải lại.');
     const ticket = ++sequence, owner = actor;
     busy = true; error = ''; message = ''; paint();
+    const isSiteSetting = SITE_SETTINGS_KINDS.has(kind);
     // Any server error is kept generic for provider commands to avoid reflecting submitted credentials.
     const failure = kind === 'providers' ? 'Chưa áp dụng được cấu hình AI. Kiểm tra trường nhập hoặc tải lại khi phiên bản đã thay đổi.' : null;
     try {
-      const path = kind === 'providers' ? '/api/admin/intelligence-config/' : '/api/admin/system-config/' + encodeURIComponent(kind) + '/';
+      const path = kind === 'providers'
+        ? '/api/admin/intelligence-config/'
+        : isSiteSetting
+          ? '/api/admin/site-settings/' + encodeURIComponent(kind) + '/'
+          : '/api/admin/system-config/' + encodeURIComponent(kind) + '/';
       await api(path + action, 'POST', input);
       if (!current(ticket, owner)) return;
-      message = { validate: 'Cấu hình hợp lệ về định dạng và ngân sách.', draft: 'Đã lưu bản nháp.',
-        publish: 'Đã xuất bản. Áp dụng cho tác vụ mới.', rollback: 'Đã xuất bản phiên bản hoàn tác.' }[action];
+      message = {
+        validate: 'Cấu hình hợp lệ về định dạng và ngân sách.',
+        draft: 'Đã lưu bản nháp.',
+        publish: isSiteSetting ? 'Đã xuất bản. Đã áp dụng trực tiếp lên toàn hệ thống.' : 'Đã xuất bản. Áp dụng cho tác vụ mới.',
+        rollback: 'Đã xuất bản phiên bản hoàn tác.'
+      }[action];
+      if (isSiteSetting && (action === 'publish' || action === 'rollback')) {
+        window.dispatchEvent(new CustomEvent('brandtracker:site-config-updated', { detail: { kind, action } }));
+      }
       if (action !== 'validate') {
         try {
-          const model = await api('/api/admin/system-config');
-          if (current(ticket, owner)) { groups = readGroups(model); selectedKind = kind; }
+          const nextGroups = await fetchAllGroups();
+          if (current(ticket, owner)) { groups = nextGroups; selectedKind = kind; }
         } catch {
           if (current(ticket, owner)) error = 'Thay đổi đã được lưu. Hãy làm mới để đọc phiên bản hiện tại.';
         }
@@ -80,12 +134,20 @@
       if (view || active || groups.length) clear();
       actor = owner;
     }
-    if (!eligible() || active) return;
+    if (!eligible()) return;
+    if (active) {
+      if (window.__btAdminConfigKind) {
+        consumePendingJump();
+        paint();
+      }
+      return;
+    }
     const factory = window.BrandTrackerAdminUi?.createConfigurationCenter;
     const root = document.querySelector('[data-page="admin"]');
     if (!factory || !root) return;
+    consumePendingJump();
     host = document.createElement('section'); host.id = 'system-config'; host.dataset.adminPanel = 'system-config'; root.append(host);
-    view = factory(host, { groups: [], theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+    view = factory(host, { groups: [], selectedKind, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
       busy: false, error: '', message: '', onAction: act, onRefresh: load, onQualityPreview: preview });
     active = true;
     load();
@@ -96,6 +158,13 @@
     scheduled = true;
     queueMicrotask(() => { scheduled = false; sync(); });
   }
+  window.addEventListener('brandtracker:admin-select-config', (ev) => {
+    if (ev?.detail?.kind) {
+      selectedKind = ev.detail.kind;
+      delete window.__btAdminConfigKind;
+      paint();
+    }
+  });
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true,
     attributes: true, attributeFilter: ['hidden', 'data-workspace-route'] });
   new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

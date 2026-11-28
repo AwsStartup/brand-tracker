@@ -1,5 +1,10 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Badge, IconSearch, IconX, LightButton, SearchInput } from 'twenty-ui';
+import { Search, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input, InputWrapper } from '@/components/ui/input';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { AdminRecord, RecordTableProps, RecordValue } from './contracts';
 
 function isNativeHtmlElement(value: RecordValue): value is HTMLElement {
@@ -81,13 +86,22 @@ function rowMatchesQuery(row: AdminRecord, normalizedQuery: string): boolean {
   return false;
 }
 
+function resolveTableIconClass(caption: string): string {
+  const norm = normalizeSearchText(caption);
+  if (norm.includes('khach hang')) return 'ki-users';
+  if (norm.includes('don hang')) return 'ki-handcart';
+  if (norm.includes('thanh toan') || norm.includes('giao dich')) return 'ki-wallet';
+  if (norm.includes('nhat ky') || norm.includes('audit')) return 'ki-shield-tick';
+  return 'ki-row-horizontal';
+}
+
 export function RecordTable(props: RecordTableProps): React.ReactElement {
   const { caption, columns, rows, emptyText } = props;
   const [filterText, setFilterText] = useState<string>('');
   const tableId = useId();
   const captionId = `${tableId}-caption`;
   // Bound native cells have their own server-backed filters and editing state.
-  const canLocalFilter = rows.every(row => row.cells.every(cell => !isNativeHtmlElement(cell)));
+  const canLocalFilter = rows.every((row) => row.cells.every((cell) => !isNativeHtmlElement(cell)));
 
   const normalizedQuery = useMemo(
     () => normalizeSearchText(filterText),
@@ -107,15 +121,19 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
     emptyText && emptyText.trim().length > 0
       ? emptyText
       : 'Chưa ghi nhận dữ liệu trong bảng này.';
+  const iconCls = resolveTableIconClass(caption);
 
   return (
-    <div className="bt-record-table-container" data-record-table="true">
-      <div className="bt-record-table-toolbar">
+    <Card className="bt-record-table-container bt-v95-card-grid" data-record-table="true">
+      <div className="bt-record-table-toolbar bt-v95-card-header">
         <div className="bt-record-table-heading">
+          <span className="bt-v95-card-icon" aria-hidden="true">
+            <i className={`ki-filled ${iconCls}`} />
+          </span>
           <span className="bt-record-table-title" id={captionId}>
             {caption}
           </span>
-          <Badge size="sm" color="accent">
+          <Badge size="sm" variant="secondary" appearance="light" className="bt-v95-count-badge">
             {isFiltering
               ? `${visibleRows.length}/${rows.length} bản ghi`
               : `${rows.length} bản ghi`}
@@ -123,8 +141,9 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
         </div>
 
         {canLocalFilter && rows.length > 0 && (
-          <div className="bt-record-table-filter">
-            <SearchInput
+          <InputWrapper className="bt-record-table-filter">
+            <Search size={15} aria-hidden="true" />
+            <Input
               value={filterText}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                 setFilterText(event.target.value)
@@ -132,20 +151,21 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
               placeholder="Lọc các bản ghi trong trang..."
               aria-label={`Lọc dữ liệu trong bảng ${caption}`}
               className="bt-record-search-input"
-              actions={
-                filterText.length > 0 ? (
-                  <button
-                    type="button"
-                    className="bt-record-search-clear"
-                    onClick={() => setFilterText('')}
-                    aria-label="Xóa bộ lọc bảng"
-                  >
-                    <IconX size={14} aria-hidden="true" />
-                  </button>
-                ) : null
-              }
             />
-          </div>
+            {filterText.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                mode="icon"
+                className="bt-record-search-clear"
+                onClick={() => setFilterText('')}
+                aria-label="Xóa bộ lọc bảng"
+              >
+                <X size={14} aria-hidden="true" />
+              </Button>
+            )}
+          </InputWrapper>
         )}
       </div>
 
@@ -155,27 +175,27 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
         aria-label={caption}
         tabIndex={0}
       >
-        <table className="bt-record-table">
-          <caption className="bt-record-table-caption">{caption}</caption>
-          <thead>
-            <tr>
+        <Table className="bt-record-table bt-v95-table">
+          <TableCaption className="bt-record-table-caption">{caption}</TableCaption>
+          <TableHeader>
+            <TableRow>
               {columns.map((columnLabel, colIndex) => (
-                <th key={`${columnLabel}-${colIndex}`} scope="col">
+                <TableHead key={`${columnLabel}-${colIndex}`} scope="col">
                   {columnLabel}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visibleRows.length > 0 ? (
               visibleRows.map((row) => (
-                <tr key={row.id} className="bt-record-row">
+                <TableRow key={row.id} className="bt-record-row">
                   {columns.map((columnLabel, colIndex) => {
                     const cellValue = row.cells[colIndex];
                     const isNumeric = typeof cellValue === 'number';
                     const isNative = isNativeHtmlElement(cellValue);
                     return (
-                      <td
+                      <TableCell
                         key={`${row.id}-col-${colIndex}`}
                         data-column={columnLabel}
                         data-cell-type={
@@ -189,14 +209,14 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
                         }
                       >
                         {renderRecordCellValue(cellValue)}
-                      </td>
+                      </TableCell>
                     );
                   })}
-                </tr>
+                </TableRow>
               ))
             ) : (
-              <tr className="bt-record-empty-row">
-                <td colSpan={colSpan} className="bt-record-empty-cell">
+              <TableRow className="bt-record-empty-row">
+                <TableCell colSpan={colSpan} className="bt-record-empty-cell">
                   <div className="bt-record-empty-state" role="status">
                     {isFiltering ? (
                       <>
@@ -204,23 +224,25 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
                           Không có bản ghi nào khớp với bộ lọc &ldquo;
                           {filterText.trim()}&rdquo;.
                         </p>
-                        <LightButton
+                        <Button
+                          type="button"
+                          variant="outline"
                           size="sm"
                           onClick={() => setFilterText('')}
                         >
                           Xóa bộ lọc
-                        </LightButton>
+                        </Button>
                       </>
                     ) : (
                       <p className="bt-record-empty-text">{resolvedEmptyText}</p>
                     )}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
-    </div>
+    </Card>
   );
 }

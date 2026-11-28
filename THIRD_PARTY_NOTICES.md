@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Metronic Demo 10
+
+The BrandTracker React workspace and Admin use Keenthemes Metronic Tailwind React 9.5.0. The project-supplied Vite distribution provides the React primitives and ReUI theme in `frontend/admin/metronic`. The full-width banner uses the supplied Demo 10 HTML 8.2.0 header background at `frontend/public/vendor/metronic/demo10-header-bg.png`. These files remain subject to the Metronic license for this project. The build writes notices for bundled npm dependencies to `frontend/public/admin/THIRD_PARTY_LICENSES.txt`.
+
 ## Agent Reach (optional gateway)
 
 The optional Python crawl gateway installs Agent Reach 1.6.1 at commit
@@ -71,9 +75,9 @@ Email notifications use MailKit 4.18.1 and its MimeKit 4.18.1 dependency via NuG
 The system analytics dashboard uses the pinned npm package `echarts@6.1.0` (Apache-2.0), loaded locally from `wwwroot/vendor/echarts.v6.1.0.min.js` only when the admin dashboard opens. Full upstream LICENSE and NOTICE are retained in `wwwroot/vendor/echarts.LICENSE` and `wwwroot/vendor/echarts.NOTICE`, including bundled-component notices. Upstream: https://github.com/apache/echarts/releases/tag/6.1.0. SHA-256 of the bundled distribution: `b66b25aeb4df84e33199dc21694014d336d222cbd9deb0e5a7c14bd6aa0d0fd0`. Chart data is rendered locally and is not sent to a CDN.
 
 
-## Twenty UI and React Admin island
+## React and Apache ECharts
 
-The Admin interface bundles `twenty-ui@2.56.0` (MIT, copyright 2023-present Twenty.com, PBC) with React/React DOM19.3.1 (MIT). Source reference: https://github.com/twentyhq/twenty/tree/f46eb8d9a44d3b461f0b5843073ef1303e5fbd76/packages/twenty-ui. The published dependency is pinned separately in `frontend/admin/package-lock.json`; the package's own MIT license applies. No AGPL/commercial Twenty frontend or server source is copied into this interface. Existing SQL-backed analytics use Apache ECharts, independently themed for BrandTracker.
+The workspace and Admin bundles use React and React DOM 19.3.1 under the MIT license. The SQL-backed analytics use Apache ECharts under the Apache License 2.0.
 
 Bundled dependency license texts are retained in `frontend/public/admin/THIRD_PARTY_LICENSES.txt`, generated from the installed packages included by the bundle. Source/output hashes are recorded in `frontend/admin/build-manifest.json`. The build lifts the package's named CSS layer via PostCSS to integrate with this app's existing unlayered CSS; it does not modify component logic. Minia/IBM Plex sample assets are no longer bundled in the product. The originally supplied local template is outside the deployed build.
 

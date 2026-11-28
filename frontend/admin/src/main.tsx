@@ -1,7 +1,7 @@
 import React,{Component,type ReactNode} from 'react';
 import {createRoot,type Root} from 'react-dom/client';
 import {flushSync} from 'react-dom';
-import 'twenty-ui/style.css';
+import {Button} from '@/components/ui/button';
 import {AdminShell} from './AdminShell';
 import {RecordTable} from './RecordTable';
 import {ConfigurationCenter} from './ConfigurationCenter';
@@ -15,10 +15,10 @@ const tables=new Map<HTMLElement,Root>();
 class AdminBoundary extends Component<{children:ReactNode,onExit:()=>void},{failed:boolean}>{
   state={failed:false};
   static getDerivedStateFromError(){return {failed:true};}
-  render(){return this.state.failed?<section role="alert"><p>Chưa mở được giao diện quản trị. Hãy tải lại trang để thử lại.</p><button onClick={this.props.onExit}>Về không gian thương hiệu</button></section>:this.props.children;}
+  render(){return this.state.failed?<section role="alert"><p>Chưa mở được giao diện quản trị. Hãy tải lại trang để thử lại.</p><Button type="button" onClick={this.props.onExit}>Về không gian thương hiệu</Button></section>:this.props.children;}
 }
 const api=Object.freeze({
-  version:'20261125-crawlvault2',
+  version:'20261128-metronic95-demo10-v1',
   createConfigurationCenter(host:HTMLElement,props:ConfigurationCenterProps){
     const root=createRoot(host);let disposed=false;
     const update=(next:ConfigurationCenterProps)=>{if(!disposed)flushSync(()=>root.render(<ConfigurationCenter {...next}/>));};
