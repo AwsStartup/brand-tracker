@@ -10,7 +10,6 @@ artifacts
 TestResults
 tests
 docs
-.gitnexus
 .claude
 .local
 .secrets
@@ -21,3 +20,4 @@ evaluation
 third-party
 
 Minia_Template
+template-dashboard

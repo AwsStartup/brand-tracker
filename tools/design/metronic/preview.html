@@ -1,0 +1,34 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrandTracker · Metronic Demo 10</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eceff5;color:#071437;font:14px Inter,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:white;padding:12px 20px;border-bottom:1px solid #dfe3ec}
+select,button{font:inherit;min-height:40px;color:#071437;background:white;border:1px solid #ccd2df;border-radius:6px;padding:6px 10px}
+main{margin:12px auto;max-width:1440px}#screen{position:relative;transform-origin:top left;background:white;overflow:hidden}
+.item{position:absolute;white-space:normal;line-height:1.35;overflow-wrap:break-word}.hit{padding:0;min-height:0;border:0;background:transparent}
+.hit:focus-visible{outline:3px solid #005c91;outline-offset:-3px}#book{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}#book[hidden],main[hidden]{display:none}
+article{border-radius:12px;border:1px solid #dfe3ec;background:white;padding:14px}article img{width:100%;height:210px;object-fit:contain}article h2{font-size:15px}article p{color:#526078}small{overflow-wrap:anywhere}
+</style><header><strong>BrandTracker · Metronic</strong><label>Màn hình <select id="route"></select></label><label>Khung <select id="size"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label><button id="library">Thư viện widget</button></header>
+<main><div id="screen"></div></main><section id="book" hidden></section>
+<script src="screens.js"></script><script src="catalog.js"></script><script>
+const route=document.querySelector('#route'),size=document.querySelector('#size'),stage=document.querySelector('#screen'),main=document.querySelector('main'),book=document.querySelector('#book');
+const theme=document.createElement('button');theme.textContent='Giao diện tối';theme.setAttribute('aria-pressed','false');document.querySelector('header').append(theme);
+theme.onclick=()=>{const dark=theme.getAttribute('aria-pressed')!=='true';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'Giao diện sáng':'Giao diện tối';paint();};
+for(const [id,s] of Object.entries(screens))route.add(new Option(s[1],id));
+if(innerWidth<650)size.value='mobile';
+function paint(){
+  book.hidden=true;main.hidden=false;stage.replaceChildren();
+  const light=layout(route.value,size.value==='mobile'),view=theme.getAttribute('aria-pressed')==='true'?darkStyle(light):light,scale=Math.min(1,(innerWidth-4)/view.width);
+  stage.style.cssText='width:'+view.width+'px;height:'+view.height+'px;transform:scale('+scale+')';main.style.width=view.width*scale+'px';main.style.height=view.height*scale+'px';
+  for(const d of view.items){const n=document.createElement(d.link?'button':'div');n.className='item'+(d.link?' hit':'');
+    Object.assign(n.style,{left:d.x+'px',top:d.y+'px',width:d.w+'px',height:d.h+'px',borderRadius:(d.r||0)+'px',background:d.fill||'transparent',textAlign:'left',color:d.color||'',fontSize:(d.size||14)+'px',fontWeight:d.weight||400});
+    if(d.kind==='text'){n.textContent=d.text;n.style.height='auto'}if(d.stroke)n.style.border='1px solid '+d.stroke;
+    if(d.link){n.setAttribute('aria-label',d.name);n.onclick=()=>{route.value=d.link;paint();scrollTo(0,0)}}
+    stage.append(n);
+  }
+}
+route.onchange=size.onchange=paint;window.onresize=()=>{if(book.hidden)paint()};
+document.querySelector('#library').onclick=()=>{if(!book.hidden){paint();return}main.hidden=true;book.hidden=false;if(book.children.length)return;
+  for(const w of catalog){const a=document.createElement('article');for(const [tag,value] of [['h2',w.key+' · '+w.label],['img',w.filename],['p',w.target],['small',w.file+' · '+w.line]]){const e=document.createElement(tag);if(tag==='img'){e.src=value;e.alt=w.title;e.loading='lazy'}else e.textContent=value;a.append(e)}book.append(a)}};
+paint();
+</script></html>
