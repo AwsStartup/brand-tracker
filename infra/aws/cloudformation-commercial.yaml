@@ -15,6 +15,9 @@ Parameters:
   WorkerImageUri:
     Type: String
     Description: ECR URI for BrandTracker Worker image (infra/docker/Dockerfile.worker)
+  SentimentImageUri:
+    Type: String
+    Description: ECR URI for BrandTracker ONNX INT8 Local Sentiment sidecar image (infra/docker/Dockerfile.sentiment)
   CertificateArn:
     Type: String
     Description: ACM certificate in the stack region for the public application hostname
@@ -282,6 +285,18 @@ Resources:
         PasswordLength: 40
         ExcludeCharacters: '"/@ '
 
+  SentimentSecrets:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub /brandtracker/${EnvironmentName}/sentiment-secrets
+      GenerateSecretString:
+        SecretStringTemplate: '{"service":"local-sentiment"}'
+        GenerateStringKey: token
+        PasswordLength: 40
+        ExcludeCharacters: '"/@ '
+
   AppLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -307,7 +322,9 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: [secretsmanager:GetSecretValue]
-                Resource: !Ref AppSecrets
+                Resource:
+                  - !Ref AppSecrets
+                  - !Ref SentimentSecrets
 
   EcsTaskRole:
     Type: AWS::IAM::Role
@@ -458,8 +475,8 @@ Resources:
     Type: AWS::ECS::TaskDefinition
     Properties:
       Family: !Sub brandtracker-${EnvironmentName}-worker
-      Cpu: '1024'
-      Memory: '2048'
+      Cpu: '2048'
+      Memory: '4096'
       NetworkMode: awsvpc
       RequiresCompatibilities: [FARGATE]
       ExecutionRoleArn: !GetAtt EcsExecutionRole.Arn
@@ -509,15 +526,45 @@ Resources:
               Value: Bedrock
             - Name: Intelligence__Embedding__Model
               Value: !Ref BedrockEmbeddingModelId
+            - Name: LocalSentiment__Enabled
+              Value: 'true'
+            - Name: LocalSentiment__Endpoint
+              Value: http://127.0.0.1:5192
           Secrets:
             - Name: Db__Password
               ValueFrom: !Sub '${AppSecrets}:password::'
+            - Name: LocalSentiment__Token
+              ValueFrom: !Sub '${SentimentSecrets}:token::'
           LogConfiguration:
             LogDriver: awslogs
             Options:
               awslogs-group: !Ref AppLogGroup
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: worker
+        - Name: sentiment
+          Image: !Ref SentimentImageUri
+          Essential: false
+          Environment:
+            - Name: BRANDTRACKER_SENTIMENT_HOST
+              Value: 127.0.0.1
+          Secrets:
+            - Name: BRANDTRACKER_SENTIMENT_TOKEN
+              ValueFrom: !Sub '${SentimentSecrets}:token::'
+          HealthCheck:
+            Command:
+              - CMD-SHELL
+              - >-
+                python -c "import os, urllib.request; req = urllib.request.Request('http://127.0.0.1:5192/health', headers={'X-Sentiment-Token': os.environ.get('BRANDTRACKER_SENTIMENT_TOKEN', '')}); urllib.request.urlopen(req, timeout=3)" || exit 1
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 30
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AppLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: sentiment
 
   WebService:
     Type: AWS::ECS::Service

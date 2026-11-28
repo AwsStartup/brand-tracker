@@ -129,3 +129,31 @@ class RolloutTests(unittest.TestCase):
                 self.assertEqual({}, self.ecs.registered)
                 self.assertIsNone(self.ecs.migration)
                 self.assertEqual([], self.ecs.updates)
+
+    def test_worker_updates_sentiment_sidecar_when_sentiment_digest_is_provided(self):
+        self.images["sentiment"] = "registry.test/brandtracker-sentiment@sha256:" + "b" * 64
+
+        def call(operation, *args):
+            result = self.ecs(operation, *args)
+            if operation == "describe-task-definition" and "worker:3" in args:
+                result["taskDefinition"]["containerDefinitions"].append({"name": "sentiment", "image": "old-sentiment"})
+            return result
+
+        rollout("staging", self.images, self.receipt, call)
+        worker_containers = {c["name"]: c["image"] for c in self.ecs.registered["worker"]["containerDefinitions"]}
+        self.assertEqual(self.images["worker"], worker_containers["worker"])
+        self.assertEqual(self.images["sentiment"], worker_containers["sentiment"])
+        self.assertEqual("keep", worker_containers["sidecar"])
+        self.assertEqual(["web:8", "worker:8"], self.ecs.updates)
+
+    def test_mutable_sentiment_tag_is_rejected_before_aws(self):
+        self.images["sentiment"] = "registry.test/brandtracker-sentiment:latest"
+        with self.assertRaises(ValueError):
+            self.deploy()
+        self.assertEqual({}, self.ecs.registered)
+
+    def test_missing_sentiment_container_in_worker_task_fails_closed(self):
+        self.images["sentiment"] = "registry.test/brandtracker-sentiment@sha256:" + "b" * 64
+        with self.assertRaisesRegex(RuntimeError, "Expected one sentiment container"):
+            self.deploy()
+        self.assertEqual([], self.ecs.updates)

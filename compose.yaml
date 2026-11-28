@@ -31,6 +31,9 @@ x-app: &app
     Intelligence__Jev__Model: ${JEV_MODEL:-jev-1.13.0}
     Intelligence__Jev__ApiKey: ${JEV_API_KEY:-}
     Intelligence__Jev__MinConfidence: ${JEV_MIN_CONFIDENCE:-0.8}
+    LocalSentiment__Enabled: ${LOCAL_SENTIMENT_ENABLED:-false}
+    LocalSentiment__Endpoint: ${LOCAL_SENTIMENT_ENDPOINT:-http://sentiment:5192}
+    LocalSentiment__Token: ${LOCAL_SENTIMENT_TOKEN:-}
     Reddit__Enabled: ${REDDIT_ENABLED:-true}
     Reddit__Mode: ${REDDIT_MODE:-PublicJson}
     Reddit__AccessApproved: ${REDDIT_ACCESS_APPROVED:-false}
@@ -73,6 +76,16 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
+  sentiment:
+    profiles: ["sentiment"]
+    image: brandtracker-sentiment:local
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.sentiment
+    environment:
+      BRANDTRACKER_SENTIMENT_HOST: "0.0.0.0"
+      BRANDTRACKER_SENTIMENT_TOKEN: ${LOCAL_SENTIMENT_TOKEN:-}
     restart: unless-stopped
 
 volumes:

@@ -19,16 +19,17 @@ def describe_service(call, cluster, name):
     return response["services"][0]
 
 
-def register(call, previous, component, image):
+def register(call, previous, container_images):
     response = call("describe-task-definition", "--task-definition", previous, "--include", "TAGS")
     definition = response["taskDefinition"]
     for key in ("taskDefinitionArn", "revision", "status", "requiresAttributes", "compatibilities",
                 "registeredAt", "registeredBy", "deregisteredAt"):
         definition.pop(key, None)
-    containers = [c for c in definition["containerDefinitions"] if c["name"] == component]
-    if len(containers) != 1:
-        raise RuntimeError(f"Expected one {component} container in {previous}")
-    containers[0]["image"] = image
+    for component, image in container_images.items():
+        containers = [c for c in definition["containerDefinitions"] if c["name"] == component]
+        if len(containers) != 1:
+            raise RuntimeError(f"Expected one {component} container in {previous}")
+        containers[0]["image"] = image
     definition["tags"] = [t for t in response.get("tags", []) if not t["key"].lower().startswith("aws:")]
     return call("register-task-definition", "--cli-input-json", json.dumps(definition))["taskDefinition"]["taskDefinitionArn"]
 
@@ -45,17 +46,23 @@ def verify(call, cluster, services, revisions):
 
 
 def rollout(environment, images, receipt_path, call=aws):
-    if environment not in ("staging", "prod") or set(images) != {"web", "worker"}:
-        raise ValueError("Both services and a supported environment are required")
+    valid_sets = ({"web", "worker"}, {"web", "worker", "sentiment"})
+    if environment not in ("staging", "prod") or set(images) not in valid_sets:
+        raise ValueError("Web, worker (and optional sentiment sidecar) images and a supported environment are required")
     for component, image in images.items():
         if not re.fullmatch(r"[^/@\s]+/brandtracker-" + component + r"@sha256:[0-9a-f]{64}", image):
             raise ValueError(f"Expected a digest for the {component} repository")
     cluster = "brandtracker-" + environment
-    services = {c: f"{cluster}-{c}" for c in images}
+    service_components = ("web", "worker")
+    services = {c: f"{cluster}-{c}" for c in service_components}
     states = {c: describe_service(call, cluster, name) for c, name in services.items()}
     previous = {c: state["taskDefinition"] for c, state in states.items()}
     verify(call, cluster, services, previous)
-    revisions = {c: register(call, previous[c], c, image) for c, image in images.items()}
+    worker_containers = {"worker": images["worker"]}
+    if "sentiment" in images:
+        worker_containers["sentiment"] = images["sentiment"]
+    task_containers = {"web": {"web": images["web"]}, "worker": worker_containers}
+    revisions = {c: register(call, previous[c], task_containers[c]) for c in service_components}
     receipt = {"cluster": cluster, "previous": previous, "release": revisions, "images": images}
 
     def record(status):
@@ -111,5 +118,9 @@ if __name__ == "__main__":
     parser.add_argument("environment", choices=["staging", "prod"])
     parser.add_argument("web_image")
     parser.add_argument("worker_image")
+    parser.add_argument("sentiment_image", nargs="?")
     args = parser.parse_args()
-    rollout(args.environment, {"web": args.web_image, "worker": args.worker_image}, Path("ecs-release.json"))
+    release_images = {"web": args.web_image, "worker": args.worker_image}
+    if args.sentiment_image:
+        release_images["sentiment"] = args.sentiment_image
+    rollout(args.environment, release_images, Path("ecs-release.json"))

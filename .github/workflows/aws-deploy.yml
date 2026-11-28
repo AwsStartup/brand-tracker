@@ -44,14 +44,14 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
-      - name: Push both images and resolve their digests
+      - name: Push web, worker and sentiment images and resolve their digests
         id: images
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           set -euo pipefail
           tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          for component in web worker; do
+          for component in web worker sentiment; do
             repository="brandtracker-$component"
             image="$REGISTRY/$repository:$tag"
             docker build -f "infra/docker/Dockerfile.$component" -t "$image" .
@@ -64,7 +64,8 @@ jobs:
         env:
           WEB_IMAGE: ${{ steps.images.outputs.web }}
           WORKER_IMAGE: ${{ steps.images.outputs.worker }}
-        run: python scripts/ecs_rollout.py "$ENVIRONMENT_NAME" "$WEB_IMAGE" "$WORKER_IMAGE"
+          SENTIMENT_IMAGE: ${{ steps.images.outputs.sentiment }}
+        run: python scripts/ecs_rollout.py "$ENVIRONMENT_NAME" "$WEB_IMAGE" "$WORKER_IMAGE" "$SENTIMENT_IMAGE"
       - name: Save release and rollback references
         if: always() && hashFiles('ecs-release.json') != ''
         shell: bash
