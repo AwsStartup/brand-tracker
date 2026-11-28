@@ -340,6 +340,9 @@
       `Giữ ${Number(sp.keptComments || 0).toLocaleString('vi-VN')} có tín hiệu`,
       `Lọc ${Number(sp.skippedNoise || 0).toLocaleString('vi-VN')} nhiễu`
     ];
+    if (Number(sp.brandExcluded || 0) > 0) {
+      scopeParts.push(`Loại ${Number(sp.brandExcluded).toLocaleString('vi-VN')} ngoài thương hiệu`);
+    }
     if (sp.postHasIssueSignal) {
       scopeParts.push('Đã quét cả thân bài đăng gốc');
     }
@@ -463,25 +466,36 @@
 
       const list = el('div', null, 'bt-qi-findings-list');
       const canRunAi = Boolean(data.aiReady && !data.isSyntheticFixture && !threadState.runningAi);
-      detectedIssues.forEach((issue, idx) => {
-        list.append(buildFindingCard(issue, idx, null, {
-          preferredBrandId: target?.brandId || null,
-          focusName: target?.brandName || target?.focus || '',
-          badgeOriginLabel: 'Chẩn đoán cục bộ · Đề xuất tham khảo',
-          onRunDeepAi: canRunAi
-            ? (picked) => void runThreadQuickAi(`Kiểm chứng sâu vấn đề "${picked.title}" của ${target?.brandName || target?.focus || 'thương hiệu'} trong bài viết này và đề xuất phương án khắc phục thực tế.`)
-            : null,
-          onJumpQuote: (cite) => {
-            if (cite.isRootPost) {
-              document.getElementById('thread-body')?.scrollIntoView({ block: 'center', behavior: 'instant' });
-            } else if (cite.postId === data.postId && cite.contentId && typeof threadReader?.focus === 'function') {
-              perform(() => threadReader.focus(cite.contentId));
-            } else if (cite.postId && typeof openThread === 'function') {
-              perform(() => openThread(cite.postId, cite.contentId));
-            }
+      const makeThreadIssueCard = (issue, idx) => buildFindingCard(issue, idx, null, {
+        preferredBrandId: target?.brandId || null,
+        focusName: target?.brandName || target?.focus || '',
+        badgeOriginLabel: 'Chẩn đoán cục bộ · Đề xuất tham khảo',
+        onRunDeepAi: canRunAi
+          ? (picked) => void runThreadQuickAi(`Kiểm chứng sâu vấn đề "${picked.title}" của ${target?.brandName || target?.focus || 'thương hiệu'} trong bài viết này và đề xuất phương án khắc phục thực tế.`)
+          : null,
+        onJumpQuote: (cite) => {
+          if (cite.isRootPost) {
+            window.ThreadEvidenceWorkspace?.selectConversation?.();
+            document.getElementById('thread-body')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+          } else if (cite.postId === data.postId && cite.contentId && typeof threadReader?.focus === 'function') {
+            perform(() => threadReader.focus(cite.contentId));
+          } else if (cite.postId && typeof openThread === 'function') {
+            perform(() => openThread(cite.postId, cite.contentId));
           }
-        }));
+        }
       });
+
+      list.append(makeThreadIssueCard(detectedIssues[0], 0));
+      if (detectedIssues.length > 1) {
+        const moreDetails = el('details', null, 'bt-qi-more-issues');
+        const moreSum = el('summary', `Xem thêm ${detectedIssues.length - 1} vấn đề trích xuất khác trong bài viết`, 'bt-qi-more-issues-summary');
+        const moreList = el('div', null, 'bt-qi-findings-list mt-2');
+        detectedIssues.slice(1).forEach((issue, idx) => {
+          moreList.append(makeThreadIssueCard(issue, idx + 1));
+        });
+        moreDetails.append(moreSum, moreList);
+        list.append(moreDetails);
+      }
       issueBlock.append(list);
       body.append(issueBlock);
     } else {
@@ -548,6 +562,8 @@
     const target = data?.target || null;
     const answer = data?.latestAiAnswer || null;
     const targetLabel = target?.brandName || target?.focus || 'Thương hiệu đang khảo sát';
+    const isAiOffIdle = Boolean(data && !answer && !threadState.loading && !threadState.runningAi && !threadState.error && (data.aiReady === false || data.isSyntheticFixture));
+    quickHost.classList.toggle('bt-focal-primary-card', !isAiOffIdle);
 
     const head = el('div', null, 'bt-qi-card-head');
     const headLeft = el('div', null, 'd-flex align-items-center gap-3 min-w-0');
@@ -557,11 +573,16 @@
       el('h3', 'AI Insight & Giải pháp cho bài viết này', 'bt-qi-title'),
       el('span', `Đối tượng: ${targetLabel}`, 'badge badge-light-primary fw-bold')
     );
+    const headSubtitle = answer
+      ? 'Kết quả AI đã kiểm chứng trích dẫn nguyên văn · Xem lại 0 token.'
+      : data?.isSyntheticFixture
+        ? 'Bài mẫu thử nghiệm (fixture) chỉ dùng cho phễu lọc cục bộ (0 token).'
+        : data?.aiReady === false
+          ? 'Mô hình AI nâng cao đang tắt trên máy chủ · Dùng ngay thẻ Chẩn đoán Vấn đề & Giải pháp 0 token bên dưới.'
+          : 'Bấm 1 nút để AI chỉ rõ vấn đề ở khâu nào, trích dẫn nguyên văn và đề xuất hành động — không cần duyệt tay từng bình luận.';
     titleWrap.append(
       titleRow,
-      el('p', answer
-        ? 'Kết quả AI đã kiểm chứng trích dẫn nguyên văn · Xem lại 0 token.'
-        : 'Bấm 1 nút để AI chỉ rõ vấn đề ở khâu nào, trích dẫn nguyên văn và đề xuất hành động — không cần duyệt tay từng bình luận.', 'bt-qi-subtitle')
+      el('p', headSubtitle, 'bt-qi-subtitle')
     );
     headLeft.append(makeSymbol('abstract-26', 2, 'primary', 'symbol-35px'), titleWrap);
 
@@ -628,20 +649,15 @@
         } else {
           body.append(el('p', 'Bài viết này chưa đủ bình luận mang bằng chứng rõ ràng để kết luận vấn đề cụ thể.', 'bt-qi-subtitle mb-0'));
         }
-      } else {
-        if (data.isSyntheticFixture) {
-          body.append(el('p', 'Bài mẫu thử nghiệm (fixture) chỉ dùng cho phễu lọc cục bộ (0 token); hãy chọn một bài viết thu thập thực tế để chạy tổng hợp AI.', 'bt-qi-subtitle mb-0'));
-        } else if (data.aiReady === false) {
-          body.append(el('p', 'Mô hình AI nâng cao chưa bật trên máy chủ. Bạn vẫn sử dụng được đầy đủ thẻ Chẩn đoán Vấn đề & Giải pháp Thực tế (0 token) bên dưới và chuyển trực tiếp vào CRM.', 'bt-qi-subtitle mb-0'));
-        } else {
-          const ctaRow = el('div', null, 'd-flex flex-wrap align-items-center justify-content-between gap-3');
-          ctaRow.append(el('span', `Chưa có bản tổng hợp LLM cho bài viết này. Bấm “Phân tích AI ngay” để AI đối chiếu sâu ngữ cảnh bình luận về ${targetLabel} hoặc dùng ngay các vấn đề & giải pháp trích xuất cục bộ bên dưới.`, 'fs-7'));
-          body.append(ctaRow);
-        }
+      } else if (!isAiOffIdle) {
+        const ctaRow = el('div', null, 'd-flex flex-wrap align-items-center justify-content-between gap-3');
+        ctaRow.append(el('span', `Chưa có bản tổng hợp LLM cho bài viết này. Bấm “Phân tích AI ngay” để AI đối chiếu sâu ngữ cảnh bình luận về ${targetLabel} hoặc dùng ngay các vấn đề & giải pháp trích xuất cục bộ bên dưới.`, 'fs-7'));
+        body.append(ctaRow);
       }
     }
 
-    quickHost.append(head, body);
+    quickHost.append(head);
+    if (body.childNodes.length) quickHost.append(body);
   }
 
   function paintThreadQuickInsight() {
@@ -853,9 +869,7 @@
         void runBrandQuickInsight();
       });
 
-      const cardBody = discovery.querySelector(':scope > .card-body');
-      if (cardBody) cardBody.prepend(host);
-      else discovery.prepend(host);
+      discovery.before(host);
     }
 
     let radarHost = document.getElementById('research-issue-radar');
@@ -1015,7 +1029,7 @@
     for (const [numText, lbl, sub, ic, paths, tone] of [
       [`${Number(sum.postsWithIssues || 0)}/${Number(sum.analyzedPosts || 0)}`, 'Bài viết phát hiện vấn đề', `${Number(sum.analyzedComments || 0).toLocaleString('vi-VN')} bình luận đã quét`, 'document', 2, 'primary'],
       [`${Number(sum.detectedIssueClusters || 0)}`, 'Cụm vấn đề thực tế', 'Đã gắn Playbook giải pháp 3 bước', 'flag', 2, 'danger'],
-      [`${Number(sum.negativeOrMixedComments || 0).toLocaleString('vi-VN')}`, 'Phản hồi tiêu cực & đan xen', `Đã loại ${Number(sum.skippedNoise || 0).toLocaleString('vi-VN')} bình luận nhiễu`, 'shield-search', 2, 'warning'],
+      [`${Number(sum.negativeOrMixedComments || 0).toLocaleString('vi-VN')}`, 'Phản hồi tiêu cực & đan xen', `Đã loại ${Number(sum.skippedNoise || 0).toLocaleString('vi-VN')} bình luận nhiễu`, 'shield-search', 3, 'warning'],
       [`${Number(sum.workaroundComments || 0).toLocaleString('vi-VN')}`, 'Góp ý / Giải pháp từ khách', `${Number(sum.counterpointComments || 0).toLocaleString('vi-VN')} ý kiến tích cực đối chứng`, 'verify', 2, 'success']
     ]) {
       const tile = el('div', null, 'bt-radar-kpi-tile');

@@ -187,6 +187,7 @@
     analysisHost: () => $('thread-reviewed-synthesis'),
     snapshot: id => current?.id === id && current.actorId === actor() ? current.snapshot : null,
     reviewState: id => current?.id === id && current.actorId === actor() ? { brandId: current.brandId, brandName: current.brands.find(b => b.id === current.brandId)?.name, rows: current.rows } : null,
-    selectReview: () => view?.setTab('review')
+    selectReview: () => view?.setTab('review'),
+    selectConversation: () => view?.setTab('conversation')
   };
 })();

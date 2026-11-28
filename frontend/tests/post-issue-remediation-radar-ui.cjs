@@ -170,6 +170,17 @@ async function auditRegion(page, selector) {
         subAspect: 'Tổng đài & Tốc độ phản hồi CSKH',
         suggestedOwnerRole: 'Chăm sóc khách hàng (CSKH)',
         includesRootPost: false,
+        evidence: [
+          {
+            contentId: 'reddit:t1_pain_1',
+            postId,
+            source: 'reddit',
+            author: 'user_q1',
+            isRootPost: false,
+            quote: 'Dịch vụ quá tệ, modem bị hư, mình không thể đăng nhập và gọi tổng đài báo bận suốt 30 phút.',
+            publishedUtc: '2026-11-28T02:30:00Z'
+          }
+        ],
         playbook: {
           ...billingIssue.playbook,
           impactArea: 'CustomerSupport',
@@ -192,9 +203,10 @@ async function auditRegion(page, selector) {
           { key: 'thread.quickAiInsight', section: 'conversation', title: '1-Click AI', tier: 'core', enabled: true, order: 110, coreLocked: false },
           { key: 'thread.sentimentPulse', section: 'conversation', title: 'Chẩn đoán cục bộ', tier: 'core', enabled: true, order: 120, coreLocked: false },
           { key: 'analysis.oneClickBrandInsight', section: 'analysis', title: '1-Click Brand AI', tier: 'core', enabled: true, order: 180, coreLocked: false },
-          { key: 'analysis.problemLocationAndPlaybook', section: 'analysis', title: 'Playbook CRM', tier: 'core', enabled: true, order: 190, coreLocked: false }
+          { key: 'analysis.problemLocationAndPlaybook', section: 'analysis', title: 'Playbook CRM', tier: 'core', enabled: true, order: 190, coreLocked: false },
+          { key: 'analysis.scopeDateSourceFilters', section: 'analysis', title: 'Bộ lọc nâng cao', tier: 'advanced', enabled: true, order: 200, coreLocked: false }
         ],
-        summary: { total: 10, coreCount: 10, advancedCount: 0, disabledCount: 0, visibleInBasicCount: 10, visibleInAdvancedCount: 10 }
+        summary: { total: 11, coreCount: 10, advancedCount: 1, disabledCount: 0, visibleInBasicCount: 10, visibleInAdvancedCount: 11 }
       };
 
       await page.route('**/api/**', async (route) => {
@@ -310,7 +322,7 @@ async function auditRegion(page, selector) {
               retrievedUtc: '2026-11-28T04:30:00Z',
               availability: 'Available'
             },
-            metrics: { comments: 3, knownParticipants: 3, replies: 0, unresolvedParents: 0 },
+            metrics: { comments: 4, knownParticipants: 4, replies: 0, unresolvedParents: 0 },
             comments: [
               {
                 comment: {
@@ -318,8 +330,8 @@ async function auditRegion(page, selector) {
                   parentId: postId,
                   parentState: 'RootPost',
                   author: 'user_q1',
-                  body: 'Mình cũng bị lỗi trừ tiền 2 lần và gọi tổng đài báo bận suốt 30 phút.',
-                  signals: ['PROBLEM_CANDIDATE', 'TIME_MENTION']
+                  body: 'Dịch vụ quá tệ, modem bị hư, mình không thể đăng nhập.',
+                  signals: []
                 },
                 displayDepth: 0
               },
@@ -329,8 +341,19 @@ async function auditRegion(page, selector) {
                   parentId: postId,
                   parentState: 'RootPost',
                   author: 'kinh_nghiem_it',
-                  body: 'Mình đã thử gửi ảnh sao kê vào mục tra soát trong app thì 24 giờ sau khắc phục được.',
-                  signals: ['ATTEMPT_CANDIDATE', 'TIME_MENTION']
+                  body: 'Mình đã thử góp ý và đề xuất đổi sang cổng thanh toán ví khác, chờ 10 giờ tốn chi phí quá.',
+                  signals: []
+                },
+                displayDepth: 0
+              },
+              {
+                comment: {
+                  id: 'reddit:t1_negated_praise_1',
+                  parentId: postId,
+                  parentState: 'RootPost',
+                  author: 'happy_fixed',
+                  body: 'Mình dùng bản mới không còn bị lỗi hay chậm như trước nữa, rất hài lòng!',
+                  signals: ['PROBLEM_CANDIDATE']
                 },
                 displayDepth: 0
               },
@@ -340,14 +363,14 @@ async function auditRegion(page, selector) {
                   parentId: postId,
                   parentState: 'RootPost',
                   author: 'new_member',
-                  body: 'Cho mình hỏi mục tra soát nằm ở tab nào trong ứng dụng vậy ạ?',
-                  signals: ['QUESTION_CANDIDATE']
+                  body: 'Cho mình hỏi mục tra soát có bị lỗi kết nối không ạ?',
+                  signals: []
                 },
                 displayDepth: 0
               }
             ],
             offset: 0,
-            totalComments: 3,
+            totalComments: 4,
             nextOffset: null
           };
         } else if (p === `/api/threads/${postId}/latest-insight`) {
@@ -361,22 +384,24 @@ async function auditRegion(page, selector) {
             localSpotlight: {
               sourceKind: 'local-pre-ai-0-token',
               label: 'Điểm nóng phản ánh từ phễu lọc cục bộ (xem ngay · 0 token)',
-              observedComments: 3,
-              keptComments: 3,
+              observedComments: 5,
+              keptComments: 4,
               skippedNoise: 0,
-              localSentimentScored: 3,
-              negativeCount: 1,
-              mixedCount: 1,
+              brandExcluded: 1,
+              localSentimentScored: 4,
+              negativeCount: 2,
+              mixedCount: 0,
               positiveCount: 1,
-              neutralCount: 0,
+              neutralCount: 1,
               painCandidateCount: 2,
               postHasIssueSignal: true,
               postImpactArea: 'Pricing',
               postAreaLabel: 'Giá, Thanh toán & Chính sách',
               aspectBreakdown: [
-                { impactArea: 'Pricing', areaLabel: 'Giá, Thanh toán & Chính sách', suggestedOwnerRole: 'Thương mại & Chính sách giá', negativeCount: 2, mixedCount: 0, positiveCount: 1, painCount: 2, sharePercent: 67 }
+                { impactArea: 'Pricing', areaLabel: 'Giá, Thanh toán & Chính sách', suggestedOwnerRole: 'Thương mại & Chính sách giá', negativeCount: 2, mixedCount: 0, positiveCount: 1, painCount: 2, sharePercent: 67 },
+                { impactArea: 'CustomerSupport', areaLabel: 'Chăm sóc khách hàng & Bảo hành', suggestedOwnerRole: 'Chăm sóc khách hàng (CSKH)', negativeCount: 1, mixedCount: 0, positiveCount: 0, painCount: 1, sharePercent: 33 }
               ],
-              detectedIssues: [billingIssue],
+              detectedIssues: [billingIssue, supportIssue],
               workarounds: billingIssue.workarounds,
               suspectedAreas: [{ impactArea: 'Pricing', areaLabel: 'Giá, Thanh toán & Chính sách', suggestedOwnerRole: 'Thương mại & Chính sách giá', commentCount: 2 }],
               topSignals: []
@@ -396,10 +421,13 @@ async function auditRegion(page, selector) {
         await route.fulfill({ json });
       });
 
-      // 1. /explore — Verify 0-token Corpus Issue Radar + Aspect Filter + 3-Horizon Playbook
+      // 1. /explore — Verify 0-token Corpus Issue Radar + Zero Border Soup + Aspect Filter + 3-Horizon Playbook
       await page.goto(base + '/#explore');
       const radar = page.locator('#research-issue-radar');
       await radar.waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#discovery #research-issue-radar').count(), 0, 'Radar mounted as direct Level-1 Canvas card, never nested inside #discovery');
+      assert.equal(await page.locator('#discovery').isVisible(), false, 'Empty #discovery shell hidden in Basic mode');
+      assert.equal(await radar.locator('.ki-shield-search .path3').count(), 1, 'ki-shield-search renders all 3 glyph paths');
       await radar.getByText('Lỗi thanh toán, trừ tiền sai lệch hoặc chậm hoàn tiền sau hủy/lỗi đơn').waitFor();
       assert.equal(await radar.locator('.bt-qi-finding-card').count(), 2, 'Both extracted issue clusters rendered');
       assert.equal(await radar.locator('.bt-qi-finding-card img').count(), 0, 'XSS payload in quote never parsed as HTML');
@@ -433,25 +461,39 @@ async function auditRegion(page, selector) {
       assert.match(await page.locator('.conversation-card').innerText(), /Giá & Thanh toán · Chính sách · 6 phản ánh/);
       assert.match(await page.locator('.conversation-card').innerText(), /2 góp ý giải pháp/);
 
-      // 4. Open Thread (#thread) — Verify Post & Comment Diagnostics + Comment Signal Filter Chips
+      // 4. Open Thread (#thread) — Verify Post & Comment Diagnostics + Unicode JS Comment Signal Filter Chips
       await page.getByRole('button', { name: 'Mở bài viết & bình luận →', exact: true }).click();
       const pulse = page.locator('#thread-sentiment-pulse');
       await pulse.waitFor({ state: 'visible' });
       assert.match(await pulse.innerText(), /Bài gốc nêu vấn đề/);
+      assert.match(await pulse.innerText(), /Loại 1 ngoài thương hiệu/);
       assert.match(await pulse.innerText(), /Nêu từ bài đăng gốc/);
       assert.match(await pulse.innerText(), /Cách xử lý \/ Góp ý người dùng đã thử/);
       assert.match(await pulse.innerText(), /Ý kiến trái chiều \/ Điểm cộng đối chứng/);
 
-      // Test 1-Click Signal Filter Chips in Comment Reader
-      assert.equal(await page.locator('#thread-comments .comment').count(), 3);
+      // Test Unicode Vietnamese JS Signal Filter Chips (without precomputed backend c.signals) + Negated Praise Guard
+      assert.equal(await page.locator('#thread-comments .comment').count(), 4);
+      assert.equal(await page.locator('#comment-reddit\\:t1_negated_praise_1').innerText().then((t) => /Nêu vấn đề/.test(t)), false, 'Compound negated praise never gets Nêu vấn đề badge');
+      assert.equal(await page.locator('#comment-reddit\\:t1_q_1').innerText().then((t) => /Nêu vấn đề/.test(t)), false, 'Pure inquiry question never gets Nêu vấn đề badge');
+
       await page.locator('.bt-comment-sig-chip[data-signal-filter="solution"]').click();
-      assert.equal(await page.locator('#thread-comments .comment').count(), 1, 'Solution filter isolates workaround comment');
+      assert.equal(await page.locator('#thread-comments .comment').count(), 1, 'Unicode solution regex matches đã thử / góp ý / đề xuất / đổi sang');
       assert.match(await page.locator('#thread-comments .comment').first().innerText(), /kinh_nghiem_it/);
 
-      // Jumping to a pain comment from the diagnostic card automatically resets the signal filter so the target comment is shown!
-      await page.evaluate(() => openThread('reddit:t3_fpt_billing_lag', 'reddit:t1_pain_1'));
+      await page.locator('.bt-comment-sig-chip[data-signal-filter="impact"]').click();
+      assert.equal(await page.locator('#thread-comments .comment').count(), 1, 'Unicode impact regex matches 10 giờ / chi phí');
+
+      await page.locator('.bt-comment-sig-chip[data-signal-filter="pain"]').click();
+      assert.equal(await page.locator('#thread-comments .comment').count(), 1, 'Unicode pain regex matches tệ/hư/không thể without false positives on negated praise or pure question');
+      assert.match(await page.locator('#thread-comments .comment').first().innerText(), /user_q1/);
+
+      // Activate solution filter, expand secondary issue <details> in #thread-sentiment-pulse, and click "Đọc ngữ cảnh gốc →" directly!
+      await page.locator('.bt-comment-sig-chip[data-signal-filter="solution"]').click();
+      assert.equal(await page.locator('#thread-comments .comment').count(), 1);
+      await pulse.locator('details.bt-qi-more-issues > summary').click();
+      await pulse.locator('details.bt-qi-more-issues').getByRole('button', { name: 'Đọc ngữ cảnh gốc →', exact: true }).click();
       await page.locator('#comment-reddit\\:t1_pain_1').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('#thread-comments .comment').count(), 3);
+      assert.equal(await page.locator('#thread-comments .comment').count(), 4, 'Clicking quote jump directly resets signal filter and shows target comment');
 
       // 5. Dark Mode + Mobile 390x844 Contrast & >= 44px Hit Target Audit
       await page.locator('#theme-toggle').click();

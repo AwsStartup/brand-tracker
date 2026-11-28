@@ -34,15 +34,15 @@
    - *Sau nâng cấp*: `PostIssueDiagnostics` đánh giá cả `Post` gốc (qua `VietnameseText.Normalize` + `VietnameseSignals.Analyze` + phân loại mẫu vấn đề) cùng toàn bộ bình luận hợp lệ, gắn cờ `includesRootPost: true` khi chính bài đăng gốc nêu sự cố.
 2. **Bộ từ khóa phân loại khâu lỗi quá hẹp (`RemediationPlaybookBuilder`)**:
    - *Trước nâng cấp*: Chỉ có ~35 từ khóa cơ bản; thiếu phần lớn từ vựng thực chiến tại Việt Nam (*kẹt đơn, ngâm đơn, bưu cục, shipper, móp méo, giao nhầm, giật lag, rớt mạng, bóp băng thông, nuốt tiền, treo tiền, phí ẩn, thái độ nhân viên, từ chối bảo hành, quảng cáo lố, treo đầu dê...*) và dồn mọi thứ không khớp vào `Operations`.
-   - *Sau nâng cấp*: Mở rộng thành **11 mẫu vấn đề thực tế (`IssueArchetype`)** phủ khắp 5 khâu chuẩn CRM (`Product`, `Operations`, `CustomerSupport`, `Pricing`, `Communication`), chấm điểm đa tín hiệu để chọn đúng bản chất sự cố.
+   - *Sau nâng cấp*: Mở rộng thành **11 mẫu vấn đề thực tế (`IssueArchetype`)** phủ khắp 5 khâu chuẩn CRM (`Product`, `Operations`, `CustomerSupport`, `Pricing`, `Communication` — bao gồm cả mẫu `public-reputation-impersonation` cho cảnh báo trang/tài khoản giả mạo và tranh cãi uy tín công khai của thương hiệu/cá nhân), hỗ trợ **trích xuất đa khía cạnh (`MatchArchetypes`)** khi 1 bài viết/bình luận phản ánh nhiều khâu lỗi đồng thời, kèm bộ lọc mệnh đề chống dương tính giả với câu khen phủ định kép (*"không còn bị lỗi hay chậm"*) và câu hỏi tiền mua hàng thuần túy (*"có bị lỗi không ạ?"*).
 3. **Giải pháp đề xuất còn chung chung, thiếu tính thực thi**:
    - *Trước nâng cấp*: Khi chưa gọi LLM thì không có bất kỳ gợi ý giải pháp nào; khi gọi LLM thì chỉ cắt câu `hypothesis` đơn giản.
    - *Sau nâng cấp*: Mỗi mẫu vấn đề đi kèm **Playbook 3 bước thực chiến** (*Phản hồi/Khoanh vùng 24–48h* → *Xử lý nguyên nhân gốc ở quy trình/sản phẩm* → *Chỉ số kiểm chứng trên chu kỳ thu thập tiếp theo*), đồng thời làm giàu `RemediationPlaybookBuilder.Build(...)` cho cả kết quả tổng hợp AI.
-4. **Thiếu Radar Vấn đề Toàn kho (`0 token`) trên `/explore` & Tín hiệu Vấn đề trên `/conversations`**:
+4. **Thiếu Radar Vấn đề Toàn kho (`0 token`), Lọc Từ khóa Loại trừ (`BrandIdentityProfile.Exclusions`) & Tín hiệu trên `/conversations`**:
    - *Sau nâng cấp*:
-     - Bổ sung `GET /api/insights/issue-radar` trả về ma trận 5 khía cạnh thương hiệu, danh sách cụm vấn đề xuyên suốt nhiều bài viết kèm Playbook giải pháp và danh sách bài viết tâm chấn (`hotspotPosts`).
+     - Bổ sung `GET /api/insights/issue-radar` trả về ma trận 5 khía cạnh thương hiệu, danh sách cụm vấn đề xuyên suốt nhiều bài viết kèm Playbook giải pháp và danh sách bài viết tâm chấn (`hotspotPosts`), kết hợp cả bài nhắc trực tiếp lẫn bài thảo luận so sánh đa thương hiệu và tự động cắt tỉa các bài/bình luận trùng tên thuộc danh sách loại trừ (`Exclusions`) của `BrandIdentityProfile` đã duyệt.
      - Bổ sung `issueHint` gọn nhẹ ngay trong `SearchHit` của `/api/search?groupThreads=true` để thẻ bài viết trên `/conversations` hiển thị ngay khâu nghi ngờ lỗi & số tín hiệu bức xúc mà **không phát sinh bất kỳ request phụ (zero N+1 / zero pre-fetch)**.
-     - Bổ sung thanh lọc nhanh theo tín hiệu bình luận (`Tất cả`, `Nêu vấn đề`, `Giải pháp / Góp ý`, `Chi phí / Thời gian`, `Câu hỏi`) ngay trên trình đọc bình luận phân trang của `/threads/:id`.
+     - Bổ sung thanh lọc nhanh theo tín hiệu bình luận Unicode tiếng Việt (`Tất cả`, `Nêu vấn đề`, `Giải pháp / Góp ý`, `Chi phí / Thời gian`, `Câu hỏi`) ngay trên trình đọc bình luận phân trang của `/threads/:id`.
 
 ---
 
