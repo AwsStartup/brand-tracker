@@ -34,18 +34,23 @@
   const ACTION_STATUSES = {
     Todo: { label: 'Cần làm', symbol: '○', class: 'crm-action-todo' },
     InProgress: { label: 'Đang làm', symbol: '◐', class: 'crm-action-inprogress' },
+    InReview: { label: 'Chờ duyệt', symbol: '◈', class: 'crm-action-inreview' },
     Done: { label: 'Hoàn thành', symbol: '✓', class: 'crm-action-done' }
   };
 
   const ACTIVITY_KINDS = {
     Note: 'Ghi chú nội bộ',
+    Comment: 'Thảo luận nhóm',
     BrandCaseCreated: 'Tạo hồ sơ vấn đề',
     CaseUpdated: 'Cập nhật vấn đề',
+    CaseAssigned: 'Phân công vấn đề',
     StageChanged: 'Thay đổi giai đoạn',
     CaseResolved: 'Giải quyết vấn đề',
     CaseReopened: 'Mở lại vấn đề',
     ActionCreated: 'Thêm hành động',
     ActionUpdated: 'Cập nhật hành động',
+    ActionAssigned: 'Giao đầu việc',
+    ActionInReview: 'Gửi chờ duyệt',
     ActionDone: 'Hoàn thành hành động',
     EvidenceAdded: 'Thêm bằng chứng',
     EvidenceUpdated: 'Cập nhật bằng chứng'
@@ -65,24 +70,35 @@
   let activeNoteDraft = {
     caseId: null,
     body: '',
+    actionId: '',
+    mentions: [],
     operationId: null
   };
 
   const state = {
     activeTab: 'cases', // 'cases' | 'brands'
-    viewMode: 'table', // 'table' | 'board'
+    viewMode: 'table', // 'table' | 'board' | 'tasks'
+    swimlane: 'none', // 'none' | 'assignee' | 'brand' | 'priority'
     filters: {
       q: '',
       brandId: '',
       stage: '',
       priority: '',
+      assignee: '',
       sort: 'updated_desc',
       offset: 0,
       limit: 25
     },
     brands: [],
+    brandSegment: 'all',
+    brandQuery: '',
     cases: [],
     totalCases: null,
+    tasks: [],
+    totalTasks: 0,
+    members: [],
+    actorPermissions: [],
+    workspaceName: '',
     summary: null,
     selectedCaseId: null,
     selectedCaseDetail: null,
@@ -265,8 +281,15 @@
 
   function clearUserData() {
     state.brands = [];
+    state.brandSegment = 'all';
+    state.brandQuery = '';
     state.cases = [];
     state.totalCases = null;
+    state.tasks = [];
+    state.totalTasks = 0;
+    state.members = [];
+    state.actorPermissions = [];
+    state.workspaceName = '';
     state.summary = null;
     state.selectedCaseId = null;
     state.selectedCaseDetail = null;
@@ -277,8 +300,9 @@
     state.filters.brandId = '';
     state.filters.stage = '';
     state.filters.priority = '';
+    state.filters.assignee = '';
     state.filters.offset = 0;
-    activeNoteDraft = { caseId: null, body: '', operationId: null };
+    activeNoteDraft = { caseId: null, body: '', actionId: '', mentions: [], operationId: null };
     updateUrlCaseParam(null);
   }
 
@@ -368,6 +392,9 @@
     const priority = (state.filters.priority || '').trim();
     if (priority) params.set('priority', priority);
 
+    const assignee = (state.filters.assignee || '').trim();
+    if (assignee) params.set('assignee', assignee);
+
     try {
       const res = await apiCall(`/api/crm/cases?${params.toString()}`);
       if (!isMounted || gen !== currentFetchGen || actorId !== getCurrentActorId()) return null;
@@ -385,6 +412,31 @@
       }
       state.casesError = formatted;
       throw err;
+    }
+  }
+
+  async function loadTasks(gen, actorId) {
+    const params = new URLSearchParams();
+    const q = (state.filters.q || '').trim();
+    if (q) params.set('q', q);
+    const brandId = (state.filters.brandId || '').trim();
+    if (brandId) params.set('brandId', brandId);
+    const priority = (state.filters.priority || '').trim();
+    if (priority) params.set('priority', priority);
+    const assignee = (state.filters.assignee || '').trim();
+    if (assignee) params.set('assignee', assignee);
+    try {
+      const qs = params.toString();
+      const res = await apiCall(`/api/crm/tasks${qs ? '?' + qs : ''}`);
+      if (!isMounted || gen !== currentFetchGen || actorId !== getCurrentActorId()) return null;
+      state.tasks = Array.isArray(res?.items) ? res.items : [];
+      state.totalTasks = res?.total ?? state.tasks.length;
+      if (Array.isArray(res?.members)) state.members = res.members;
+      if (Array.isArray(res?.actorPermissions)) state.actorPermissions = res.actorPermissions;
+      if (res?.workspaceName) state.workspaceName = res.workspaceName;
+      return res;
+    } catch {
+      return null;
     }
   }
 
@@ -455,7 +507,7 @@
     }
 
     try {
-      await Promise.allSettled([loadBrands(gen, actorId), loadCases(gen, actorId)]);
+      await Promise.allSettled([loadBrands(gen, actorId), loadCases(gen, actorId), loadTasks(gen, actorId)]);
       if (!isMounted || gen !== currentFetchGen || actorId !== getCurrentActorId()) return;
       state.loading = false;
       renderAll();
@@ -509,7 +561,7 @@
 
     try {
       const savedMode = localStorage.getItem(STORAGE_VIEW_KEY);
-      if (savedMode === 'board' || savedMode === 'table') {
+      if (savedMode === 'board' || savedMode === 'table' || savedMode === 'tasks') {
         state.viewMode = savedMode;
       }
       const savedTab = localStorage.getItem(STORAGE_TAB_KEY);
@@ -705,14 +757,29 @@
               id: 'crm-toggle-board',
               role: 'radio',
               'aria-checked': state.viewMode === 'board',
-              title: 'Xem dạng Kanban',
+              title: 'Xem dạng Kanban vấn đề',
               onClick: () => switchViewMode('board')
             },
               iconSvg('board'),
               el('span', {}, 'Kanban')
+            ),
+            el('button', {
+              type: 'button',
+              className: `crm-view-btn ${state.viewMode === 'tasks' ? 'is-active' : ''}`,
+              id: 'crm-toggle-tasks',
+              role: 'radio',
+              'aria-checked': state.viewMode === 'tasks',
+              title: 'Bảng kéo thả đầu việc nhân sự (4 cột)',
+              onClick: () => switchViewMode('tasks')
+            },
+              iconSvg('check'),
+              el('span', {}, 'Đầu việc')
             )
           )
         ),
+
+        // Jira / GitHub Projects Collaboration Quick Bar (Assignee pills + Member Avatars + Swimlanes)
+        el('div', { className: 'crm-collab-bar', id: 'crm-collab-bar' }),
 
         // Pagination Bar (CRM-02)
         el('div', { className: 'crm-pagination-bar', id: 'crm-pagination-bar' }),
@@ -721,7 +788,8 @@
         el('div', { className: 'crm-cases-split' },
           el('div', { className: 'crm-cases-main' },
             el('div', { className: 'crm-table-wrapper', id: 'crm-table-container', hidden: state.viewMode !== 'table' }),
-            el('div', { className: 'crm-board-wrapper', id: 'crm-board-container', hidden: state.viewMode !== 'board' })
+            el('div', { className: 'crm-board-wrapper', id: 'crm-board-container', hidden: state.viewMode !== 'board' }),
+            el('div', { className: 'crm-board-wrapper', id: 'crm-tasks-container', hidden: state.viewMode !== 'tasks' })
           ),
           // Inspector Panel (CRM-06)
           el('aside', {
@@ -733,7 +801,7 @@
         )
       ),
 
-      // View 2: Brands Directory View (CRM-04)
+      // View 2: Brands Directory View (CRM-04 · pages/user-profile/projects.html & apps/projects/list.html)
       el('div', {
         className: 'crm-view-brands-panel',
         id: 'crm-view-brands',
@@ -742,20 +810,8 @@
         tabIndex: 0,
         hidden: state.activeTab !== 'brands'
       },
-        el('div', { className: 'crm-toolbar' },
-          el('div', { className: 'crm-section-title' },
-            el('strong', {}, 'Danh bạ thương hiệu đã theo dõi'),
-            el('span', { className: 'crm-asof-note', id: 'crm-brands-count-label' }, '—')
-          ),
-          el('button', {
-            type: 'button',
-            className: 'crm-btn crm-btn-primary',
-            onClick: () => openBrandDialog()
-          },
-            iconSvg('plus'),
-            el('span', {}, 'Thêm thương hiệu')
-          )
-        ),
+        el('div', { id: 'crm-brands-portfolio-head' }),
+        el('span', { className: 'crm-sr-only', id: 'crm-brands-count-label' }, '—'),
         el('div', { className: 'crm-brands-grid', id: 'crm-brands-grid' })
       )
     );
@@ -794,7 +850,7 @@
   }
 
   function isFilterActive() {
-    return Boolean(state.filters.q || state.filters.brandId || state.filters.stage || state.filters.priority || state.filters.sort !== 'updated_desc');
+    return Boolean(state.filters.q || state.filters.brandId || state.filters.stage || state.filters.priority || state.filters.assignee || state.filters.sort !== 'updated_desc');
   }
 
   function switchMainTab(tab) {
@@ -834,8 +890,10 @@
 
     const btnTable = document.getElementById('crm-toggle-table');
     const btnBoard = document.getElementById('crm-toggle-board');
+    const btnTasks = document.getElementById('crm-toggle-tasks');
     const tableContainer = document.getElementById('crm-table-container');
     const boardContainer = document.getElementById('crm-board-container');
+    const tasksContainer = document.getElementById('crm-tasks-container');
 
     if (btnTable) {
       btnTable.classList.toggle('is-active', mode === 'table');
@@ -845,10 +903,27 @@
       btnBoard.classList.toggle('is-active', mode === 'board');
       btnBoard.setAttribute('aria-checked', String(mode === 'board'));
     }
+    if (btnTasks) {
+      btnTasks.classList.toggle('is-active', mode === 'tasks');
+      btnTasks.setAttribute('aria-checked', String(mode === 'tasks'));
+    }
     if (tableContainer) tableContainer.hidden = mode !== 'table';
     if (boardContainer) boardContainer.hidden = mode !== 'board';
+    if (tasksContainer) tasksContainer.hidden = mode !== 'tasks';
 
     renderCasesData();
+  }
+
+  function reloadFilteredItems() {
+    const resetBtn = document.getElementById('crm-filter-reset');
+    if (resetBtn) resetBtn.hidden = !isFilterActive();
+    const gen = ++currentFetchGen;
+    const actorId = getCurrentActorId();
+    Promise.allSettled([loadCases(gen, actorId), loadTasks(gen, actorId)]).then(() => {
+      if (isMounted && gen === currentFetchGen && actorId === getCurrentActorId()) {
+        renderCasesData();
+      }
+    });
   }
 
   function onSearchInput(query) {
@@ -859,29 +934,14 @@
 
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
-      const gen = ++currentFetchGen;
-      const actorId = getCurrentActorId();
-      loadCases(gen, actorId).then(() => {
-        if (isMounted && gen === currentFetchGen && actorId === getCurrentActorId()) {
-          renderCasesData();
-        }
-      });
+      reloadFilteredItems();
     }, 350);
   }
 
   function onFilterChange(field, value) {
     state.filters[field] = value;
     state.filters.offset = 0;
-    const resetBtn = document.getElementById('crm-filter-reset');
-    if (resetBtn) resetBtn.hidden = !isFilterActive();
-
-    const gen = ++currentFetchGen;
-    const actorId = getCurrentActorId();
-    loadCases(gen, actorId).then(() => {
-      if (isMounted && gen === currentFetchGen && actorId === getCurrentActorId()) {
-        renderCasesData();
-      }
-    });
+    reloadFilteredItems();
   }
 
   function resetFilters() {
@@ -889,6 +949,7 @@
     state.filters.brandId = '';
     state.filters.stage = '';
     state.filters.priority = '';
+    state.filters.assignee = '';
     state.filters.sort = 'updated_desc';
     state.filters.offset = 0;
 
@@ -906,24 +967,24 @@
     if (sortSelect) sortSelect.value = 'updated_desc';
     if (resetBtn) resetBtn.hidden = true;
 
-    const gen = ++currentFetchGen;
-    const actorId = getCurrentActorId();
-    loadCases(gen, actorId).then(() => {
-      if (isMounted && gen === currentFetchGen && actorId === getCurrentActorId()) {
-        renderCasesData();
-      }
-    });
+    reloadFilteredItems();
   }
 
   // --- Rendering Functions ---
 
   function renderAll() {
+    const hasCaseManage = !state.actorPermissions.length || state.actorPermissions.includes('kanban.cases.manage');
+    const hasBrandManage = !state.actorPermissions.length || state.actorPermissions.includes('brands.identity');
     const canCreate = !!currentActorId && currentActorId === getCurrentActorId() && !state.loading;
     const brandButton = document.getElementById('crm-new-brand-btn');
     const caseButton = document.getElementById('crm-new-case-btn');
-    if (brandButton) brandButton.disabled = !canCreate;
-    if (caseButton) caseButton.disabled = !canCreate || !!state.brandsError;
+    if (brandButton) brandButton.disabled = !canCreate || !hasBrandManage;
+    if (caseButton) caseButton.disabled = !canCreate || !!state.brandsError || !hasCaseManage;
     ensureWorkspaceSkeleton();
+    const scopePill = document.querySelector('#crm-workspace .crm-scope-pill');
+    if (scopePill) {
+      scopePill.textContent = state.workspaceName && state.members.length > 1 ? state.workspaceName : 'Hồ sơ của tôi';
+    }
     renderHeaderSummary();
     updateBrandFilterOptions();
     renderCasesData();
@@ -950,31 +1011,19 @@
     const openCount = hasSummary ? (summary.openCases ?? 0) : 0;
     const resolvedCount = hasSummary ? (summary.resolvedCases ?? 0) : 0;
 
-    const kpiGrid = el('div', { className: 'crm-kpi-grid' },
-      el('div', { className: `crm-kpi-card ${openCount > 0 ? 'is-info' : ''}` },
-        el('span', { className: 'crm-kpi-label' }, 'Vấn đề đang mở'),
-        el('span', { className: 'crm-kpi-value' }, openCasesText)
-      ),
-      el('div', { className: `crm-kpi-card ${overdueCount > 0 ? 'is-warning' : ''}` },
-        el('span', { className: 'crm-kpi-label' }, 'Hành động quá hạn'),
-        el('span', { className: 'crm-kpi-value' }, overdueActionsText)
-      ),
-      el('div', { className: `crm-kpi-card ${resolvedCount > 0 ? 'is-success' : ''}` },
-        el('span', { className: 'crm-kpi-label' }, 'Đã giải quyết (30 ngày)'),
-        el('span', { className: 'crm-kpi-value' }, resolvedCasesText)
-      ),
-      el('div', { className: 'crm-kpi-card' },
-        el('span', { className: 'crm-kpi-label' }, 'Tổng thương hiệu'),
-        el('span', { className: 'crm-kpi-value' }, totalBrandsText)
-      )
-    );
+    const kpiGrid = window.BrandTrackerMetronic.statistics([
+      { label: 'Vấn đề đang mở', value: openCasesText, tone: openCount > 0 ? 'is-info' : '', icon: 'flag' },
+      { label: 'Hành động quá hạn', value: overdueActionsText, tone: overdueCount > 0 ? 'is-warning' : '', icon: 'time' },
+      { label: 'Đã giải quyết (30 ngày)', value: resolvedCasesText, tone: resolvedCount > 0 ? 'is-success' : '', icon: 'check-circle' },
+      { label: 'Tổng thương hiệu', value: totalBrandsText, tone: '', icon: 'shop' }
+    ]);
 
     const asOfDateText = summary?.asOfDate ? formatDate(summary.asOfDate) : (hasSummary ? getTodayVietnamString() : '—');
     const timeZoneText = summary?.timeZone || 'Asia/Ho_Chi_Minh';
     const note = el('p', { className: 'crm-asof-note' },
       iconSvg('clock', 12),
       el('span', {}, hasSummary
-        ? `Số liệu tính đến ${asOfDateText} (${timeZoneText}) · Toàn bộ hồ sơ của bạn`
+        ? `Số liệu tính đến ${asOfDateText} (${timeZoneText}) · ${state.workspaceName && state.members.length > 1 ? state.workspaceName : 'Toàn bộ hồ sơ của bạn'}`
         : 'Đang kết nối số liệu tổng quan...'
       )
     );
@@ -1003,13 +1052,77 @@
     }
   }
 
-  // CRM-02 & CRM-03: Cases Data
+  function renderCollabBar() {
+    const bar = document.getElementById('crm-collab-bar');
+    if (!bar) return;
+    clearElement(bar);
+
+    const curAssignee = state.filters.assignee || '';
+    const leftPills = el('div', { className: 'crm-collab-pills' });
+    const makeFilterBtn = (val, label, titleText) => el('button', {
+      type: 'button',
+      className: `crm-btn ${curAssignee === val ? 'crm-btn-primary' : 'crm-btn-secondary'} crm-btn-sm`,
+      'aria-pressed': String(curAssignee === val),
+      title: titleText || label,
+      onClick: () => onFilterChange('assignee', curAssignee === val && val !== '' ? '' : val)
+    }, label);
+
+    leftPills.append(
+      makeFilterBtn('', 'Tất cả', 'Xem tất cả mục trong không gian'),
+      makeFilterBtn('me', 'Việc của tôi (@me)', 'Chỉ hiển thị vấn đề hoặc đầu việc giao cho tôi'),
+      makeFilterBtn('unassigned', 'Chưa giao', 'Chỉ hiển thị mục chưa có người phụ trách')
+    );
+
+    if (Array.isArray(state.members) && state.members.length > 1) {
+      for (const m of state.members) {
+        const active = curAssignee === m.userId;
+        leftPills.appendChild(el('button', {
+          type: 'button',
+          className: `crm-btn ${active ? 'crm-btn-primary' : 'crm-btn-secondary'} crm-btn-sm bt-member-filter-chip`,
+          'aria-pressed': String(active),
+          title: `Lọc theo nhân sự: ${m.name} (${m.email})`,
+          onClick: () => onFilterChange('assignee', active ? '' : m.userId)
+        }, `@${m.name}`));
+      }
+    }
+    bar.appendChild(leftPills);
+
+    if (state.viewMode !== 'table') {
+      const rightControls = el('div', { className: 'crm-collab-swimlane' },
+        el('select', {
+          className: 'crm-select',
+          id: 'crm-swimlane-select',
+          'aria-label': 'Gom nhóm thẻ Kanban',
+          value: state.swimlane || 'none',
+          onChange: (e) => {
+            state.swimlane = e.target.value || 'none';
+            renderCasesData();
+          }
+        },
+          el('option', { value: 'none' }, 'Không gom nhóm'),
+          el('option', { value: 'assignee' }, 'Gom theo Nhân sự'),
+          el('option', { value: 'brand' }, 'Gom theo Thương hiệu'),
+          el('option', { value: 'priority' }, 'Gom theo Mức ưu tiên')
+        )
+      );
+      bar.appendChild(rightControls);
+    }
+  }
+
+  // CRM-02 & CRM-03: Cases & Tasks Data
   function renderCasesData() {
-    renderPaginationBar();
+    renderCollabBar();
+    const pagBar = document.getElementById('crm-pagination-bar');
+    if (pagBar) pagBar.hidden = state.viewMode === 'tasks';
+    if (state.viewMode !== 'tasks') {
+      renderPaginationBar();
+    }
     renderGlobalAlert();
 
     if (state.viewMode === 'table') {
       renderTable();
+    } else if (state.viewMode === 'tasks') {
+      renderTasksBoard();
     } else {
       renderBoard();
     }
@@ -1157,92 +1270,29 @@
       return;
     }
 
-    const table = el('table', { className: 'crm-table' },
-      el('caption', {}, 'Danh sách vấn đề thương hiệu'),
-      el('thead', {},
-        el('tr', {},
-          el('th', { scope: 'col' }, 'Vấn đề'),
-          el('th', { scope: 'col' }, 'Thương hiệu'),
-          el('th', { scope: 'col' }, 'Giai đoạn'),
-          el('th', { scope: 'col' }, 'Mức độ'),
-          el('th', { scope: 'col' }, 'Hạn xử lý'),
-          el('th', { scope: 'col' }, 'Tiến độ'),
-          el('th', { scope: 'col' }, 'Thao tác')
-        )
-      )
-    );
-
-    const tbody = el('tbody', {});
-
-    for (const item of state.cases) {
-      const isSelected = item.id === state.selectedCaseId;
+    const rows = state.cases.map(item => {
       const overdue = isOverdue(item.dueDate, item.stage);
-      const stageInfo = STAGES[item.stage] || STAGES.New;
-      const priorityInfo = PRIORITIES[item.priority] || PRIORITIES.Normal;
-      const kindInfo = BRAND_KINDS[item.brandKind] || BRAND_KINDS.Business;
-
-      const row = el('tr', {
-        className: isSelected ? 'is-selected' : '',
-        dataset: { caseId: item.id },
-        onClick: () => loadCaseDetail(item.id)
-      },
-        // Col 1: Vấn đề (Title + Id)
-        el('td', {},
-          el('div', { className: 'crm-cell-title' },
-            el('span', { className: 'crm-cell-title-text' }, item.title),
-            el('span', { className: 'crm-cell-id' }, `ID: ${item.id.slice(0, 8)}`)
-          )
-        ),
-        // Col 2: Thương hiệu
-        el('td', {},
-          el('div', { className: 'crm-cell-brand' },
-            el('span', { style: 'font-weight: 500;' }, item.brandName || '—'),
-            el('span', { className: `crm-badge crm-kind-badge` },
-              iconSvg(kindInfo.icon, 11),
-              el('span', {}, kindInfo.label)
-            )
-          )
-        ),
-        // Col 3: Giai đoạn
-        el('td', {},
-          el('span', { className: `crm-badge ${stageInfo.class}` }, `${stageInfo.symbol} ${stageInfo.label}`)
-        ),
-        // Col 4: Mức độ
-        el('td', {},
-          el('span', { className: `crm-badge ${priorityInfo.class}` }, `${priorityInfo.symbol} ${priorityInfo.label}`)
-        ),
-        // Col 5: Hạn xử lý
-        el('td', {},
-          el('span', { className: `crm-cell-due ${overdue ? 'is-overdue' : ''}` },
-            overdue ? `⚠ Quá hạn: ${formatDate(item.dueDate)}` : formatDate(item.dueDate)
-          )
-        ),
-        // Col 6: Tiến độ
-        el('td', {},
-          el('div', { className: 'crm-cell-progress' },
-            el('span', {}, item.actionCount > 0 ? `${item.doneActions}/${item.actionCount} việc xong` : 'Chưa có việc'),
-            el('span', { style: 'color: var(--bt-text-muted); font-size: 11px;' }, `${item.evidenceCount || 0} bằng chứng`)
-          )
-        ),
-        // Col 7: Thao tác
-        el('td', {},
-          el('button', {
-            type: 'button',
-            className: 'crm-btn crm-btn-secondary crm-btn-sm',
-            'aria-label': `Mở chi tiết vấn đề: ${item.title}`,
-            onClick: (e) => {
-              e.stopPropagation();
-              loadCaseDetail(item.id);
-            }
-          }, 'Mở chi tiết')
-        )
-      );
-
-      tbody.appendChild(row);
-    }
-
-    table.appendChild(tbody);
-    container.appendChild(table);
+      const stage = STAGES[item.stage] || STAGES.New;
+      const priority = PRIORITIES[item.priority] || PRIORITIES.Normal;
+      const kind = BRAND_KINDS[item.brandKind] || BRAND_KINDS.Business;
+      return {
+        id: item.id,
+        issueKey: item.issueKey || '',
+        title: item.title,
+        brand: item.brandName || '—',
+        brandKind: kind.label,
+        stage: item.stage,
+        stageBadge: {label: stage.symbol + ' ' + stage.label, className: stage.class},
+        priorityBadge: {label: priority.symbol + ' ' + priority.label, className: priority.class},
+        due: overdue ? '⚠ Quá hạn: ' + formatDate(item.dueDate) : formatDate(item.dueDate),
+        overdue,
+        progress: item.actionCount > 0 ? item.doneActions + '/' + item.actionCount + ' việc xong' : 'Chưa có việc',
+        evidence: (item.evidenceCount || 0) + ' bằng chứng',
+        assigneeName: item.assigneeName || '',
+        selected: item.id === state.selectedCaseId
+      };
+    });
+    container.appendChild(window.BrandTrackerMetronic.caseTable({rows, open: loadCaseDetail}));
   }
 
   // CRM-03: Board (Kanban) View
@@ -1265,93 +1315,122 @@
     const total = state.totalCases ?? state.cases.length;
     const page = Math.floor(state.filters.offset / state.filters.limit) + 1;
     const totalPages = Math.ceil(total / state.filters.limit) || 1;
+    const canAssignCases = !state.actorPermissions.length || state.actorPermissions.includes('kanban.cases.manage');
 
-    const notice = el('div', { className: 'crm-board-notice' },
-      iconSvg('alert', 13),
-      el('span', {}, `Kanban hiển thị các mục trong trang hiện tại (Trang ${page} / ${totalPages} · ${state.cases.length} mục). Tổng cộng toàn bộ: ${total} vấn đề.`)
-    );
-    container.appendChild(notice);
+    const stages = ['New', 'InProgress', 'Waiting', 'Resolved'].map(key => ({
+      key, label: STAGES[key].symbol + ' ' + STAGES[key].label, badge: STAGES[key].class
+    }));
+    const byId = new Map(state.cases.map(item => [item.id, item]));
+    const issues = state.cases.map(item => {
+      const priority = PRIORITIES[item.priority] || PRIORITIES.Normal;
+      const overdue = isOverdue(item.dueDate, item.stage);
+      return {
+        id: item.id,
+        issueKey: item.issueKey || '',
+        stage: item.stage,
+        title: item.title,
+        brand: item.brandName || '—',
+        priority: priority.symbol + ' ' + priority.label,
+        priorityClass: priority.class,
+        selected: item.id === state.selectedCaseId,
+        overdue,
+        due: item.dueDate ? (overdue ? '⚠ Quá hạn: ' : 'Hạn: ') + formatDate(item.dueDate) : 'Chưa đặt hạn',
+        actions: item.actionCount > 0 ? '✓ ' + item.doneActions + '/' + item.actionCount : '0 việc',
+        assigneeUserId: item.assigneeUserId || null,
+        assigneeName: item.assigneeName || '',
+        commentCount: item.commentCount || 0,
+        revision: item.revision
+      };
+    });
+    container.appendChild(window.BrandTrackerMetronic.board({
+      notice: `Kanban hiển thị các mục trong trang hiện tại (Trang ${page} / ${totalPages} · ${state.cases.length} mục). Tổng cộng toàn bộ: ${total} vấn đề.`,
+      stages,
+      issues,
+      swimlaneMode: state.swimlane,
+      members: state.members,
+      onQuickAssign: canAssignCases ? (card, newUserId, sel) => onQuickCaseAssign(byId.get(card.id), newUserId, sel) : null,
+      open: loadCaseDetail,
+      change: (id, stage, select) => onQuickStageChange(byId.get(id), stage, select)
+    }));
+  }
 
-    const columnsGrid = el('div', { className: 'crm-board-columns' });
-    const stageKeys = ['New', 'InProgress', 'Waiting', 'Resolved'];
+  // Collaborative 4-Column Task Kanban View (Todo -> InProgress -> InReview -> Done)
+  function renderTasksBoard() {
+    const container = document.getElementById('crm-tasks-container');
+    if (!container) return;
+    clearElement(container);
 
-    for (const sKey of stageKeys) {
-      const sInfo = STAGES[sKey];
-      const columnItems = state.cases.filter(c => c.stage === sKey);
-
-      const col = el('div', { className: 'crm-board-column', dataset: { stage: sKey } },
-        el('div', { className: 'crm-column-header' },
-          el('div', { className: 'crm-column-title' },
-            el('span', { className: `crm-badge ${sInfo.class}` }, `${sInfo.symbol} ${sInfo.label}`)
-          ),
-          el('span', { className: 'crm-column-count' }, String(columnItems.length))
-        ),
-        el('div', { className: 'crm-column-cards' })
-      );
-
-      const cardsContainer = col.querySelector('.crm-column-cards');
-
-      if (columnItems.length === 0) {
-        cardsContainer.appendChild(el('div', { className: 'crm-board-empty' }, 'Không có mục nào'));
-      } else {
-        for (const item of columnItems) {
-          const isSelected = item.id === state.selectedCaseId;
-          const overdue = isOverdue(item.dueDate, item.stage);
-          const priorityInfo = PRIORITIES[item.priority] || PRIORITIES.Normal;
-
-          const card = el('div', {
-            className: `crm-card ${isSelected ? 'is-selected' : ''}`,
-            dataset: { caseId: item.id },
-            onClick: () => loadCaseDetail(item.id)
-          },
-            el('div', { className: 'crm-card-top' },
-              el('span', { style: 'font-size: 11px; font-weight: 600; color: var(--bt-text-secondary);' }, item.brandName || '—'),
-              el('span', { className: `crm-badge ${priorityInfo.class}` }, `${priorityInfo.symbol} ${priorityInfo.label}`)
-            ),
-            el('h4', { className: 'crm-card-title' }, item.title),
-            el('div', { className: 'crm-card-meta' },
-              el('span', { className: overdue ? 'crm-cell-due is-overdue' : '' },
-                item.dueDate ? (overdue ? `⚠ Quá hạn: ${formatDate(item.dueDate)}` : `Hạn: ${formatDate(item.dueDate)}`) : 'Chưa đặt hạn'
-              ),
-              el('span', {}, item.actionCount > 0 ? `✓ ${item.doneActions}/${item.actionCount}` : '0 việc')
-            ),
-            // Item 6: Stage Change selector with inline error / no alert()
-            el('div', { className: 'crm-card-controls' },
-              el('select', {
-                className: 'crm-card-stage-select',
-                'aria-label': `Chuyển giai đoạn cho vấn đề: ${item.title}`,
-                value: item.stage,
-                onClick: (e) => e.stopPropagation(),
-                onChange: (e) => {
-                  e.stopPropagation();
-                  onQuickStageChange(item, e.target.value, e.target);
-                }
-              },
-                el('option', { value: 'New' }, '● Mới'),
-                el('option', { value: 'InProgress' }, '◐ Đang xử lý'),
-                el('option', { value: 'Waiting' }, '◷ Chờ phản hồi'),
-                el('option', { value: 'Resolved' }, '✓ Đã giải quyết')
-              ),
-              el('button', {
-                type: 'button',
-                className: 'crm-btn crm-btn-secondary crm-btn-sm',
-                'aria-label': `Mở chi tiết vấn đề: ${item.title}`,
-                onClick: (e) => {
-                  e.stopPropagation();
-                  loadCaseDetail(item.id);
-                }
-              }, 'Chi tiết')
-            )
-          );
-
-          cardsContainer.appendChild(card);
-        }
-      }
-
-      columnsGrid.appendChild(col);
+    if (state.loading) {
+      container.appendChild(renderLoadingElement('Đang tải bảng đầu việc nhân sự...'));
+      return;
     }
 
-    container.appendChild(columnsGrid);
+    if (state.tasks.length === 0) {
+      const hasFilter = isFilterActive();
+      container.appendChild(el('div', { className: 'crm-empty-state' },
+        el('span', { className: 'crm-empty-icon' }, iconSvg(hasFilter ? 'search' : 'check', 28)),
+        el('h3', { className: 'crm-empty-title' }, hasFilter ? 'Không có đầu việc khớp bộ lọc' : 'Chưa có đầu việc hành động nào'),
+        el('p', { className: 'crm-empty-desc' }, hasFilter
+          ? 'Thử chọn lại bộ lọc nhân sự (@me / Chưa giao) hoặc thương hiệu để xem đầy đủ đầu việc.'
+          : 'Mở một hồ sơ vấn đề CRM và bấm "Thêm hành động" để tạo và phân công đầu việc cho thành viên đội ngũ.'
+        ),
+        hasFilter
+          ? el('button', { type: 'button', className: 'crm-btn crm-btn-secondary', onClick: resetFilters }, 'Xóa bộ lọc')
+          : el('button', { type: 'button', className: 'crm-btn crm-btn-primary', onClick: () => switchViewMode('board') }, 'Chuyển sang Kanban vấn đề')
+      ));
+      return;
+    }
+
+    const stages = ['Todo', 'InProgress', 'InReview', 'Done'].map(key => ({
+      key,
+      label: ACTION_STATUSES[key].symbol + ' ' + ACTION_STATUSES[key].label,
+      badge: ACTION_STATUSES[key].class
+    }));
+    const byId = new Map(state.tasks.map(t => [t.id, t]));
+    const canAssignTasks = !state.actorPermissions.length || state.actorPermissions.includes('kanban.tasks.own') || state.actorPermissions.includes('kanban.cases.manage');
+
+    const issues = state.tasks.map(t => {
+      const prio = PRIORITIES[t.priority] || PRIORITIES.Normal;
+      const overdue = t.dueDate && t.status !== 'Done' && t.dueDate < getTodayVietnamString();
+      return {
+        id: t.id,
+        caseId: t.caseId,
+        caseTitle: t.caseTitle || '',
+        issueKey: t.issueKey || '',
+        stage: t.status || 'Todo',
+        title: t.title,
+        brand: t.brandName || '—',
+        priority: prio.symbol + ' ' + prio.label,
+        priorityClass: prio.class,
+        selected: t.caseId === state.selectedCaseId,
+        overdue,
+        due: t.dueDate ? (overdue ? '⚠ Quá hạn: ' : 'Hạn: ') + formatDate(t.dueDate) : 'Chưa đặt hạn',
+        actions: STAGES[t.caseStage]?.label || t.caseStage || '',
+        assigneeUserId: t.assigneeUserId || null,
+        assigneeName: t.assigneeName || '',
+        commentCount: t.commentCount || 0,
+        revision: t.revision
+      };
+    });
+
+    container.appendChild(window.BrandTrackerMetronic.board({
+      notice: `Bảng Đầu việc phối hợp nhóm (${state.tasks.length} đầu việc). Kéo thả giữa Cần làm → Đang làm → Chờ duyệt → Hoàn thành hoặc bấm vào thẻ để mở trao đổi @mention.`,
+      stages,
+      issues,
+      isTaskBoard: true,
+      swimlaneMode: state.swimlane,
+      members: state.members,
+      onQuickAssign: canAssignTasks ? (card, newUserId, sel) => onQuickTaskAssign(byId.get(card.id), newUserId, sel) : null,
+      open: (_, card) => openCaseAtInspectorTab(card.caseId, 'actions'),
+      change: (taskId, nextStatus, select) => onQuickTaskStatusChange(byId.get(taskId), nextStatus, select)
+    }));
+  }
+
+  async function openCaseAtInspectorTab(caseId, tabName = 'actions') {
+    await loadCaseDetail(caseId, true);
+    if (state.selectedCaseId === caseId) {
+      switchInspectorTab(tabName);
+    }
   }
 
   function highlightSelectedCaseRow() {
@@ -1397,9 +1476,80 @@
     );
   }
 
+  async function onQuickCaseAssign(caseItem, newAssigneeId, selectElement) {
+    if (!caseItem) return;
+    if ((caseItem.assigneeUserId || null) === (newAssigneeId || null)) return;
+    if (selectElement) selectElement.disabled = true;
+    try {
+      await apiCall(`/api/crm/cases/${caseItem.id}/assign`, 'PUT', {
+        assigneeUserId: newAssigneeId || null,
+        revision: caseItem.revision
+      });
+      announce('Đã cập nhật người phụ trách vấn đề.');
+      await refreshAll(true);
+      if (state.selectedCaseId === caseItem.id) {
+        await loadCaseDetail(caseItem.id, true);
+      }
+    } catch (err) {
+      showInlineGlobalNotification(`Không thể phân công vấn đề: ${err.message}`, 'error');
+      if (selectElement) selectElement.value = caseItem.assigneeUserId || '';
+    } finally {
+      if (selectElement) selectElement.disabled = false;
+    }
+  }
+
+  async function onQuickTaskAssign(taskItem, newAssigneeId, selectElement) {
+    if (!taskItem) return;
+    if ((taskItem.assigneeUserId || null) === (newAssigneeId || null)) return;
+    if (selectElement) selectElement.disabled = true;
+    try {
+      await apiCall(`/api/crm/cases/${taskItem.caseId}/actions/${taskItem.id}/assign`, 'PUT', {
+        assigneeUserId: newAssigneeId || null,
+        revision: taskItem.revision
+      });
+      announce('Đã cập nhật người phụ trách đầu việc.');
+      await refreshAll(true);
+      if (state.selectedCaseId === taskItem.caseId) {
+        await loadCaseDetail(taskItem.caseId, true);
+      }
+    } catch (err) {
+      showInlineGlobalNotification(`Không thể giao đầu việc: ${err.message}`, 'error');
+      if (selectElement) selectElement.value = taskItem.assigneeUserId || '';
+    } finally {
+      if (selectElement) selectElement.disabled = false;
+    }
+  }
+
+  async function onQuickTaskStatusChange(taskItem, newStatus, selectElement) {
+    if (!taskItem || taskItem.status === newStatus) return;
+    if (selectElement) selectElement.disabled = true;
+    try {
+      await apiCall(`/api/crm/cases/${taskItem.caseId}/actions/${taskItem.id}`, 'PUT', {
+        title: taskItem.title,
+        notes: taskItem.notes || '',
+        status: newStatus,
+        dueDate: taskItem.dueDate || null,
+        assigneeUserId: taskItem.assigneeUserId || null,
+        priority: taskItem.priority || 'Normal',
+        sortOrder: taskItem.sortOrder ?? 0,
+        revision: taskItem.revision
+      });
+      announce(`Đã chuyển đầu việc sang ${ACTION_STATUSES[newStatus]?.label || newStatus}`);
+      await refreshAll(true);
+      if (state.selectedCaseId === taskItem.caseId) {
+        await loadCaseDetail(taskItem.caseId, true);
+      }
+    } catch (err) {
+      showInlineGlobalNotification(`Không thể chuyển trạng thái đầu việc: ${err.message}`, 'error');
+      if (selectElement) selectElement.value = taskItem.status;
+    } finally {
+      if (selectElement) selectElement.disabled = false;
+    }
+  }
+
   // --- Item 6: Quick Stage Change without alert() ---
   async function onQuickStageChange(caseItem, newStage, selectElement) {
-    if (caseItem.stage === newStage) return;
+    if (!caseItem || caseItem.stage === newStage) return;
 
     if (newStage === 'Resolved') {
       if (caseItem.actionCount > caseItem.doneActions) {
@@ -1444,11 +1594,47 @@
     }
   }
 
-  // --- CRM-04 & Item 4: Brand Directory View with error handling ---
+  // --- CRM-04 & Item 4: Brand Directory View (pages/user-profile/projects.html & apps/projects/list.html) ---
   function renderBrandsDirectory() {
     const grid = document.getElementById('crm-brands-grid');
+    const portfolioHead = document.getElementById('crm-brands-portfolio-head');
     const countLabel = document.getElementById('crm-brands-count-label');
     if (!grid) return;
+
+    const focusWasSearch = document.activeElement?.getAttribute('aria-label') === 'Tìm kiếm thương hiệu';
+    const cursorPos = focusWasSearch ? document.activeElement.selectionStart : null;
+
+    if (portfolioHead && window.BrandTrackerMetronic?.brandsPortfolioOverview) {
+      clearElement(portfolioHead);
+      portfolioHead.appendChild(window.BrandTrackerMetronic.brandsPortfolioOverview({
+        brands: state.brands,
+        summary: state.summary,
+        activeSegment: state.brandSegment || 'all',
+        searchQuery: state.brandQuery || '',
+        onSegment: (seg) => {
+          state.brandSegment = seg;
+          renderBrandsDirectory();
+        },
+        onSearch: (q) => {
+          state.brandQuery = q;
+          renderBrandsDirectory();
+        },
+        onCreateBrand: () => openBrandDialog(),
+        onOpenCases: () => {
+          window.showPage?.('crm');
+          switchMainTab('cases');
+        }
+      }));
+      if (focusWasSearch) {
+        const inp = portfolioHead.querySelector('[aria-label="Tìm kiếm thương hiệu"]');
+        if (inp) {
+          inp.focus();
+          if (cursorPos != null) {
+            try { inp.setSelectionRange(cursorPos, cursorPos); } catch {}
+          }
+        }
+      }
+    }
 
     clearElement(grid);
 
@@ -1472,8 +1658,11 @@
     }
 
     if (state.brands.length === 0) {
+      const illuWrap = el('div', { className: 'mb-2', 'aria-hidden': 'true' });
+      const illuLight = el('img', { src: '/assets/media/svg/illustrations/easy/4.svg', alt: '', className: 'h-100px' });
+      illuWrap.appendChild(illuLight);
       grid.appendChild(el('div', { className: 'crm-empty-state', style: 'grid-column: 1 / -1;' },
-        el('span', { className: 'crm-empty-icon' }, iconSvg('building', 28)),
+        illuWrap,
         el('h3', { className: 'crm-empty-title' }, 'Chưa có thương hiệu nào'),
         el('p', { className: 'crm-empty-desc' }, 'Thêm thương hiệu hoặc sản phẩm để phân loại và quản lý các vấn đề liên quan.'),
         el('button', {
@@ -1488,55 +1677,47 @@
       return;
     }
 
-    for (const b of state.brands) {
+    const qNorm = String(state.brandQuery || '').trim().toLowerCase();
+    const seg = state.brandSegment || 'all';
+    const filteredBrands = state.brands.filter((b) => {
+      if (seg === 'open_issues' && !(b.openCases > 0)) return false;
+      if (['Business', 'Product', 'PublicPerson'].includes(seg) && b.kind !== seg) return false;
+      if (qNorm) {
+        const hay = `${b.name || ''} ${b.website || ''} ${b.description || ''}`.toLowerCase();
+        if (!hay.includes(qNorm)) return false;
+      }
+      return true;
+    });
+
+    if (filteredBrands.length === 0) {
+      grid.appendChild(el('div', { className: 'crm-empty-state', style: 'grid-column: 1 / -1;' },
+        el('span', { className: 'crm-empty-icon' }, iconSvg('search', 28)),
+        el('h3', { className: 'crm-empty-title' }, 'Không có thương hiệu khớp bộ lọc'),
+        el('p', { className: 'crm-empty-desc' }, 'Thử chọn lại phân loại hoặc xóa từ khóa tìm kiếm để xem toàn bộ dự án thương hiệu.'),
+        el('button', {
+          type: 'button',
+          className: 'crm-btn crm-btn-secondary',
+          onClick: () => {
+            state.brandSegment = 'all';
+            state.brandQuery = '';
+            renderBrandsDirectory();
+          }
+        }, 'Xóa bộ lọc thương hiệu')
+      ));
+      return;
+    }
+
+    for (const b of filteredBrands) {
       const kindInfo = BRAND_KINDS[b.kind] || BRAND_KINDS.Business;
       const safeWeb = sanitizeUrl(b.website);
 
-      const card = el('div', { className: 'crm-brand-card', dataset: { brandId: b.id } },
-        el('div', { className: 'crm-brand-card-top' },
-          el('h3', { className: 'crm-brand-name' }, b.name),
-          el('span', { className: `crm-badge crm-kind-badge` },
-            iconSvg(kindInfo.icon, 11),
-            el('span', {}, kindInfo.label)
-          )
-        ),
-        safeWeb ? el('a', {
-          href: safeWeb,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          className: 'crm-brand-website'
-        },
-          iconSvg('external', 12),
-          el('span', {}, safeWeb)
-        ) : null,
-        b.description ? el('p', { className: 'crm-brand-desc' }, b.description) : null,
-        el('div', { className: 'crm-brand-card-bottom' },
-          el('span', { className: 'crm-brand-cases-stat' },
-            iconSvg('folder', 12),
-            el('span', {}, `${b.openCases ?? 0} vấn đề đang mở`)
-          ),
-          el('div', { style: 'display: flex; gap: 6px;' },
-            el('button', {
-              type: 'button',
-              className: 'crm-btn crm-btn-secondary crm-btn-sm',
-              'aria-label': `Nhận diện thương hiệu: ${b.name}`,
-              onClick: () => window.BrandTrackerIdentity?.open({ id: b.id, name: b.name })
-            }, 'Nhận diện'),
-            el('button', {
-              type: 'button',
-              className: 'crm-btn crm-btn-secondary crm-btn-sm',
-              onClick: () => filterCasesByBrand(b.id)
-            }, 'Xem vấn đề'),
-            el('button', {
-              type: 'button',
-              className: 'crm-btn crm-btn-secondary crm-btn-sm',
-              onClick: () => openBrandDialog(b)
-            }, 'Chỉnh sửa')
-          )
-        )
-      );
-
-      grid.appendChild(card);
+      grid.appendChild(window.BrandTrackerMetronic.brandCard({
+        id: b.id, name: b.name, kind: kindInfo.label, kindKey: b.kind || 'Business', website: safeWeb,
+        description: b.description, openCases: b.openCases ?? 0,
+        identity: () => window.BrandTrackerIdentity?.open({ id: b.id, name: b.name }),
+        cases: () => filterCasesByBrand(b.id),
+        edit: () => openBrandDialog(b)
+      }));
     }
   }
 
@@ -1545,18 +1726,9 @@
     state.filters.offset = 0;
     const brandSelect = document.getElementById('crm-filter-brand');
     if (brandSelect) brandSelect.value = brandId;
-    const resetBtn = document.getElementById('crm-filter-reset');
-    if (resetBtn) resetBtn.hidden = !isFilterActive();
-
     window.showPage?.('crm');
     switchMainTab('cases');
-    const gen = ++currentFetchGen;
-    const actorId = getCurrentActorId();
-    loadCases(gen, actorId).then(() => {
-      if (isMounted && gen === currentFetchGen && actorId === getCurrentActorId()) {
-        renderCasesData();
-      }
-    });
+    reloadFilteredItems();
   }
 
   // --- CRM-06 & CRM-07: Record Details Inspector Panel ---
@@ -1590,7 +1762,7 @@
     // Inspector Header
     const header = el('div', { className: 'crm-inspector-header' },
       el('div', { className: 'crm-inspector-nav' },
-        el('div', { style: 'display: flex; gap: 6px; align-items: center;' },
+        el('div', { style: 'display: flex; gap: 6px; align-items: center; flex-wrap: wrap;' },
           el('button', {
             type: 'button',
             className: 'crm-btn crm-btn-secondary crm-btn-sm',
@@ -1600,6 +1772,7 @@
             iconSvg('close', 12),
             el('span', {}, 'Đóng')
           ),
+          c.issueKey ? el('span', { className: 'badge badge-light-primary fw-bold font-monospace bt-issue-key-badge' }, c.issueKey) : null,
           el('span', { className: `crm-badge ${stageInfo.class}` }, `${stageInfo.symbol} ${stageInfo.label}`),
           el('span', { className: `crm-badge ${priorityInfo.class}` }, `${priorityInfo.symbol} ${priorityInfo.label}`)
         ),
@@ -1632,6 +1805,10 @@
     // Properties summary bar
     const propsBar = el('div', { className: 'crm-inspector-props' },
       el('div', { className: 'crm-prop-item' },
+        el('span', { className: 'crm-prop-label' }, 'Người phụ trách'),
+        el('span', { className: 'crm-prop-value fw-semibold' }, c.assigneeName || 'Chưa phân công')
+      ),
+      el('div', { className: 'crm-prop-item' },
         el('span', { className: 'crm-prop-label' }, 'Hạn xử lý'),
         el('span', { className: `crm-prop-value ${overdue ? 'crm-cell-due is-overdue' : ''}` },
           c.dueDate ? (overdue ? `⚠ Quá hạn: ${formatDate(c.dueDate)}` : formatDate(c.dueDate)) : 'Chưa đặt hạn'
@@ -1640,10 +1817,6 @@
       el('div', { className: 'crm-prop-item' },
         el('span', { className: 'crm-prop-label' }, 'Cập nhật'),
         el('span', { className: 'crm-prop-value' }, formatDateTime(c.updatedUtc))
-      ),
-      el('div', { className: 'crm-prop-item' },
-        el('span', { className: 'crm-prop-label' }, 'Ngày tạo'),
-        el('span', { className: 'crm-prop-value' }, formatDateTime(c.createdUtc))
       ),
       el('div', { className: 'crm-prop-item' },
         el('span', { className: 'crm-prop-label' }, 'Tiến độ'),
@@ -1875,6 +2048,7 @@
     for (const act of actions) {
       const isDone = act.status === 'Done';
       const statusInfo = ACTION_STATUSES[act.status] || ACTION_STATUSES.Todo;
+      const prioInfo = PRIORITIES[act.priority] || PRIORITIES.Normal;
 
       const checkbox = el('input', {
         type: 'checkbox',
@@ -1889,7 +2063,9 @@
             checkbox,
             el('span', { className: 'crm-action-title' }, act.title)
           ),
-          el('div', { style: 'display: flex; align-items: center; gap: 6px;' },
+          el('div', { style: 'display: flex; align-items: center; gap: 6px; flex-wrap: wrap;' },
+            act.assigneeName ? el('span', { className: 'crm-badge crm-kind-badge' }, `👤 ${act.assigneeName}`) : null,
+            el('span', { className: `crm-badge ${prioInfo.class}` }, `${prioInfo.symbol} ${prioInfo.label}`),
             el('span', { className: `crm-badge ${statusInfo.class}` }, `${statusInfo.symbol} ${statusInfo.label}`),
             el('button', {
               type: 'button',
@@ -1922,6 +2098,9 @@
         notes: action.notes || '',
         status: newStatus,
         dueDate: action.dueDate || null,
+        assigneeUserId: action.assigneeUserId || null,
+        priority: action.priority || 'Normal',
+        sortOrder: action.sortOrder ?? 0,
         revision: action.revision
       };
 
@@ -2016,7 +2195,7 @@
     container.appendChild(list);
   }
 
-  // 4. Activity & Notes Tab (CRM-07 & Item 6, 7)
+  // 4. Activity, Task Discussion & @Mention Tab (CRM-07 & Item 6, 7)
   function renderActivityTab(container, caseRecord, activities) {
     const feedbackEl = el('div', {
       className: 'crm-alert crm-alert-error',
@@ -2025,13 +2204,57 @@
       hidden: true
     });
 
+    const detailActions = state.selectedCaseDetail?.actions || [];
+    const actionMap = new Map(detailActions.map(a => [a.id, a.title]));
+
+    const actionLinkSelect = detailActions.length > 0 ? el('select', {
+      className: 'crm-select',
+      id: 'crm-note-action-id',
+      'aria-label': 'Gắn bình luận vào đầu việc',
+      style: 'font-size: 12px; width: 100%; margin-bottom: 6px;',
+      value: activeNoteDraft.caseId === caseRecord.id ? (activeNoteDraft.actionId || '') : '',
+      onChange: (e) => {
+        activeNoteDraft.caseId = caseRecord.id;
+        activeNoteDraft.actionId = e.target.value || '';
+        activeNoteDraft.operationId = generateUUID();
+      }
+    },
+      el('option', { value: '' }, 'Trao đổi chung về vấn đề'),
+      ...detailActions.map(a => el('option', { value: a.id }, `↳ Đầu việc: ${a.title}`))
+    ) : null;
+
+    const mentionChipsWrap = state.members.length > 1 ? el('div', {
+      style: 'display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px;'
+    },
+      el('span', { style: 'font-size: 11px; color: var(--bt-text-muted);' }, 'Nhắc tên:'),
+      ...state.members.map(m => el('button', {
+        type: 'button',
+        className: 'crm-btn crm-btn-secondary crm-btn-sm',
+        style: 'padding: 1px 8px; min-height: 24px; font-size: 11px;',
+        onClick: () => {
+          const area = document.getElementById('crm-note-body');
+          if (!area) return;
+          const prefix = area.value && !area.value.endsWith(' ') ? ' ' : '';
+          area.value = `${area.value}${prefix}@${m.name} `;
+          area.focus();
+          activeNoteDraft.caseId = caseRecord.id;
+          activeNoteDraft.body = area.value;
+          if (!Array.isArray(activeNoteDraft.mentions)) activeNoteDraft.mentions = [];
+          if (!activeNoteDraft.mentions.includes(m.userId)) activeNoteDraft.mentions.push(m.userId);
+          activeNoteDraft.operationId = generateUUID();
+        }
+      }, `@${m.name}`))
+    ) : null;
+
     const composer = el('div', { className: 'crm-note-composer' },
-      el('label', { htmlFor: 'crm-note-body', style: 'font-size: 12px; font-weight: 600;' }, 'Thêm ghi chú nội bộ'),
+      el('label', { htmlFor: 'crm-note-body', style: 'font-size: 12px; font-weight: 600;' }, 'Trao đổi nhóm & Ghi chú nội bộ'),
       feedbackEl,
+      actionLinkSelect,
+      mentionChipsWrap,
       el('textarea', {
         className: 'crm-form-textarea',
         id: 'crm-note-body',
-        placeholder: 'Ghi chép tiến độ, nội dung trao đổi hoặc lưu ý nội bộ...',
+        placeholder: 'Ghi chép tiến độ, gõ @tên để thông báo đồng đội...',
         rows: 2,
         maxLength: 2000,
         value: activeNoteDraft.caseId === caseRecord.id ? activeNoteDraft.body : '',
@@ -2067,12 +2290,14 @@
 
     for (const act of activities) {
       const kindLabel = ACTIVITY_KINDS[act.kind] || act.kind;
-      const isNote = act.kind === 'Note';
+      const isNoteOrComment = act.kind === 'Note' || act.kind === 'Comment';
+      const linkedActionTitle = act.actionId ? actionMap.get(act.actionId) : null;
 
       const item = el('div', { className: 'crm-timeline-item' },
         el('div', { className: 'crm-timeline-dot' }),
         el('div', { className: 'crm-timeline-header' },
-          el('span', { className: `crm-badge ${isNote ? 'crm-kind-badge' : 'crm-stage-new'}` }, kindLabel),
+          el('span', { className: `crm-badge ${isNoteOrComment ? 'crm-kind-badge' : 'crm-stage-new'}` }, kindLabel),
+          linkedActionTitle ? el('span', { className: 'crm-badge crm-action-inprogress' }, `↳ ${linkedActionTitle}`) : null,
           el('span', { className: 'crm-timeline-actor' }, act.actorName || 'Người dùng'),
           el('span', { className: 'crm-timeline-time' }, formatDateTime(act.createdUtc))
         ),
@@ -2085,14 +2310,16 @@
     container.appendChild(timeline);
   }
 
-  // Item 6 & 7: Idempotent note retry without alert()
+  // Item 6 & 7: Idempotent note / @mention comment retry without alert()
   async function submitNote(caseId) {
     const input = document.getElementById('crm-note-body');
+    const actionSelect = document.getElementById('crm-note-action-id');
     const btn = document.getElementById('crm-submit-note-btn');
     const feedback = document.getElementById('crm-note-feedback');
     if (!input || !btn) return;
 
     const body = input.value.trim();
+    const actionId = actionSelect?.value || activeNoteDraft.actionId || '';
     if (!body) {
       if (feedback) {
         feedback.textContent = 'Vui lòng nhập nội dung ghi chú (1–2000 ký tự).';
@@ -2120,17 +2347,36 @@
       activeNoteDraft.operationId = generateUUID();
     }
 
+    // Detect @mentions from chips or @MemberName text
+    const mentionIds = new Set(Array.isArray(activeNoteDraft.mentions) ? activeNoteDraft.mentions : []);
+    const lowerBody = body.toLowerCase();
+    for (const m of state.members) {
+      if (m.name && lowerBody.includes('@' + m.name.toLowerCase())) {
+        mentionIds.add(m.userId);
+      }
+    }
+
     const actorId = getCurrentActorId();
+    const useCommentEndpoint = Boolean(actionId || mentionIds.size > 0);
 
     try {
-      await apiCall(`/api/crm/cases/${caseId}/notes/${activeNoteDraft.operationId}`, 'PUT', { body });
+      if (useCommentEndpoint) {
+        await apiCall(`/api/crm/cases/${caseId}/comments/${activeNoteDraft.operationId}`, 'PUT', {
+          body,
+          actionId: actionId || null,
+          mentionUserIds: Array.from(mentionIds)
+        });
+      } else {
+        await apiCall(`/api/crm/cases/${caseId}/notes/${activeNoteDraft.operationId}`, 'PUT', { body });
+      }
       if (!isMounted || actorId !== getCurrentActorId()) return;
 
       // Confirmed success: reset draft operation ID and clear input
-      activeNoteDraft = { caseId: null, body: '', operationId: null };
+      activeNoteDraft = { caseId: null, body: '', actionId: '', mentions: [], operationId: null };
       input.value = '';
-      announce('Đã lưu ghi chú nội bộ.');
-      showInspectorFeedback('Đã lưu ghi chú nội bộ thành công.', 'success');
+      if (actionSelect) actionSelect.value = '';
+      announce('Đã lưu trao đổi thành công.');
+      showInspectorFeedback('Đã lưu trao đổi thành công.', 'success');
 
       // Refresh case AND list/summary so parent revision/updatedUtc is fresh
       await loadCaseDetail(caseId, true);
@@ -2192,121 +2438,84 @@
     }
   }
 
-  // Brand Dialog (Item 5: 409 recovery)
-  function openBrandDialog(brand = null) {
-    previouslyFocusedElement = document.activeElement;
-    const dialog = document.getElementById('crm-brand-dialog');
-    if (!dialog) return;
+  function mountCrmDialog(dialog, model, focusId) {
+    const opener = document.activeElement;
+    previouslyFocusedElement = opener;
+    const form = window.BrandTrackerMetronic.crmDialogForm({...model, onClose: () => dialog.close()});
+    dialog.replaceChildren(form);
+    dialog.showModal();
+    document.getElementById(focusId)?.focus();
+    dialog.addEventListener('close', () => {
+      if (opener?.isConnected) opener.focus();
+    }, {once: true});
+  }
 
-    clearElement(dialog);
+  function recoverCrmRevision(dialog, kind, loadRecord, updateRevision) {
+    return async () => {
+      const form = dialog.firstElementChild;
+      const actorId = getCurrentActorId();
+      const error = document.getElementById('crm-' + kind + '-dialog-error');
+      const box = document.getElementById('crm-' + kind + '-recovery-box');
+      const button = box.querySelector('button');
+      const stillOpen = () => dialog.open && dialog.firstElementChild === form && getCurrentActorId() === actorId;
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        const record = await loadRecord();
+        if (!stillOpen()) return;
+        if (!record) throw new Error('Không tìm thấy phiên bản mới.');
+        updateRevision(record.revision);
+        error.className = 'crm-alert crm-alert-info';
+        error.textContent = 'Đã nạp phiên bản v' + record.revision + ' cho bản nháp. Bạn có thể bấm "Lưu thay đổi".';
+        error.hidden = false;
+        if (kind === 'case') {
+          const info = document.getElementById('crm-case-recovery-info');
+          info.textContent = 'Máy chủ đang ở phiên bản ' + record.revision + ' (cập nhật ' + formatDateTime(record.updatedUtc) + ').';
+        } else {
+          box.hidden = true;
+        }
+      } catch (err) {
+        if (!stillOpen()) return;
+        error.className = 'crm-alert crm-alert-error';
+        error.textContent = 'Không thể tải phiên bản mới: ' + err.message;
+        error.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
+
+  function crmDialogOptions(values) {
+    return Object.entries(values).map(([value, {symbol, label}]) => ({value, label: symbol ? symbol + ' ' + label : label}));
+  }
+
+  function openBrandDialog(brand = null) {
+    const dialog = document.getElementById('crm-brand-dialog');
+    if (!dialog || dialog.open) return;
 
     const isEdit = !!brand;
-    let draftRevision = isEdit ? brand.revision : 0;
-    const brandId = isEdit ? brand.id : generateUUID();
+    let draftRevision = brand?.revision ?? 0;
+    const brandId = brand?.id ?? generateUUID();
 
-    const form = el('form', { method: 'dialog', onSubmit: (e) => e.preventDefault() },
-      el('div', { className: 'crm-dialog-header' },
-        el('h2', { id: 'crm-brand-dialog-title' }, isEdit ? 'Chỉnh sửa thương hiệu' : 'Thương hiệu mới'),
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary crm-btn-sm',
-          'aria-label': 'Đóng',
-          onClick: () => dialog.close()
-        },
-          iconSvg('close', 12)
-        )
-      ),
-      el('div', { className: 'crm-dialog-body' },
-        el('div', { className: 'crm-alert crm-alert-error', id: 'crm-brand-dialog-error', hidden: true }),
-        el('div', { className: 'crm-recovery-box', id: 'crm-brand-recovery-box', hidden: true },
-          el('p', {}, 'Dữ liệu thương hiệu đã thay đổi trên máy chủ. Toàn bộ nội dung bạn nhập đã được giữ nguyên.'),
-          el('button', {
-            type: 'button',
-            className: 'crm-btn crm-btn-secondary crm-btn-sm',
-            onClick: async () => {
-              try {
-                const refreshed = await apiCall('/api/crm/brands');
-                const matched = (refreshed || []).find(b => b.id === brandId);
-                if (matched) {
-                  draftRevision = matched.revision;
-                  const errEl = document.getElementById('crm-brand-dialog-error');
-                  if (errEl) {
-                    errEl.className = 'crm-alert crm-alert-info';
-                    errEl.textContent = `Đã cập nhật phiên bản mới (v${draftRevision}). Bạn có thể bấm "Lưu thay đổi".`;
-                    errEl.hidden = false;
-                  }
-                  document.getElementById('crm-brand-recovery-box').hidden = true;
-                }
-              } catch {}
-            }
-          }, 'Tải phiên bản mới, giữ bản nháp')
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label is-required', htmlFor: 'crm-b-name' }, 'Tên thương hiệu / tổ chức'),
-          el('input', {
-            type: 'text',
-            className: 'crm-form-input',
-            id: 'crm-b-name',
-            required: true,
-            maxLength: 120,
-            value: isEdit ? brand.name : ''
-          })
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-b-kind' }, 'Loại hình'),
-          el('select', { className: 'crm-select', id: 'crm-b-kind' },
-            el('option', { value: 'Business', selected: isEdit && brand.kind === 'Business' }, 'Doanh nghiệp'),
-            el('option', { value: 'Product', selected: isEdit && brand.kind === 'Product' }, 'Sản phẩm'),
-            el('option', { value: 'PublicPerson', selected: isEdit && brand.kind === 'PublicPerson' }, 'Cá nhân công chúng')
-          )
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-b-website' }, 'Website chính thức'),
-          el('input', {
-            type: 'url',
-            className: 'crm-form-input',
-            id: 'crm-b-website',
-            placeholder: 'https://example.com',
-            maxLength: 2048,
-            value: isEdit ? (brand.website || '') : ''
-          }),
-          el('p', { className: 'crm-form-hint' }, 'URL tuyệt đối bắt đầu bằng http:// hoặc https://.')
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-b-desc' }, 'Mô tả tóm tắt'),
-          el('textarea', {
-            className: 'crm-form-textarea',
-            id: 'crm-b-desc',
-            rows: 3,
-            maxLength: 2000,
-            value: isEdit ? (brand.description || '') : ''
-          })
-        )
-      ),
-      el('div', { className: 'crm-dialog-footer' },
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary',
-          onClick: () => dialog.close()
-        }, 'Hủy'),
-        el('button', {
-          type: 'submit',
-          className: 'crm-btn crm-btn-primary',
-          id: 'crm-b-submit',
-          onClick: () => saveBrand(brandId, () => draftRevision, dialog)
-        }, isEdit ? 'Lưu thay đổi' : 'Tạo thương hiệu')
-      )
-    );
-
-    dialog.appendChild(form);
-    dialog.showModal();
-
-    const nameInput = document.getElementById('crm-b-name');
-    if (nameInput) nameInput.focus();
-
-    dialog.addEventListener('close', () => {
-      if (previouslyFocusedElement) previouslyFocusedElement.focus();
-    }, { once: true });
+    mountCrmDialog(dialog, {
+      kind: 'brand',
+      title: isEdit ? 'Chỉnh sửa thương hiệu' : 'Thương hiệu mới',
+      rows: [
+        [{id: 'crm-b-name', label: 'Tên thương hiệu / tổ chức', type: 'text', required: true, maxLength: 120, value: brand?.name}],
+        [{id: 'crm-b-kind', label: 'Loại hình', type: 'select', value: brand?.kind, options: crmDialogOptions(BRAND_KINDS)}],
+        [{id: 'crm-b-website', label: 'Website chính thức', type: 'url', value: brand?.website, maxLength: 2048, placeholder: 'https://example.com',
+          hint: 'URL tuyệt đối bắt đầu bằng http:// hoặc https://.'}],
+        [{id: 'crm-b-desc', label: 'Mô tả tóm tắt', type: 'textarea', value: brand?.description, rows: 3, maxLength: 2000}]
+      ],
+      submit: {id: 'crm-b-submit', label: isEdit ? 'Lưu thay đổi' : 'Tạo thương hiệu',
+        action: () => saveBrand(brandId, () => draftRevision, dialog)},
+      recover: {
+        text: 'Dữ liệu thương hiệu đã thay đổi trên máy chủ. Toàn bộ nội dung bạn nhập đã được giữ nguyên.',
+        action: recoverCrmRevision(dialog, 'brand',
+          async () => (await apiCall('/api/crm/brands') || []).find(item => item.id === brandId),
+          revision => { draftRevision = revision; })
+      }
+    }, 'crm-b-name');
   }
 
   async function saveBrand(brandId, getRevision, dialog) {
@@ -2379,199 +2588,65 @@
     }
   }
 
-  // Case Dialog (Item 5: 409 recovery & Item 8: accessibility)
-  function openCaseDialog(caseRecord = null, targetStage = null) {
-    previouslyFocusedElement = document.activeElement;
-    const dialog = document.getElementById('crm-case-dialog');
-    if (!dialog) return;
+  function getMemberDialogOptions() {
+    const opts = [{ value: '', label: 'Chưa phân công' }];
+    for (const m of state.members) {
+      opts.push({ value: m.userId, label: `${m.name} (${m.role})` });
+    }
+    return opts;
+  }
 
-    clearElement(dialog);
+  function openCaseDialog(caseRecord = null, targetStage = null) {
+    const dialog = document.getElementById('crm-case-dialog');
+    if (!dialog || dialog.open) return;
 
     const isEdit = !!caseRecord;
-    let draftRevision = isEdit ? caseRecord.revision : 0;
-    const caseId = isEdit ? caseRecord.id : generateUUID();
-    const initialStage = targetStage || (isEdit ? caseRecord.stage : 'New');
+    let draftRevision = caseRecord?.revision ?? 0;
+    const caseId = caseRecord?.id ?? generateUUID();
+    const initialStage = targetStage || caseRecord?.stage || 'New';
+    const brands = state.brands.map(brand => ({
+      value: brand.id,
+      label: brand.name + ' (' + (BRAND_KINDS[brand.kind]?.label || brand.kind) + ')'
+    }));
+    const brandField = {
+      id: 'crm-c-brand', label: 'Thương hiệu', type: 'select', required: true,
+      value: caseRecord?.brandId || state.filters.brandId || brands[0]?.value, options: brands
+    };
 
-    const form = el('form', { method: 'dialog', onSubmit: (e) => e.preventDefault() },
-      el('div', { className: 'crm-dialog-header' },
-        el('h2', { id: 'crm-case-dialog-title' }, isEdit ? 'Chỉnh sửa hồ sơ vấn đề' : 'Tạo hồ sơ vấn đề mới'),
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary crm-btn-sm',
-          'aria-label': 'Đóng',
-          onClick: () => dialog.close()
-        },
-          iconSvg('close', 12)
-        )
-      ),
-      el('div', { className: 'crm-dialog-body' },
-        el('div', { className: 'crm-alert crm-alert-error', id: 'crm-case-dialog-error', hidden: true }),
-
-        // Item 5: 409 Revision Recovery Box
-        el('div', { className: 'crm-recovery-box', id: 'crm-case-recovery-box', hidden: true },
-          el('p', {}, 'Hồ sơ đã thay đổi trên máy chủ (phiên bản mới hơn). Toàn bộ nội dung bạn vừa nhập đã được giữ nguyên.'),
-          el('div', { id: 'crm-case-recovery-info', style: 'font-size: 12px; margin-bottom: 4px;' }),
-          el('button', {
-            type: 'button',
-            className: 'crm-btn crm-btn-secondary crm-btn-sm',
-            onClick: async () => {
-              try {
-                const refreshed = await apiCall(`/api/crm/cases/${caseId}`);
-                if (refreshed?.record) {
-                  draftRevision = refreshed.record.revision;
-                  const recoveryInfo = document.getElementById('crm-case-recovery-info');
-                  if (recoveryInfo) {
-                    recoveryInfo.textContent = `Máy chủ đang ở phiên bản ${draftRevision} (cập nhật ${formatDateTime(refreshed.record.updatedUtc)}). Bạn có thể xem lại bản nháp và bấm "Lưu thay đổi".`;
-                  }
-                  const errEl = document.getElementById('crm-case-dialog-error');
-                  if (errEl) {
-                    errEl.className = 'crm-alert crm-alert-info';
-                    errEl.textContent = `Đã nạp phiên bản v${draftRevision} cho bản nháp. Sẵn sàng lưu.`;
-                    errEl.hidden = false;
-                  }
-                }
-              } catch (rErr) {
-                const errEl = document.getElementById('crm-case-dialog-error');
-                if (errEl) {
-                  errEl.textContent = `Không thể tải phiên bản mới: ${rErr.message}`;
-                  errEl.hidden = false;
-                }
-              }
-            }
-          }, 'Tải phiên bản mới, giữ bản nháp')
-        ),
-
-        // Brand Selector
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label is-required', htmlFor: 'crm-c-brand' }, 'Thương hiệu'),
-          state.brands.length === 0
-            ? el('div', { className: 'crm-alert crm-alert-warning', style: 'font-size: 12px;' },
-                'Bạn chưa có thương hiệu nào. ',
-                el('button', {
-                  type: 'button',
-                  className: 'crm-btn crm-btn-secondary crm-btn-sm',
-                  onClick: () => {
-                    dialog.close();
-                    openBrandDialog();
-                  }
-                },
-                  iconSvg('plus', 11),
-                  el('span', {}, 'Tạo thương hiệu trước')
-                )
-              )
-            : el('select', { className: 'crm-select', id: 'crm-c-brand', required: true },
-                state.brands.map(b => el('option', {
-                  value: b.id,
-                  selected: isEdit ? b.id === caseRecord.brandId : (state.filters.brandId === b.id)
-                }, `${b.name} (${BRAND_KINDS[b.kind]?.label || b.kind})`))
-              )
-        ),
-
-        // Title
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label is-required', htmlFor: 'crm-c-title' }, 'Tiêu đề vấn đề'),
-          el('input', {
-            type: 'text',
-            className: 'crm-form-input',
-            id: 'crm-c-title',
-            required: true,
-            maxLength: 160,
-            value: isEdit ? caseRecord.title : ''
-          })
-        ),
-
-        // Stage & Priority Row
-        el('div', { className: 'crm-form-row' },
-          el('div', { className: 'crm-form-group' },
-            el('label', { className: 'crm-form-label', htmlFor: 'crm-c-stage' }, 'Giai đoạn'),
-            el('select', {
-              className: 'crm-select',
-              id: 'crm-c-stage',
-              onChange: (e) => onCaseDialogStageChange(e.target.value)
-            },
-              el('option', { value: 'New', selected: initialStage === 'New' }, '● Mới'),
-              el('option', { value: 'InProgress', selected: initialStage === 'InProgress' }, '◐ Đang xử lý'),
-              el('option', { value: 'Waiting', selected: initialStage === 'Waiting' }, '◷ Chờ phản hồi'),
-              el('option', { value: 'Resolved', selected: initialStage === 'Resolved' }, '✓ Đã giải quyết')
-            )
-          ),
-          el('div', { className: 'crm-form-group' },
-            el('label', { className: 'crm-form-label', htmlFor: 'crm-c-priority' }, 'Mức độ ưu tiên'),
-            el('select', { className: 'crm-select', id: 'crm-c-priority' },
-              el('option', { value: 'Low', selected: isEdit && caseRecord.priority === 'Low' }, '↓ Thấp'),
-              el('option', { value: 'Normal', selected: !isEdit || caseRecord.priority === 'Normal' }, '→ Bình thường'),
-              el('option', { value: 'High', selected: isEdit && caseRecord.priority === 'High' }, '↑ Cao'),
-              el('option', { value: 'Critical', selected: isEdit && caseRecord.priority === 'Critical' }, '▲ Khẩn cấp')
-            )
-          )
-        ),
-
-        // Due Date
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-c-duedate' }, 'Hạn xử lý'),
-          el('input', {
-            type: 'date',
-            className: 'crm-form-input',
-            id: 'crm-c-duedate',
-            value: isEdit && caseRecord.dueDate ? caseRecord.dueDate : ''
-          })
-        ),
-
-        // Description
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-c-desc' }, 'Mô tả chi tiết'),
-          el('textarea', {
-            className: 'crm-form-textarea',
-            id: 'crm-c-desc',
-            rows: 3,
-            maxLength: 4000,
-            value: isEdit ? (caseRecord.description || '') : ''
-          })
-        ),
-
-        // Resolution Text (Visible & Required when Stage is Resolved)
-        el('div', {
-          className: 'crm-form-group',
-          id: 'crm-c-resolution-group',
-          hidden: initialStage !== 'Resolved'
-        },
-          el('label', { className: 'crm-form-label is-required', htmlFor: 'crm-c-resolution' }, 'Kết quả giải quyết vấn đề'),
-          el('textarea', {
-            className: 'crm-form-textarea',
-            id: 'crm-c-resolution',
-            rows: 3,
-            maxLength: 4000,
-            placeholder: 'Mô tả phương án và kết quả đã xử lý (tối thiểu 10 ký tự)...',
-            value: isEdit ? (caseRecord.resolution || '') : ''
-          }),
-          el('p', { className: 'crm-form-hint' }, 'Bắt buộc nhập ít nhất 10 ký tự và tất cả hành động phải hoàn thành.')
-        )
-      ),
-      el('div', { className: 'crm-dialog-footer' },
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary',
-          onClick: () => dialog.close()
-        }, 'Hủy'),
-        el('button', {
-          type: 'submit',
-          className: 'crm-btn crm-btn-primary',
-          id: 'crm-c-submit',
-          disabled: state.brands.length === 0,
-          onClick: () => saveCase(caseId, () => draftRevision, dialog, isEdit)
-        }, isEdit ? 'Lưu thay đổi' : 'Tạo hồ sơ')
-      )
-    );
-
-    dialog.appendChild(form);
-    dialog.showModal();
-
-    const titleInput = document.getElementById('crm-c-title');
-    if (titleInput) titleInput.focus();
-
-    dialog.addEventListener('close', () => {
-      if (previouslyFocusedElement) previouslyFocusedElement.focus();
-    }, { once: true });
+    mountCrmDialog(dialog, {
+      kind: 'case',
+      title: isEdit ? 'Chỉnh sửa hồ sơ vấn đề' : 'Tạo hồ sơ vấn đề mới',
+      rows: [
+        ...(brands.length ? [[brandField]] : []),
+        [{id: 'crm-c-title', label: 'Tiêu đề vấn đề', type: 'text', required: true, maxLength: 160, value: caseRecord?.title}],
+        [
+          {id: 'crm-c-stage', label: 'Giai đoạn', type: 'select', value: initialStage, options: crmDialogOptions(STAGES), onChange: onCaseDialogStageChange},
+          {id: 'crm-c-priority', label: 'Mức độ ưu tiên', type: 'select', value: caseRecord?.priority || 'Normal', options: crmDialogOptions(PRIORITIES)}
+        ],
+        [
+          {id: 'crm-c-assignee', label: 'Người phụ trách', type: 'select', value: caseRecord?.assigneeUserId || '', options: getMemberDialogOptions()},
+          {id: 'crm-c-duedate', label: 'Hạn xử lý', type: 'date', value: caseRecord?.dueDate}
+        ],
+        [{id: 'crm-c-desc', label: 'Mô tả chi tiết', type: 'textarea', rows: 3, maxLength: 4000, value: caseRecord?.description}],
+        [{id: 'crm-c-resolution', label: 'Kết quả giải quyết vấn đề', type: 'textarea', rows: 3, maxLength: 4000,
+          required: true, groupId: 'crm-c-resolution-group', hidden: initialStage !== 'Resolved', value: caseRecord?.resolution,
+          placeholder: 'Mô tả phương án và kết quả đã xử lý (tối thiểu 10 ký tự)...',
+          hint: 'Bắt buộc nhập ít nhất 10 ký tự và tất cả hành động phải hoàn thành.'}]
+      ],
+      onCreateBrand: brands.length ? undefined : () => {
+        dialog.close();
+        openBrandDialog();
+      },
+      submit: {id: 'crm-c-submit', label: isEdit ? 'Lưu thay đổi' : 'Tạo hồ sơ', disabled: !brands.length,
+        action: () => saveCase(caseId, () => draftRevision, dialog, isEdit)},
+      recover: {
+        text: 'Hồ sơ đã thay đổi trên máy chủ (phiên bản mới hơn). Toàn bộ nội dung bạn vừa nhập đã được giữ nguyên.',
+        showRevisionDetails: true,
+        action: recoverCrmRevision(dialog, 'case',
+          async () => (await apiCall('/api/crm/cases/' + caseId))?.record,
+          revision => { draftRevision = revision; })
+      }
+    }, 'crm-c-title');
   }
 
   function onCaseDialogStageChange(stage) {
@@ -2592,6 +2667,7 @@
     const title = document.getElementById('crm-c-title')?.value.trim();
     const stage = document.getElementById('crm-c-stage')?.value;
     const priority = document.getElementById('crm-c-priority')?.value;
+    const assigneeRaw = document.getElementById('crm-c-assignee')?.value || '';
     const dueDate = document.getElementById('crm-c-duedate')?.value || null;
     const description = document.getElementById('crm-c-desc')?.value.trim();
     const resolution = document.getElementById('crm-c-resolution')?.value.trim();
@@ -2640,6 +2716,8 @@
         stage,
         priority,
         dueDate,
+        assigneeUserId: assigneeRaw || null,
+        clearAssignee: !assigneeRaw,
         resolution: stage === 'Resolved' ? resolution : '',
         revision: getRevision()
       };
@@ -2680,120 +2758,37 @@
     }
   }
 
-  // Action Dialog (Item 5: 409 recovery & Item 8: accessibility)
   function openActionDialog(action = null, caseId) {
-    previouslyFocusedElement = document.activeElement;
     const dialog = document.getElementById('crm-action-dialog');
-    if (!dialog) return;
-
-    clearElement(dialog);
+    if (!dialog || dialog.open) return;
 
     const isEdit = !!action;
-    let draftRevision = isEdit ? action.revision : 0;
-    const actionId = isEdit ? action.id : generateUUID();
-
-    const form = el('form', { method: 'dialog', onSubmit: (e) => e.preventDefault() },
-      el('div', { className: 'crm-dialog-header' },
-        el('h2', { id: 'crm-action-dialog-title' }, isEdit ? 'Chỉnh sửa hành động' : 'Thêm hành động mới'),
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary crm-btn-sm',
-          'aria-label': 'Đóng',
-          onClick: () => dialog.close()
-        },
-          iconSvg('close', 12)
-        )
-      ),
-      el('div', { className: 'crm-dialog-body' },
-        el('div', { className: 'crm-alert crm-alert-error', id: 'crm-action-dialog-error', hidden: true }),
-        el('div', { className: 'crm-recovery-box', id: 'crm-action-recovery-box', hidden: true },
-          el('p', {}, 'Hành động đã thay đổi trên máy chủ. Toàn bộ nội dung bạn nhập đã được giữ nguyên.'),
-          el('button', {
-            type: 'button',
-            className: 'crm-btn crm-btn-secondary crm-btn-sm',
-            onClick: async () => {
-              try {
-                const refreshed = await apiCall(`/api/crm/cases/${caseId}`);
-                const matched = (refreshed?.actions || []).find(a => a.id === actionId);
-                if (matched) {
-                  draftRevision = matched.revision;
-                  const errEl = document.getElementById('crm-action-dialog-error');
-                  if (errEl) {
-                    errEl.className = 'crm-alert crm-alert-info';
-                    errEl.textContent = `Đã nạp phiên bản mới (v${draftRevision}). Bạn có thể bấm "Lưu thay đổi".`;
-                    errEl.hidden = false;
-                  }
-                  document.getElementById('crm-action-recovery-box').hidden = true;
-                }
-              } catch {}
-            }
-          }, 'Tải phiên bản mới, giữ bản nháp')
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label is-required', htmlFor: 'crm-act-title' }, 'Tên hành động'),
-          el('input', {
-            type: 'text',
-            className: 'crm-form-input',
-            id: 'crm-act-title',
-            required: true,
-            maxLength: 160,
-            value: isEdit ? action.title : ''
-          })
-        ),
-        el('div', { className: 'crm-form-row' },
-          el('div', { className: 'crm-form-group' },
-            el('label', { className: 'crm-form-label', htmlFor: 'crm-act-status' }, 'Trạng thái'),
-            el('select', { className: 'crm-select', id: 'crm-act-status' },
-              el('option', { value: 'Todo', selected: !isEdit || action.status === 'Todo' }, '○ Cần làm'),
-              el('option', { value: 'InProgress', selected: isEdit && action.status === 'InProgress' }, '◐ Đang làm'),
-              el('option', { value: 'Done', selected: isEdit && action.status === 'Done' }, '✓ Hoàn thành')
-            )
-          ),
-          el('div', { className: 'crm-form-group' },
-            el('label', { className: 'crm-form-label', htmlFor: 'crm-act-duedate' }, 'Hạn hoàn thành'),
-            el('input', {
-              type: 'date',
-              className: 'crm-form-input',
-              id: 'crm-act-duedate',
-              value: isEdit && action.dueDate ? action.dueDate : ''
-            })
-          )
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-act-notes' }, 'Ghi chú / Lưu ý'),
-          el('textarea', {
-            className: 'crm-form-textarea',
-            id: 'crm-act-notes',
-            rows: 3,
-            maxLength: 2000,
-            value: isEdit ? (action.notes || '') : ''
-          })
-        )
-      ),
-      el('div', { className: 'crm-dialog-footer' },
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary',
-          onClick: () => dialog.close()
-        }, 'Hủy'),
-        el('button', {
-          type: 'submit',
-          className: 'crm-btn crm-btn-primary',
-          id: 'crm-act-submit',
-          onClick: () => saveAction(caseId, actionId, () => draftRevision, dialog)
-        }, isEdit ? 'Lưu thay đổi' : 'Thêm hành động')
-      )
-    );
-
-    dialog.appendChild(form);
-    dialog.showModal();
-
-    const titleInput = document.getElementById('crm-act-title');
-    if (titleInput) titleInput.focus();
-
-    dialog.addEventListener('close', () => {
-      if (previouslyFocusedElement) previouslyFocusedElement.focus();
-    }, { once: true });
+    let draftRevision = action?.revision ?? 0;
+    const actionId = action?.id ?? generateUUID();
+    mountCrmDialog(dialog, {
+      kind: 'action',
+      title: isEdit ? 'Chỉnh sửa hành động' : 'Thêm hành động mới',
+      rows: [
+        [{id: 'crm-act-title', label: 'Tên hành động', type: 'text', required: true, maxLength: 160, value: action?.title}],
+        [
+          {id: 'crm-act-status', label: 'Trạng thái', type: 'select', value: action?.status || 'Todo', options: crmDialogOptions(ACTION_STATUSES)},
+          {id: 'crm-act-priority', label: 'Mức ưu tiên', type: 'select', value: action?.priority || 'Normal', options: crmDialogOptions(PRIORITIES)}
+        ],
+        [
+          {id: 'crm-act-assignee', label: 'Người phụ trách', type: 'select', value: action?.assigneeUserId || '', options: getMemberDialogOptions()},
+          {id: 'crm-act-duedate', label: 'Hạn hoàn thành', type: 'date', value: action?.dueDate}
+        ],
+        [{id: 'crm-act-notes', label: 'Ghi chú / Lưu ý', type: 'textarea', rows: 3, maxLength: 2000, value: action?.notes}]
+      ],
+      submit: {id: 'crm-act-submit', label: isEdit ? 'Lưu thay đổi' : 'Thêm hành động',
+        action: () => saveAction(caseId, actionId, () => draftRevision, dialog)},
+      recover: {
+        text: 'Hành động đã thay đổi trên máy chủ. Toàn bộ nội dung bạn nhập đã được giữ nguyên.',
+        action: recoverCrmRevision(dialog, 'action',
+          async () => ((await apiCall('/api/crm/cases/' + caseId))?.actions || []).find(item => item.id === actionId),
+          revision => { draftRevision = revision; })
+      }
+    }, 'crm-act-title');
   }
 
   async function saveAction(caseId, actionId, getRevision, dialog) {
@@ -2804,6 +2799,8 @@
     const submitBtn = document.getElementById('crm-act-submit');
     const title = document.getElementById('crm-act-title')?.value.trim();
     const status = document.getElementById('crm-act-status')?.value;
+    const priority = document.getElementById('crm-act-priority')?.value || 'Normal';
+    const assigneeRaw = document.getElementById('crm-act-assignee')?.value || '';
     const dueDate = document.getElementById('crm-act-duedate')?.value || null;
     const notes = document.getElementById('crm-act-notes')?.value.trim();
 
@@ -2828,6 +2825,9 @@
         title,
         notes: notes || '',
         status,
+        priority,
+        assigneeUserId: assigneeRaw || null,
+        clearAssignee: !assigneeRaw,
         dueDate,
         revision: getRevision()
       };
@@ -2856,118 +2856,33 @@
     }
   }
 
-  // Evidence Dialog (Item 5: 409 recovery & Item 8: accessibility)
   function openEvidenceDialog(evidence = null, caseId) {
-    previouslyFocusedElement = document.activeElement;
     const dialog = document.getElementById('crm-evidence-dialog');
-    if (!dialog) return;
-
-    clearElement(dialog);
+    if (!dialog || dialog.open) return;
 
     const isEdit = !!evidence;
-    let draftRevision = isEdit ? evidence.revision : 0;
-    const evidenceId = isEdit ? evidence.id : generateUUID();
-
-    const form = el('form', { method: 'dialog', onSubmit: (e) => e.preventDefault() },
-      el('div', { className: 'crm-dialog-header' },
-        el('h2', { id: 'crm-evidence-dialog-title' }, isEdit ? 'Chỉnh sửa bằng chứng' : 'Thêm bằng chứng đối chiếu'),
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary crm-btn-sm',
-          'aria-label': 'Đóng',
-          onClick: () => dialog.close()
-        },
-          iconSvg('close', 12)
-        )
-      ),
-      el('div', { className: 'crm-dialog-body' },
-        el('div', { className: 'crm-alert crm-alert-error', id: 'crm-evidence-dialog-error', hidden: true }),
-        el('div', { className: 'crm-recovery-box', id: 'crm-evidence-recovery-box', hidden: true },
-          el('p', {}, 'Bằng chứng đã thay đổi trên máy chủ. Toàn bộ nội dung bạn nhập đã được giữ nguyên.'),
-          el('button', {
-            type: 'button',
-            className: 'crm-btn crm-btn-secondary crm-btn-sm',
-            onClick: async () => {
-              try {
-                const refreshed = await apiCall(`/api/crm/cases/${caseId}`);
-                const matched = (refreshed?.evidence || []).find(ev => ev.id === evidenceId);
-                if (matched) {
-                  draftRevision = matched.revision;
-                  const errEl = document.getElementById('crm-evidence-dialog-error');
-                  if (errEl) {
-                    errEl.className = 'crm-alert crm-alert-info';
-                    errEl.textContent = `Đã nạp phiên bản mới (v${draftRevision}). Bạn có thể bấm "Lưu thay đổi".`;
-                    errEl.hidden = false;
-                  }
-                  document.getElementById('crm-evidence-recovery-box').hidden = true;
-                }
-              } catch {}
-            }
-          }, 'Tải phiên bản mới, giữ bản nháp')
-        ),
-        el('div', { className: 'crm-user-supplied-tag', style: 'margin-bottom: 6px;' },
-          iconSvg('evidence', 12),
-          el('span', {}, 'Nguồn do bạn cung cấp · (Không phải nguồn do AI xác thực)')
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label is-required', htmlFor: 'crm-ev-title' }, 'Tiêu đề bằng chứng'),
-          el('input', {
-            type: 'text',
-            className: 'crm-form-input',
-            id: 'crm-ev-title',
-            required: true,
-            maxLength: 160,
-            value: isEdit ? evidence.title : ''
-          })
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-ev-url' }, 'URL nguồn (tùy chọn)'),
-          el('input', {
-            type: 'url',
-            className: 'crm-form-input',
-            id: 'crm-ev-url',
-            placeholder: 'https://example.com/post/123',
-            maxLength: 2048,
-            value: isEdit ? (evidence.url || '') : ''
-          }),
-          el('p', { className: 'crm-form-hint' }, 'Chỉ chấp nhận URL tuyệt đối http:// hoặc https://. Không tự động tải trang.')
-        ),
-        el('div', { className: 'crm-form-group' },
-          el('label', { className: 'crm-form-label', htmlFor: 'crm-ev-note' }, 'Nội dung trích dẫn / Ghi chú đối chiếu'),
-          el('textarea', {
-            className: 'crm-form-textarea',
-            id: 'crm-ev-note',
-            rows: 4,
-            maxLength: 4000,
-            value: isEdit ? (evidence.note || '') : ''
-          }),
-          el('p', { className: 'crm-form-hint' }, 'Bắt buộc có URL hợp lệ hoặc ghi chú có độ dài từ 10 ký tự trở lên.')
-        )
-      ),
-      el('div', { className: 'crm-dialog-footer' },
-        el('button', {
-          type: 'button',
-          className: 'crm-btn crm-btn-secondary',
-          onClick: () => dialog.close()
-        }, 'Hủy'),
-        el('button', {
-          type: 'submit',
-          className: 'crm-btn crm-btn-primary',
-          id: 'crm-ev-submit',
-          onClick: () => saveEvidence(caseId, evidenceId, () => draftRevision, dialog)
-        }, isEdit ? 'Lưu thay đổi' : 'Thêm bằng chứng')
-      )
-    );
-
-    dialog.appendChild(form);
-    dialog.showModal();
-
-    const titleInput = document.getElementById('crm-ev-title');
-    if (titleInput) titleInput.focus();
-
-    dialog.addEventListener('close', () => {
-      if (previouslyFocusedElement) previouslyFocusedElement.focus();
-    }, { once: true });
+    let draftRevision = evidence?.revision ?? 0;
+    const evidenceId = evidence?.id ?? generateUUID();
+    mountCrmDialog(dialog, {
+      kind: 'evidence',
+      title: isEdit ? 'Chỉnh sửa bằng chứng' : 'Thêm bằng chứng đối chiếu',
+      notice: 'Nguồn do bạn cung cấp · (Không phải nguồn do AI xác thực)',
+      rows: [
+        [{id: 'crm-ev-title', label: 'Tiêu đề bằng chứng', type: 'text', required: true, maxLength: 160, value: evidence?.title}],
+        [{id: 'crm-ev-url', label: 'URL nguồn (tùy chọn)', type: 'url', value: evidence?.url, maxLength: 2048, placeholder: 'https://example.com/post/123',
+          hint: 'Chỉ chấp nhận URL tuyệt đối http:// hoặc https://. Không tự động tải trang.'}],
+        [{id: 'crm-ev-note', label: 'Nội dung trích dẫn / Ghi chú đối chiếu', type: 'textarea', rows: 4, maxLength: 4000, value: evidence?.note,
+          hint: 'Bắt buộc có URL hợp lệ hoặc ghi chú có độ dài từ 10 ký tự trở lên.'}]
+      ],
+      submit: {id: 'crm-ev-submit', label: isEdit ? 'Lưu thay đổi' : 'Thêm bằng chứng',
+        action: () => saveEvidence(caseId, evidenceId, () => draftRevision, dialog)},
+      recover: {
+        text: 'Bằng chứng đã thay đổi trên máy chủ. Toàn bộ nội dung bạn nhập đã được giữ nguyên.',
+        action: recoverCrmRevision(dialog, 'evidence',
+          async () => ((await apiCall('/api/crm/cases/' + caseId))?.evidence || []).find(item => item.id === evidenceId),
+          revision => { draftRevision = revision; })
+      }
+    }, 'crm-ev-title');
   }
 
   async function saveEvidence(caseId, evidenceId, getRevision, dialog) {
@@ -3115,6 +3030,24 @@
   }
 
   // Window Listeners
+  let currentWorkspaceContextId;
+  window.addEventListener('brandtracker:workspace-context', (e) => {
+    const nextWsId = e.detail?.activeWorkspace?.id || null;
+    if (currentWorkspaceContextId === undefined) {
+      currentWorkspaceContextId = nextWsId;
+      return;
+    }
+    if (nextWsId !== currentWorkspaceContextId) {
+      currentWorkspaceContextId = nextWsId;
+      if (isMounted && getCurrentActorId()) {
+        state.selectedCaseId = null;
+        state.selectedCaseDetail = null;
+        updateUrlCaseParam(null);
+        refreshAll();
+      }
+    }
+  });
+
   window.addEventListener('brandtracker:page', (e) => {
     if (e.detail?.name === 'crm') {
       safeMount();

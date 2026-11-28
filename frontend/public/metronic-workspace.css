@@ -1,0 +1,189 @@
+/* Demo 10 composition. Feature-specific styles remain loaded for the migrated route contracts. */
+:root {
+  --metronic-header:#130061 url("/vendor/metronic/demo10-header-bg.png") center/cover no-repeat;
+  --metronic-rail:#f5f6fa;
+  --metronic-rail-hover:#e7eef8;
+  --metronic-sidebar-text:#4b5675;
+  --metronic-sidebar-line:#dfe3ed;
+  --metronic-sidebar-muted:#62718e;
+  --muted-foreground:#52525b;
+  --primary:#0075bb;
+}
+:root.dark {
+  --metronic-rail:#1e1e2d;
+  --metronic-rail-hover:#2b3146;
+  --metronic-sidebar-text:#d2dbef;
+  --metronic-sidebar-line:#394360;
+  --metronic-sidebar-muted:#a9b6d2;
+  --muted-foreground:#a1a1aa;
+  --primary:#066aa7;
+}
+#brandtracker-app {
+  --bt-sidebar-width:clamp(224px,21vw,300px);
+  --bt-toolbar-height:75px;
+  --metronic-space:clamp(16px,2vw,30px);
+}
+#brandtracker-app .metronic-frame {
+  min-height:100dvh;
+  background:var(--background);
+}
+#brandtracker-app .metronic-sidebar {
+  position:fixed;
+  inset:calc(var(--bt-toolbar-height) + var(--metronic-space)) auto var(--metronic-space) var(--metronic-space);
+  z-index:32;
+  width:var(--bt-sidebar-width);
+  padding:26px 18px 20px;
+  background:var(--metronic-rail);
+  color:var(--metronic-sidebar-text);
+  border-radius:22px;
+}
+.metronic-brand {min-height:44px;color:#fff}
+.metronic-nav-label {color:var(--metronic-sidebar-muted)}
+#brandtracker-app #studio-sidebar .metronic-nav-link {
+  width:100%;
+  min-height:42px;
+  padding:8px 11px;
+  color:var(--metronic-sidebar-text);
+  white-space:nowrap;
+  border-radius:8px;
+}
+#brandtracker-app #studio-sidebar .metronic-nav-link:hover,
+#brandtracker-app #studio-sidebar .metronic-nav-link[aria-current="page"] {
+  background:var(--metronic-rail-hover);
+  color:var(--foreground);
+}
+#brandtracker-app #studio-sidebar .metronic-nav-link[aria-current="page"] {
+  box-shadow:inset 3px 0 #009ef7;
+}
+.metronic-sidebar .metronic-sidebar-separator {background:var(--metronic-sidebar-line);margin-block-end:8px}
+#brandtracker-app .metronic-pane {
+  width:calc(100% - var(--bt-sidebar-width) - var(--metronic-space));
+  min-height:calc(100dvh - var(--bt-toolbar-height));
+  margin-inline-start:calc(var(--bt-sidebar-width) + var(--metronic-space));
+}
+#brandtracker-app #studio-backdrop {
+  position:fixed;
+  inset:var(--bt-toolbar-height) 0 0;
+  z-index:40;
+  width:100%;
+  height:auto;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:#18181b99;
+  box-shadow:none;
+}
+#brandtracker-app .studio-icon-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:32px;
+  min-height:32px;
+  padding:0;
+  color:var(--foreground);
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:var(--radius);
+}
+#brandtracker-app .studio-icon-button svg {width:16px;height:16px}
+#brandtracker-app .studio-icon-button:hover {background:var(--accent)}
+#brandtracker-app .metronic-toolbar {
+  position:sticky;
+  top:0;
+  z-index:46;
+  margin:0;
+  width:100%;
+  min-height:var(--bt-toolbar-height);
+  height:var(--bt-toolbar-height);
+  padding:8px var(--metronic-space);
+  background:var(--metronic-header);
+  border:0;
+  color:#fff;
+}
+#brandtracker-app .metronic-toolbar :is(#quick-search,#theme-toggle,#studio-toggle,.metronic-account-shortcut,[aria-label="Thông báo email"],.bt-cmd-trigger) {
+  color:#fff;
+  background:#ffffff1f;
+  border:1px solid transparent;
+}
+#brandtracker-app .metronic-toolbar :is(#quick-search,#theme-toggle,#studio-toggle,.metronic-account-shortcut,[aria-label="Thông báo email"],.bt-cmd-trigger):hover {
+  color:#fff;
+  background:#ffffff33;
+}
+#brandtracker-app .metronic-toolbar :is(kbd,#toolbar-url-pill) {
+  color:#fff;
+  background:#0003;
+  border:1px solid #ffffff50;
+}
+#brandtracker-app .metronic-toolbar :focus-visible {outline:2px solid #fff !important;outline-offset:2px}
+#brandtracker-app #quick-search {justify-content:start;min-width:200px}
+#brandtracker-app .toolbar-actions {flex:none}
+#brandtracker-app #main.metronic-main {
+  width:100%;
+  margin:0;
+  padding:var(--metronic-space) var(--metronic-space) 36px;
+  min-height:0;
+}
+#brandtracker-app .metronic-footer {
+  padding:16px 24px;
+  color:var(--muted-foreground);
+  background:var(--background);
+  border-radius:0 0 0 14px;
+}
+#brandtracker-app .metronic-footer a {color:var(--bt-accent-text)}
+#brandtracker-app .metronic-native-select {background:var(--background);color:var(--foreground);border:1px solid var(--input);border-radius:var(--radius)}
+#crm-workspace {background:transparent}
+#brandtracker-app .metronic-menu-open-icon {display:none}
+body.studio-collapsed #brandtracker-app {--bt-sidebar-width:68px}
+body.studio-collapsed #brandtracker-app .metronic-sidebar {padding-inline:8px}
+body.studio-collapsed #brandtracker-app .metronic-sidebar :is(.metronic-nav-label,.bt-mode-picker,.metronic-nav-link span,#account-nav) {display:none}
+body.studio-collapsed #brandtracker-app .metronic-nav-link {justify-content:center}
+body.studio-collapsed #brandtracker-app .metronic-menu-open-icon {display:block}
+body.studio-collapsed #brandtracker-app .metronic-menu-close-icon {display:none}
+#studio-sidebar .bt-mode-picker {margin:24px 0}
+#studio-sidebar .bt-mode-picker .btn-group {display:flex;border:1px solid var(--metronic-sidebar-line);border-radius:8px;padding:3px}
+#studio-sidebar .bt-mode-picker button {flex:1;min-width:0;padding:5px 3px;font-size:12px;color:var(--metronic-sidebar-text);background:transparent;border:0;border-radius:6px}
+#studio-sidebar .bt-mode-picker button[aria-pressed=true] {background:var(--metronic-rail-hover);color:var(--foreground);font-weight:600}
+#studio-sidebar .bt-mode-links {display:grid;padding-top:6px}
+#studio-sidebar .bt-mode-links a {color:var(--bt-accent-text);display:flex;align-items:center;padding:6px 4px}
+#crm-workspace .bt-case-reference {display:none}
+:root[data-metronic-mode=advanced] #crm-workspace .bt-case-reference {display:block;color:var(--bt-text-secondary);overflow-wrap:anywhere}
+.bt-admin-active #brandtracker-app :is(#studio-sidebar,.studio-toolbar,#studio-backdrop,.metronic-footer) {display:none!important}
+.bt-admin-active #brandtracker-app .metronic-pane {width:100%;margin:0;border:0;border-radius:0}
+.bt-admin-active #brandtracker-app #main.metronic-main {padding:0}
+bt-metronic-widget {display:block;min-width:0}
+#brandtracker-app :is(.bt-source-health__sr-only,.bt-record-table-caption) {color:var(--bt-text-secondary)}
+#crm-workspace caption {color:var(--bt-text-secondary)}
+#crm-workspace .crm-card-top > span:first-child {font-size:11px;font-weight:600;color:var(--bt-text-secondary)}
+
+@media(max-width:760px) {
+  #brandtracker-app {--bt-toolbar-height:60px}
+  #brandtracker-app .metronic-pane {width:100%;margin:0;border:0;border-radius:0}
+  #brandtracker-app .metronic-sidebar {
+    inset:var(--bt-toolbar-height) auto 0 0;
+    width:min(270px,85vw);
+    border-radius:0 18px 18px 0;
+    z-index:45;
+    transform:translateX(-100%);
+    transition:transform 200ms ease-out;
+    visibility:hidden;
+  }
+  body.studio-menu-open #brandtracker-app .metronic-sidebar {visibility:visible;transform:none}
+  #brandtracker-app .metronic-menu-open-icon {display:block}
+  #brandtracker-app .metronic-menu-close-icon {display:none}
+  #brandtracker-app .metronic-toolbar {padding:8px 12px;gap:6px}
+  #brandtracker-app .toolbar-actions {gap:4px}
+  #brandtracker-app .metronic-toolbar button,
+  #brandtracker-app :is(.studio-icon-button,.metronic-sidebar .metronic-nav-link,.metronic-sidebar button) {min-height:44px}
+  #brandtracker-app .metronic-toolbar :is(#quick-search,#theme-toggle,#studio-toggle) {min-width:44px;width:44px;justify-content:center}
+  #brandtracker-app .metronic-toolbar .metronic-search :is(span,kbd),
+  #brandtracker-app #toolbar-url-pill,#brandtracker-app .metronic-toolbar .bt-cmd-trigger {display:none}
+  #brandtracker-app #main.metronic-main {padding:12px 12px 30px}
+}
+@media(max-width:420px) {
+  #brandtracker-app .metronic-brand span,#brandtracker-app .metronic-account-shortcut {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  #brandtracker-app .metronic-sidebar {transition:none}
+  [data-slot=sheet-overlay], [role=dialog] { animation:none!important;transition:none!important }
+}
+

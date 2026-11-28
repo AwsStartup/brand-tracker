@@ -27,10 +27,16 @@ async function loadResearch() {
   audiences.forEach(a => select.append(new Option(a.name, a.id)));
   if (selected && !audiences.some(a => a.id === selected)) select.append(new Option('Nhóm không còn tồn tại — chọn lại', selected));
   select.value = selected;
+  const savedBadge = $('bt-aud-stat-saved');
+  if (savedBadge) savedBadge.textContent = `${audiences.length} nhóm đã lưu`;
+  const catalogBadge = $('bt-aud-stat-catalog');
+  if (catalogBadge) catalogBadge.textContent = `${catalog.items.length} cộng đồng trong kho`;
   const list = $('audience-list'); list.replaceChildren();
   for (const a of audiences) {
     const card = el('article', null, 'audience-card');
-    card.append(el('span', `${a.members.length} CỘNG ĐỒNG / KÊNH`, 'eyebrow'), el('h3', a.name));
+    const head = el('div', null, 'd-flex align-items-center justify-content-between gap-2 mb-2');
+    head.append(el('h3', a.name, 'fs-6 fw-bolder mb-0 text-break'), el('span', `${a.members.length} kênh`, 'badge badge-light-primary fw-bold flex-shrink-0'));
+    card.append(head);
     const members = el('div', null, 'tags'); a.members.forEach(m => members.append(el('span', `${m.source} · ${m.community}`, 'tag')));
     const actions = el('div', null, 'audience-actions'), use = el('button', 'Nghiên cứu nhóm này →');
     use.onclick = () => { select.value = a.id; showPage('explore'); $('discovery-query').focus(); };
@@ -41,17 +47,28 @@ async function loadResearch() {
     });
     actions.append(use); if(!window.businessSession?.enabled || window.businessSession?.user?.role==='Admin')actions.append(remove); card.append(members, actions); list.append(card);
   }
-  if (!audiences.length) list.append(el('p', 'Chưa có nhóm. Chọn vài cộng đồng có cùng nhóm người dùng để bắt đầu.'));
+  if (!audiences.length) list.append(el('p', 'Chưa có nhóm. Chọn vài cộng đồng có cùng nhóm người dùng bên trái để bắt đầu.', 'text-muted fs-7 mb-0 py-4 text-center'));
   const communities = $('research-communities'); communities.replaceChildren();
+  const filterVal = ($('bt-community-filter')?.value || '').trim().toLocaleLowerCase('vi-VN');
   for (const m of catalog.items) {
     const b = el('button', null, 'community-choice'); b.type = 'button';
+    b.dataset.searchText = `${m.source} ${m.community}`.toLocaleLowerCase('vi-VN');
+    if (filterVal && !b.dataset.searchText.includes(filterVal)) b.hidden = true;
     b.append(el('strong', m.community), el('span', `${m.source} · ${m.observedPosts} bài đã lưu`, 'hint'), el('span', '+', 'community-plus'));
     b.setAttribute('aria-label', `Thêm ${m.source} · ${m.community}`);
     b.onclick = () => perform(async () => addAudienceMember(m.source, m.community)); communities.append(b);
     b.disabled=!!window.businessSession?.enabled&&window.businessSession?.user?.role!=='Admin';
   }
-  if (!catalog.items.length) communities.append(el('p', 'Chưa có cộng đồng trong dữ liệu hiện tại. Bạn vẫn có thể nhập tên bên trái.'));
-  $('research-catalog-note').textContent = `Số bài đang còn hạn trong dữ liệu đã thu thập; chưa phản ánh số người dùng hay toàn bộ bài của cộng đồng.${catalog.truncated ? ' Đang hiển thị 200 cộng đồng có nhiều bài nhất.' : ''}`;
+  if (!catalog.items.length) communities.append(el('p', 'Chưa có cộng đồng trong dữ liệu hiện tại. Bạn vẫn có thể nhập tên ở biểu mẫu trên.', 'text-muted fs-8 mb-0'));
+  $('research-catalog-note').textContent = `Số bài đang còn hạn trong dữ liệu đã thu thập; chưa phản ánh toàn bộ bài của cộng đồng.${catalog.truncated ? ' Hiển thị 200 cộng đồng nhiều bài nhất.' : ''}`;
+}
+if ($('bt-community-filter')) {
+  $('bt-community-filter').addEventListener('input', event => {
+    const q = event.target.value.trim().toLocaleLowerCase('vi-VN');
+    document.querySelectorAll('#research-communities .community-choice').forEach(btn => {
+      btn.hidden = Boolean(q && !(btn.dataset.searchText || '').includes(q));
+    });
+  });
 }
 $('audience-add').onclick = () => perform(async () => { addAudienceMember($('audience-source').value, $('audience-community').value); $('audience-community').value = ''; });
 $('audience-form').onsubmit = event => { event.preventDefault(); if ($('audience-save').disabled) return;

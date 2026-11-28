@@ -19,11 +19,19 @@
     try {
       const data = await api('/api/threads/' + encodeURIComponent(id) + '/comment-quality'); if (!current()) return;
       host.replaceChildren();
-      const heading = el('h3','Giá trị thông tin trong bình luận');
-      const summary = el('p',`${data.concreteCandidates}/${data.observed} comment có tín hiệu cụ thể · ${data.contextMissing} thiếu ngữ cảnh · ${data.repeatedComments} có văn bản lặp`,'hint');
-      const note = el('p','Sàng lọc bằng quy tắc, không tốn lượt AI. Điểm ưu tiên đọc chưa phải độ tin cậy; chưa kết luận bot/người. Kết luận cần đối chiếu lời gốc và phản biện.','hint');
-      const details = el('details'), title = el('summary','Xem thang đánh giá từng comment'), list = el('div');
-      details.append(title,list); host.append(heading,summary,note,details);
+      const headRow = el('div',null,'d-flex align-items-center gap-2 mb-2');
+      const sym = el('span',null,'symbol symbol-30px flex-shrink-0');
+      sym.setAttribute('aria-hidden','true');
+      const symLbl = el('span',null,'symbol-label bg-light-success text-success');
+      const symIc = el('i',null,'ki-duotone ki-shield-search fs-4 text-success');
+      symIc.append(el('span',null,'path1'),el('span',null,'path2'));
+      symLbl.append(symIc); sym.append(symLbl);
+      const heading = el('h3','Giá trị thông tin trong bình luận','fs-6 fw-bold mb-0');
+      headRow.append(sym,heading);
+      const summary = el('p',`${data.concreteCandidates}/${data.observed} comment có tín hiệu cụ thể · ${data.contextMissing} thiếu ngữ cảnh · ${data.repeatedComments} có văn bản lặp`,'hint fw-semibold mb-1');
+      const note = el('p','Sàng lọc bằng quy tắc, không tốn lượt AI. Điểm ưu tiên đọc chưa phải độ tin cậy; chưa kết luận bot/người.','hint mb-2');
+      const details = el('details',null,'bt-quality-details'), title = el('summary','Xem thang đánh giá từng comment'), list = el('div',null,'d-grid gap-2 mt-2');
+      details.append(title,list); host.append(headRow,summary,note,details);
       if(!window.ThreadEvidenceWorkspace)window.mountThreadSynthesis?.(host,id,current);
       const render = item => {
         const a = item.assessment, card = el('details',null,'quality-comment');

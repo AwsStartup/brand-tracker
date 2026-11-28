@@ -54,7 +54,7 @@
   async function refreshActiveRoute(routeInfo) {
     if (revalidating) return;
     const session = window.businessSession;
-    if (session?.enabled && !session?.user && !['account', 'pricing'].includes(routeInfo.page)) return;
+    if (session?.enabled && !session?.user && !['account', 'pricing', 'landing'].includes(routeInfo.page)) return;
 
     revalidating = true;
     try {
@@ -86,6 +86,11 @@
       if (page === 'crm' && dirty.has('crm') && window.BrandTrackerCrm?.reload) {
         markFresh('crm');
         tasks.push(Promise.resolve(window.BrandTrackerCrm.reload()).catch(() => {}));
+      }
+      if ((page === 'dashboard' || page === 'launcher') && dirty.size > 0 && window.BrandTrackerDemo10Dashboard?.reload) {
+        dirty.delete('crm');
+        dirty.delete('conversations');
+        tasks.push(Promise.resolve(window.BrandTrackerDemo10Dashboard.reload()).catch(() => {}));
       }
       if (page === 'admin' && session?.user?.role === 'Admin' && dirty.has('admin') && typeof window.loadAdmin === 'function') {
         markFresh('admin');

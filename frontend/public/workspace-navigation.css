@@ -135,6 +135,7 @@ body[data-workspace-mode="graph"] [data-page="graph"] > .page-heading {
 }
 
 /* Collect Mode (Thu thập mới / trực tiếp) */
+body[data-workspace-mode="collect"] section.hero.page-view[data-page="explore"],
 body[data-workspace-mode="collect"] #discovery-submit,
 body[data-workspace-mode="collect"] .research-examples,
 body[data-workspace-mode="collect"] .research-help,
@@ -142,9 +143,14 @@ body[data-workspace-mode="collect"] .research-modes,
 body[data-workspace-mode="collect"] .search-bottom,
 body[data-workspace-mode="collect"] .research-dates,
 body[data-workspace-mode="collect"] .research-scope > label:has(#discovery-source),
-body[data-workspace-mode="collect"] #discovery > .connection,
+body[data-workspace-mode="collect"] #discovery .connection,
 body[data-workspace-mode="collect"] .home-content,
-body[data-workspace-mode="collect"] .search-bottom > span {
+body[data-workspace-mode="collect"] .search-bottom > span,
+body[data-workspace-mode="collect"] #discovery .bt-discovery-card-head > .badge {
+  display: none !important;
+}
+
+body:not([data-workspace-mode="collect"]) .bt-collect-only-bar {
   display: none !important;
 }
 
@@ -356,7 +362,10 @@ body[data-workspace-section="brands"] #crm-view-brands > .crm-toolbar > button {
   display: none;
 }
 
-/* Brands section: hide case metrics, hide "Vấn đề mới" button, show brands view */
+/* Brands section: hide case metrics & redundant crm-header actions (portfolio hero owns "+ Thêm thương hiệu"), show brands view */
+body[data-workspace-section="brands"] #crm-workspace .crm-header,
+body[data-workspace-section="brands"] #crm-refresh-btn,
+body[data-workspace-section="brands"] #crm-new-brand-btn,
 body[data-workspace-section="brands"] #crm-summary-strip,
 body[data-workspace-section="brands"] .crm-summary-strip,
 body[data-workspace-section="brands"] #crm-new-case-btn,
@@ -366,10 +375,6 @@ body[data-workspace-section="brands"] #crm-view-cases {
 
 body[data-workspace-section="brands"] #crm-view-brands {
   display: block !important;
-}
-
-body[data-workspace-section="brands"] #crm-new-brand-btn {
-  display: inline-flex !important;
 }
 
 /* Cases section: show case metrics, hide "Thương hiệu mới" button, show cases view */

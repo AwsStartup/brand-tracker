@@ -1,7 +1,6 @@
 /**
  * BrandTracker UI — Collection Workspace & Result Views
- * Twenty CRM inspired compact utility presentation
- * Strictly Vanilla DOM/JS — No frameworks, dependencies, network, or storage
+ * Owns collection forms, result controls, and their contract with Metronic status widgets.
  */
 (function(window) {
   'use strict';
@@ -101,17 +100,42 @@
       var mainCol = document.createElement('div');
       mainCol.className = 'bt-workspace-main';
 
-      function createSlotSection(slotKey, headingText, sectionClass) {
+      function makeKiSymbol(iconName, paths, tone) {
+        var sym = document.createElement('span');
+        sym.className = 'symbol symbol-30px flex-shrink-0';
+        sym.setAttribute('aria-hidden', 'true');
+        var lbl = document.createElement('span');
+        lbl.className = 'symbol-label bg-light-' + tone + ' text-' + tone;
+        var ic = document.createElement('i');
+        ic.className = 'ki-duotone ki-' + iconName + ' fs-4 text-' + tone;
+        for (var p = 1; p <= paths; p++) {
+          var sp = document.createElement('span');
+          sp.className = 'path' + p;
+          ic.appendChild(sp);
+        }
+        lbl.appendChild(ic);
+        sym.appendChild(lbl);
+        return sym;
+      }
+
+      function createSlotSection(slotKey, headingText, sectionClass, iconSpec, tipText) {
         var section = document.createElement('section');
         section.className = 'bt-workspace-section ' + (sectionClass || '');
         section.setAttribute('data-slot', slotKey);
 
         var secHeader = document.createElement('div');
-        secHeader.className = 'bt-section-header';
+        secHeader.className = 'bt-section-header d-flex align-items-center gap-2';
+
+        if (iconSpec) {
+          secHeader.appendChild(makeKiSymbol(iconSpec.name, iconSpec.paths, iconSpec.tone));
+        }
 
         var heading = document.createElement('h2');
-        heading.className = 'bt-section-heading';
+        heading.className = 'bt-section-heading d-inline-flex align-items-center';
         heading.textContent = headingText;
+        if (tipText && window.btMetronicPopover) {
+          heading.appendChild(window.btMetronicPopover(tipText));
+        }
 
         secHeader.appendChild(heading);
         section.appendChild(secHeader);
@@ -123,11 +147,21 @@
         return { section: section, slot: slotEl };
       }
 
-      var scopeSlotDef = createSlotSection('scope', 'Phạm vi thương hiệu', 'bt-section-scope');
-      var querySlotDef = createSlotSection('query', 'Cấu hình truy vấn', 'bt-section-query');
-      var sourcesSlotDef = createSlotSection('sources', 'Nguồn dữ liệu và nền tảng', 'bt-section-sources');
-      var limitsSlotDef = createSlotSection('limits', 'Giới hạn thu thập', 'bt-section-limits');
-      var advancedSlotDef = createSlotSection('advanced', 'Cài đặt nâng cao', 'bt-section-advanced');
+      var scopeSlotDef = createSlotSection('scope', 'Hồ sơ nhận diện', 'bt-section-scope', { name: 'shield-tick', paths: 2, tone: 'primary' });
+      var querySlotDef = createSlotSection('query', 'Truy vấn', 'bt-section-query', { name: 'magnifier', paths: 2, tone: 'info' });
+      var sourcesSlotDef = createSlotSection('sources', 'Nền tảng', 'bt-section-sources', { name: 'abstract-26', paths: 2, tone: 'success' });
+      var limitsSlotDef = createSlotSection('limits', 'Giới hạn', 'bt-section-limits', { name: 'slider-horizontal-2', paths: 3, tone: 'warning' }, 'Mỗi lượt tính 1 lượt tìm trực tiếp (tối đa 50 bình luận/bài; tự hoàn lượt nếu không tìm được bài khả dụng). Bật Tổng hợp AI dùng thêm tối đa 1 lượt nghiên cứu.');
+      var advancedSlotDef = createSlotSection('advanced', 'URL bổ sung', 'bt-section-advanced', { name: 'fasten', paths: 2, tone: 'primary' });
+
+      var topPairGrid = document.createElement('div');
+      topPairGrid.className = 'bt-collect-pair-grid bt-collect-top-pair';
+      topPairGrid.appendChild(scopeSlotDef.section);
+      topPairGrid.appendChild(querySlotDef.section);
+
+      var bottomPairGrid = document.createElement('div');
+      bottomPairGrid.className = 'bt-collect-pair-grid bt-collect-bottom-pair';
+      bottomPairGrid.appendChild(limitsSlotDef.section);
+      bottomPairGrid.appendChild(advancedSlotDef.section);
 
       var footerSec = document.createElement('div');
       footerSec.className = 'bt-workspace-footer';
@@ -135,62 +169,19 @@
       footerSlotEl.className = 'bt-slot-container bt-slot-footer';
       footerSec.appendChild(footerSlotEl);
 
-      mainCol.appendChild(scopeSlotDef.section);
-      mainCol.appendChild(querySlotDef.section);
+      mainCol.appendChild(topPairGrid);
       mainCol.appendChild(sourcesSlotDef.section);
-      mainCol.appendChild(limitsSlotDef.section);
-      mainCol.appendChild(advancedSlotDef.section);
-      mainCol.appendChild(footerSec);
+      mainCol.appendChild(bottomPairGrid);
 
       var sidebarCol = document.createElement('aside');
       sidebarCol.className = 'bt-workspace-sidebar';
 
-      var sidebarCard = document.createElement('div');
-      sidebarCard.className = 'bt-sidebar-card';
+      var scopeSummaryHost = document.createElement('div');
+      scopeSummaryHost.className = 'bt-sidebar-scope-host';
+      scopeSummaryHost.appendChild(window.BrandTrackerMetronic.collectionScope({}));
 
-      var sidebarHeading = document.createElement('h2');
-      sidebarHeading.className = 'bt-sidebar-heading';
-      sidebarHeading.textContent = 'Tổng quan phạm vi';
-
-      var summaryList = document.createElement('div');
-      summaryList.className = 'bt-sidebar-summary-list';
-
-      function createSummaryRow(labelText) {
-        var row = document.createElement('div');
-        row.className = 'bt-summary-row';
-
-        var lbl = document.createElement('span');
-        lbl.className = 'bt-summary-label';
-        lbl.textContent = labelText;
-
-        var val = document.createElement('span');
-        val.className = 'bt-summary-val';
-        val.textContent = '—';
-
-        row.appendChild(lbl);
-        row.appendChild(val);
-        return { row: row, val: val };
-      }
-
-      var identityRow = createSummaryRow('Định danh thương hiệu');
-      var platformsRow = createSummaryRow('Nền tảng hoạt động');
-      var resultsRow = createSummaryRow('Kết quả mỗi nguồn');
-      var postsRow = createSummaryRow('Bài viết mỗi nguồn');
-      var statusRow = createSummaryRow('Trạng thái thiết lập');
-
-      summaryList.appendChild(identityRow.row);
-      summaryList.appendChild(platformsRow.row);
-      summaryList.appendChild(resultsRow.row);
-      summaryList.appendChild(postsRow.row);
-      summaryList.appendChild(statusRow.row);
-
-      var platformsChipList = document.createElement('div');
-      platformsChipList.className = 'bt-sidebar-platforms-chips';
-      summaryList.appendChild(platformsChipList);
-
-      sidebarCard.appendChild(sidebarHeading);
-      sidebarCard.appendChild(summaryList);
-      sidebarCol.appendChild(sidebarCard);
+      sidebarCol.appendChild(scopeSummaryHost);
+      sidebarCol.appendChild(footerSec);
 
       layout.appendChild(mainCol);
       layout.appendChild(sidebarCol);
@@ -207,38 +198,7 @@
       };
 
       function update(model) {
-        model = model || {};
-        identityRow.val.textContent = model.identityLabel || 'Chưa chọn';
-
-        while (platformsChipList.firstChild) {
-          platformsChipList.removeChild(platformsChipList.firstChild);
-        }
-
-        var platCount = 0;
-        if (Array.isArray(model.platforms)) {
-          platCount = model.platforms.length;
-          for (var i = 0; i < model.platforms.length; i++) {
-            var p = model.platforms[i];
-            var chip = document.createElement('span');
-            chip.className = 'bt-platform-chip';
-            chip.textContent = typeof p === 'string' ? p : (p.name || p.id || 'Nguồn');
-            platformsChipList.appendChild(chip);
-          }
-        } else if (typeof model.platforms === 'number') {
-          platCount = model.platforms;
-        }
-        platformsRow.val.textContent = String(platCount);
-
-        resultsRow.val.textContent = model.resultsPerPlatform != null ? String(model.resultsPerPlatform) : '0';
-        postsRow.val.textContent = model.postsPerPlatform != null ? String(model.postsPerPlatform) : '0';
-
-        if (model.busy) {
-          statusRow.val.textContent = 'Đang xử lý';
-          statusRow.val.className = 'bt-summary-val bt-status-busy';
-        } else {
-          statusRow.val.textContent = model.statusLabel || 'Chưa sẵn sàng';
-          statusRow.val.className = 'bt-summary-val ' + (model.ready ? 'bt-status-ready' : 'bt-status-pending');
-        }
+        scopeSummaryHost.replaceChildren(window.BrandTrackerMetronic.collectionScope(model || {}));
       }
 
       function dispose() {
@@ -286,8 +246,6 @@
       root.appendChild(srStatus);
 
       var errorAlert = document.createElement('div');
-      errorAlert.className = 'bt-error-alert';
-      errorAlert.setAttribute('role', 'alert');
       errorAlert.hidden = true;
       root.appendChild(errorAlert);
 
@@ -301,8 +259,7 @@
       resultTitle.className = 'bt-result-title';
       headerLeft.appendChild(resultTitle);
       var stateBadge = document.createElement('span');
-      stateBadge.className = 'bt-state-badge bt-state-idle';
-      stateBadge.textContent = 'Khởi tạo';
+      stateBadge.appendChild(window.BrandTrackerMetronic.collectionStatus({state:'idle',label:'Khởi tạo'}));
       headerLeft.appendChild(stateBadge);
 
       var contextMeta = document.createElement('div');
@@ -337,32 +294,6 @@
       var metricsBar = document.createElement('div');
       metricsBar.className = 'bt-metrics-bar';
 
-      function createMetricItem(labelText) {
-        var card = document.createElement('div');
-        card.className = 'bt-metric-card';
-
-        var lbl = document.createElement('span');
-        lbl.className = 'bt-metric-label';
-        lbl.textContent = labelText;
-
-        var val = document.createElement('span');
-        val.className = 'bt-metric-value';
-        val.textContent = '0';
-
-        card.appendChild(lbl);
-        card.appendChild(val);
-        return { card: card, val: val };
-      }
-
-      var metricPlatforms = createMetricItem('Nền tảng');
-      var metricFound = createMetricItem('Tìm thấy');
-      var metricCollected = createMetricItem('Đã thu thập');
-      var metricEvidence = createMetricItem('Bằng chứng');
-
-      metricsBar.appendChild(metricPlatforms.card);
-      metricsBar.appendChild(metricFound.card);
-      metricsBar.appendChild(metricCollected.card);
-      metricsBar.appendChild(metricEvidence.card);
       root.appendChild(metricsBar);
 
       var controlsBar = document.createElement('div');
@@ -874,8 +805,10 @@
         root.setAttribute('data-state', String(stateKey).toLowerCase());
         resultTitle.textContent = 'Tìm trực tiếp · ' + (currentModel.stateLabel || stateKey);
 
-        stateBadge.className = 'bt-state-badge bt-state-' + String(stateKey).toLowerCase();
-        stateBadge.textContent = currentModel.stateLabel || currentModel.state || 'Khởi tạo';
+        stateBadge.replaceChildren(window.BrandTrackerMetronic.collectionStatus({
+          state: String(stateKey),
+          label: currentModel.stateLabel || currentModel.state || 'Khởi tạo'
+        }));
 
         if (stateKey !== lastAnnouncedState) {
           lastAnnouncedState = stateKey;
@@ -893,12 +826,11 @@
           contextMeta.appendChild(covTag);
         }
 
+        errorAlert.hidden = !currentModel.error;
         if (currentModel.error) {
-          errorAlert.textContent = currentModel.error;
-          errorAlert.hidden = false;
+          errorAlert.replaceChildren(window.BrandTrackerMetronic.collectionAlert(String(currentModel.error)));
         } else {
-          errorAlert.textContent = '';
-          errorAlert.hidden = true;
+          errorAlert.replaceChildren();
         }
 
         if (isRunningState(stateKey)) {
@@ -921,10 +853,14 @@
           if (platforms[i].collected != null) totalCollected += Number(platforms[i].collected) || 0;
         }
 
-        metricPlatforms.val.textContent = String(platforms.length);
-        metricFound.val.textContent = String(totalFound);
-        metricCollected.val.textContent = String(totalCollected);
-        metricEvidence.val.textContent = String(evidence.length);
+        var metricsWidget = window.BrandTrackerMetronic.collectionMetrics([
+          { label: 'Nền tảng', value: String(platforms.length) },
+          { label: 'Tìm thấy', value: String(totalFound) },
+          { label: 'Đã thu thập', value: String(totalCollected) },
+          { label: 'Bằng chứng', value: String(evidence.length) }
+        ]);
+        metricsWidget.style.display = 'contents';
+        metricsBar.replaceChildren(metricsWidget);
 
         var savedFilter = currentFilterPlatform;
         while (filterSelect.firstChild) {

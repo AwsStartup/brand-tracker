@@ -4,9 +4,10 @@
  const number=v=>Number(v).toLocaleString('vi-VN');
  function mount(){
   if(panel)return;const sources=document.querySelector('[data-page="sources"]');if(!sources)return;
-  panel=el('details',null,'panel data-recovery');panel.id='data-recovery';panel.append(el('summary','Khôi phục dữ liệu lịch sử'));
+  const slot=document.getElementById('bt-sources-recovery-slot')||sources;
+  panel=el('details',null,'panel data-recovery card card-flush');panel.id='data-recovery';panel.append(el('summary','Khôi phục dữ liệu lịch sử'));
   panel.append(el('p','Phục hồi bằng chứng từ snapshot đã kiểm tra hoặc crawl lại bài. Nội dung đã xóa/gỡ/ẩn không được dựng lại từ backup; thời điểm quan sát cũ được giữ.','hint'));
-  refresh=el('button','Kiểm tra dữ liệu','secondary');refresh.type='button';status=el('p',null,'hint');status.setAttribute('role','status');body=el('div');panel.append(refresh,status,body);sources.append(panel);
+  refresh=el('button','Kiểm tra dữ liệu','secondary');refresh.type='button';status=el('p',null,'hint');status.setAttribute('role','status');body=el('div');panel.append(refresh,status,body);slot.append(panel);
   refresh.onclick=()=>load();panel.addEventListener('toggle',()=>{if(panel.open)load();else version++;});
  }
  async function load(){

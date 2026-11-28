@@ -1,7 +1,7 @@
 /* Mounts the React 19 + Twenty UI Crawl API & Cookie Session Vault in /admin/system-config and /sources. */
 (() => {
   'use strict';
-  const bundleVersion = '20261125-crawlvault2';
+  const bundleVersion = '20261127-metronic95-r3';
   let host = null, view = null, actor = null, activeSurface = null, seq = 0;
   let busy = false, providers = [], sessions = [], billing = null, message = '', error = '', loadingBundle = null, scheduled = false;
 
@@ -12,7 +12,6 @@
     if (!isAdmin()) return null;
     const route = document.body.dataset.workspaceRoute || '';
     if (route === 'admin/system-config' && !document.querySelector('[data-page="admin"]')?.hidden) return 'admin';
-    if (route === 'sources' && !document.querySelector('[data-page="sources"]')?.hidden) return 'sources';
     return null;
   }
 

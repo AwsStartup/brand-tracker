@@ -10,10 +10,10 @@
     };
     const brands = document.createElement('select');
     brands.id = 'collection-brand';
-    field('Hồ sơ thương hiệu', brands);
+    field('Hồ sơ', brands);
     const query = document.createElement('select');
     query.id = 'collection-brand-query';
-    field('Truy vấn đã duyệt', query);
+    field('Mẫu truy vấn', query);
     const status = document.createElement('p');
     status.className = 'bt-collection-query-preview';
     status.setAttribute('role', 'status');
@@ -44,7 +44,7 @@
       if (!id) {
         phase = 'Manual';
         focus.value = manualFocus;
-        status.textContent = 'Nhập tên ở trên hoặc chọn hồ sơ đã lưu để dùng từ khóa đã duyệt.';
+        status.textContent = 'Đang nhập tên thủ công.';
         notify();
         return;
       }
@@ -76,7 +76,7 @@
         phase = 'Ready';
         query.disabled = false;
         focus.value = saved.definition.canonicalName;
-        status.textContent = 'Hồ sơ v' + saved.revision + ' · ' + choices.length + ' truy vấn đã duyệt. Mỗi nguồn dùng truy vấn đang chọn.';
+        status.textContent = 'Hồ sơ v' + saved.revision + ' · ' + choices.length + ' truy vấn đã duyệt.';
         notify();
       } catch (error) {
         if (ticket !== generation || actor !== actorId()) return;

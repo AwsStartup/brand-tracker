@@ -13,11 +13,18 @@ function showPage(name, updateUrl = true) {
   if (route.threadId && !currentThreadId) currentThreadId = route.threadId;
   name = route.page;
   const session = window.businessSession;
-  if (session?.enabled && ((!session.user && !['account', 'pricing'].includes(name)) || (session.user?.role !== 'Admin' && ['admin', 'sources', 'audiences'].includes(name)))) {
+  if (session?.enabled && session.user && (name === 'landing' || route.authView)) {
+    route = BrandTrackerRoutes.resolve('dashboard');
+    name = route.page;
+  } else if (session?.enabled && ((!session.user && !['account', 'pricing', 'landing'].includes(name)) || (session.user?.role !== 'Admin' && ['admin', 'sources', 'audiences'].includes(name)))) {
     route = BrandTrackerRoutes.resolve('account');
+    name = route.page;
   }
   if (route.page === 'thread' && !currentThreadId) route = BrandTrackerRoutes.resolve('conversations');
   name = route.page;
+  if (name === 'account' && !session?.user && window.BrandTrackerAuthUi?.setMode) {
+    window.BrandTrackerAuthUi.setMode(route.authView || 'signin');
+  }
   if (activePage !== 'thread' && name === 'thread') returnPage = document.body.dataset.workspaceRoute || activePage;
   activePage = name;
   document.body.dataset.workspaceRoute = route.route;
@@ -97,15 +104,20 @@ function renderHomeRecent(items) {
   const area = $('home-recent'); if (!area) return; area.replaceChildren();
   const posts = [...new Map(items.filter(x => x.postId && x.contextAvailable).map(x => [x.postId, x])).values()].slice(0, 4);
   for (const item of posts) {
-    const card = el('article', null, 'recent-card'), top = el('div', null, 'card-top');
-    top.append(el('span', item.source === 'fixture' ? 'DỮ LIỆU MÔ PHỎNG' : item.source.toUpperCase(), 'source-badge'), el('span', item.community || 'Hội thoại', 'hint'));
-    const button = el('button', 'Mở hội thoại →', 'text-button'); button.onclick = () => perform(() => openThread(item.postId));
-    const bottom = el('div', null, 'card-bottom'); bottom.append(el('span', 'Nội dung đã thu thập', 'hint'), button);
-    card.append(top, el('h3', item.title || 'Hội thoại chưa có tiêu đề'), el('p', item.snippet || 'Mở hội thoại để đọc nội dung và các phản hồi.', 'recent-excerpt'), bottom); area.append(card);
+    area.append(window.BrandTrackerMetronic.recentConversationCard({
+      title: item.title || 'Hội thoại chưa có tiêu đề',
+      source: item.source === 'fixture' ? 'DỮ LIỆU MÔ PHỎNG' : String(item.source || '').toUpperCase(),
+      community: item.community || 'Hội thoại',
+      snippet: item.snippet || 'Mở hội thoại để đọc nội dung và các phản hồi.',
+      open: () => perform(() => openThread(item.postId))
+    }));
   }
   if (!posts.length) {
-    const empty = el('div', null, 'empty'); empty.append(el('h3', 'Không gian nghiên cứu đang chờ dữ liệu'), el('p', 'Thêm một bài viết Reddit hoặc video YouTube để bắt đầu.'));
-    const button = el('button', 'Thêm nguồn dữ liệu →'); button.dataset.nav = 'sources'; empty.append(button); area.append(empty);
+    area.append(window.BrandTrackerMetronic.feedbackEmpty({
+      title: 'Không gian nghiên cứu đang chờ dữ liệu',
+      description: 'Thêm một bài viết Reddit hoặc video YouTube để bắt đầu.',
+      home: true
+    }));
   }
 }
 function updateDiscoverySummary(result) {

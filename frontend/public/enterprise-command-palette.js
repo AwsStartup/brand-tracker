@@ -3,6 +3,8 @@
   'use strict';
 
   const COMMANDS = [
+    { id: 'dashboard', label: 'Tổng quan Dashboard Demo 10', section: 'Dashboards', path: '/dashboard', keywords: 'dashboard tong quan kpi xu huong calendar' },
+    { id: 'launcher', label: 'Trung tâm khởi chạy (Launcher)', section: 'Dashboards', path: '/launcher', keywords: 'launcher trung tam khoi chay bat dau' },
     { id: 'brands', label: 'Danh bạ thương hiệu', section: 'Không gian làm việc', path: '/brands', keywords: 'thuong hieu brands ho so keyword' },
     { id: 'collect', label: 'Thu thập phản hồi mới (API / URL / Playwright)', section: 'Theo dõi & thu thập', path: '/collect', keywords: 'thu thap crawl search api youtube tiktok facebook' },
     { id: 'research', label: 'Chủ đề đang theo dõi định kỳ', section: 'Theo dõi & thu thập', path: '/research', keywords: 'tracker theo doi dinh ky monitor' },
@@ -15,7 +17,8 @@
     { id: 'account', label: 'Tài khoản, bảo mật & thông báo', section: 'Tài khoản', path: '/account', keywords: 'tai khoan dang nhap mat khau thong bao' },
     { id: 'sources', label: 'Nguồn dữ liệu, API Free Trial & Cookie Vault', section: 'Quản trị nguồn', path: '/sources', adminOnly: true, keywords: 'nguon api key cookie playwright quota' },
     { id: 'admin/system-config', label: 'Trung tâm cấu hình hệ thống & AI', section: 'Quản trị', path: '/admin/system-config', adminOnly: true, keywords: 'admin cau hinh system config bedrock openai' },
-    { id: 'admin/payments', label: 'Đối soát thanh toán SePay & VNPay', section: 'Quản trị', path: '/admin/payments', adminOnly: true, keywords: 'admin doi soat thanh toan don hang' }
+    { id: 'admin/payments', label: 'Đối soát thanh toán SePay & VNPay', section: 'Quản trị', path: '/admin/payments', adminOnly: true, keywords: 'admin doi soat thanh toan don hang' },
+    { id: 'admin/widgets', label: 'Thư viện 175 Widget Metronic Demo 10', section: 'Quản trị', path: '/admin/widgets', adminOnly: true, keywords: 'admin widget demo 10 m001 m175 thu vien' }
   ];
 
   let backdrop = null, input = null, list = null, selectedIndex = 0, visibleItems = [];
@@ -156,6 +159,7 @@
       pill.type = 'button';
       pill.id = 'toolbar-url-pill';
       pill.className = 'bt-url-pill';
+      pill.dataset.btExpert = 'true';
       pill.title = 'Sao chép đường dẫn trực tiếp của màn hình này';
       pill.textContent = location.pathname === '/' ? '/brands' : location.pathname;
       pill.onclick = async () => {
@@ -174,6 +178,7 @@
       cmdBtn.type = 'button';
       cmdBtn.id = 'cmd-palette-trigger';
       cmdBtn.className = 'bt-cmd-trigger';
+      cmdBtn.dataset.btExpert = 'true';
       cmdBtn.setAttribute('aria-label', 'Mở bảng điều hướng nhanh (Alt + K)');
       cmdBtn.innerHTML = '<span>Điều hướng</span><kbd>Alt K</kbd>';
       cmdBtn.onclick = openPalette;

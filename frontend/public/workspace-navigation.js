@@ -92,13 +92,13 @@
     let tabs = [];
     if (section === 'collection') {
       tabs = [
-        { route: 'research', label: 'Theo dõi', icon: 'radar', isPrimary: true },
-        { route: 'collect', label: 'Thu thập mới', icon: 'plus', isPrimary: false },
+        { route: 'research', label: 'Thu thập tự động', icon: 'radar', isPrimary: true },
+        { route: 'collect', label: 'Thu thập thủ công', icon: 'plus', isPrimary: false },
         { route: 'collected', label: 'Kết quả thu thập', icon: 'layers', isPrimary: false }
       ];
       if (isAdminOrNoAccount) {
-        tabs.push({ route: 'sources', label: 'Nguồn & vận hành', icon: 'database', isPrimary: false });
-        tabs.push({ route: 'audiences', label: 'Nhóm nguồn', icon: 'users', isPrimary: false });
+        tabs.push({ route: 'sources', label: 'Kỹ thuật nguồn (Admin)', icon: 'database', isPrimary: false });
+        tabs.push({ route: 'audiences', label: 'Nhóm cộng đồng', icon: 'users', isPrimary: false });
       }
     } else if (section === 'analysis') {
       tabs = [

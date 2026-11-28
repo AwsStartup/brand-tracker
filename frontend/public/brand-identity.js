@@ -566,6 +566,48 @@
 
     if (activeTab === 'preview') renderPreviewTab();
     if (activeTab === 'queries') renderQueriesTab();
+    syncProjectNavbarStats();
+  }
+
+  function computeSetupMetrics() {
+    const hasCanonical = Boolean(activeDraft.canonicalName && activeDraft.canonicalName.trim());
+    const totalAliases = activeDraft.aliases.length;
+    const approvedAliases = activeDraft.aliases.filter((a) => a.status === 'Approved' && a.value && a.value.trim()).length;
+    const ctxCount = activeDraft.contextTerms.length;
+    const exclCount = activeDraft.exclusions.length;
+    const domCount = activeDraft.domains.length;
+    let score = 0;
+    if (hasCanonical) score += 30;
+    if (activeDraft.reviewStatus === 'Approved') score += 25;
+    if (approvedAliases > 0) score += 20;
+    if (ctxCount + exclCount > 0) score += 15;
+    if (domCount > 0) score += 10;
+    return {
+      hasCanonical,
+      totalAliases,
+      approvedAliases,
+      ctxCount,
+      exclCount,
+      domCount,
+      totalRules: ctxCount + exclCount + domCount,
+      score: Math.min(100, score)
+    };
+  }
+
+  function syncProjectNavbarStats() {
+    const m = computeSetupMetrics();
+    const revEl = document.getElementById('bi-stat-rev');
+    const aliasEl = document.getElementById('bi-stat-aliases');
+    const rulesEl = document.getElementById('bi-stat-rules');
+    const statusBadge = document.getElementById('bi-header-status-badge');
+    if (revEl) revEl.textContent = currentRevision > 0 ? `v${currentRevision}` : 'Chưa lưu (v0)';
+    if (aliasEl) aliasEl.textContent = `${m.approvedAliases} / ${m.totalAliases} đã duyệt`;
+    if (rulesEl) rulesEl.textContent = `${m.totalRules} quy tắc`;
+    if (statusBadge) {
+      const approved = activeDraft.reviewStatus === 'Approved';
+      statusBadge.className = `bi-badge ${approved ? 'bi-badge-success' : 'bi-badge-warning'}`;
+      statusBadge.textContent = approved ? 'Đã duyệt (Approved)' : 'Bản nháp (Draft)';
+    }
   }
 
   // --- Dialog Lifecycle & Navigation (Task 1 & Item 4) ---
@@ -627,32 +669,94 @@
     clearElement(dialog);
 
     const brandName = currentBrand?.name || 'Thương hiệu';
+    const monogram = (String(brandName).match(/[\p{L}\p{N}]/u)?.[0] || 'B').toLocaleUpperCase('vi');
 
+    // Authentic Metronic Demo 10 Project Detail Shell (apps/projects/project.html lines 5134-5404)
+    // Strictly zero <img> elements inside #brand-identity-dialog per security/DOM contract.
     const shell = biEl('div', { className: 'bi-shell' },
-      biEl('header', { className: 'bi-header' },
-        biEl('div', { className: 'bi-title-group' },
-          biEl('span', { className: 'bi-eyebrow' }, 'PHÂN HỆ THƯƠNG HIỆU · NHẬN DIỆN THƯƠNG HIỆU'),
-          biEl('h2', { id: 'bi-dialog-title', className: 'bi-title' }, `Cấu hình nhận diện: ${brandName}`),
-          biEl('p', { className: 'bi-subtitle' }, 'Hồ sơ được lưu để kiểm tra và chuẩn bị truy vấn. Lượt thu thập hiện chưa sử dụng hồ sơ này.')
-        ),
-        biEl('button', {
-          type: 'button',
-          className: 'bi-btn-close',
-          'aria-label': 'Đóng',
-          id: 'bi-dialog-close-btn',
-          onClick: () => attemptClose()
-        }, biIcon('close', 14))
-      ),
+      biEl('header', { className: 'bi-project-navbar' },
+        biEl('div', { className: 'bi-project-top' },
+          biEl('div', { className: 'bi-project-emblem', 'aria-hidden': 'true' },
+            biEl('span', { className: 'bi-project-monogram' }, monogram)
+          ),
+          biEl('div', { className: 'bi-project-info' },
+            biEl('div', { className: 'bi-project-headbar' },
+              biEl('div', { className: 'bi-title-group' },
+                biEl('span', { className: 'bi-eyebrow' }, 'DỰ ÁN THƯƠNG HIỆU · THIẾT LẬP NHẬN DIỆN & TRUY VẤN'),
+                biEl('div', { className: 'bi-title-row' },
+                  biEl('h2', { id: 'bi-dialog-title', className: 'bi-title' }, `Cấu hình nhận diện: ${brandName}`),
+                  biEl('span', {
+                    id: 'bi-header-status-badge',
+                    className: `bi-badge ${activeDraft.reviewStatus === 'Approved' ? 'bi-badge-success' : 'bi-badge-warning'}`
+                  }, activeDraft.reviewStatus === 'Approved' ? 'Đã duyệt (Approved)' : 'Bản nháp (Draft)')
+                ),
+                biEl('p', { className: 'bi-subtitle' }, 'Thiết lập tên chuẩn, biến thể sản phẩm, từ khóa ngữ cảnh/loại trừ và kiểm thử kế hoạch truy vấn đa nền tảng.')
+              ),
+              biEl('div', { className: 'bi-project-actions' },
+                biEl('button', {
+                  type: 'button',
+                  className: 'bi-btn bi-btn-secondary bi-btn-sm',
+                  onClick: () => {
+                    if (!currentBrand) return;
+                    const b = { id: currentBrand.id, name: activeDraft.canonicalName || currentBrand.name };
+                    attemptClose();
+                    if (!isOpen) window.BrandTrackerGoldenFlow?.setupAutoWatch(b);
+                  }
+                }, 'Cài tự động'),
+                biEl('button', {
+                  type: 'button',
+                  className: 'bi-btn bi-btn-primary bi-btn-sm',
+                  onClick: () => {
+                    if (!currentBrand) return;
+                    const b = { id: currentBrand.id, name: activeDraft.canonicalName || currentBrand.name };
+                    attemptClose();
+                    if (!isOpen) window.BrandTrackerGoldenFlow?.collectManual(b);
+                  }
+                }, 'Thu thập ngay'),
+                biEl('button', {
+                  type: 'button',
+                  className: 'bi-btn-close',
+                  'aria-label': 'Đóng',
+                  id: 'bi-dialog-close-btn',
+                  onClick: () => attemptClose()
+                }, biIcon('close', 16))
+              )
+            ),
 
-      biEl('nav', {
-        className: 'bi-tabs-nav',
-        role: 'tablist',
-        'aria-label': 'Phân hệ nhận diện thương hiệu'
-      },
-        biEl('button', {
-          type: 'button',
-          role: 'tab',
-          id: 'bi-tab-btn-profile',
+            // 3 Dashed Project Stat Boxes + Channel Badges (apps/projects/project.html lines 5260-5355)
+            biEl('div', { className: 'bi-project-stats-row' },
+              biEl('div', { className: 'bi-dashed-stat' },
+                biEl('div', { className: 'bi-dashed-stat-val', id: 'bi-stat-rev' }, currentRevision > 0 ? `v${currentRevision}` : 'Chưa lưu (v0)'),
+                biEl('div', { className: 'bi-dashed-stat-lbl' }, 'Phiên bản cấu hình')
+              ),
+              biEl('div', { className: 'bi-dashed-stat' },
+                biEl('div', { className: 'bi-dashed-stat-val', id: 'bi-stat-aliases' }, '0 / 0 đã duyệt'),
+                biEl('div', { className: 'bi-dashed-stat-lbl' }, 'Biến thể & Sản phẩm')
+              ),
+              biEl('div', { className: 'bi-dashed-stat' },
+                biEl('div', { className: 'bi-dashed-stat-val', id: 'bi-stat-rules' }, '0 quy tắc'),
+                biEl('div', { className: 'bi-dashed-stat-lbl' }, 'Ngữ cảnh · Loại trừ · Domain')
+              ),
+              biEl('div', { className: 'bi-channel-pills', 'aria-hidden': 'true' },
+                biEl('span', { className: 'bi-channel-dot bi-ch-fb', title: 'Facebook' }, 'FB'),
+                biEl('span', { className: 'bi-channel-dot bi-ch-tt', title: 'TikTok' }, 'TT'),
+                biEl('span', { className: 'bi-channel-dot bi-ch-yt', title: 'YouTube' }, 'YT'),
+                biEl('span', { className: 'bi-channel-dot bi-ch-th', title: 'Threads' }, 'TH'),
+                biEl('span', { className: 'bi-channel-dot bi-ch-rd', title: 'Reddit' }, 'RD')
+              )
+            )
+          )
+        ),
+
+        biEl('nav', {
+          className: 'bi-tabs-nav',
+          role: 'tablist',
+          'aria-label': 'Phân hệ nhận diện thương hiệu'
+        },
+          biEl('button', {
+            type: 'button',
+            role: 'tab',
+            id: 'bi-tab-btn-profile',
           className: `bi-tab-btn ${activeTab === 'profile' ? 'is-active' : ''}`,
           'aria-selected': activeTab === 'profile' ? 'true' : 'false',
           'aria-controls': 'bi-tab-panel-profile',
@@ -689,6 +793,7 @@
           tabIndex: activeTab === 'history' ? 0 : -1,
           onClick: () => switchTab('history')
         }, 'Lịch sử')
+      )
       ),
 
       biEl('div', { id: 'bi-live-status', className: 'bi-sr-only', role: 'status', 'aria-live': 'polite' }),
@@ -948,34 +1053,78 @@
     const noticeArea = biEl('div', { id: 'bi-profile-notice', hidden: true });
     container.appendChild(noticeArea);
 
-    // Meta bar
-    container.appendChild(
-      biEl('div', { className: 'bi-meta-bar' },
-        biEl('div', { className: 'bi-meta-item' },
-          biEl('strong', {}, 'Phiên bản: '),
-          biEl('span', { id: 'bi-meta-revision-label' }, currentRevision > 0 ? `v${currentRevision}` : 'Chưa lưu (v0)')
+    syncProjectNavbarStats();
+    const metrics = computeSetupMetrics();
+    const radius = 38;
+    const circumference = +(2 * Math.PI * radius).toFixed(1);
+    const dashOffset = +((circumference * (100 - metrics.score)) / 100).toFixed(1);
+
+    // Overview Summary Grid (apps/projects/project.html Tasks Summary + apps/projects/files.html Seed Templates)
+    const overviewGrid = biEl('div', { className: 'bi-overview-grid' },
+      // Col 1: Setup Readiness Summary Card (project.html lines 5410-5490)
+      biEl('section', { className: 'bi-card bi-summary-card' },
+        biEl('div', { className: 'bi-card-header' },
+          biEl('div', {},
+            biEl('h3', { className: 'bi-card-title' }, 'Mức độ hoàn thiện nhận diện'),
+            biEl('p', { className: 'bi-card-desc' }, 'Tổng hợp các thành phần định danh đang có trong bản nháp')
+          ),
+          biEl('span', { id: 'bi-meta-revision-label', className: 'bi-badge bi-badge-info' }, currentRevision > 0 ? `v${currentRevision}` : 'Chưa lưu (v0)')
         ),
-        biEl('div', { className: 'bi-meta-divider' }),
-        biEl('div', { className: 'bi-meta-item' },
-          biEl('strong', {}, 'Trạng thái: '),
-          biEl('span', {
-            className: `bi-badge ${activeDraft.reviewStatus === 'Approved' ? 'bi-badge-success' : 'bi-badge-neutral'}`
-          }, activeDraft.reviewStatus === 'Approved' ? 'Đã duyệt (Approved)' : 'Bản nháp (Draft)')
+        biEl('div', { className: 'bi-readiness-wrap' },
+          (() => {
+            const ringWrap = biEl('div', { className: 'bi-readiness-ring', 'aria-hidden': 'true' });
+            ringWrap.innerHTML = `<svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${radius}" fill="none" stroke="rgba(148,163,184,0.25)" stroke-width="8"></circle><circle cx="48" cy="48" r="${radius}" fill="none" stroke="#1d4ed8" stroke-width="8" stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" transform="rotate(-90 48 48)"></circle></svg>`;
+            ringWrap.appendChild(biEl('div', { className: 'bi-readiness-center' },
+              biEl('strong', {}, `${metrics.score}%`),
+              biEl('span', {}, 'Sẵn sàng')
+            ));
+            return ringWrap;
+          })(),
+          biEl('div', { className: 'bi-readiness-legend' },
+            biEl('div', { className: 'bi-legend-row' },
+              biEl('span', { className: 'bi-legend-dot bi-dot-primary' }),
+              biEl('span', { className: 'bi-legend-lbl' }, 'Tên chuẩn thương hiệu'),
+              biEl('strong', {}, metrics.hasCanonical ? 'Đã khai báo' : 'Thiếu')
+            ),
+            biEl('div', { className: 'bi-legend-row' },
+              biEl('span', { className: 'bi-legend-dot bi-dot-success' }),
+              biEl('span', { className: 'bi-legend-lbl' }, 'Biến thể đã duyệt'),
+              biEl('strong', {}, `${metrics.approvedAliases} / ${metrics.totalAliases}`)
+            ),
+            biEl('div', { className: 'bi-legend-row' },
+              biEl('span', { className: 'bi-legend-dot bi-dot-warning' }),
+              biEl('span', { className: 'bi-legend-lbl' }, 'Ngữ cảnh & Loại trừ'),
+              biEl('strong', {}, `${metrics.ctxCount + metrics.exclCount}`)
+            ),
+            biEl('div', { className: 'bi-legend-row' },
+              biEl('span', { className: 'bi-legend-dot bi-dot-info' }),
+              biEl('span', { className: 'bi-legend-lbl' }, 'Tên miền chính thức'),
+              biEl('strong', {}, `${metrics.domCount}`)
+            )
+          )
+        ),
+        biEl('div', { className: 'bi-dashed-notice' },
+          biIcon('info', 15),
+          biEl('span', {}, 'Hồ sơ và biến thể cần được chuyển sang trạng thái Đã duyệt (Approved) trước khi đưa vào kế hoạch truy vấn.')
         )
+      ),
+
+      // Col 2: Seed Templates & Quick-Start Card (apps/projects/files.html + Template Picker)
+      biEl('section', { className: 'bi-card bi-template-section' },
+        biEl('div', { className: 'bi-card-header' },
+          biEl('div', {},
+            biEl('h3', { className: 'bi-card-title' }, 'Mẫu cấu hình khởi tạo nhanh'),
+            biEl('p', { className: 'bi-card-desc' }, 'Nạp bộ từ khóa mẫu vào bản nháp để tùy biến nhanh (không tự động lưu đè SQL).')
+          ),
+          biEl('span', { className: 'bi-badge bi-badge-neutral' }, 'Bản nháp')
+        ),
+        biEl('div', { className: 'bi-template-controls', id: 'bi-template-controls-area' }),
+        biEl('div', { className: 'bi-seed-files-grid', id: 'bi-seed-files-grid' })
       )
     );
+    container.appendChild(overviewGrid);
 
-    // Task 4 & Item 6: Template Seeds Box (No fallback templates, with retry)
-    const templateSection = biEl('div', { className: 'bi-template-section' },
-      biEl('div', { className: 'bi-title-group' },
-        biEl('span', { className: 'bi-eyebrow' }, 'MẪU CẤU HÌNH THAM KHẢO'),
-        biEl('p', { className: 'bi-hint' }, 'Chọn mẫu có sẵn từ tệp cấu hình để nạp vào bản nháp. Mẫu chỉ thay đổi bản nháp trong bộ nhớ và cần được rà soát trước khi lưu.')
-      ),
-      biEl('div', { className: 'bi-template-controls', id: 'bi-template-controls-area' })
-    );
-    container.appendChild(templateSection);
-
-    // Render template controls depending on loading/error/success
+    // Render template controls & file cards depending on loading/error/success
     renderTemplateControls();
 
     // Form Section: Canonical Name & Basic Settings (Item 8: "Thông tin định danh chuẩn")
@@ -1169,6 +1318,19 @@
       }, 'Đóng'),
       biEl('button', {
         type: 'button',
+        className: 'bi-btn bi-btn-secondary',
+        id: 'bi-quick-approve-btn',
+        disabled: isSaving,
+        title: 'Duyệt toàn bộ bí danh hợp lệ và đặt trạng thái Hồ sơ thành Đã duyệt để dùng ngay cho Thu thập',
+        onClick: () => {
+          activeDraft.reviewStatus = 'Approved';
+          activeDraft.aliases.forEach((a) => { if (a.value && a.value.trim()) a.status = 'Approved'; });
+          onDraftChanged();
+          saveProfile();
+        }
+      }, 'Lưu & Duyệt nhanh'),
+      biEl('button', {
+        type: 'button',
         className: 'bi-btn bi-btn-primary',
         id: 'bi-save-btn',
         disabled: isSaving,
@@ -1176,6 +1338,33 @@
       }, isSaving ? 'Đang lưu...' : 'Lưu cấu hình nhận diện')
     );
     container.appendChild(footer);
+
+    if (activeDraft.reviewStatus === 'Approved' && currentRevision > 0 && currentBrand) {
+      const nextStepBar = biEl('div', { className: 'bi-alert bi-alert-success', style: 'margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;' },
+        biEl('span', {}, 'Hồ sơ nhận diện đã sẵn sàng! Chọn bước tiếp theo để thu gom phản hồi:'),
+        biEl('div', { style: 'display: flex; flex-wrap: wrap; gap: 8px;' },
+          biEl('button', {
+            type: 'button',
+            className: 'bi-btn bi-btn-secondary bi-btn-sm',
+            onClick: () => {
+              const b = { id: currentBrand.id, name: activeDraft.canonicalName || currentBrand.name };
+              closeDialog();
+              window.BrandTrackerGoldenFlow?.setupAutoWatch(b);
+            }
+          }, 'Cài thu gom tự động →'),
+          biEl('button', {
+            type: 'button',
+            className: 'bi-btn bi-btn-primary bi-btn-sm',
+            onClick: () => {
+              const b = { id: currentBrand.id, name: activeDraft.canonicalName || currentBrand.name };
+              closeDialog();
+              window.BrandTrackerGoldenFlow?.collectManual(b);
+            }
+          }, 'Thu gom thủ công ngay →')
+        )
+      );
+      container.appendChild(nextStepBar);
+    }
 
     renderAliasRows();
   }
@@ -1248,6 +1437,34 @@
       }
     }, 'Áp dụng mẫu');
     area.appendChild(applyBtn);
+
+    // Render Project Files-style quick preset cards (apps/projects/files.html)
+    const filesGrid = document.getElementById('bi-seed-files-grid');
+    if (filesGrid && Array.isArray(seedTemplates)) {
+      clearElement(filesGrid);
+      for (const t of seedTemplates) {
+        const aliasCnt = t.definition?.aliases?.length || 0;
+        const isSel = selectedTemplateId === t.id;
+        const fCard = biEl('button', {
+          type: 'button',
+          className: `bi-seed-file-card ${isSel ? 'is-selected' : ''}`,
+          onClick: () => {
+            selectedTemplateId = t.id;
+            select.value = t.id;
+            applyBtn.disabled = false;
+            filesGrid.querySelectorAll('.bi-seed-file-card').forEach((n) => n.classList.remove('is-selected'));
+            fCard.classList.add('is-selected');
+          }
+        },
+          biEl('span', { className: 'bi-seed-file-icon', 'aria-hidden': 'true' }, biIcon('info', 16)),
+          biEl('span', { className: 'bi-seed-file-text' },
+            biEl('strong', {}, t.name),
+            biEl('small', {}, `${aliasCnt} biến thể mẫu`)
+          )
+        );
+        filesGrid.appendChild(fCard);
+      }
+    }
   }
 
   function syncCanonicalContextLock() {
@@ -2094,6 +2311,23 @@
       historyState.error ? biEl('div', { className: 'bi-alert bi-alert-error' },
         biIcon('alert', 16),
         biEl('span', {}, historyState.error)
+      ) : null,
+
+      (historyState.records && historyState.records.length > 0) ? biEl('div', { className: 'bi-activity-timeline' },
+        ...historyState.records.slice(0, 6).map((rec) =>
+          biEl('div', { className: 'bi-activity-item' },
+            biEl('div', { className: 'bi-activity-dot', 'aria-hidden': 'true' }, biIcon('check', 12)),
+            biEl('div', { className: 'bi-activity-body' },
+              biEl('div', { className: 'bi-activity-head' },
+                biEl('strong', {}, `Phiên bản v${rec.revision}`),
+                biEl('span', {
+                  className: `bi-badge ${rec.reviewStatus === 'Approved' ? 'bi-badge-success' : 'bi-badge-neutral'}`
+                }, rec.reviewStatus === 'Approved' ? 'Đã duyệt' : 'Bản nháp')
+              ),
+              biEl('div', { className: 'bi-activity-meta' }, `${formatDateTimeUtc(rec.createdUtc)} · Lưu bởi ${rec.actorName || 'Hệ thống'}`)
+            )
+          )
+        )
       ) : null,
 
       renderHistoryTable(historyState.records || [])

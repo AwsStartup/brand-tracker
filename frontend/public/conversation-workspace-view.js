@@ -2,11 +2,26 @@
   'use strict';
 
   var TAB_DEFS = [
-    { key: 'conversation', label: 'Hội thoại' },
-    { key: 'review', label: 'Sàng lọc' },
-    { key: 'analysis', label: 'Phân tích' },
-    { key: 'properties', label: 'Thông tin' }
+    { key: 'conversation', label: 'Hội thoại', icon: 'messages', paths: 5 },
+    { key: 'review', label: 'Sàng lọc', icon: 'shield-tick', paths: 2 },
+    { key: 'analysis', label: 'Phân tích', icon: 'chart-simple-2', paths: 4 },
+    { key: 'properties', label: 'Thông tin', icon: 'information-2', paths: 3 }
   ];
+
+  function createKiIcon(name, paths, extraCls) {
+    var wrap = document.createElement('span');
+    wrap.className = 'bt-cw-ki-wrap d-inline-flex align-items-center flex-shrink-0';
+    wrap.setAttribute('aria-hidden', 'true');
+    var ic = document.createElement('i');
+    ic.className = 'ki-duotone ki-' + name + (extraCls ? ' ' + extraCls : '');
+    for (var i = 1; i <= (paths || 2); i++) {
+      var sp = document.createElement('span');
+      sp.className = 'path' + i;
+      ic.appendChild(sp);
+    }
+    wrap.appendChild(ic);
+    return wrap;
+  }
 
   function findNode(root, selector) {
     if (!root) return null;
@@ -77,12 +92,21 @@
     var titleRow = document.createElement('div');
     titleRow.className = 'bt-cw-title-row';
 
+    var sourceSymbolSlot = document.createElement('div');
+    sourceSymbolSlot.id = 'bt-cw-source-symbol';
+    sourceSymbolSlot.className = 'bt-cw-source-symbol flex-shrink-0';
+
+    var titleLeftGroup = document.createElement('div');
+    titleLeftGroup.className = 'd-flex align-items-center gap-3 min-w-0 flex-grow-1';
+    titleLeftGroup.appendChild(sourceSymbolSlot);
+
     var titleWrapper = document.createElement('div');
-    titleWrapper.className = 'bt-cw-title-wrapper';
+    titleWrapper.className = 'bt-cw-title-wrapper min-w-0 flex-grow-1';
     if (threadTitle) {
       titleWrapper.appendChild(threadTitle);
     }
-    titleRow.appendChild(titleWrapper);
+    titleLeftGroup.appendChild(titleWrapper);
+    titleRow.appendChild(titleLeftGroup);
 
     var actionsWrapper = document.createElement('div');
     actionsWrapper.className = 'bt-cw-header-actions';
@@ -139,7 +163,8 @@
       tabBtn.setAttribute('aria-selected', 'false');
       tabBtn.setAttribute('tabindex', '-1');
       tabBtn.dataset.tabKey = def.key;
-      tabBtn.textContent = def.label;
+      tabBtn.appendChild(createKiIcon(def.icon, def.paths, 'fs-5 me-1'));
+      tabBtn.appendChild(document.createTextNode(def.label));
 
       tablist.appendChild(tabBtn);
       tabButtons[def.key] = tabBtn;
@@ -235,7 +260,19 @@
       guidanceMetaList.appendChild(li);
     });
 
-    guidanceCard.appendChild(guidanceHeading);
+    var guidanceHeadRow = document.createElement('div');
+    guidanceHeadRow.className = 'd-flex align-items-center gap-2 mb-2';
+    var guidanceSym = document.createElement('span');
+    guidanceSym.className = 'symbol symbol-35px flex-shrink-0';
+    guidanceSym.setAttribute('aria-hidden', 'true');
+    var guidanceSymLbl = document.createElement('span');
+    guidanceSymLbl.className = 'symbol-label bg-light-info text-info';
+    guidanceSymLbl.appendChild(createKiIcon('information-2', 3, 'fs-3 text-info'));
+    guidanceSym.appendChild(guidanceSymLbl);
+    guidanceHeadRow.appendChild(guidanceSym);
+    guidanceHeadRow.appendChild(guidanceHeading);
+
+    guidanceCard.appendChild(guidanceHeadRow);
     guidanceCard.appendChild(guidanceDesc);
     guidanceCard.appendChild(guidanceMetaList);
 

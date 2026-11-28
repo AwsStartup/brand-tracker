@@ -14,7 +14,9 @@
     if(!admin||document.body.dataset.workspaceRoute!=='sources')return;
     const root=document.querySelector('[data-page="sources"]');if(!root)return;
     if(!view){view=SourceHealthView.create({onRefresh:load});
-      const heading=root.querySelector('.page-heading');if(heading)heading.after(view.element);else root.prepend(view.element);
+      const slot=document.getElementById('bt-sources-health-slot');
+      const heading=root.querySelector('.page-heading');
+      if(slot)slot.appendChild(view.element);else if(heading)heading.after(view.element);else root.prepend(view.element);
     }
     try{await load();}catch(error){view?.setError(error.message);}
   }

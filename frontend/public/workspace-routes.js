@@ -6,6 +6,9 @@
 })(typeof window === 'undefined' ? null : window, () => {
   'use strict';
   const definitions = {
+    landing: ['landing', 'landing', 'Trang chủ', 'landing'],
+    dashboard: ['dashboard', 'dashboard', 'Tổng quan thương hiệu', 'dashboard'],
+    launcher: ['launcher', 'dashboard', 'Trung tâm khởi chạy', 'launcher'],
     brands: ['crm', 'brands', 'Thương hiệu', 'brands', 'brands'],
     crm: ['crm', 'cases', 'Vấn đề & hành động', 'cases', 'cases'],
     research: ['research', 'collection', 'Theo dõi thương hiệu', 'monitor'],
@@ -30,10 +33,14 @@
     'admin/system-config': ['admin', 'admin', 'Cấu hình dữ liệu & AI', 'admin-system-config'],
     'admin/measurement': ['admin', 'admin', 'Đánh giá & chi phí', 'admin-measurement'],
     'admin/ai-calls': ['admin', 'admin', 'Nhật ký AI', 'admin-ai-calls'],
-    'admin/email': ['admin', 'admin', 'Email thông báo', 'admin-email']
+    'admin/email': ['admin', 'admin', 'Email thông báo', 'admin-email'],
+    'admin/widgets': ['admin', 'admin', 'Thư viện Widget Demo 10', 'admin-widgets']
   };
 
   const aliases = {
+    'home': 'dashboard',
+    'overview': 'dashboard',
+    'widgets': 'admin/widgets',
     'cases': 'crm',
     'crm/cases': 'crm',
     'crm/brands': 'brands',
@@ -45,7 +52,11 @@
     'analysis': 'explore',
     'analysis/results': 'problems',
     'analysis/graph': 'graph',
-    'threads': 'thread'
+    'threads': 'thread',
+    'login': 'account',
+    'sign-in': 'account',
+    'register': 'account',
+    'sign-up': 'account'
   };
 
   const primary = Object.freeze([
@@ -90,6 +101,8 @@
     if (!cleaned || cleaned === 'index.html') return buildInfo('brands');
 
     if (Object.hasOwn(definitions, cleaned)) return buildInfo(cleaned);
+    if (cleaned === 'sign-up' || cleaned === 'register') return buildInfo('account', { authView: 'signup', path: '/sign-up' });
+    if (cleaned === 'sign-in' || cleaned === 'login') return buildInfo('account', { authView: 'signin', path: '/sign-in' });
     if (Object.hasOwn(aliases, cleaned)) return buildInfo(aliases[cleaned]);
 
     // Parameterized entity routes: /threads/:threadId, /feedback/threads/:threadId

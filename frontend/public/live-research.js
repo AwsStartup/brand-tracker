@@ -7,21 +7,32 @@
  const platforms=el('div',null,'live-platforms');const names={facebook:'Facebook',threads:'Threads',tiktok:'TikTok',youtube:'YouTube',reddit:'Reddit'};
  const sortInputs={},timeInputs={},setupHints={},gateHints={},sortLabels={relevance:'Liên quan · nền tảng xếp hạng',recent:'Mới nhất',top:'Top · điểm Reddit',popular:'Phổ biến · YouTube'};
  const timeLabels={all:'Không giới hạn thời gian',hour:'Giờ gần đây',day:'Ngày gần đây',week:'Tuần gần đây',month:'Tháng gần đây',year:'Năm gần đây'};
+ const platformIcons={
+  facebook:'<img src="/assets/media/svg/social-logos/facebook.svg" width="16" height="16" alt="" />',
+  youtube:'<img src="/assets/media/svg/social-logos/youtube.svg" width="16" height="16" alt="" />',
+  tiktok:'<span class="bt-plat-chip is-tt">TT</span>',
+  threads:'<span class="bt-plat-chip is-th">@</span>',
+  reddit:'<span class="bt-plat-chip is-rd">r/</span>'
+ };
  for(const [id,name]of Object.entries(names)){
-  const choice=el('div',null,'live-platform-choice'),label=el('label'),input=el('input');input.type='checkbox';input.value=id;input.checked=true;label.append(input,el('span',name));
+  const choice=el('div',null,'live-platform-choice'),label=el('label','d-flex align-items-center gap-1'),input=el('input');input.type='checkbox';input.value=id;input.checked=true;
+  label.className='d-flex align-items-center gap-1';label.textContent='';
+  const ico=el('span',null,'bt-plat-ico d-inline-flex align-items-center justify-content-center flex-shrink-0');ico.setAttribute('aria-hidden','true');ico.innerHTML=platformIcons[id]||'';
+  label.append(input,ico,el('span',name));
   const sort=el('select');sort.id='live-sort-'+id;sort.setAttribute('aria-label','Thứ tự tìm trên '+name);sort.hidden=true;sortInputs[id]=sort;
   const time=el('select');time.id='live-time-'+id;time.setAttribute('aria-label','Thời gian bài đăng trên '+name);time.hidden=true;timeInputs[id]=time;
   const setup=el('small',null,'hint');setup.hidden=true;setupHints[id]=setup;const gateHint=SourceGateHint.create();gateHints[id]=gateHint;choice.append(label,sort,time,setup,gateHint.element);platforms.append(choice);
  }
  const controls=el('div',null,'live-options-row'),all=el('button','Chọn tất cả','secondary');all.type='button';all.onclick=()=>{platforms.querySelectorAll('input:not(:disabled)').forEach(i=>i.checked=true);updateComposer();};
- const modeLabel=el('label','Cách thu thập'),mode=el('select');mode.id='live-collection-mode';
+ const modeLabel=el('label'),modeSpan=el('span','Chế độ','d-inline-flex align-items-center');if(window.btMetronicPopover)modeSpan.appendChild(window.btMetronicPopover('Tìm trên nền tảng dùng bộ tìm trực tiếp (cần phiên đăng nhập ở một số kênh); Tìm liên kết công khai quét qua chỉ mục web; Đọc URL công khai tải thẳng các link bài viết bạn dán.'));modeLabel.appendChild(modeSpan);const mode=el('select');mode.id='live-collection-mode';
  for(const [value,text]of [['','Tìm trên nền tảng'],['public-web','Tìm liên kết công khai'],['urls','Đọc URL công khai']]){const option=el('option',text);option.value=value;mode.append(option);}modeLabel.append(mode);
- const keywordLabel=el('label','Từ khóa tìm trên nền tảng'),keyword=el('input');keyword.id='live-search-query';keyword.type='text';keyword.maxLength=650;keyword.placeholder='Để trống: dùng nguyên câu hỏi ở trên';keywordLabel.append(keyword);
- const resultLabel=el('label','Kết quả mỗi nền tảng'),resultLimit=el('select');resultLimit.id='live-result-limit';for(const value of [5,10,20]){const option=el('option',String(value));option.value=value;option.selected=value===10;resultLimit.append(option);}resultLabel.append(resultLimit);
- const countLabel=el('label','Bài tải bình luận mỗi nền tảng'),count=el('select');count.id='live-post-limit';for(const value of [1,2]){const option=el('option',String(value));option.value=value;count.append(option);}countLabel.append(count);
- const aiLabel=el('label',null,'live-ai-option'),ai=el('input');ai.type='checkbox';ai.id='live-use-ai';aiLabel.append(ai,el('span','AI tổng hợp câu trả lời (+1 lượt)'));controls.append(all,countLabel,aiLabel);
- const extra=el('details');extra.append(el('summary','Bổ sung URL bài viết (tùy chọn)'));const urls=el('textarea');urls.rows=3;urls.placeholder='Mỗi dòng một URL bài viết trên nền tảng đã chọn';urls.setAttribute('aria-label','URL bổ sung');extra.append(urls,el('small','URL bổ sung được ưu tiên và không qua bộ lọc thời gian của search.','hint'));
- const info=el('p','1 lượt tìm trực tiếp · tối đa 50 bình luận/bài · không tìm được bài khả dụng sẽ hoàn lượt. Bật AI sẽ dùng thêm tối đa 1 lượt nghiên cứu.','hint');
+ const keywordLabel=el('label','Từ khóa phụ'),keyword=el('input');keyword.id='live-search-query';keyword.type='text';keyword.maxLength=650;keyword.placeholder='Để trống: dùng ô Vấn đề';keywordLabel.append(keyword);
+ const resultLabel=el('label','Kết quả / kênh'),resultLimit=el('select');resultLimit.id='live-result-limit';for(const value of [5,10,20]){const option=el('option',String(value));option.value=value;option.selected=value===10;resultLimit.append(option);}resultLabel.append(resultLimit);
+ const countLabel=el('label','Bài tải / kênh'),count=el('select');count.id='live-post-limit';for(const value of [1,2]){const option=el('option',String(value));option.value=value;count.append(option);}countLabel.append(count);
+ const aiLabel=el('label',null,'live-ai-option'),ai=el('input');ai.type='checkbox';ai.id='live-use-ai';aiLabel.append(ai,el('span','Tổng hợp AI (+1 lượt)'));controls.append(all,countLabel,aiLabel);
+ const extra=el('details');extra.append(el('summary','Dán danh sách URL'));const urls=el('textarea');urls.rows=2;urls.placeholder='Mỗi dòng một URL bài viết';urls.setAttribute('aria-label','URL bổ sung');extra.append(urls);
+ const info=el('p','1 lượt tìm trực tiếp · tối đa 50 bình luận/bài · không tìm được bài khả dụng sẽ hoàn lượt. Bật AI sẽ dùng thêm tối đa 1 lượt nghiên cứu.','hint');info.hidden=true;
+ help.hidden=true;
  const launch=el('button','Tìm trực tiếp trên nền tảng','primary');launch.type='button';launch.id='live-search-start';
  const launchTop=el('button','Bắt đầu tìm kiếm','primary');launchTop.type='button';launchTop.id='live-search-start-top';launchTop.disabled=true;
  const actionStatus=el('p','Nhập tên thương hiệu','hint');actionStatus.id='live-search-status-top';launchTop.setAttribute('aria-describedby',actionStatus.id);
@@ -46,7 +57,7 @@
    const wasDisabled=input.disabled;input.disabled=!enabled;if(!enabled)input.checked=false;else if(wasDisabled)input.checked=true;
    sortInputs[p.id].disabled=!enabled||!!mode.value||sortInputs[p.id].options.length<2;
    timeInputs[p.id].disabled=!enabled||!!mode.value||timeInputs[p.id].options.length<2;
-   setupHints[p.id].textContent=mode.value==='urls'?'Đọc URL công khai · không tìm kiếm':mode.value==='public-web'?'Tìm chỉ mục công khai · cần kiểm tra khả năng tải bình luận':setupHints[p.id].dataset.nativeText||'';
+   setupHints[p.id].textContent=mode.value==='urls'?'Đọc trực tiếp URL':mode.value==='public-web'?'Chỉ mục công khai':setupHints[p.id].dataset.nativeText||'';
   }
   searchAvailable=sourceCapabilities.some(p=>mode.value==='urls'?(p.fetchEnabled??p.enabled):mode.value==='public-web'?p.publicSearchEnabled===true:p.enabled);
   keyword.hidden=mode.value==='urls';keywordLabel.hidden=mode.value==='urls';resultLabel.hidden=mode.value==='urls';
@@ -133,8 +144,8 @@
   if(configured&&!force)return;
   checkingSources=true;updateComposer();
   try{const result=await api('/api/research/live/capabilities');configured=true;checkingSources=false;searchAvailable=result.enabled===true;
-   const setupLabels={ApiConfigured:'API đã cấu hình',ApiNotConfigured:'API chưa cấu hình',Disabled:'Tìm trực tiếp đang tắt',ScriptMissing:'Server chưa sẵn sàng tìm trực tiếp',NodeMissing:'Server chưa sẵn sàng tìm trực tiếp',RuntimeProbeMissing:'Server cần cập nhật bộ tìm kiếm',BrowserMissing:'Server chưa cài trình duyệt tìm kiếm',BrowserLaunchFailed:'Chưa khởi chạy được trình duyệt tìm kiếm',RuntimeProbeTimeout:'Kiểm tra trình duyệt quá thời gian chờ',SessionPresentUnverified:'Có phiên · cần kiểm tra hiệu lực',SessionMissing:'Chưa có phiên trên server · nền tảng có thể yêu cầu đăng nhập',AnonymousUnverified:'Trình duyệt sẵn sàng · đang dùng phiên ẩn danh'};
-   setupLabels.GatewayConfiguredUnverified='Nguồn dự phòng đã cấu hình · cần kiểm tra khả năng truy cập';
+   const setupLabels={ApiConfigured:'API sẵn sàng',ApiNotConfigured:'Chưa cấu hình API',Disabled:'Đang tắt',ScriptMissing:'Chưa sẵn sàng',NodeMissing:'Chưa sẵn sàng',RuntimeProbeMissing:'Cần cập nhật bộ tìm',BrowserMissing:'Chưa cài trình duyệt',BrowserLaunchFailed:'Lỗi trình duyệt',RuntimeProbeTimeout:'Quá hạn kiểm tra',SessionPresentUnverified:'Có phiên lưu',SessionMissing:'Chưa có phiên trên server',AnonymousUnverified:'Phiên ẩn danh'};
+   setupLabels.GatewayConfiguredUnverified='Nguồn dự phòng';
    sourceCapabilities=result.platforms;
    for(const p of result.platforms){
     const input=platforms.querySelector(`input[value="${p.id}"]`);if(input){const wasDisabled=input.disabled;input.disabled=!p.enabled;if(!p.enabled)input.checked=false;else if(wasDisabled)input.checked=true;input.closest('label').title=p.enabled?'':'Nguồn chưa bật trên server';}
@@ -176,6 +187,61 @@
   if(!current){help.textContent='Chưa có lượt tìm đã lưu trong tab này.';return;}
   viewVersion++;showPage('collected');clearTimeout(timer);poll();
  };composer.slots.footer.append(resume);
+ const discInputRow=document.querySelector('#discovery-form .discovery-input');
+ const scopeRow=document.querySelector('#discovery-form .research-scope');
+ if(discInputRow&&scopeRow&&!document.getElementById('bt-collect-focal-hero')){
+  const focalHero=el('div',null,'bt-collect-focal-hero');focalHero.id='bt-collect-focal-hero';
+  const queryCol=el('div',null,'bt-collect-query-col');
+  const queryLbl=el('label','Vấn đề','bt-collect-query-label bt-collect-only-bar');
+  queryLbl.setAttribute('for','discovery-query');
+
+  form.insertBefore(focalHero,discInputRow);
+  focalHero.appendChild(scopeRow);
+  queryCol.appendChild(queryLbl);
+  queryCol.appendChild(discInputRow);
+  focalHero.appendChild(queryCol);
+ }
+ if(discInputRow&&!document.getElementById('bt-collect-template-btn')){
+  const tplBtn=el('button','Mẫu sẵn','secondary bt-collect-only-bar flex-shrink-0');tplBtn.type='button';tplBtn.id='bt-collect-template-btn';
+  discInputRow.appendChild(tplBtn);
+  const dlg=el('dialog',null,'bt-auto-modal bt-collect-tpl-dialog');dlg.id='bt-collect-templates-modal';dlg.setAttribute('aria-label','Chọn mẫu vấn đề cần thu thập');
+  const inner=el('div',null,'bt-auto-modal-box bt-collect-tpl-box');
+  const mHead=el('div',null,'bt-collect-tpl-head');
+  const mTitleWrap=el('div',null,'min-w-0');
+  mTitleWrap.append(
+   el('h3','Chọn mẫu vấn đề','fs-5 fw-bolder mb-1'),
+   el('p','Tự động gắn tên thương hiệu đang chọn vào câu hỏi.','bt-collect-tpl-sub mb-0')
+  );
+  const mClose=el('button','✕ Đóng','bt-modal-close-btn');mClose.type='button';mClose.onclick=()=>dlg.close();
+  mHead.append(mTitleWrap,mClose);
+  const grid=el('div',null,'bt-collect-tpl-grid');
+  const templates=[
+   ['CHẤT LƯỢNG SẢN PHẨM','Chất lượng sản phẩm & dịch vụ','Khách hàng đang phản ánh vấn đề gì về chất lượng sản phẩm/dịch vụ của {brand} và cần cải thiện điểm nào?'],
+   ['CSKH & BẢO HÀNH','Chăm sóc khách hàng & bảo hành','Người dùng phàn nàn gì về khâu hỗ trợ, bảo hành hoặc xử lý khiếu nại của {brand}?'],
+   ['GIÁ & THANH TOÁN','Giá bán, chi phí & thanh toán','Khách hàng nhận xét thế nào về mức giá, chi phí phát sinh hoặc lỗi thanh toán của {brand}?'],
+   ['KỸ THUẬT & SỰ CỐ','Lỗi kỹ thuật & gián đoạn','Người dùng gặp lỗi kỹ thuật, chập chờn hoặc sự cố vận hành nào khi sử dụng {brand}?'],
+   ['GIAO NHẬN & MUA HÀNG','Giao nhận & trải nghiệm mua hàng','Khách hàng phản hồi gì về thời gian giao hàng, đóng gói hoặc quy trình đặt mua tại {brand}?'],
+   ['UY TÍN & TRUYỀN THÔNG','Uy tín thương hiệu & khủng hoảng','Có thông tin tiêu cực, tranh cãi hoặc hiểu lầm nào đang lan truyền công khai về {brand}?']
+  ];
+  for(const [badgeTxt,title,pattern] of templates){
+   const item=el('button',null,'bt-collect-tpl-card');item.type='button';
+   item.append(
+    el('span',badgeTxt,'bt-collect-tpl-badge'),
+    el('strong',title,'bt-collect-tpl-title'),
+    el('span',pattern.replace('{brand}','thương hiệu'),'bt-collect-tpl-desc')
+   );
+   item.onclick=()=>{
+    const brandName=$('research-focus')?.value.trim()||($('collection-brand')?.selectedOptions?.[0]?.value?$('collection-brand').selectedOptions[0].textContent.trim():'')||'thương hiệu này';
+    $('discovery-query').value=pattern.replace('{brand}',brandName);
+    dlg.close();updateComposer();$('discovery-query').focus();
+   };
+   grid.appendChild(item);
+  }
+  inner.append(mHead,grid);dlg.appendChild(inner);
+  dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close();});
+  document.body.appendChild(dlg);
+  tplBtn.onclick=()=>dlg.showModal();
+ }
  form.addEventListener('submit',()=>{viewVersion++;clearTimeout(timer);motion?.dispose();motion=null;output.hidden=true;busy=false;updateComposer();});
  const more=el('button','Tìm thêm trực tiếp trên mạng xã hội','secondary live-search-more');more.type='button';more.onclick=window.openNativeResearch;$('discovery-results').after(more);
 })();

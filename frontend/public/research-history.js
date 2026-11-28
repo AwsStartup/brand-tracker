@@ -6,7 +6,18 @@
  filter.setAttribute('aria-label','Loại lịch sử');refresh.type='button';
  for(const [value,label]of [['all','Tất cả'],['answers','Tổng hợp AI'],['live','Tìm trực tiếp'],['analyses','Phân tích hội thoại']]){const option=el('option',label);option.value=value;filter.append(option);}
  const status=el('p',null,'hint'),list=el('ol',null,'research-history-list'),more=el('button','Xem thêm lịch sử','secondary');more.type='button';more.hidden=true;
- status.setAttribute('role','status');controls.append(filter,refresh);panel.append(controls,status,list,more);form.before(panel);
+ status.setAttribute('role','status');controls.append(filter,refresh);panel.append(controls,status,list,more);
+ const sumNode=panel.querySelector('summary');
+ if(sumNode){
+  sumNode.className='d-flex align-items-center justify-content-between gap-2';
+  const leftWrap=el('span',null,'d-inline-flex align-items-center gap-2');
+  const ic=el('span',null,'symbol symbol-30px flex-shrink-0');ic.setAttribute('aria-hidden','true');
+  ic.innerHTML='<span class="symbol-label bg-light-warning text-warning"><i class="ki-duotone ki-time fs-4 text-warning"><span class="path1"></span><span class="path2"></span></i></span>';
+  leftWrap.append(ic,el('span','Lịch sử tìm kiếm & phân tích','fw-bold fs-6'));
+  sumNode.replaceChildren(leftWrap,el('span','0 Token khi mở lại','badge badge-light fw-semibold'));
+ }
+ const hostSlot=document.getElementById('bt-explore-history-slot');
+ if(hostSlot)hostSlot.append(panel);else form.before(panel);
  const labels={answers:'Tổng hợp AI',live:'Tìm trực tiếp',analyses:'Phân tích hội thoại'},states={Complete:'Hoàn tất',Partial:'Một phần',Failed:'Lỗi',Stale:'Dữ liệu đã đổi',Expired:'Đã hết hạn',Queued:'Đang chờ',Running:'Đang chạy',Cancelled:'Đã dừng',Obsolete:'Dữ liệu đã đổi',Unavailable:'Không khả dụng'};
  let version=0,next=null,exportSequence=0;
  async function open(entry,button){

@@ -50,13 +50,15 @@ async function loadSchedules(){
   const version=++scheduleLoadVersion;const rows=await api('/api/collection/schedules');
   if(rows.length||location.hash==='#sources'||document.body.dataset.studioPage==='sources')await loadScheduleHealth();if(version!==scheduleLoadVersion)return;
   const list=$('schedule-list');list.replaceChildren();
-  for(const {schedule:s,lastCheck:c} of rows){
+  for(const item of (Array.isArray(rows)?rows:[])){
+    const s=item?.schedule||item,c=item?.lastCheck;
+    if(!s||typeof s!=='object')continue;
     const card=el('article',null,'schedule-card'),title=el('div',null,'section-title');
     const running=s.leaseUntilUtc&&new Date(s.leaseUntilUtc.endsWith('Z')?s.leaseUntilUtc:s.leaseUntilUtc+'Z')>new Date();
     const state=!s.enabled?'Đã tắt':running?'Đang kiểm tra':c?.state==='Failed'?'Lỗi nguồn':c?.state==='Partial'?'Cần chú ý':c?.state==='BacklogFull'?'Chờ hàng đợi':'Đang bật';
-    title.append(el('h3',s.name),el('span',state,'pill'));card.append(title);
-    card.append(el('p',`${scheduleNames[s.source]||s.source}${s.mode==='topic'?' · Chủ đề: '+s.query+' · '+(scheduleRangeLabels[s.timeRange||'all']||s.timeRange):s.community?' · r/'+s.community:''} · ${scheduleSortLabels[s.sort]||s.sort} · mỗi ${s.intervalMinutes===1440?'ngày':s.intervalMinutes/60+' giờ'} · tối đa ${s.maxPosts} tác vụ/lượt`));
-    card.append(el('p',`Thêm tối đa ${s.maxComments} bình luận, ${s.maxRequests} lượt tải/tác vụ; cập nhật cả bài đã theo dõi. ${s.enabled?'Kiểm tra kế tiếp: '+scheduleTime(s.nextRunUtc):'Đã dừng xếp thêm tác vụ; tác vụ đã xếp hàng không tự hủy.'}`,'hint'));
+    title.append(el('h3',s.name||s.target||'Lịch thu thập'),el('span',state,'pill'));card.append(title);
+    card.append(el('p',`${scheduleNames[s.source]||s.source}${s.mode==='topic'?' · Chủ đề: '+(s.query||s.target||'')+' · '+(scheduleRangeLabels[s.timeRange||'all']||s.timeRange):s.community?' · r/'+s.community:''} · ${scheduleSortLabels[s.sort||'relevance']||s.sort||'Liên quan'} · mỗi ${s.intervalMinutes===1440?'ngày':(s.intervalMinutes||60)/60+' giờ'} · tối đa ${s.maxPosts??1} tác vụ/lượt`));
+    card.append(el('p',`Thêm tối đa ${s.maxComments??50} bình luận, ${s.maxRequests??10} lượt tải/tác vụ; cập nhật cả bài đã theo dõi. ${s.enabled?'Kiểm tra kế tiếp: '+scheduleTime(s.nextRunUtc):'Đã dừng xếp thêm tác vụ; tác vụ đã xếp hàng không tự hủy.'}`,'hint'));
     card.append(el('p',c?`${checkLabels[c.state] || c.state} · ${scheduleTime(c.startedUtc)} · ${c.monitored||0}/200 bài theo dõi · ${c.queued} tác vụ: ${Math.max(0,c.queued-(c.refreshQueued||0)-(c.continued||0)-(c.retried||0))} bài mới, ${c.refreshQueued||0} cập nhật, ${c.continued||0} tiếp tục, ${c.retried||0} thử lại.${c.blocked?' '+c.blocked+' bài cần kiểm tra thủ công.':''}${c.errorCode?' '+(friendlyErrors[c.errorCode] || c.errorCode):''}`:'Đang chờ lần kiểm tra đầu tiên. Bộ lập lịch kiểm tra mỗi phút.','hint'));
     const actions=el('div',null,'audience-actions');const toggle=el('button',s.enabled?'Tắt lịch':'Bật lại lịch','secondary');
     const run=el('button','Chạy ngay','secondary');run.disabled=!s.enabled||!!running||scheduleHealth?.state!=='Ready';

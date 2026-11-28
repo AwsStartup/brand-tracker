@@ -1,4 +1,5 @@
-const $ = id => document.getElementById(id);
+const $ = (id, ...rest) => (typeof id === 'string' && (rest.length === 0 || (typeof rest[0] === 'number' && Array.isArray(rest[1]))) && !/^[.#\[<]/.test(id)) ? document.getElementById(id) : (window.jQuery ? window.jQuery(id, ...rest) : null);
+if (typeof window !== 'undefined' && window.jQuery) Object.assign($, window.jQuery);
 let page = 1, key = '', runTimer, queueTimer, discoveryCursor = null, discoveryScope = '', currentThreadId;
 let sourceStatus, searchVersion = 0;
 const selectedSource = () => $('crawl-source').value;
@@ -145,7 +146,7 @@ async function search() {
   try{
     const data=await api('/api/search?'+params);if(version!==searchVersion)return;
     renderHomeRecent(data.items);renderConversationResults(data.items);
-    $('result-count').textContent=`${data.total} bài viết · bấm để xem thông số`;
+    $('result-count').textContent=`${data.total} bài viết`;
     $('prev').disabled=page<=1;$('next').disabled=page*20>=data.total;$('page-label').textContent=`Trang ${page}`;
     motion?.finish({state:'complete'});
     if(document.body.dataset.workspaceRoute==='conversations')window.BrandTrackerMotion?.reveal($('results'));
