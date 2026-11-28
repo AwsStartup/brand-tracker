@@ -154,7 +154,7 @@ public static partial class PostIssueDiagnostics
             SystemicActionDetail: "Tránh vòng lặp chatbot khi khách đã có mã khiếu nại quá hạn; tự động đẩy cảnh báo tiến độ qua SMS/Zalo/App.",
             VerificationActionTitle: "Kiểm chứng tỷ lệ phản ánh gọi nhỡ & thời gian phản hồi đầu tiên sau 7–14 ngày",
             VerificationMetric: "Giảm số bình luận phàn nàn tổng đài bận/chậm phản hồi trong chu kỳ thu thập tiếp theo trên BrandTracker.",
-            Pattern: Rx(@"\b(tổng đài|gọi không nghe|báo bận|máy bận|ngắt máy|giữ máy|không ai nghe|không bắt máy|phản hồi chậm|nhắn không trả lời|bot trả lời|không ai hỗ trợ|chờ\s+\d+\s*phút|gọi\s+\d+\s*(cuộc|lần)|hotline|helpdesk|ticket|no response)\b")),
+            Pattern: Rx(@"\b(tổng đài|gọi không nghe|báo bận|máy bận|ngắt máy|giữ máy|không\s+(ai\s+)?(nghe|bắt máy|trả lời|hỗ trợ)|phản hồi chậm|nhắn không trả lời|bot trả lời|chờ\s+\d+\s*phút|gọi\s+\d+\s*(cuộc|lần)|hotline|helpdesk|ticket|no response)\b")),
 
         new(
             Key: "warranty-return-service",
@@ -247,6 +247,21 @@ public static partial class PostIssueDiagnostics
             Pattern: Rx(@"\b(quảng cáo lố|sai sự thật|treo đầu dê|mập mờ|điều khoản ẩn|không thông báo trước|minh bạch|công bố|truyền thông|quảng cáo|chính sách mới|seeding|bưng bít|lừa dối|kol|koc|misleading|pr)\b")),
 
         new(
+            Key: "public-reputation-impersonation",
+            ImpactArea: "Communication",
+            SubAspect: "Uy tín công khai, Giả mạo & Tin đồn chưa kiểm chứng",
+            Title: "Cảnh báo trang/tài khoản giả mạo hoặc tranh cãi ảnh hưởng uy tín công khai",
+            RootCauseTemplate: "Xuất hiện trang/tài khoản mạo danh trục lợi hoặc luồng tranh cãi công khai lan truyền nhanh khi chưa có kênh xác thực chính thức kịp thời.",
+            ImmediateActionTitle: "Công bố cảnh báo xác thực kênh chính chủ & thu thập bằng chứng mạo danh/tin đồn trong 24h",
+            ImmediateActionDetail: "Đối chiếu nguồn phát tán, đăng danh sách kênh chính thức kèm hướng dẫn nhận diện an toàn; giữ nguyên tắc trung lập, không suy diễn đời tư hoặc kết luận cáo buộc chưa kiểm chứng.",
+            ImmediateRole: new("Truyền thông & Bảo vệ thương hiệu"),
+            SystemicActionTitle: "Thiết lập quy trình báo gỡ tài khoản mạo danh định kỳ và điểm tra cứu thông tin chính thức",
+            SystemicActionDetail: "Phối hợp nền tảng xử lý trang giả mạo, duy trì thông điệp nhất quán trên các kênh công khai của thương hiệu/cá nhân.",
+            VerificationActionTitle: "Theo dõi mức giảm phản ánh nhầm lẫn / mạo danh và biến động thảo luận sau 7–14 ngày",
+            VerificationMetric: "Giảm số bình luận báo cáo trang giả mạo hoặc hiểu nhầm thông tin chưa kiểm chứng trong chu kỳ thu thập kế tiếp.",
+            Pattern: Rx(@"\b(giả mạo|mạo danh|trang giả|web giả|fanpage giả|lừa chuyển khoản|nhái thương hiệu|scandal|mất uy tín|phát ngôn|tranh cãi|tẩy chay|tin đồn|bóc phốt|impersonat\w*|fake page)\b")),
+
+        new(
             Key: "delivery-delay-fulfillment",
             ImpactArea: "Operations",
             SubAspect: "Giao nhận, Kho vận & Thời gian toàn trình",
@@ -293,18 +308,27 @@ public static partial class PostIssueDiagnostics
     ];
 
     private static readonly Regex ExplicitFrictionRegex = Rx(
-        @"\b(lỗi|chậm|trễ|kẹt|ngâm|bận|hỏng|hư|tệ|thất vọng|bực|khó chịu|quá tải|mất tiền|trừ tiền|nuốt tiền|chưa hoàn|sai mẫu|giao nhầm|móp méo|thất lạc|rớt mạng|mất mạng|lag|sập|văng app|phí ẩn|đắt|cọc cằn|đổ lỗi|từ chối|mập mờ|sai sự thật|lừa|phốt|khiếu nại|bất cập|không thể|không được|chưa nhận được|problem|issue|broken|failed|slow|delayed|terrible|frustrat\w*|refund)\b");
+        @"\b(lỗi|chậm|trễ|kẹt|ngâm|bận|hỏng|hư|tệ|thất vọng|bực|khó chịu|quá tải|mất tiền|trừ tiền|nuốt tiền|chưa hoàn|sai mẫu|giao nhầm|móp méo|thất lạc|rớt mạng|mất mạng|lag|sập|văng app|phí ẩn|đắt|cọc cằn|đổ lỗi|từ chối|mập mờ|sai sự thật|giả mạo|mạo danh|trang giả|web giả|fanpage giả|tẩy chay|tin đồn|lừa|phốt|khiếu nại|bất cập|không thể|không được|chưa nhận được|problem|issue|broken|failed|slow|delayed|terrible|frustrat\w*|refund|impersonat\w*)\b");
 
     private static readonly Regex PositiveOnlyRegex = Rx(
         @"\b(hài lòng|rất tốt|tuyệt vời|nhiệt tình|nhanh chóng|ổn định|mượt|ưng ý|đáng tiền|hữu ích|satisfied|excellent|great|helpful|smooth)\b");
 
     private static readonly Regex UrgentRiskRegex = Rx(
-        @"\b(an toàn|mất tiền|nuốt tiền|rò rỉ|bảo mật|lừa đảo|sập diện rộng|ngưng hoạt động|dị vật|ngộ độc|ôi thiu|khẩn cấp|nghiêm trọng|outage|security|fraud|scam)\b");
+        @"\b(an toàn|mất tiền|nuốt tiền|rò rỉ|bảo mật|lừa đảo|giả mạo|mạo danh|sập diện rộng|ngưng hoạt động|dị vật|ngộ độc|ôi thiu|khẩn cấp|nghiêm trọng|outage|security|fraud|scam|impersonat\w*)\b");
+
+    public static bool IsFrictionText(string? rawText, string? sentiment = null)
+    {
+        if (string.IsNullOrWhiteSpace(rawText)) return false;
+        var norm = VietnameseText.Normalize(rawText).Text;
+        return HasFrictionSignal(norm, VietnameseSignals.Analyze(norm), sentiment);
+    }
 
     public static string ClassifyImpactArea(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return "Operations";
-        var normalized = VietnameseText.Normalize(text).Text.ToLowerInvariant();
+        var normalized = VietnameseText.Normalize(text).Text;
+        var stripped = NegatedPainStripRegex.Replace(normalized, " ").ToLowerInvariant();
+        var target = string.IsNullOrWhiteSpace(stripped) ? normalized.ToLowerInvariant() : stripped;
         var bestArea = "Operations";
         var bestScore = 0;
 
@@ -313,9 +337,9 @@ public static partial class PostIssueDiagnostics
             var score = 0;
             foreach (var spec in Archetypes.Where(a => a.ImpactArea == area))
             {
-                score += spec.Pattern.Matches(normalized).Count * 2;
+                score += spec.Pattern.Matches(target).Count * 2;
             }
-            score += AreaBroadRegex(area).Matches(normalized).Count;
+            score += AreaBroadRegex(area).Matches(target).Count;
             if (score > bestScore)
             {
                 bestScore = score;
@@ -325,24 +349,49 @@ public static partial class PostIssueDiagnostics
         return bestArea;
     }
 
-    public static ArchetypeSpec MatchArchetype(string? text, string? fallbackArea = null)
+    public static ArchetypeSpec MatchArchetype(string? text, string? fallbackArea = null) =>
+        MatchArchetypes(text, 1, fallbackArea)[0];
+
+    public static ArchetypeSpec[] MatchArchetypes(string? text, int maxMatches = 2, string? fallbackArea = null)
     {
-        var normalized = VietnameseText.Normalize(text ?? "").Text.ToLowerInvariant();
-        ArchetypeSpec? best = null;
-        var bestHits = 0;
-        foreach (var spec in Archetypes)
+        maxMatches = Math.Clamp(maxMatches, 1, 4);
+        var rawNorm = VietnameseText.Normalize(text ?? "").Text;
+        var stripped = NegatedPainStripRegex.Replace(rawNorm, " ").ToLowerInvariant();
+        var normalized = string.IsNullOrWhiteSpace(stripped) ? rawNorm.ToLowerInvariant() : stripped;
+
+        var scored = new List<(ArchetypeSpec Spec, int Hits, int Order)>();
+        for (var i = 0; i < Archetypes.Length; i++)
         {
+            var spec = Archetypes[i];
             var hits = spec.Pattern.Matches(normalized).Count;
-            if (hits > bestHits)
-            {
-                bestHits = hits;
-                best = spec;
-            }
+            if (hits > 0) scored.Add((spec, hits, i));
         }
-        if (best != null) return best;
+
+        if (scored.Count > 0)
+        {
+            var ordered = scored
+                .OrderByDescending(x => x.Hits)
+                .ThenBy(x => x.Order)
+                .ToArray();
+
+            if (maxMatches == 1 || ordered.Length == 1)
+                return [ordered[0].Spec];
+
+            var picked = new List<ArchetypeSpec>(maxMatches) { ordered[0].Spec };
+            foreach (var cand in ordered.Skip(1))
+            {
+                if (picked.Count >= maxMatches) break;
+                // Keep distinct operational impact areas when explicitly evidenced, or strong co-occurring sub-issues (>= 2 hits).
+                if (picked.All(p => p.ImpactArea != cand.Spec.ImpactArea) || cand.Hits >= 2)
+                {
+                    picked.Add(cand.Spec);
+                }
+            }
+            return picked.ToArray();
+        }
 
         var area = fallbackArea ?? ClassifyImpactArea(normalized);
-        return DefaultArchetypeForArea(area);
+        return [DefaultArchetypeForArea(area)];
     }
 
     public static PostIssueHint? BuildPostHint(Content post, IReadOnlyCollection<Content> comments)
@@ -362,19 +411,13 @@ public static partial class PostIssueDiagnostics
             if (string.IsNullOrWhiteSpace(c.Body)) continue;
             if (c.FilterDecision == "SkipAnalysis") continue;
             var signals = ParseSignals(c.SignalLabels);
-            var hasPainSig = signals.Contains("PROBLEM_CANDIDATE");
-            var hasAttemptSig = signals.Contains("ATTEMPT_CANDIDATE");
-            if (!hasPainSig && !hasAttemptSig)
+            var norm = VietnameseText.Normalize(c.Body).Text;
+            var vi = VietnameseSignals.Analyze(norm);
+            var hasPainSig = HasFrictionSignal(norm, vi, null);
+            var hasAttemptSig = signals.Contains("ATTEMPT_CANDIDATE") || vi.Attempt;
+            if (hasPainSig && combinedPainTexts.Count < 8)
             {
-                var norm = VietnameseText.Normalize(c.Body).Text;
-                var vi = VietnameseSignals.Analyze(norm);
-                hasPainSig = HasFrictionSignal(norm, vi, null);
-                hasAttemptSig = vi.Attempt;
-                if (hasPainSig && combinedPainTexts.Count < 8) combinedPainTexts.Add(norm);
-            }
-            else if (hasPainSig && combinedPainTexts.Count < 8)
-            {
-                combinedPainTexts.Add(c.Body);
+                combinedPainTexts.Add(norm);
             }
 
             if (hasPainSig) painCount++;
@@ -405,14 +448,16 @@ public static partial class PostIssueDiagnostics
         Content post,
         CommentQualityReport report,
         IReadOnlyDictionary<string, Content> contentMap,
-        IReadOnlyDictionary<string, LocalSentimentHint>? localSentiments = null)
+        IReadOnlyDictionary<string, LocalSentimentHint>? localSentiments = null,
+        bool suppressRootPostFriction = false)
     {
         var postText = JoinPostText(post);
         var postNorm = VietnameseText.Normalize(postText).Text;
         var postVi = VietnameseSignals.Analyze(postNorm);
         var postHint = localSentiments != null && localSentiments.TryGetValue(post.Id, out var ph) ? ph : null;
-        var postHasFriction = HasFrictionSignal(postNorm, postVi, postHint?.Sentiment);
-        var postArchetype = postHasFriction ? MatchArchetype(postNorm) : null;
+        var postHasFriction = !suppressRootPostFriction && HasFrictionSignal(postNorm, postVi, postHint?.Sentiment);
+        var postArchetypes = postHasFriction ? MatchArchetypes(postNorm, maxMatches: 3) : [];
+        var postPrimaryArchetype = postArchetypes.FirstOrDefault();
 
         var areaStats = CanonicalAreas.ToDictionary(
             a => a,
@@ -423,28 +468,35 @@ public static partial class PostIssueDiagnostics
         var counterUnits = new List<AnalyzedUnit>();
         var workarounds = new List<IssueWorkaroundItem>();
 
-        if (postHasFriction && postArchetype != null)
+        if (postHasFriction && postArchetypes.Length > 0)
         {
-            var postUnit = new AnalyzedUnit(
-                ContentId: post.Id,
-                PostId: post.Id,
-                Source: post.Source,
-                Author: post.Author,
-                AuthorKey: post.Author == null ? "post-author" : Intelligence.Hash(post.Source + "/" + post.Author)[..16],
-                IsRootPost: true,
-                Text: !string.IsNullOrWhiteSpace(post.Body) ? $"{post.Title}. {post.Body}".Trim(' ', '.') : (post.Title ?? ""),
-                Normalized: postNorm,
-                Permalink: post.Permalink,
-                PublishedUtc: post.CreatedUtc,
-                Sentiment: postHint?.Sentiment ?? "NegativeCue",
-                Priority: 92,
-                HasImpactDetail: postVi.Impact,
-                IsUrgent: UrgentRiskRegex.IsMatch(postNorm.ToLowerInvariant()),
-                Archetype: postArchetype);
-            AddToBucket(unitsByArchetype, postArchetype.Key, postUnit);
-            areaStats[postArchetype.ImpactArea].PainCount++;
-            areaStats[postArchetype.ImpactArea].NegativeCount++;
-            areaStats[postArchetype.ImpactArea].RegisterArchetype(postArchetype.Title);
+            var countedAreas = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var postArch in postArchetypes)
+            {
+                var postUnit = new AnalyzedUnit(
+                    ContentId: post.Id,
+                    PostId: post.Id,
+                    Source: post.Source,
+                    Author: post.Author,
+                    AuthorKey: post.Author == null ? "post-author" : Intelligence.Hash(post.Source + "/" + post.Author)[..16],
+                    IsRootPost: true,
+                    Text: !string.IsNullOrWhiteSpace(post.Body) ? $"{post.Title}. {post.Body}".Trim(' ', '.') : (post.Title ?? ""),
+                    Normalized: postNorm,
+                    Permalink: post.Permalink,
+                    PublishedUtc: post.CreatedUtc,
+                    Sentiment: postHint?.Sentiment ?? "NegativeCue",
+                    Priority: 92,
+                    HasImpactDetail: postVi.Impact,
+                    IsUrgent: UrgentRiskRegex.IsMatch(postNorm.ToLowerInvariant()),
+                    Archetype: postArch);
+                AddToBucket(unitsByArchetype, postArch.Key, postUnit);
+                areaStats[postArch.ImpactArea].RegisterArchetype(postArch.Title);
+                if (countedAreas.Add(postArch.ImpactArea))
+                {
+                    areaStats[postArch.ImpactArea].PainCount++;
+                    areaStats[postArch.ImpactArea].NegativeCount++;
+                }
+            }
         }
 
         if (postVi.Attempt && !string.IsNullOrWhiteSpace(postText))
@@ -462,14 +514,16 @@ public static partial class PostIssueDiagnostics
             var vi = VietnameseSignals.Analyze(norm);
             var isNeg = a.Sentiment is "Negative" or "NegativeCue";
             var isMix = a.Sentiment is "Mixed" or "MixedCue";
-            var isPos = a.Sentiment is "Positive" or "PositiveCue";
-            var isFriction = isNeg || isMix || a.Roles.Contains("pain-candidate") || HasFrictionSignal(norm, vi, a.Sentiment);
-            var archetype = MatchArchetype(norm);
-            var tally = areaStats[archetype.ImpactArea];
+            var isFriction = isNeg || isMix || HasFrictionSignal(norm, vi, a.Sentiment);
+            var strippedLower = NegatedPainStripRegex.Replace(norm, " ").ToLowerInvariant();
+            var isPos = (a.Sentiment is "Positive" or "PositiveCue") || (!isFriction && PositiveOnlyRegex.IsMatch(strippedLower));
+            var matchedArchetypes = isFriction ? MatchArchetypes(norm, maxMatches: 2) : [MatchArchetype(norm)];
+            var primaryArchetype = matchedArchetypes[0];
 
-            if (isNeg) tally.NegativeCount++;
-            else if (isMix) tally.MixedCount++;
-            else if (isPos) tally.PositiveCount++;
+            if (!isFriction && isPos)
+            {
+                areaStats[primaryArchetype.ImpactArea].PositiveCount++;
+            }
 
             if (a.Roles.Contains("solution-candidate") || vi.Attempt)
             {
@@ -477,34 +531,44 @@ public static partial class PostIssueDiagnostics
                     row.Id, post.Id, row.Source, row.Author, ClipText(row.Body, 240), row.Permalink, row.CreatedUtc));
             }
 
-            if ((isPos && !isFriction) || a.Roles.Contains("counterpoint-candidate"))
+            if ((isPos && !isFriction) || (!isFriction && a.Roles.Contains("counterpoint-candidate")))
             {
                 counterUnits.Add(new AnalyzedUnit(
                     row.Id, post.Id, row.Source, row.Author, a.AuthorKey, false, row.Body, norm,
-                    row.Permalink, row.CreatedUtc, a.Sentiment, a.Priority, vi.Impact, false, archetype));
+                    row.Permalink, row.CreatedUtc, isPos ? "PositiveCue" : a.Sentiment, a.Priority, vi.Impact, false, primaryArchetype));
             }
 
             if (isFriction)
             {
-                tally.PainCount++;
-                tally.RegisterArchetype(archetype.Title);
-                var unit = new AnalyzedUnit(
-                    ContentId: row.Id,
-                    PostId: post.Id,
-                    Source: row.Source,
-                    Author: row.Author,
-                    AuthorKey: a.AuthorKey,
-                    IsRootPost: false,
-                    Text: row.Body,
-                    Normalized: norm,
-                    Permalink: row.Permalink,
-                    PublishedUtc: row.CreatedUtc,
-                    Sentiment: a.Sentiment,
-                    Priority: a.Priority,
-                    HasImpactDetail: vi.Impact || a.Reasons.Contains("cost-or-time-detail"),
-                    IsUrgent: UrgentRiskRegex.IsMatch(norm.ToLowerInvariant()),
-                    Archetype: archetype);
-                AddToBucket(unitsByArchetype, archetype.Key, unit);
+                var countedCommentAreas = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var arch in matchedArchetypes)
+                {
+                    var tally = areaStats[arch.ImpactArea];
+                    tally.RegisterArchetype(arch.Title);
+                    if (countedCommentAreas.Add(arch.ImpactArea))
+                    {
+                        tally.PainCount++;
+                        if (isMix) tally.MixedCount++;
+                        else tally.NegativeCount++;
+                    }
+                    var unit = new AnalyzedUnit(
+                        ContentId: row.Id,
+                        PostId: post.Id,
+                        Source: row.Source,
+                        Author: row.Author,
+                        AuthorKey: a.AuthorKey,
+                        IsRootPost: false,
+                        Text: row.Body,
+                        Normalized: norm,
+                        Permalink: row.Permalink,
+                        PublishedUtc: row.CreatedUtc,
+                        Sentiment: a.Sentiment,
+                        Priority: a.Priority,
+                        HasImpactDetail: vi.Impact || a.Reasons.Contains("cost-or-time-detail"),
+                        IsUrgent: UrgentRiskRegex.IsMatch(norm.ToLowerInvariant()),
+                        Archetype: arch);
+                    AddToBucket(unitsByArchetype, arch.Key, unit);
+                }
             }
         }
 
@@ -537,8 +601,8 @@ public static partial class PostIssueDiagnostics
 
         return new ThreadIssueDiagnosticResult(
             PostHasIssueSignal: postHasFriction,
-            PostImpactArea: postArchetype?.ImpactArea,
-            PostAreaLabel: postArchetype != null ? RemediationPlaybookBuilder.AreaLabel(postArchetype.ImpactArea) : null,
+            PostImpactArea: postPrimaryArchetype?.ImpactArea,
+            PostAreaLabel: postPrimaryArchetype != null ? RemediationPlaybookBuilder.AreaLabel(postPrimaryArchetype.ImpactArea) : null,
             PostExcerpt: postHasFriction ? ClipText(postText, 240) : null,
             AspectBreakdown: aspectBreakdown,
             DetectedIssues: detectedIssues,
@@ -552,7 +616,8 @@ public static partial class PostIssueDiagnostics
         IReadOnlyDictionary<string, LocalSentimentHint>? cachedSentiments,
         CommentQualityPolicy qualityPolicy,
         AnalysisPipelinePolicy pipelinePolicy,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        IReadOnlySet<string>? suppressRootPostIds = null)
     {
         var commentsByPost = comments
             .Where(c => c.PostId != null)
@@ -587,7 +652,8 @@ public static partial class PostIssueDiagnostics
             totalWorkaroundComments += quality.Comments.Count(a => a.Roles.Contains("solution-candidate"));
             totalCounterComments += quality.Comments.Count(a => a.Roles.Contains("counterpoint-candidate") || a.Sentiment is "Positive" or "PositiveCue");
 
-            var diag = AnalyzeThread(post, quality, contentMap, cachedSentiments);
+            var suppressRoot = suppressRootPostIds?.Contains(post.Id) == true;
+            var diag = AnalyzeThread(post, quality, contentMap, cachedSentiments, suppressRoot);
             if (diag.DetectedIssues.Length > 0)
             {
                 postsWithIssues++;
@@ -620,7 +686,7 @@ public static partial class PostIssueDiagnostics
                 }
 
                 // Re-collect units into cross-post archetype clusters
-                ReingestPostUnits(post, quality, contentMap, cachedSentiments, crossPostUnits, crossPostCounters);
+                ReingestPostUnits(post, quality, contentMap, cachedSentiments, crossPostUnits, crossPostCounters, suppressRoot);
             }
 
             foreach (var w in diag.Workarounds)
@@ -685,21 +751,24 @@ public static partial class PostIssueDiagnostics
         IReadOnlyDictionary<string, Content> contentMap,
         IReadOnlyDictionary<string, LocalSentimentHint>? sentiments,
         Dictionary<string, List<AnalyzedUnit>> crossPostUnits,
-        List<AnalyzedUnit> crossPostCounters)
+        List<AnalyzedUnit> crossPostCounters,
+        bool suppressRootPostFriction = false)
     {
         var postText = JoinPostText(post);
         var postNorm = VietnameseText.Normalize(postText).Text;
         var postVi = VietnameseSignals.Analyze(postNorm);
         var postHint = sentiments != null && sentiments.TryGetValue(post.Id, out var ph) ? ph : null;
-        if (HasFrictionSignal(postNorm, postVi, postHint?.Sentiment))
+        if (!suppressRootPostFriction && HasFrictionSignal(postNorm, postVi, postHint?.Sentiment))
         {
-            var arch = MatchArchetype(postNorm);
-            AddToBucket(crossPostUnits, arch.Key, new AnalyzedUnit(
-                post.Id, post.Id, post.Source, post.Author,
-                post.Author == null ? "post:" + post.Id : Intelligence.Hash(post.Source + "/" + post.Author)[..16],
-                true, !string.IsNullOrWhiteSpace(post.Body) ? $"{post.Title}. {post.Body}".Trim(' ', '.') : (post.Title ?? ""),
-                postNorm, post.Permalink, post.CreatedUtc, postHint?.Sentiment ?? "NegativeCue", 92,
-                postVi.Impact, UrgentRiskRegex.IsMatch(postNorm.ToLowerInvariant()), arch));
+            foreach (var arch in MatchArchetypes(postNorm, maxMatches: 3))
+            {
+                AddToBucket(crossPostUnits, arch.Key, new AnalyzedUnit(
+                    post.Id, post.Id, post.Source, post.Author,
+                    post.Author == null ? "post:" + post.Id : Intelligence.Hash(post.Source + "/" + post.Author)[..16],
+                    true, !string.IsNullOrWhiteSpace(post.Body) ? $"{post.Title}. {post.Body}".Trim(' ', '.') : (post.Title ?? ""),
+                    postNorm, post.Permalink, post.CreatedUtc, postHint?.Sentiment ?? "NegativeCue", 92,
+                    postVi.Impact, UrgentRiskRegex.IsMatch(postNorm.ToLowerInvariant()), arch));
+            }
         }
 
         foreach (var a in report.Comments)
@@ -707,29 +776,32 @@ public static partial class PostIssueDiagnostics
             if (!contentMap.TryGetValue(a.ContentId, out var row) || string.IsNullOrWhiteSpace(row.Body)) continue;
             var norm = VietnameseText.Normalize(row.Body).Text;
             var vi = VietnameseSignals.Analyze(norm);
-            var isPos = a.Sentiment is "Positive" or "PositiveCue";
             var isFriction = a.Sentiment is "Negative" or "Mixed" or "NegativeCue" or "MixedCue"
-                || a.Roles.Contains("pain-candidate")
                 || HasFrictionSignal(norm, vi, a.Sentiment);
-            var arch = MatchArchetype(norm);
+            var strippedLower = NegatedPainStripRegex.Replace(norm, " ").ToLowerInvariant();
+            var isPos = (a.Sentiment is "Positive" or "PositiveCue") || (!isFriction && PositiveOnlyRegex.IsMatch(strippedLower));
+            var matchedArchetypes = isFriction ? MatchArchetypes(norm, maxMatches: 2) : [MatchArchetype(norm)];
 
-            if ((isPos && !isFriction) || a.Roles.Contains("counterpoint-candidate"))
+            if ((isPos && !isFriction) || (!isFriction && a.Roles.Contains("counterpoint-candidate")))
             {
                 if (crossPostCounters.Count < 40)
                 {
                     crossPostCounters.Add(new AnalyzedUnit(
                         row.Id, post.Id, row.Source, row.Author, a.AuthorKey, false, row.Body, norm,
-                        row.Permalink, row.CreatedUtc, a.Sentiment, a.Priority, vi.Impact, false, arch));
+                        row.Permalink, row.CreatedUtc, isPos ? "PositiveCue" : a.Sentiment, a.Priority, vi.Impact, false, matchedArchetypes[0]));
                 }
             }
 
             if (isFriction)
             {
-                AddToBucket(crossPostUnits, arch.Key, new AnalyzedUnit(
-                    row.Id, post.Id, row.Source, row.Author, a.AuthorKey, false, row.Body, norm,
-                    row.Permalink, row.CreatedUtc, a.Sentiment, a.Priority,
-                    vi.Impact || a.Reasons.Contains("cost-or-time-detail"),
-                    UrgentRiskRegex.IsMatch(norm.ToLowerInvariant()), arch));
+                foreach (var arch in matchedArchetypes)
+                {
+                    AddToBucket(crossPostUnits, arch.Key, new AnalyzedUnit(
+                        row.Id, post.Id, row.Source, row.Author, a.AuthorKey, false, row.Body, norm,
+                        row.Permalink, row.CreatedUtc, a.Sentiment, a.Priority,
+                        vi.Impact || a.Reasons.Contains("cost-or-time-detail"),
+                        UrgentRiskRegex.IsMatch(norm.ToLowerInvariant()), arch));
+                }
             }
         }
     }
@@ -871,22 +943,60 @@ public static partial class PostIssueDiagnostics
     };
 
     private static readonly Regex NegatedPainStripRegex = Rx(
-        @"\b(không|chưa|chẳng|chả|hết)\s+(còn\s+|hề\s+)?(bị\s+|gặp\s+|có\s+|thấy\s+)?((lỗi|vấn đề|hỏng|hư|chậm|trễ|lag|kẹt|ngâm|bận|khó khăn|mất tiền|bất cập)(\s+(hay|hoặc|và)\s+(bị\s+|gặp\s+|có\s+)?(lỗi|vấn đề|hỏng|hư|chậm|trễ|lag|kẹt|ngâm|bận|khó khăn|mất tiền|bất cập))*)\b");
+        @"\b(không|chưa|chẳng|chả|hết)\s+(từng\s+|còn\s+|hề\s+|thấy\s+|bị\s+|gặp\s+|có\s+)*((lỗi|vấn đề|sự cố|hỏng|hư|chậm|trễ|lag|giật|kẹt|ngâm|bận|khó khăn|mất tiền|trừ tiền|bất cập|móp méo|giao nhầm|sai mẫu|rớt mạng|mất mạng)((\s*,\s*|\s+(hay|hoặc|và|lẫn)\s+)(không\s+|chưa\s+)?(từng\s+|còn\s+|hề\s+)?(bị\s+|gặp\s+|có\s+)?(lỗi|vấn đề|sự cố|hỏng|hư|chậm|trễ|lag|giật|kẹt|ngâm|bận|khó khăn|mất tiền|trừ tiền|bất cập|móp méo|giao nhầm|sai mẫu|rớt mạng|mất mạng))*)\b");
+
+    private static readonly Regex ClauseSplitRegex = Rx(
+        @"(?:[.!?;,\r\n]+|\b(?:nhưng|tuy nhiên|mà lại|song|ngược lại|chỉ tiếc là)\b)");
+
+    private static readonly Regex SpeculativeOrHumorClauseRegex = Rx(
+        @"\b(nếu|giả sử|giả dụ|có lẽ|hình như|chắc là|chắc hỏng|chắc lỗi|chắc bị|có thể là|maybe|perhaps|suppose|thắp hương|các cụ phù hộ|cúng|cầu trời|xin vía)\b");
+
+    private static readonly Regex PureInquiryClauseRegex = Rx(
+        @"(\b(có\s+(hay\s+)?(bị|gặp|lỗi|lag|chậm|trễ|ổn|tốt)|hay\s+không)\b|\b(cho\s+(mình|em|tôi)\s+hỏi|xin\s+hỏi|hỏi\s+thăm)\b[^.!?\r\n]*\?|\b(không|chưa|à|hả|ạ|nhỉ|vậy)\s*\?\s*$)");
+
+    private static readonly Regex AssertedFirstPersonIncidentRegex = Rx(
+        @"\b((mình|tôi|em|nhà tôi|bên mình|tài khoản mình|đơn mình|đơn của mình)\s+(đang\s+|vừa\s+|đã\s+)?(bị|gặp)\b|(bị|kẹt|ngâm|chậm|trễ|chờ)\s+\d+\s*(ngày|giờ|tiếng|phút|lần|cuộc|tháng|tuần)\b)");
 
     private static bool HasFrictionSignal(string normalizedText, VietnameseCues vi, string? sentiment)
     {
         if (string.IsNullOrWhiteSpace(normalizedText)) return false;
         if (sentiment is "Negative" or "Mixed" or "NegativeCue" or "MixedCue") return true;
         if (sentiment is "Positive" or "PositiveCue") return false;
-        var stripped = NegatedPainStripRegex.Replace(normalizedText, " ");
-        var strippedVi = stripped != normalizedText ? VietnameseSignals.Analyze(stripped) : vi;
-        var lower = stripped.ToLowerInvariant();
-        var explicitPain = ExplicitFrictionRegex.IsMatch(lower);
-        if (!strippedVi.Pain && !explicitPain) return false;
-        // Guard against pure praise without contrast ("không chê vào đâu được, rất hài lòng")
-        if (!strippedVi.Pain && PositiveOnlyRegex.IsMatch(lower) && !lower.Contains("nhưng") && !lower.Contains("tuy nhiên"))
-            return false;
-        return true;
+
+        var unquoted = Regex.Replace(normalizedText, "[\"“][^\"”]*[\"”]|‘[^’]*’|`[^`]*`|https?://\\S+", " ", RegexOptions.NonBacktracking);
+        var stripped = NegatedPainStripRegex.Replace(unquoted, " ");
+        if (string.IsNullOrWhiteSpace(stripped)) return false;
+
+        var hasAnyFactualPainClause = false;
+        foreach (var rawPart in ClauseSplitRegex.Split(stripped))
+        {
+            var clause = rawPart.Trim();
+            if (clause.Length == 0) continue;
+            var lowerClause = clause.ToLowerInvariant();
+
+            if (SpeculativeOrHumorClauseRegex.IsMatch(lowerClause))
+                continue;
+
+            var isPureInquiry = (clause.Contains('?') || PureInquiryClauseRegex.IsMatch(lowerClause))
+                && !AssertedFirstPersonIncidentRegex.IsMatch(lowerClause)
+                && PureInquiryClauseRegex.IsMatch(lowerClause);
+            if (isPureInquiry)
+                continue;
+
+            var clauseVi = VietnameseSignals.Analyze(clause);
+            var clauseExplicit = ExplicitFrictionRegex.IsMatch(lowerClause);
+            if (!clauseVi.Pain && !clauseExplicit)
+                continue;
+
+            // Guard against pure praise idioms without contrast ("không chê vào đâu được, rất hài lòng")
+            if (!clauseVi.Pain && PositiveOnlyRegex.IsMatch(lowerClause))
+                continue;
+
+            hasAnyFactualPainClause = true;
+            break;
+        }
+
+        return hasAnyFactualPainClause;
     }
 
     private static ArchetypeSpec DefaultArchetypeForArea(string area) => area switch
@@ -954,7 +1064,7 @@ public static partial class PostIssueDiagnostics
     [GeneratedRegex(@"\b(app|ứng dụng|web|lỗi|sập|lag|kết nối|tính năng|đăng nhập|otp|phần mềm|chất lượng|bug|crash|latency|feature)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex ProductBroadRegex();
 
-    [GeneratedRegex(@"\b(thông báo|truyền thông|hướng dẫn|chính sách|công bố|minh bạch|quảng cáo|cam kết|pr)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"\b(thông báo|truyền thông|hướng dẫn|chính sách|công bố|minh bạch|quảng cáo|cam kết|giả mạo|mạo danh|trang giả|fanpage giả|tin đồn|uy tín|pr)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex CommsBroadRegex();
 
     [GeneratedRegex(@"\b(giao hàng|vận chuyển|đơn hàng|kho|bưu cục|đóng gói|chi nhánh|cửa hàng|quy trình|vận hành|delivery|shipping)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]

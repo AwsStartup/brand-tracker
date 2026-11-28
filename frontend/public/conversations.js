@@ -60,15 +60,24 @@ window.ThreadReader = {
     host.replaceChildren(shell);
 
     const normalize = (value) => String(value || '').toLocaleLowerCase('vi-VN');
-    const PAIN_RE = /\b(lỗi|chậm|trễ|kẹt|ngâm|bận|hỏng|hư|tệ|thất vọng|bực|khó chịu|quá tải|mất tiền|trừ tiền|chưa hoàn|sai mẫu|giao nhầm|móp méo|rớt mạng|mất mạng|lag|sập|phí ẩn|khiếu nại|không thể|không được)\b/i;
-    const SOLUTION_RE = /\b(đã thử|đổi sang|chuyển sang|khắc phục|giải quyết|cách làm|nên dùng|góp ý|đề xuất|workaround|fixed)\b/i;
-    const IMPACT_RE = /\b(\d+\s*(k|tr|triệu|nghìn|đồng|giờ|phút|ngày|tháng)|hoàn tiền|trừ tiền|chi phí)\b/i;
+    const viBound = (inner) => new RegExp(`(?<![\\p{L}\\p{N}_])(?:${inner})(?![\\p{L}\\p{N}_])`, 'iu');
+    const NEGATED_PAIN_RE = new RegExp(
+      `(?<![\\p{L}\\p{N}_])(không|chưa|chẳng|chả|hết)\\s+(từng\\s+|còn\\s+|hề\\s+|thấy\\s+|bị\\s+|gặp\\s+|có\\s+)*((lỗi|vấn đề|sự cố|hỏng|hư|chậm|trễ|lag|giật|kẹt|ngâm|bận|khó khăn|mất tiền|trừ tiền|bất cập|móp méo|giao nhầm|sai mẫu|rớt mạng|mất mạng)((\\s*,\\s*|\\s+(hay|hoặc|và|lẫn)\\s+)(không\\s+|chưa\\s+)?(từng\\s+|còn\\s+|hề\\s+)?(bị\\s+|gặp\\s+|có\\s+)?(lỗi|vấn đề|sự cố|hỏng|hư|chậm|trễ|lag|giật|kẹt|ngâm|bận|khó khăn|mất tiền|trừ tiền|bất cập|móp méo|giao nhầm|sai mẫu|rớt mạng|mất mạng))*)(?![\\p{L}\\p{N}_])`,
+      'giu'
+    );
+    const PURE_INQUIRY_RE = /(có\s+(hay\s+)?(bị|gặp|lỗi|lag|chậm|trễ|ổn|tốt)|hay\s+không|(cho\s+(mình|em|tôi)\s+hỏi|xin\s+hỏi)[^.!?\r\n]*\?)/iu;
+    const ASSERTED_INCIDENT_RE = viBound('(mình|tôi|em|nhà tôi|bên mình|tài khoản mình|đơn mình|đơn của mình)\\s+(đang\\s+|vừa\\s+|đã\\s+)?(bị|gặp)|(bị|kẹt|ngâm|chậm|trễ|chờ)\\s+\\d+\\s*(ngày|giờ|tiếng|phút|lần|cuộc|tháng|tuần)');
+    const PAIN_RE = viBound('lỗi|chậm|trễ|kẹt|ngâm|bận|hỏng|hư|tệ|thất vọng|bực|khó chịu|quá tải|mất tiền|trừ tiền|nuốt tiền|chưa hoàn|sai mẫu|giao nhầm|móp méo|rớt mạng|mất mạng|lag|sập|văng app|phí ẩn|giả mạo|mạo danh|khiếu nại|không thể|không được');
+    const SOLUTION_RE = viBound('đã thử|đổi sang|chuyển sang|khắc phục|giải quyết|cách làm|nên dùng|góp ý|đề xuất|workaround|fixed');
+    const IMPACT_RE = viBound('\\d+\\s*(k|tr|triệu|nghìn|đồng|giờ|tiếng|phút|ngày|tháng)|hoàn tiền|trừ tiền|chi phí');
 
     const extractCommentTags = (c) => {
       const sigs = Array.isArray(c.signals) ? c.signals : [];
       const body = String(c.body || '');
       const isMock = body.startsWith('[MÔ PHỎNG]');
-      const pain = sigs.includes('PROBLEM_CANDIDATE') || (!isMock && PAIN_RE.test(body));
+      const stripped = body.replace(NEGATED_PAIN_RE, ' ');
+      const pureQuestion = !isMock && PURE_INQUIRY_RE.test(stripped) && !ASSERTED_INCIDENT_RE.test(stripped);
+      const pain = !isMock && !pureQuestion && (PAIN_RE.test(stripped) || (sigs.includes('PROBLEM_CANDIDATE') && stripped === body));
       const solution = sigs.includes('ATTEMPT_CANDIDATE') || (!isMock && SOLUTION_RE.test(body));
       const impact = sigs.includes('MONEY_MENTION') || sigs.includes('TIME_MENTION') || (!isMock && IMPACT_RE.test(body));
       const question = sigs.includes('QUESTION_CANDIDATE') || (!isMock && body.includes('?'));
@@ -311,6 +320,7 @@ window.ThreadReader = {
       }
       if (idx < 0) return false;
       currentPage = Math.floor(idx / pageSize) + 1;
+      window.ThreadEvidenceWorkspace?.selectConversation?.();
       renderPage(false);
       const targetEl = [...list.children].find((n) => n.dataset.commentId === targetId);
       if (targetEl) {

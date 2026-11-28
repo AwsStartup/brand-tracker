@@ -20,6 +20,7 @@ public sealed class PostIssueDiagnosticsAndRadarTests
     [InlineData("App bị giật lag văng app liên tục, lỗi OTP không đăng nhập được", "Product", "app-connectivity-outage")]
     [InlineData("Mới mua 2 ngày đã lỗi nguồn pin tụt nhanh kém chất lượng", "Product", "product-quality-defect")]
     [InlineData("Quảng cáo lố sai sự thật, điều khoản ẩn không thông báo trước cho khách", "Communication", "misleading-comms-trust")]
+    [InlineData("Xuất hiện fanpage giả mạo thương hiệu lừa chuyển khoản và tin đồn gây mất uy tín", "Communication", "public-reputation-impersonation")]
     public void TaxonomyClassifiesVietnameseEnterpriseIssuesIntoExactAreaAndArchetype(
         string text,
         string expectedArea,
@@ -32,7 +33,7 @@ public sealed class PostIssueDiagnosticsAndRadarTests
     }
 
     [Fact]
-    public void PurePraiseAndNegatedPainNeverFabricateFalseIssues()
+    public void PurePraiseNegatedPainCommentsAndPrePurchaseQuestionsNeverFabricateFalseIssues()
     {
         var now = DateTime.UtcNow;
         var post = new Content
@@ -61,17 +62,104 @@ public sealed class PostIssueDiagnosticsAndRadarTests
             CreatedUtc = now.AddHours(-1),
             ExpiresUtc = now.AddHours(24)
         };
+        // Compound negated-pain COMMENT (which sets pain-candidate in VietnameseSignals before compound strip!)
+        var c2NegatedComment = new Content
+        {
+            Id = "facebook:c_negated_praise_2",
+            PostId = post.Id,
+            ParentId = post.Id,
+            ExternalId = "c_negated_praise_2",
+            Source = "facebook",
+            Kind = "Comment",
+            Body = "Mình dùng bản mới không còn bị lỗi hay chậm như trước nữa, rất hài lòng!",
+            Availability = "Available",
+            CreatedUtc = now.AddMinutes(-45),
+            ExpiresUtc = now.AddHours(24)
+        };
+        // Pure pre-purchase yes/no inquiry & conditional question
+        var c3PureQuestion = new Content
+        {
+            Id = "facebook:c_question_3",
+            PostId = post.Id,
+            ParentId = post.Id,
+            ExternalId = "c_question_3",
+            Source = "facebook",
+            Kind = "Comment",
+            Body = "Cho mình hỏi gói cước này có bị lỗi kết nối hay rớt mạng không ạ?",
+            Availability = "Available",
+            CreatedUtc = now.AddMinutes(-30),
+            ExpiresUtc = now.AddHours(24)
+        };
+        var c4Hypothetical = new Content
+        {
+            Id = "facebook:c_hypothetical_4",
+            PostId = post.Id,
+            ParentId = post.Id,
+            ExternalId = "c_hypothetical_4",
+            Source = "facebook",
+            Kind = "Comment",
+            Body = "Nếu đơn hàng bị giao chậm thì liên hệ tổng đài số nào?",
+            Availability = "Available",
+            CreatedUtc = now.AddMinutes(-15),
+            ExpiresUtc = now.AddHours(24)
+        };
+
+        var allComments = new[] { c1, c2NegatedComment, c3PureQuestion, c4Hypothetical };
         SignalFilter.Apply(post);
-        SignalFilter.Apply(c1);
+        foreach (var c in allComments) SignalFilter.Apply(c);
 
-        Assert.Null(PostIssueDiagnostics.BuildPostHint(post, [c1]));
+        Assert.Null(PostIssueDiagnostics.BuildPostHint(post, allComments));
 
-        var rows = new[] { post, c1 };
+        var rows = allComments.Prepend(post).ToArray();
         var report = CommentQuality.Assess(post, rows, now);
         var diag = PostIssueDiagnostics.AnalyzeThread(post, report, rows.ToDictionary(r => r.Id));
 
         Assert.False(diag.PostHasIssueSignal);
         Assert.Empty(diag.DetectedIssues);
+    }
+
+    [Fact]
+    public void MultiAspectSingleCommentAndPostExtractBothDistinctOperationalIssues()
+    {
+        var now = DateTime.UtcNow;
+        var post = new Content
+        {
+            Id = "reddit:t3_multi_aspect",
+            PostId = "reddit:t3_multi_aspect",
+            ExternalId = "t3_multi_aspect",
+            Source = "reddit",
+            Kind = "Post",
+            Title = "Chia sẻ trải nghiệm mua hàng tuần này",
+            Body = "Mọi người đánh giá dịch vụ sau bán hàng thế nào?",
+            Availability = "Available",
+            CreatedUtc = now.AddHours(-3),
+            ExpiresUtc = now.AddHours(24)
+        };
+        var multiComment = new Content
+        {
+            Id = "reddit:t1_multi_1",
+            PostId = post.Id,
+            ParentId = post.Id,
+            ExternalId = "t1_multi_1",
+            Source = "reddit",
+            Kind = "Comment",
+            Author = "buyer_hn",
+            Body = "Đơn hủy bị trừ tiền 2 lần 10 ngày chưa hoàn tiền, gọi tổng đài CSKH 5 cuộc đều báo bận không ai bắt máy.",
+            Availability = "Available",
+            CreatedUtc = now.AddHours(-2),
+            ExpiresUtc = now.AddHours(24)
+        };
+        SignalFilter.Apply(post);
+        SignalFilter.Apply(multiComment);
+
+        var rows = new[] { post, multiComment };
+        var report = CommentQuality.Assess(post, rows, now);
+        var diag = PostIssueDiagnostics.AnalyzeThread(post, report, rows.ToDictionary(r => r.Id));
+
+        Assert.Contains(diag.DetectedIssues, d => d.IssueKey == "payment-refund-billing" && d.ImpactArea == "Pricing");
+        Assert.Contains(diag.DetectedIssues, d => d.IssueKey == "support-unreachable" && d.ImpactArea == "CustomerSupport");
+        Assert.Contains(diag.AspectBreakdown, a => a.ImpactArea == "Pricing" && a.PainCount >= 1);
+        Assert.Contains(diag.AspectBreakdown, a => a.ImpactArea == "CustomerSupport" && a.PainCount >= 1);
     }
 
     [Fact]
@@ -165,10 +253,31 @@ public sealed class PostIssueDiagnosticsAndRadarTests
             Kind = "Business",
             Description = "Dịch vụ viễn thông băng rộng"
         });
+        var profileDef = BrandIdentityRules.Validate(new BrandIdentityDefinition
+        {
+            CanonicalName = "FPT Internet",
+            ReviewStatus = "Approved",
+            Aliases = [new BrandIdentityAlias("mạng FPT", "Alias", false, "Approved")],
+            ContextTerms = ["internet", "băng thông"],
+            Exclusions = ["FPT Shop"],
+            Domains = ["fpt.vn"]
+        });
+        var defJson = JsonSerializer.Serialize(profileDef, Intelligence.Json);
+        sql.Db.Set<BrandIdentityProfile>().Add(new BrandIdentityProfile
+        {
+            Id = brandA,
+            UserId = ownerA.Id,
+            DefinitionJson = defJson,
+            DefinitionHash = Intelligence.Hash(defJson),
+            Revision = 1,
+            ReviewedUtc = DateTime.UtcNow
+        });
 
         var now = DateTime.UtcNow;
         const string post1Id = "youtube:v_fpt_lag1";
         const string post2Id = "reddit:t3_fpt_bill2";
+        const string postExcludedId = "facebook:p_fpt_shop_homonym";
+        const string postCompareId = "reddit:t3_isp_compare_q7";
         var p1 = new Content
         {
             Id = post1Id,
@@ -216,12 +325,78 @@ public sealed class PostIssueDiagnosticsAndRadarTests
             RetrievedUtc = now.AddMinutes(-30),
             ExpiresUtc = now.AddHours(24)
         };
-        foreach (var row in new[] { p1, c1, p2 }) SignalFilter.Apply(row);
-        sql.Db.Contents.AddRange(p1, c1, p2);
+        // Homonym exclusion post ("FPT Shop" laptop packaging) — MUST be pruned from FPT Internet radar!
+        var pExcluded = new Content
+        {
+            Id = postExcludedId,
+            PostId = postExcludedId,
+            ExternalId = "p_fpt_shop_homonym",
+            Source = "facebook",
+            Community = "Mua sắm công nghệ",
+            Kind = "Post",
+            Title = "Mua laptop tại FPT Shop bị móp méo rách hộp và giao nhầm mẫu",
+            Body = "Hộp hàng móp méo và thiếu phụ kiện sạc.",
+            Author = "shopper_dn",
+            Score = 40,
+            CreatedUtc = now.AddHours(-4),
+            RetrievedUtc = now.AddMinutes(-20),
+            ExpiresUtc = now.AddHours(24)
+        };
+        // Multi-brand comparison thread (title doesn't say FPT, Comment A discusses "mạng FPT", Comment B discusses excluded "FPT Shop")
+        var pCompare = new Content
+        {
+            Id = postCompareId,
+            PostId = postCompareId,
+            ExternalId = "t3_isp_compare_q7",
+            Source = "reddit",
+            Community = "r/vietnam",
+            Kind = "Post",
+            Title = "Nên lắp internet nhà mạng nào ở chung cư Quận 7?",
+            Body = "Mình đang cân nhắc lắp cáp quang làm việc từ xa.",
+            Author = "resident_q7",
+            Score = 25,
+            CreatedUtc = now.AddHours(-3),
+            RetrievedUtc = now.AddMinutes(-10),
+            ExpiresUtc = now.AddHours(24)
+        };
+        var cCompareRelated = new Content
+        {
+            Id = "reddit:c_compare_fpt_net",
+            PostId = postCompareId,
+            ParentId = postCompareId,
+            ExternalId = "c_compare_fpt_net",
+            Source = "reddit",
+            Kind = "Comment",
+            Body = "Nhà mình dùng mạng FPT tối nào cũng bị mất kết nối rớt mạng rất bực.",
+            Author = "neighbor_1",
+            Score = 14,
+            CreatedUtc = now.AddHours(-2),
+            RetrievedUtc = now.AddMinutes(-10),
+            ExpiresUtc = now.AddHours(24)
+        };
+        var cCompareExcluded = new Content
+        {
+            Id = "reddit:c_compare_fpt_shop",
+            PostId = postCompareId,
+            ParentId = postCompareId,
+            ExternalId = "c_compare_fpt_shop",
+            Source = "reddit",
+            Kind = "Comment",
+            Body = "Mang chuột ra FPT Shop bị từ chối bảo hành và thái độ nhân viên cọc cằn.",
+            Author = "neighbor_2",
+            Score = 9,
+            CreatedUtc = now.AddHours(-2),
+            RetrievedUtc = now.AddMinutes(-10),
+            ExpiresUtc = now.AddHours(24)
+        };
+        foreach (var row in new[] { p1, c1, p2, pExcluded, pCompare, cCompareRelated, cCompareExcluded }) SignalFilter.Apply(row);
+        sql.Db.Contents.AddRange(p1, c1, p2, pExcluded, pCompare, cCompareRelated, cCompareExcluded);
         await sql.Db.SaveChangesAsync();
 
         await WorkspaceContentFixture.Grant(sql.Db, ownerA.Id, post1Id);
         await WorkspaceContentFixture.Grant(sql.Db, ownerA.Id, post2Id);
+        await WorkspaceContentFixture.Grant(sql.Db, ownerA.Id, postExcludedId);
+        await WorkspaceContentFixture.Grant(sql.Db, ownerA.Id, postCompareId);
 
         await using var app = new ApiTestFactory(sql.Db.Database.GetConnectionString()!);
         using var clientA = await SignInAsync(app, ownerA.Email, pass);
@@ -235,13 +410,17 @@ public sealed class PostIssueDiagnosticsAndRadarTests
         var radarB = await clientB.GetFromJsonAsync<JsonElement>("/api/insights/issue-radar");
         Assert.Equal(0, radarB.GetProperty("summary").GetProperty("analyzedPosts").GetInt32());
 
-        // 2. Owner A receives full ABSA Matrix + Clustered Issues + 3-Step Playbooks + Hotspot Posts
+        // 2. Owner A receives p1 + p2 + multi-brand pCompare (= 3 posts), while homonym pExcluded ("FPT Shop") & cCompareExcluded are pruned!
         var radarA = await clientA.GetFromJsonAsync<JsonElement>($"/api/insights/issue-radar?brandId={brandA}&days=14");
         Assert.Equal("FPT Internet", radarA.GetProperty("target").GetProperty("focus").GetString());
-        Assert.Equal(2, radarA.GetProperty("summary").GetProperty("analyzedPosts").GetInt32());
-        Assert.Equal(2, radarA.GetProperty("summary").GetProperty("postsWithIssues").GetInt32());
+        Assert.Equal(3, radarA.GetProperty("summary").GetProperty("analyzedPosts").GetInt32());
+        Assert.Equal(3, radarA.GetProperty("summary").GetProperty("postsWithIssues").GetInt32());
         Assert.True(radarA.GetProperty("issues").GetArrayLength() >= 2);
-        Assert.Equal(2, radarA.GetProperty("hotspotPosts").GetArrayLength());
+        Assert.Equal(3, radarA.GetProperty("hotspotPosts").GetArrayLength());
+
+        var issueKeys = radarA.GetProperty("issues").EnumerateArray().Select(i => i.GetProperty("issueKey").GetString()).ToArray();
+        Assert.DoesNotContain("packaging-wrong-item", issueKeys);
+        Assert.DoesNotContain("warranty-return-service", issueKeys);
 
         var firstIssue = radarA.GetProperty("issues")[0];
         Assert.Equal(3, firstIssue.GetProperty("playbook").GetProperty("actions").GetArrayLength());
@@ -254,9 +433,16 @@ public sealed class PostIssueDiagnosticsAndRadarTests
         Assert.True(sp2.GetProperty("detectedIssues").GetArrayLength() >= 1);
         Assert.True(sp2.GetProperty("topSignals").GetArrayLength() >= 1);
 
-        // 4. /api/search?groupThreads=true returns issueHint without extra round-trips
+        // 4. Multi-brand thread pCompare prunes excluded "FPT Shop" comment in /latest-insight
+        var latestCompare = await clientA.GetFromJsonAsync<JsonElement>($"/api/threads/{postCompareId}/latest-insight?brandId={brandA}");
+        var spCompare = latestCompare.GetProperty("localSpotlight");
+        Assert.Equal(2, spCompare.GetProperty("observedComments").GetInt32());
+        Assert.Equal(1, spCompare.GetProperty("brandExcluded").GetInt32());
+        Assert.Equal(1, spCompare.GetProperty("keptComments").GetInt32());
+
+        // 5. /api/search?groupThreads=true returns issueHint without extra round-trips
         var searchJson = await clientA.GetFromJsonAsync<JsonElement>("/api/search?groupThreads=true");
-        Assert.Equal(2, searchJson.GetProperty("items").GetArrayLength());
+        Assert.Equal(4, searchJson.GetProperty("items").GetArrayLength());
         foreach (var item in searchJson.GetProperty("items").EnumerateArray())
         {
             var hint = item.GetProperty("issueHint");

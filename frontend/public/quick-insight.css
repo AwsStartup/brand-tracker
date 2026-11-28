@@ -6,11 +6,34 @@
    ========================================================================== */
 
 /* --- 1. Feature-Catalog Context-Scoped Hiding (never leaks to /collect or tests) --- */
+html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #discovery,
 html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #discovery-form,
 html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #bt-explore-template-btn,
 html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #discovery > .bt-discovery-card-head,
 html[data-bt-feat-analysis-scope="off"] body[data-workspace-mode="analysis"] #discovery .connection {
   display: none !important;
+}
+
+/* Enforce single Tier-A Primary Focal Zone per route on /explore when 1-Click Quick Insight is active */
+body[data-workspace-mode="analysis"] #research-quick-insight:not([hidden]) ~ #discovery {
+  background: var(--bt-d10-surface, #ffffff) !important;
+  border: 1px solid var(--bt-d10-border, #dce3ee) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] body[data-workspace-mode="analysis"] #research-quick-insight:not([hidden]) ~ #discovery {
+  background: #1b1d2b !important;
+  border-color: #2c3047 !important;
+}
+
+body[data-workspace-mode="analysis"] #research-quick-insight:not([hidden]) ~ #discovery > .bt-discovery-card-head {
+  background: var(--bt-d10-card-head, #f8fafd) !important;
+  border-bottom: 1px solid var(--bt-d10-border, #dce3ee) !important;
+}
+
+html[data-theme="dark"] body[data-workspace-mode="analysis"] #research-quick-insight:not([hidden]) ~ #discovery > .bt-discovery-card-head {
+  background: var(--bt-d10-card-head, #212436) !important;
+  border-bottom-color: var(--bt-d10-border, #2c3047) !important;
 }
 
 html[data-bt-feat-analysis-diagnostics="off"] #research-technical-diagnostics,
@@ -84,6 +107,19 @@ html[data-theme="dark"] .bt-qi-card.bt-focal-primary-card {
   padding: 14px 18px;
   background: var(--bt-d10-card-head, #f8fafd);
   border-bottom: 1px solid var(--bt-d10-border, #dce3ee);
+}
+
+.bt-qi-card-head > :first-child {
+  flex: 1 1 300px;
+}
+
+.bt-qi-card-head > :last-child {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.bt-qi-card > .bt-qi-card-head:last-child {
+  border-bottom: none;
 }
 
 .bt-qi-card.bt-focal-primary-card > .bt-qi-card-head {
@@ -354,9 +390,9 @@ html[data-theme="dark"] .bt-qi-quote {
 
 .bt-qi-actions-well {
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: 0 9px 9px 0;
+  border-left: 3px solid #2563eb;
   background: var(--bt-d10-subtle, #f6f8fc);
-  border: 1px dashed var(--bt-d10-border, #dce3ee);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -364,7 +400,31 @@ html[data-theme="dark"] .bt-qi-quote {
 
 html[data-theme="dark"] .bt-qi-actions-well {
   background: #151724;
-  border-color: #2c3047;
+  border-left-color: #60a5fa;
+}
+
+.bt-qi-more-issues {
+  border-radius: 9px;
+  background: var(--bt-d10-subtle, #f6f8fc);
+  padding: 8px 12px;
+}
+
+html[data-theme="dark"] .bt-qi-more-issues {
+  background: #151724;
+}
+
+.bt-qi-more-issues-summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0b4db7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-theme="dark"] .bt-qi-more-issues-summary {
+  color: #93c5fd;
 }
 
 .bt-qi-actions-ol {
@@ -476,6 +536,48 @@ html[data-theme="dark"] #research-quick-insight .btn-primary {
   background-color: #1d6fe2 !important;
   border-color: #1d6fe2 !important;
   color: #ffffff !important;
+}
+
+.bt-qi-card button.secondary {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.bt-qi-card button.secondary:hover:not(:disabled) {
+  border-color: #2563eb;
+  background-color: #f8fafc;
+  color: #0b4db7;
+}
+
+.bt-qi-card button.secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .bt-qi-card button.secondary {
+  background-color: #23273b;
+  border-color: #363b54;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .bt-qi-card button.secondary:hover:not(:disabled) {
+  border-color: #60a5fa;
+  background-color: #2b314b;
+  color: #93c5fd;
 }
 
 /* Notice banner on /research when scheduled watch is in Advanced mode */
@@ -726,6 +828,7 @@ html[data-theme="dark"] .bt-hotspot-title {
 @media (max-width: 640px) {
   .bt-qi-card button,
   .bt-qi-card a.btn,
+  .bt-qi-card summary,
   #research-quick-insight button,
   #research-quick-insight select,
   #research-quick-insight input,

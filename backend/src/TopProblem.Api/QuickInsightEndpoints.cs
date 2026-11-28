@@ -108,7 +108,7 @@ public sealed partial class QuickInsightService(
         if (post == null) return null;
 
         var target = await ResolveThreadTargetAsync(post, userId, brandId, explicitFocus, ct);
-        var spotlight = await BuildLocalSpotlightAsync(post, rows, now, ct);
+        var spotlight = await BuildLocalSpotlightAsync(post, rows, target, userId, now, ct);
         var latestAnswer = await FindLatestFreshThreadAnswerAsync(postId, userId, ct);
 
         return new
@@ -239,9 +239,12 @@ public sealed partial class QuickInsightService(
             candidatePosts = candidatePosts.Where(p => p.Source != "fixture").ToArray();
 
         Content[] scopedPosts = candidatePosts;
+        BrandIdentityDefinition? approvedProfile = null;
+        var enforceProfile = false;
         if (resolved.ResolutionSource != "corpus-wide" && !string.IsNullOrWhiteSpace(resolved.Focus) && candidatePosts.Length > 0)
         {
-            var approvedProfile = await PreAiFilterPipeline.ResolveApprovedBrandProfileAsync(db, resolved.Focus, ct);
+            approvedProfile = await ResolveBrandIdentityProfileAsync(userId, resolved, ct);
+            enforceProfile = approvedProfile != null && pipelinePolicy.EnforceApprovedBrandProfile;
             var terms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { resolved.Focus };
             if (!string.IsNullOrWhiteSpace(resolved.BrandName)) terms.Add(resolved.BrandName);
             if (approvedProfile != null)
@@ -256,27 +259,62 @@ public sealed partial class QuickInsightService(
                 var directMatches = candidatePosts.Where(p =>
                 {
                     var hay = $"{p.Topic} {p.Title} {p.Body} {p.Community}".ToLowerInvariant();
-                    return needles.Any(n => hay.Contains(n, StringComparison.Ordinal));
+                    var matchedNeedle = needles.Any(n => hay.Contains(n, StringComparison.Ordinal));
+                    var matchedDomain = approvedProfile?.Domains is { Length: > 0 } doms &&
+                        !string.IsNullOrWhiteSpace(p.Permalink) &&
+                        doms.Any(d => p.Permalink.Contains(d, StringComparison.OrdinalIgnoreCase));
+                    if (!matchedNeedle && !matchedDomain) return false;
+
+                    if (enforceProfile)
+                    {
+                        var postDecision = SafeMatchBrandIdentity(approvedProfile!, $"{p.Title}\n{p.Body}".Trim(), p.Permalink);
+                        if (postDecision.Status == "Unrelated" && postDecision.ExclusionMatches.Length > 0)
+                            return false;
+                        if (postDecision.Status == "Ambiguous" && !pipelinePolicy.RetainAmbiguousBrandMentions)
+                            return false;
+                    }
+                    return true;
                 }).ToArray();
 
-                if (directMatches.Length > 0)
+                // Always union multi-brand comparison threads whose comments discuss the target brand (not only when directMatches is empty).
+                var directIds = directMatches.Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+                var remainingPosts = directMatches.Length >= 40
+                    ? []
+                    : candidatePosts.Where(p => !directIds.Contains(p.Id)).ToArray();
+
+                if (remainingPosts.Length > 0)
                 {
-                    scopedPosts = directMatches;
-                }
-                else
-                {
-                    // Also check posts whose comments mention the brand (e.g. multi-brand comparison threads)
-                    var candIds = candidatePosts.Select(p => p.Id).ToArray();
-                    var commentMatchPostIds = (await db.Contents.AsNoTracking()
-                        .Where(c => c.Kind == "Comment" && c.PostId != null && candIds.Contains(c.PostId) && c.Availability == "Available" && c.ExpiresUtc > now && c.Body != null)
-                        .Select(c => new { PostId = c.PostId!, Body = c.Body! })
+                    var remIds = remainingPosts.Select(p => p.Id).ToArray();
+                    var candidateComments = await db.Contents.AsNoTracking()
+                        .Where(c => c.Kind == "Comment" && c.PostId != null && remIds.Contains(c.PostId) && c.Availability == "Available" && c.ExpiresUtc > now && c.Body != null)
+                        .Select(c => new { PostId = c.PostId!, Body = c.Body!, c.Permalink })
                         .Take(1200)
-                        .ToListAsync(ct))
-                        .Where(x => needles.Any(n => x.Body.ToLowerInvariant().Contains(n, StringComparison.Ordinal)))
+                        .ToListAsync(ct);
+
+                    var postMap = remainingPosts.ToDictionary(p => p.Id, StringComparer.Ordinal);
+                    var commentMatchPostIds = candidateComments
+                        .Where(x =>
+                        {
+                            if (!needles.Any(n => x.Body.ToLowerInvariant().Contains(n, StringComparison.Ordinal)))
+                                return false;
+                            if (!enforceProfile) return true;
+                            var parentPost = postMap.GetValueOrDefault(x.PostId);
+                            var parentText = parentPost == null ? null : $"{parentPost.Title}\n{parentPost.Body}".Trim();
+                            var dec = SafeMatchBrandIdentity(approvedProfile!, x.Body, x.Permalink, parentText, parentPost?.Permalink);
+                            if (dec.Status == "Unrelated" && dec.ExclusionMatches.Length > 0) return false;
+                            if (dec.Status == "Ambiguous" && !pipelinePolicy.RetainAmbiguousBrandMentions) return false;
+                            return dec.Status == "Related" || dec.Status == "Ambiguous";
+                        })
                         .Select(x => x.PostId)
                         .ToHashSet(StringComparer.Ordinal);
 
-                    scopedPosts = candidatePosts.Where(p => commentMatchPostIds.Contains(p.Id)).ToArray();
+                    scopedPosts = directMatches
+                        .Concat(remainingPosts.Where(p => commentMatchPostIds.Contains(p.Id)))
+                        .ToArray();
+                }
+                else
+                {
+                    scopedPosts = directMatches;
                 }
             }
         }
@@ -292,6 +330,38 @@ public sealed partial class QuickInsightService(
                 .ThenBy(c => c.Id)
                 .Take(1600)
                 .ToArrayAsync(ct);
+
+        HashSet<string>? suppressRootPostIds = null;
+        if (enforceProfile && scopedPosts.Length > 0)
+        {
+            var groupedComments = comments
+                .Where(c => c.PostId != null)
+                .GroupBy(c => c.PostId!, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.Ordinal);
+
+            var prunedPosts = new List<Content>(scopedPosts.Length);
+            var prunedComments = new List<Content>(comments.Length);
+            suppressRootPostIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var p in scopedPosts)
+            {
+                var pComments = groupedComments.GetValueOrDefault(p.Id) ?? [];
+                var keptComments = SafeFilterCommentsByBrandIdentity(approvedProfile!, p, pComments, pipelinePolicy, out _);
+                var postDecision = SafeMatchBrandIdentity(approvedProfile!, $"{p.Title}\n{p.Body}".Trim(), p.Permalink);
+                var postExcluded = postDecision.Status == "Unrelated" && postDecision.ExclusionMatches.Length > 0;
+
+                if (postExcluded && keptComments.Length == 0)
+                    continue;
+
+                if (postExcluded)
+                    suppressRootPostIds.Add(p.Id);
+
+                prunedPosts.Add(p);
+                prunedComments.AddRange(keptComments);
+            }
+            scopedPosts = prunedPosts.ToArray();
+            comments = prunedComments.ToArray();
+            postIds = scopedPosts.Select(p => p.Id).ToArray();
+        }
 
         var allContentIds = postIds.Concat(comments.Select(c => c.Id)).Distinct(StringComparer.Ordinal).ToArray();
         Dictionary<string, LocalSentimentHint>? cachedHints = null;
@@ -318,7 +388,8 @@ public sealed partial class QuickInsightService(
             cachedHints,
             qualityPolicy,
             pipelinePolicy,
-            now);
+            now,
+            suppressRootPostIds);
 
         return new
         {
@@ -335,6 +406,8 @@ public sealed partial class QuickInsightService(
     private async Task<object> BuildLocalSpotlightAsync(
         Content post,
         IReadOnlyCollection<Content> rows,
+        ResolvedInsightTarget target,
+        Guid? userId,
         DateTime now,
         CancellationToken ct)
     {
@@ -343,32 +416,48 @@ public sealed partial class QuickInsightService(
             .ToArray();
 
         var skippedNoise = liveComments.Count(c => SignalFilter.Evaluate(c, pipelinePolicy).Decision == "SkipAnalysis");
-        var classifyTargets = liveComments.Take(400).Append(post).ToArray();
+        var hygieneComments = liveComments.Where(c => SignalFilter.Evaluate(c, pipelinePolicy).Decision != "SkipAnalysis").ToArray();
+
+        var approvedProfile = await ResolveBrandIdentityProfileAsync(userId, target, ct);
+        var brandExcluded = 0;
+        var keptComments = hygieneComments;
+        var suppressRootPostFriction = false;
+        if (approvedProfile != null && pipelinePolicy.EnforceApprovedBrandProfile)
+        {
+            keptComments = SafeFilterCommentsByBrandIdentity(approvedProfile, post, hygieneComments, pipelinePolicy, out brandExcluded);
+            var postDecision = SafeMatchBrandIdentity(approvedProfile, $"{post.Title}\n{post.Body}".Trim(), post.Permalink);
+            if (postDecision.Status == "Unrelated" && postDecision.ExclusionMatches.Length > 0)
+                suppressRootPostFriction = true;
+        }
+
+        var classifyTargets = keptComments.Take(400).Append(post).ToArray();
         var rawSentiments = pipelinePolicy.LocalSentimentEnabled && sentimentIndex?.Enabled == true
             ? await sentimentIndex.ReadOrClassifyAsync(classifyTargets, ct)
             : null;
         var localSentiments = PreAiFilterPipeline.ApplySentimentPolicy(rawSentiments, pipelinePolicy);
+        var scopedRows = keptComments.Prepend(post).ToArray();
         var report = CommentQuality.Assess(
             post,
-            rows,
+            scopedRows,
             now,
             qualityPolicy,
             localSentiments is { Count: > 0 } ? localSentiments : null,
             null,
             pipelinePolicy);
 
-        var contentMap = rows.DistinctBy(c => c.Id).ToDictionary(c => c.Id, StringComparer.Ordinal);
-        var diagnostics = PostIssueDiagnostics.AnalyzeThread(post, report, contentMap, localSentiments);
+        var contentMap = scopedRows.DistinctBy(c => c.Id).ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var diagnostics = PostIssueDiagnostics.AnalyzeThread(post, report, contentMap, localSentiments, suppressRootPostFriction);
 
         var negativeCount = report.Comments.Count(c => c.Sentiment is "Negative" or "NegativeCue");
         var mixedCount = report.Comments.Count(c => c.Sentiment is "Mixed" or "MixedCue");
         var positiveCount = report.Comments.Count(c => c.Sentiment is "Positive" or "PositiveCue");
         var neutralCount = report.Comments.Count(c => c.Sentiment == "Neutral");
-        var painCandidateCount = report.Comments.Count(c => c.Roles.Contains("pain-candidate")) + (diagnostics.PostHasIssueSignal ? 1 : 0);
+        var painCandidateCount = report.Comments.Count(c => PostIssueDiagnostics.IsFrictionText(contentMap.GetValueOrDefault(c.ContentId)?.Body, c.Sentiment))
+            + (diagnostics.PostHasIssueSignal ? 1 : 0);
 
         var complaintAssessments = report.Comments
             .Where(c => c.Sentiment is "Negative" or "Mixed" or "NegativeCue" or "MixedCue" ||
-                (c.Sentiment == "Unknown" && c.Roles.Contains("pain-candidate")))
+                (c.Sentiment == "Unknown" && PostIssueDiagnostics.IsFrictionText(contentMap.GetValueOrDefault(c.ContentId)?.Body, c.Sentiment)))
             .OrderByDescending(c => c.Priority)
             .ThenByDescending(c => c.NegativeScore ?? 0)
             .ThenBy(c => c.ContentId, StringComparer.Ordinal)
@@ -456,9 +545,10 @@ public sealed partial class QuickInsightService(
         {
             SourceKind = "local-pre-ai-0-token",
             Label = "Điểm nóng phản ánh từ phễu lọc cục bộ (xem ngay · 0 token)",
-            ObservedComments = report.Observed,
-            KeptComments = Math.Max(0, report.Observed - skippedNoise),
+            ObservedComments = liveComments.Length,
+            KeptComments = keptComments.Length,
             SkippedNoise = skippedNoise,
+            BrandExcluded = brandExcluded,
             LocalSentimentScored = report.LocalSentimentCount,
             NegativeCount = negativeCount,
             MixedCount = mixedCount,
@@ -626,6 +716,102 @@ public sealed partial class QuickInsightService(
         }
 
         throw new ArgumentException("Hãy tạo Hồ sơ thương hiệu hoặc nhập tên thương hiệu cần kiểm tra để AI phân tích.");
+    }
+
+    private async Task<BrandIdentityDefinition?> ResolveBrandIdentityProfileAsync(
+        Guid? userId,
+        ResolvedInsightTarget target,
+        CancellationToken ct)
+    {
+        if (userId.HasValue && target.BrandId.HasValue)
+        {
+            var direct = await db.Set<BrandIdentityProfile>().AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == target.BrandId.Value && p.UserId == userId.Value, ct);
+            if (direct != null)
+            {
+                try
+                {
+                    var parsed = JsonSerializer.Deserialize<BrandIdentityDefinition>(direct.DefinitionJson, Intelligence.Json);
+                    if (parsed is { ReviewStatus: "Approved" })
+                        return BrandIdentityRules.Validate(parsed);
+                }
+                catch
+                {
+                    // Fall through to focus-based resolution if malformed.
+                }
+            }
+        }
+        return await PreAiFilterPipeline.ResolveApprovedBrandProfileAsync(db, target.Focus, ct);
+    }
+
+    private static BrandIdentityDecision SafeMatchBrandIdentity(
+        BrandIdentityDefinition profile,
+        string? text,
+        string? url,
+        string? parentText = null,
+        string? parentUrl = null)
+    {
+        var safeText = ClipForIdentity(text);
+        var safeParent = ClipForIdentity(parentText);
+        var safeUrl = SafeHttpUrl(url);
+        var safeParentUrl = SafeHttpUrl(parentUrl);
+        return BrandIdentityRules.Match(profile, safeText, safeUrl, safeParent, safeParentUrl);
+    }
+
+    private static Content[] SafeFilterCommentsByBrandIdentity(
+        BrandIdentityDefinition profile,
+        Content post,
+        Content[] comments,
+        AnalysisPipelinePolicy policy,
+        out int excludedCount)
+    {
+        excludedCount = 0;
+        if (!policy.EnforceApprovedBrandProfile || comments.Length == 0) return comments;
+
+        var byId = comments.Append(post).DistinctBy(c => c.Id).ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var postText = ClipForIdentity($"{post.Title}\n{post.Body}".Trim());
+        var postUrl = SafeHttpUrl(post.Permalink);
+        var kept = new List<Content>(comments.Length);
+
+        foreach (var c in comments)
+        {
+            var parent = c.ParentId != null && byId.TryGetValue(c.ParentId, out var p) ? p : post;
+            var parentText = parent.Id == post.Id
+                ? postText
+                : ClipForIdentity($"{parent.Title}\n{parent.Body}\n{postText}".Trim());
+            var parentUrl = parent.Id == post.Id ? postUrl : SafeHttpUrl(parent.Permalink);
+
+            var decision = SafeMatchBrandIdentity(profile, c.Body, c.Permalink, parentText, parentUrl);
+            if (decision.Status == "Unrelated" && decision.ExclusionMatches.Length > 0)
+            {
+                excludedCount++;
+                continue;
+            }
+            if ((decision.Status == "Ambiguous" || decision.MultipleTargets) && !policy.RetainAmbiguousBrandMentions)
+            {
+                excludedCount++;
+                continue;
+            }
+            kept.Add(c);
+        }
+        return kept.ToArray();
+    }
+
+    private static string ClipForIdentity(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        if (text.Length <= 10000) return text;
+        var cut = char.IsHighSurrogate(text[9999]) ? 9999 : 10000;
+        return text[..cut];
+    }
+
+    private static string? SafeHttpUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        if (trimmed.Length > 2048 || !Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)) return null;
+        if (uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 || uri.Host.Length == 0) return null;
+        return uri.AbsoluteUri;
     }
 
     private static string SanitizeFocus(string? raw)

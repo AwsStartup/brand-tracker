@@ -747,11 +747,13 @@ html body #kt_page_root #main #demo10-landing-page a.bt-landing-nav-link:hover,
 .bt-auth-mode-pills {
   background-color: var(--bt-d10-subtle) !important;
   border: 1px solid var(--bt-d10-border) !important;
+  transition: none !important;
 }
 .bt-auth-mode-pills .nav-link {
   color: var(--bt-d10-muted) !important;
   border: 0 !important;
   background: transparent !important;
+  transition: none !important;
 }
 .bt-auth-mode-pills .nav-link.active {
   background-color: var(--bt-d10-primary) !important;
@@ -763,6 +765,13 @@ html body #kt_page_root #main #demo10-landing-page a.bt-landing-nav-link:hover,
   border: 1px solid var(--bt-d10-border) !important;
   min-height: 44px !important;
   font-weight: 600 !important;
+  transition: none !important;
+}
+.bt-corporate-auth .btn-light,
+.bt-corporate-auth .btn-light *,
+.bt-auth-quick-btn,
+.bt-auth-quick-btn * {
+  transition: none !important;
 }
 .bt-auth-quick-btn:hover {
   border-color: var(--bt-d10-primary) !important;

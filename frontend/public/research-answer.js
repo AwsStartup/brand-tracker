@@ -415,7 +415,7 @@
         el('strong', s.localModelScored > 0 ? 'Phễu lọc Pre-AI & Phân bổ Cảm xúc (ONNX cục bộ · 0 token)' : 'Phễu lọc Pre-AI & Tín hiệu cảm xúc', 'd-block fs-6 fw-bold'),
         el('span', `Đã đánh giá ${assessed.toLocaleString('vi-VN')} bình luận · Loại ${filteredTotal.toLocaleString('vi-VN')} nhiễu MXH / sai đối tượng (${(s.skippedNoise || 0).toLocaleString('vi-VN')} nhiễu · ${(s.brandExcluded || 0).toLocaleString('vi-VN')} ngoài thương hiệu)`, 'bt-playbook-sub-note fs-8 d-block bt-tnum')
       );
-      left.append(kiIcon('shield-search', 2, 'info', 'symbol-35px'), titleCol);
+      left.append(kiIcon('shield-search', 3, 'info', 'symbol-35px'), titleCol);
       const ratioPill = el('span', `Tiêu cực + Đan xen: ${pct(neg + mix, polTotal)}%`, 'badge badge-light-danger fw-bold bt-tnum');
       topRow.append(left, ratioPill);
 
