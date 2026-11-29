@@ -28,10 +28,10 @@ Parameters:
     Description: ACM certificate in the stack region for the public application hostname
   BedrockModelId:
     Type: String
-    Default: apac.anthropic.claude-3-5-sonnet-20241022-v2:0
+    Default: global.anthropic.claude-sonnet-4-6
   BedrockEmbeddingModelId:
     Type: String
-    Default: amazon.titan-embed-text-v2:0
+    Default: cohere.embed-multilingual-v3
   WebDesiredCount:
     Type: Number
     Description: Use zero until the initial migration succeeds, then select the steady-state replica count
@@ -532,8 +532,8 @@ Resources:
                   - bedrock:InvokeModelWithResponseStream
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/*'
-                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
-                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:application-inference-profile/*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:application-inference-profile/*'
               - Effect: Allow
                 Action:
                   - bedrock:ApplyGuardrail

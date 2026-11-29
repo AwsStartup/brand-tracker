@@ -566,6 +566,15 @@ body.studio-collapsed .bt-d10-wrapper {
   #kt_header.bt-d10-header {
     padding: 0 12px;
   }
+  #kt_header .bt-hide-mobile {
+    display: none !important;
+  }
+  #kt_header.bt-d10-header #quick-search,
+  #kt_header.bt-d10-header #bt-open-user-guide {
+    padding: 0;
+    width: 44px;
+    min-width: 44px;
+  }
   .bt-d10-wrapper {
     margin-left: 0 !important;
     padding: 16px 12px 28px !important;
@@ -584,9 +593,6 @@ body.studio-collapsed .bt-d10-wrapper {
   }
   body.studio-menu-open #studio-sidebar.bt-d10-aside {
     transform: translateX(0);
-  }
-  #kt_header .bt-hide-mobile {
-    display: none !important;
   }
 }
 
@@ -672,11 +678,25 @@ body.studio-collapsed .bt-d10-wrapper {
 }
 
 @media (max-width: 560px) {
+  #kt_header.bt-d10-header {
+    padding: 0 8px !important;
+    gap: 4px !important;
+  }
+  #kt_header .toolbar-location {
+    gap: 4px !important;
+  }
+  #kt_header .metronic-brand {
+    gap: 0 !important;
+  }
+  #kt_header .metronic-brand img {
+    width: 28px;
+    height: 28px;
+  }
   #kt_header .metronic-brand span {
     display: none !important;
   }
-  #kt_header .toolbar-actions {
-    gap: 4px !important;
+  #kt_header.bt-d10-header .toolbar-actions {
+    gap: 3px !important;
   }
 }
 

@@ -354,17 +354,22 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
         var openAi = cfg.Provider == "OpenAI";
         var bedrock = cfg.Provider == "Bedrock";
         var cohere = bedrock && (modelId.StartsWith("cohere.", StringComparison.OrdinalIgnoreCase) || modelId.Contains(".cohere.", StringComparison.OrdinalIgnoreCase));
+        var cohereV4 = cohere && modelId.Contains("embed-v4", StringComparison.OrdinalIgnoreCase);
         var dims = options.Bedrock.EmbeddingDimensions;
         object body = openAi
             ? (dims is { } oaiDims && !modelId.Contains("ada-002", StringComparison.OrdinalIgnoreCase)
                 ? (object)new { model = modelId, input = text, encoding_format = "float", dimensions = oaiDims }
                 : new { model = modelId, input = text, encoding_format = "float" })
             : bedrock
-                ? (cohere
-                    ? new { texts = new[] { text }, input_type = query ? "search_query" : "search_document", truncate = "END" }
-                    : dims is { } bDims
-                        ? (object)new { inputText = text, dimensions = bDims, normalize = true }
-                        : new { inputText = text, normalize = true })
+                ? (cohereV4
+                    ? (dims is { } v4Dims
+                        ? (object)new { texts = new[] { text }, input_type = query ? "search_query" : "search_document", truncate = "END", embedding_types = new[] { "float" }, output_dimension = v4Dims }
+                        : new { texts = new[] { text }, input_type = query ? "search_query" : "search_document", truncate = "END", embedding_types = new[] { "float" } })
+                    : cohere
+                        ? new { texts = new[] { text }, input_type = query ? "search_query" : "search_document", truncate = "END" }
+                        : dims is { } bDims
+                            ? (object)new { inputText = text, dimensions = bDims, normalize = true }
+                            : new { inputText = text, normalize = true })
                 : (dims is { } gemDims
                     ? (object)new { model = "models/" + modelId, content = new { parts = new[] { new { text } } }, taskType = query ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT", outputDimensionality = gemDims }
                     : new { model = "models/" + modelId, content = new { parts = new[] { new { text } } }, taskType = query ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT" });
@@ -470,6 +475,7 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
     }
     private static async Task<string?> ReadSanitizedUpstreamErrorTypeAsync(HttpResponseMessage response, CancellationToken ct)
     {
+        string? headerType = null;
         if (response.Headers.TryGetValues("x-amzn-errortype", out var amznTypes))
         {
             var rawHeader = amznTypes.FirstOrDefault();
@@ -477,16 +483,24 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
             {
                 var clean = rawHeader.Split([':', ';', ' '], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
                 if (!string.IsNullOrWhiteSpace(clean))
-                    return SanitizeErrorIdentifier(clean);
+                    headerType = SanitizeErrorIdentifier(clean);
             }
         }
         try
         {
             var rawBody = await response.Content.ReadAsStringAsync(ct);
-            if (string.IsNullOrWhiteSpace(rawBody) || rawBody.Length > 16_000) return null;
+            if (string.IsNullOrWhiteSpace(rawBody) || rawBody.Length > 16_000) return headerType;
             using var doc = JsonDocument.Parse(rawBody);
             var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) return null;
+            if (root.ValueKind != JsonValueKind.Object) return headerType;
+            if (root.TryGetProperty("message", out var msgFirst) && msgFirst.ValueKind == JsonValueKind.String)
+            {
+                var msg = msgFirst.GetString() ?? "";
+                if (msg.Contains("end of its life", StringComparison.OrdinalIgnoreCase)) return "ModelEndOfLife";
+                if (msg.Contains("inference profile", StringComparison.OrdinalIgnoreCase)) return "InferenceProfileRequired";
+                if (msg.Contains("model identifier is invalid", StringComparison.OrdinalIgnoreCase)) return "InvalidModelIdentifier";
+            }
+            if (!string.IsNullOrWhiteSpace(headerType)) return headerType;
             if (root.TryGetProperty("__type", out var tProp) && tProp.ValueKind == JsonValueKind.String)
                 return SanitizeErrorIdentifier(tProp.GetString()?.Split('#', ':').LastOrDefault());
             if (root.TryGetProperty("error", out var errObj) && errObj.ValueKind == JsonValueKind.Object)
@@ -501,15 +515,14 @@ public sealed partial class AiProvider(HttpClient http, IntelligenceOptions opti
             if (root.TryGetProperty("message", out var mProp) && mProp.ValueKind == JsonValueKind.String)
             {
                 var msg = mProp.GetString() ?? "";
-                if (msg.Contains("inference profile", StringComparison.OrdinalIgnoreCase)) return "InferenceProfileRequired";
+                if (msg.Contains("Too many tokens", StringComparison.OrdinalIgnoreCase)) return "ThrottlingException";
                 if (msg.Contains("security token", StringComparison.OrdinalIgnoreCase)) return "UnrecognizedClientException";
                 if (msg.Contains("signature", StringComparison.OrdinalIgnoreCase)) return "InvalidSignatureException";
                 if (msg.Contains("not authorized", StringComparison.OrdinalIgnoreCase) || msg.Contains("AccessDenied", StringComparison.OrdinalIgnoreCase)) return "AccessDeniedException";
-                if (msg.Contains("model identifier is invalid", StringComparison.OrdinalIgnoreCase)) return "InvalidModelIdentifier";
             }
         }
         catch { }
-        return null;
+        return headerType;
     }
 
     private static string? SanitizeErrorIdentifier(string? raw)

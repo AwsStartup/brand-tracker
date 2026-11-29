@@ -68,9 +68,9 @@ aws acm describe-certificate --certificate-arn $CERT_ARN --region $env:AWS_REGIO
    ```
 
 ### 1.3. Bật quyền Amazon Bedrock & Amazon SES (`ap-southeast-1`)
-- **Amazon Bedrock (`ap-southeast-1`):** Vào **AWS Console → Bedrock → Model access**, kích hoạt:
-  - `apac.anthropic.claude-3-5-sonnet-20241022-v2:0` (hoặc Claude Sonnet 4 / Amazon Nova Pro)
-  - `amazon.titan-embed-text-v2:0`
+- **Amazon Bedrock (`ap-southeast-1`):** Kiểm tra quyền model và **AWS Service Quotas → Amazon Bedrock (`ap-southeast-1`)** cho các model hoạt động tại Singapore:
+  - Phân tích: `global.anthropic.claude-sonnet-4-6`, `global.anthropic.claude-haiku-4-5-20251001-v1:0` hoặc `apac.amazon.nova-pro-v1:0`
+  - Vector Embedding: `cohere.embed-multilingual-v3` hoặc `global.cohere.embed-v4:0` *(lưu ý: `amazon.titan-embed-text-v2:0` không khả dụng tại `ap-southeast-1`; nếu tài khoản AWS mới bị quota Bedrock `0`, cần gửi yêu cầu tăng hạn mức Tokens/Requests per minute trên Service Quotas)*
 - **Amazon SES (`ap-southeast-1`) *(tùy chọn gửi mail từ `zill.vn`)*:** Vào **SES Console → Verified identities**, tạo xác thực domain `zill.vn`, dán 3 bản ghi `CNAME` DKIM vào Cloudflare DNS ở chế độ **DNS only (Mây xám ⬜)** và bấm **Request production access** để thoát Sandbox.
 
 ---

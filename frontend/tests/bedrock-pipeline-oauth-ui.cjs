@@ -115,9 +115,9 @@ const mime = {
       ],
       extractionModels: [
         {
-          id: 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0',
+          id: 'global.anthropic.claude-sonnet-4-6',
           family: 'Anthropic Claude',
-          label: 'Claude 3.5 Sonnet v2 (APAC Cross-Region Profile)',
+          label: 'Claude Sonnet 4.6 (Global Cross-Region Profile)',
           supportsCaching: true,
           structuredMode: 'tool-strict',
         },
@@ -131,14 +131,14 @@ const mime = {
       ],
       embeddingModels: [
         {
-          id: 'amazon.titan-embed-text-v2:0',
-          label: 'Amazon Titan Text Embeddings V2 (256 / 512 / 1024 chiều)',
-          dimensions: [1024, 512, 256],
-        },
-        {
           id: 'cohere.embed-multilingual-v3',
           label: 'Cohere Embed Multilingual v3 (1024 chiều)',
           dimensions: [1024],
+        },
+        {
+          id: 'global.cohere.embed-v4:0',
+          label: 'Cohere Embed v4 (Global — 256 / 512 / 1024 / 1536 chiều)',
+          dimensions: [1536, 1024, 512, 256],
         },
       ],
     };
@@ -571,10 +571,11 @@ const mime = {
 
     // 2A-2. Amazon Bedrock Single-Form Integrated Selection + Vector + Live Probe (zero duplicate catalog strip)
     await cfg.getByLabel('Nhà cung cấp phân tích', { exact: true }).selectOption('Bedrock');
-    await cfg.getByLabel('Mô hình / Inference Profile phân tích', { exact: true }).selectOption('apac.anthropic.claude-3-5-sonnet-20241022-v2:0');
+    await cfg.getByLabel('Mô hình / Inference Profile phân tích', { exact: true }).selectOption('global.anthropic.claude-sonnet-4-6');
     await cfg.getByLabel('IAM Role / AWS Profile', { exact: true }).waitFor({ state: 'visible' });
     await cfg.getByRole('tab', { name: 'Vector', exact: true }).click();
     await cfg.getByLabel('Nhà cung cấp vector', { exact: true }).selectOption('Bedrock');
+    await cfg.getByLabel('Mô hình vector', { exact: true }).selectOption('global.cohere.embed-v4:0');
     await cfg.getByLabel('Số chiều vector (Embedding Dimensions)', { exact: true }).selectOption('512');
     await cfg.getByRole('button', { name: 'Kiểm tra kết nối trực tiếp', exact: true }).click();
     await cfg.getByText('520 ms').waitFor({ state: 'visible' });
