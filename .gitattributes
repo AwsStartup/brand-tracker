@@ -10,9 +10,11 @@ frontend/public/minia/documentation/** linguist-vendored -whitespace
 frontend/public/minia/manifest.json linguist-generated
 frontend/public/minia/catalog.json linguist-generated
 backend/src/TopProblem.Api/AdminTemplates/** linguist-generated -whitespace
-# Admin integrity manifests hash exact bytes, including line endings, across Windows/Linux.
+# Admin & Web integrity manifests hash exact bytes, including line endings, across Windows/Linux.
 frontend/admin/** text eol=lf
-frontend/public/admin/*.js text eol=lf
-frontend/public/admin/*.css text eol=lf
-frontend/public/admin/*.txt text eol=lf
+frontend/public/admin/** text eol=lf
+frontend/web/** text eol=lf
+frontend/public/web/** text eol=lf
+frontend/public/index.html text eol=lf
+frontend/public/*.js text eol=lf
 frontend/public/minia-fonts/** linguist-vendored -whitespace
