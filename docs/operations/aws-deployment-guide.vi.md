@@ -320,12 +320,17 @@ $ENV_NAME = "prod"
 $CLUSTER  = "brandtracker-$ENV_NAME"
 $WORKER_SVC = "brandtracker-$ENV_NAME-worker"
 
-aws ecs update-service --cluster $CLUSTER --service $WORKER_SVC --enable-execute-command --region $env:AWS_REGION | Out-Null
+aws ecs update-service --cluster $CLUSTER --service $WORKER_SVC --enable-execute-command --force-new-deployment --region $env:AWS_REGION | Out-Null
 aws ecs wait services-stable --cluster $CLUSTER --services $WORKER_SVC --region $env:AWS_REGION
 $WORKER_TASK = (aws ecs list-tasks --cluster $CLUSTER --service-name $WORKER_SVC --query "taskArns[0]" --output text --region $env:AWS_REGION).Trim()
 
+# Đọc mật khẩu Admin (tách riêng vì ecs execute-command không chạy qua shell)
 aws ecs execute-command --cluster $CLUSTER --task $WORKER_TASK --container worker --interactive `
-  --command "cat /app/state/dataprotection/admin-bootstrap.txt && rm -f /app/state/dataprotection/admin-bootstrap.txt" --region $env:AWS_REGION
+  --command "cat /app/state/dataprotection/admin-bootstrap.txt" --region $env:AWS_REGION
+
+# Sau khi copy được mật khẩu, chạy tiếp lệnh xóa tệp tạm
+aws ecs execute-command --cluster $CLUSTER --task $WORKER_TASK --container worker --interactive `
+  --command "rm -f /app/state/dataprotection/admin-bootstrap.txt" --region $env:AWS_REGION
 ```
 > Mở **`https://brandtracker.zill.vn/sign-in`**, đăng nhập bằng `admin@brandtracker.local` + mật khẩu vừa đọc được, sau đó vào **`/account`** để đổi mật khẩu ngay lập tức.
 
@@ -346,8 +351,8 @@ Sau khi đăng nhập tài khoản Admin, truy cập **`https://brandtracker.zil
      aws secretsmanager get-secret-value --secret-id "/brandtracker/prod/crawl-gateway-secrets" --query SecretString --output text --region ap-southeast-1
      ```
    - Bấm **Cấu hình** trên thẻ **Cụm ECS Crawl Gateway Primary & Backup**:
-     - Primary Endpoint: `http://crawl-primary.brandtracker.internal:8091`
-     - Backup Endpoint: `http://crawl-backup.brandtracker.internal:8091`
+     - Primary Endpoint: `http://crawl-primary.brandtracker.internal:8091/v1/execute`
+     - Backup Endpoint: `http://crawl-backup.brandtracker.internal:8091/v1/execute`
      - Dán `apiKey` vào cả hai trường Bearer Token → Lưu → Bấm **Kiểm tra**.
 4. **Kích hoạt Cảnh báo & Email (`Amazon SNS`, `Amazon CloudWatch`, `Amazon SES v2`):**
    - Lấy `AlertsTopicArn` từ CloudFormation Outputs dán vào thẻ **Amazon SNS**, bấm **Kiểm tra**.
