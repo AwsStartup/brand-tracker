@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Hangfire;
+using Hangfire.Server;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +28,8 @@ public class TopicFollowApiTests
                 s.RemoveAll<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<ProblemDbContext>>();
                 s.AddDbContext<ProblemDbContext>(o => o.UseSqlServer(f.Db.Database.GetConnectionString()));
                 s.RemoveAll<BusinessOptions>(); s.AddSingleton(new BusinessOptions { Enabled = true });
+                s.RemoveAll<LiveResearchOptions>();
+                s.AddSingleton(new LiveResearchOptions { BrowserScript = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "search.cjs") });
             });
         });
         using var client = factory.CreateClient(new() { HandleCookies = true, BaseAddress = new("http://localhost") });
@@ -37,7 +41,10 @@ public class TopicFollowApiTests
         { Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); Assert.True(response.Headers.CacheControl!.NoStore); }
         (await client.PutAsJsonAsync(path, new TopicInput("FPT", "Người dùng FPT gặp khó khăn gì?", "feedback", "FPT"))).EnsureSuccessStatusCode();
         var read = await client.GetAsync(path + "/follow"); read.EnsureSuccessStatusCode(); Assert.True(read.Headers.CacheControl!.NoStore);
-        Assert.Equal(JsonValueKind.Null, (await read.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("follow").ValueKind);
+        var offline = await read.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, offline.GetProperty("follow").ValueKind);
+        Assert.False(offline.GetProperty("jobsEnabled").GetBoolean());
+        Assert.Equal("WorkerOffline", offline.GetProperty("scheduler").GetProperty("state").GetString());
         foreach (var query in new[] { "?filter=invalid", "?before=invalid" })
             Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "/follow" + query)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path + "/follow?before=" + Guid.NewGuid())).StatusCode);
@@ -50,6 +57,46 @@ public class TopicFollowApiTests
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(path + "/follow/" + notification + "/read", new {})).StatusCode);
         await Csrf(client); Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PutAsJsonAsync(path + "/follow", input)).StatusCode);
         Assert.Empty(await f.Db.Set<TopicFollow>().ToArrayAsync()); Assert.Empty(await f.Db.LiveResearchRuns.ToArrayAsync()); Assert.Empty(await f.Db.BusinessUsage.ToArrayAsync());
+
+        var draftInput = new TopicWatchInput(new("FPT lỗi mạng", ["youtube"]), 1);
+        (await client.PutAsJsonAsync(path + "/watch-draft", draftInput)).EnsureSuccessStatusCode();
+        using var hangfire = factory.Services.GetRequiredService<JobStorage>().GetConnection();
+        hangfire.AnnounceServer("test-worker", new ServerContext { WorkerCount = 1, Queues = ["scheduler"] });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PutAsJsonAsync(path + "/follow", input)).StatusCode);
+        hangfire.AnnounceServer("test-worker", new ServerContext { WorkerCount = 1, Queues = ["scheduler", "default"] });
+
+        var ready = await client.GetFromJsonAsync<JsonElement>(path + "/follow");
+        Assert.True(ready.GetProperty("jobsEnabled").GetBoolean());
+        Assert.Equal("Ready", ready.GetProperty("scheduler").GetProperty("state").GetString());
+        var draft = await client.GetFromJsonAsync<JsonElement>(path + "/watch-draft");
+        var youtube = Assert.Single(draft.GetProperty("platforms").EnumerateArray(), p => p.GetProperty("id").GetString() == "youtube");
+        Assert.Equal("AnonymousUnverified", youtube.GetProperty("setup").GetString());
+        var facebook = Assert.Single(draft.GetProperty("platforms").EnumerateArray(), p => p.GetProperty("id").GetString() == "facebook");
+        Assert.Equal("SessionMissing", facebook.GetProperty("setup").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync(path + "/follow", input)).StatusCode);
+        var active = await f.Db.Set<TopicFollow>().AsNoTracking().SingleAsync();
+        Assert.True(active.Enabled);
+        Assert.False(active.EmailEnabled);
+        Assert.Empty(await f.Db.LiveResearchRuns.ToArrayAsync());
+
+        factory.Services.GetRequiredService<IRecurringJobManager>().RemoveIfExists("topic-follow");
+        var missingSchedule = await client.GetFromJsonAsync<JsonElement>(path + "/follow");
+        Assert.False(missingSchedule.GetProperty("jobsEnabled").GetBoolean());
+        Assert.Equal("ScheduleUnavailable", missingSchedule.GetProperty("scheduler").GetProperty("state").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync(path + "/follow", input with { Enabled = false, Revision = active.Revision })).StatusCode);
+
+        var actorId = await f.Db.Set<ResearchTopic>().Where(t => t.Id == topic).Select(t => t.UserId).SingleAsync();
+        f.Db.AddRange(new SystemConfigPointer { Kind = AwsServiceHubRuntime.Kind, Revision = 1 },
+            new SystemConfigRevision
+            {
+                Kind = AwsServiceHubRuntime.Kind, Revision = 1, State = "Published", ActorId = actorId,
+                ValuesJson = JsonSerializer.Serialize(new AwsServiceHubStoredConfig { JobTopicFollowEnabled = false }, Intelligence.Json)
+            });
+        await f.Db.SaveChangesAsync();
+        factory.Services.GetRequiredService<AwsServiceHubRuntime>().Invalidate();
+        var disabled = await client.GetFromJsonAsync<JsonElement>(path + "/follow");
+        Assert.False(disabled.GetProperty("jobsEnabled").GetBoolean());
+        Assert.Equal("Disabled", disabled.GetProperty("scheduler").GetProperty("state").GetString());
     }
     private static async Task Csrf(HttpClient client)
     {

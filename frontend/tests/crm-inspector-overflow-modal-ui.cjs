@@ -10,6 +10,7 @@ const out = path.resolve(__dirname, '../../artifacts/ui-check/crm-inspector-over
 
 const brandId = '11111111-1111-1111-1111-111111111111';
 const caseId = '22222222-2222-2222-2222-222222222222';
+const assignee = { userId: 'u1', name: 'Nguyễn Hoàng Anh Minh', role: 'Owner' };
 const longDesc = [
   'Khách hàng phản ánh nhiều lần không liên hệ được tổng đài CSKH trong giờ cao điểm và chậm phản hồi phiếu khiếu nại qua email/chat.',
   'Ghi nhận 14 bình luận độc lập trong tuần qua tại YouTube, Facebook và Reddit đề cập thời gian chờ vượt 25 phút và tình trạng chatbot lặp lại câu trả lời mẫu.',
@@ -53,6 +54,8 @@ const caseSummary = {
   description: longDesc,
   stage: 'New',
   priority: 'Low',
+  assigneeUserId: assignee.userId,
+  assigneeName: assignee.name,
   dueDate: null,
   updatedUtc: '2026-11-29T06:27:00Z',
   actionCount: actions.length,
@@ -107,7 +110,7 @@ const caseSummary = {
       }
       if (p === '/api/billing/orders') return route.fulfill({ json: [] });
       if (p === '/api/crm/tasks') {
-        return route.fulfill({ json: { items: [], total: 0, members: [], actorPermissions: ['crm.manage', 'kanban.cases.all', 'kanban.tasks.all'], actorUserId: 'u1', workspaceName: 'AWS Team' } });
+        return route.fulfill({ json: { items: [], total: 0, members: [assignee], actorPermissions: ['crm.manage', 'kanban.cases.all', 'kanban.tasks.all'], actorUserId: 'u1', workspaceName: 'AWS Team' } });
       }
       if (p === '/api/crm/summary') {
         return route.fulfill({ json: { openCases: 6, overdueActions: 0, resolvedCases: 0, totalBrands: 2, asOfDate: '2026-11-29', timeZone: 'Asia/Ho_Chi_Minh' } });
@@ -144,6 +147,67 @@ const caseSummary = {
     await page.goto(origin + '/crm', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Mở chi tiết vấn đề: ' + caseSummary.title }).click();
     await page.locator('#crm-inspector-title').waitFor();
+
+    // The editor must use each whole grid column, including for long assignee labels.
+    const edit = page.locator('#crm-case-inspector').getByRole('button', { name: 'Chỉnh sửa', exact: true });
+    await edit.click();
+    const editor = page.locator('#crm-case-dialog[open]');
+    const stage = editor.getByLabel('Giai đoạn');
+    const priority = editor.getByLabel('Mức độ ưu tiên');
+    const owner = editor.getByLabel('Người phụ trách');
+    const due = editor.getByLabel('Hạn xử lý');
+    const editorBody = editor.locator('.crm-dialog-body');
+    await owner.waitFor();
+    assert.equal(await owner.inputValue(), assignee.userId);
+    await due.fill('2026-12-05');
+    assert.equal(await due.inputValue(), '2026-12-05');
+    await stage.selectOption('Resolved');
+    await editor.locator('#crm-c-resolution').waitFor({ state: 'visible' });
+    for (const [width, height, theme] of [[1440, 1000, 'light'], [1440, 1000, 'dark'], [390, 844, 'light'], [390, 844, 'dark']]) {
+      const mobile = width === 390;
+      await page.setViewportSize({ width, height });
+      await page.evaluate(t => {
+        document.documentElement.dataset.theme = t;
+        document.documentElement.setAttribute('data-bs-theme', t);
+      }, theme);
+      const [stageBox, priorityBox, ownerBox, dueBox, titleBox, submitBox] = await Promise.all(
+        [stage, priority, owner, due, editor.getByLabel('Tiêu đề vấn đề'), editor.locator('#crm-c-submit')].map(field => field.boundingBox())
+      );
+      await editor.screenshot({ path: path.join(out, `case-editor-${width}-${theme}.png`) });
+      assert.ok(Math.abs(stageBox.x - titleBox.x) < 1, 'First column aligns with full-width fields');
+      assert.ok(Math.abs(priorityBox.x + priorityBox.width - (titleBox.x + titleBox.width)) < 1, 'Second column fills the available width');
+      for (const box of [stageBox, priorityBox, ownerBox, dueBox]) {
+        assert.ok(Math.abs(box.width - stageBox.width) < 1, 'Select and date fields use equally wide columns');
+        assert.ok(box.height >= (mobile ? 44 : 40), 'Controls meet the size requirement');
+      }
+      assert.ok(mobile ? priorityBox.y > stageBox.y : Math.abs(priorityBox.y - stageBox.y) < 1, 'Paired fields stack on mobile and align on desktop');
+      assert.ok(submitBox.y >= 0 && submitBox.y + submitBox.height <= height, 'Submit remains within the viewport');
+      assert.equal(await editorBody.evaluate(el => el.scrollWidth > el.clientWidth), false, 'Form has no horizontal overflow');
+      const ownerSelect = await owner.evaluate(el => {
+        const style = getComputedStyle(el);
+        const context = document.createElement('canvas').getContext('2d');
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        return {
+          available: el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+          textWidth: context.measureText(el.selectedOptions[0].text).width,
+          hasArrow: style.backgroundImage !== 'none'
+        };
+      });
+      assert.ok(ownerSelect.hasArrow && ownerSelect.available >= ownerSelect.textWidth, 'Long assignee label and dropdown arrow have room');
+    }
+    await page.setViewportSize({ width: 390, height: 640 });
+    await editor.locator('#crm-c-resolution').fill('Phương án xử lý trong bộ dữ liệu mô phỏng.');
+    assert.ok(await editorBody.evaluate(el => el.scrollTop > 0), 'Long editor scrolls inside the dialog on shorter screens');
+    await stage.selectOption('New');
+    await editor.locator('#crm-c-resolution').waitFor({ state: 'hidden' });
+    await page.keyboard.press('Escape');
+    await editor.waitFor({ state: 'hidden' });
+    assert.equal(await edit.evaluate(el => document.activeElement === el), true, 'Closing restores focus to the editor opener');
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'light';
+      document.documentElement.setAttribute('data-bs-theme', 'light');
+    });
 
     // 1. Verify tab bar NEVER shrinks vertically or gets sliced by a native scrollbar
     const tabMetrics = await page.evaluate(() => {

@@ -28,12 +28,56 @@ public sealed record LiveResearchRequest(string Q, string[] Platforms, string Re
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     BrandIdentityRunSelection? Identity = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? CollectionMode = null);
+    string? CollectionMode = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? PublishedWindow = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool NewestFirst = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? EngagementPriority = null);
 public sealed record LivePlatformProgress(string Source, string State, int Found = 0, int Collected = 0, string? Detail = null,
-    SocialSearchResult? Search = null, string[]? CollectedUrls = null);
+    SocialSearchResult? Search = null, string[]? CollectedUrls = null, Guid? ActiveCrawlId = null,
+    int Attempted = 0, int AttemptLimit = 0, int ObservedComments = 0, int Requests = 0, bool PostFetched = false,
+    string[]? ExcludedByDateUrls = null);
+
+public static class CollectionPublicationWindow
+{
+    public static bool IsValid(string? window) => window is null or "all" or "today" or "this-week" or "last-7-days" or "last-30-days";
+
+    public static DateTime? StartUtc(string? window, DateTime referenceUtc)
+    {
+        // Vietnam currently observes UTC+7 year-round. Weeks start on Monday.
+        var localDay = referenceUtc.AddHours(7).Date;
+        return window switch
+        {
+            "today" => localDay.AddHours(-7),
+            "this-week" => localDay.AddDays(-((int)localDay.DayOfWeek + 6) % 7).AddHours(-7),
+            "last-7-days" => referenceUtc.AddDays(-7),
+            "last-30-days" => referenceUtc.AddDays(-30),
+            _ => null
+        };
+    }
+
+    public static string? NativeRange(string? window) => window switch
+    {
+        "today" => "day",
+        "this-week" or "last-7-days" => "week",
+        // A platform's calendar month can be shorter than 30 days.
+        _ => null
+    };
+}
+public static class CollectionLoadOptions
+{
+    public const int MaxPostsPerSource = 5;
+    public const int ExtraAttemptsPerSource = 2;
+
+    public static bool IsValidPriority(string? priority) => priority is null or "views" or "comments";
+}
 public sealed record NativeSearchHit(string Url, int Rank, string? Title = null, string? Snippet = null,
     string? Community = null, int? Score = null, int? ReportedComments = null, DateTime? PublishedUtc = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? ViewCount { get; init; }
     public int? NativePosition { get; init; }
     public int? ObservationBatch { get; init; }
     public string? PositionScope { get; init; }

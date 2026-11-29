@@ -27,8 +27,15 @@
  const modeLabel=el('label'),modeSpan=el('span','Chế độ','d-inline-flex align-items-center');if(window.btMetronicPopover)modeSpan.appendChild(window.btMetronicPopover('Tìm trên nền tảng dùng bộ tìm trực tiếp (cần phiên đăng nhập ở một số kênh); Tìm liên kết công khai quét qua chỉ mục web; Đọc URL công khai tải thẳng các link bài viết bạn dán.'));modeLabel.appendChild(modeSpan);const mode=el('select');mode.id='live-collection-mode';
  for(const [value,text]of [['','Tìm trên nền tảng'],['public-web','Tìm liên kết công khai'],['urls','Đọc URL công khai']]){const option=el('option',text);option.value=value;mode.append(option);}modeLabel.append(mode);
  const keywordLabel=el('label','Từ khóa phụ'),keyword=el('input');keyword.id='live-search-query';keyword.type='text';keyword.maxLength=650;keyword.placeholder='Để trống: dùng ô Vấn đề';keywordLabel.append(keyword);
+ const searchOptions=CollectionSearchOptions.create('live');
  const resultLabel=el('label','Kết quả / kênh'),resultLimit=el('select');resultLimit.id='live-result-limit';for(const value of [5,10,20]){const option=el('option',String(value));option.value=value;option.selected=value===10;resultLimit.append(option);}resultLabel.append(resultLimit);
- const countLabel=el('label','Bài tải / kênh'),count=el('select');count.id='live-post-limit';for(const value of [1,2]){const option=el('option',String(value));option.value=value;count.append(option);}countLabel.append(count);
+ const countLabel=el('label','Số bài tải / nguồn'),count=el('select');count.id='live-post-limit';countLabel.append(count);
+ function setPostChoices(max=5){
+  const previous=Number(count.value)||1;
+  count.replaceChildren(...CollectionSearchOptions.postChoices(max).map(([value,text])=>new Option(text,String(value))));
+  count.value=String(Math.min(previous,max));
+ }
+ setPostChoices();
  const aiLabel=el('label',null,'live-ai-option'),ai=el('input');ai.type='checkbox';ai.id='live-use-ai';aiLabel.append(ai,el('span','Tổng hợp AI (+1 lượt)'));controls.append(all,countLabel,aiLabel);
  const extra=el('details');extra.append(el('summary','Dán danh sách URL'));const urls=el('textarea');urls.rows=2;urls.placeholder='Mỗi dòng một URL bài viết';urls.setAttribute('aria-label','URL bổ sung');extra.append(urls);
  const info=el('p','1 lượt tìm trực tiếp · tối đa 50 bình luận/bài · không tìm được bài khả dụng sẽ hoàn lượt. Bật AI sẽ dùng thêm tối đa 1 lượt nghiên cứu.','hint');info.hidden=true;
@@ -44,7 +51,7 @@
  controls.prepend(resultLabel);
  const composer=CollectionWorkspaceView.create();
  composer.slots.actions.append(actionStatus,launchTop);
- composer.slots.query.append(modeLabel,help,keywordLabel);
+ composer.slots.query.append(modeLabel,help,keywordLabel,searchOptions.host);
  composer.slots.sources.append(platforms);
  composer.slots.limits.append(controls);
  composer.slots.advanced.append(extra);
@@ -52,15 +59,19 @@
  panel.append(composer.element);form.append(panel);
  let identityLabel='Nhập tên thương hiệu',identityPhase='Manual',identityMessage='',searchAvailable=false,checkingSources=true,sourceCapabilities=[],modeChosen=false;
  function applyCollectionMode(){
+  const {publishedWindow,newestFirst,engagementPriority}=searchOptions.values();
   for(const p of sourceCapabilities){
    const input=platforms.querySelector('input[value="'+p.id+'"]'),enabled=mode.value==='urls'?(p.fetchEnabled??p.enabled):mode.value==='public-web'?p.publicSearchEnabled===true:p.enabled;
    const wasDisabled=input.disabled;input.disabled=!enabled;if(!enabled)input.checked=false;else if(wasDisabled)input.checked=true;
-   sortInputs[p.id].disabled=!enabled||!!mode.value||sortInputs[p.id].options.length<2;
-   timeInputs[p.id].disabled=!enabled||!!mode.value||timeInputs[p.id].options.length<2;
+   sortInputs[p.id].disabled=!enabled||!!mode.value||newestFirst||!!engagementPriority||sortInputs[p.id].options.length<2;
+   timeInputs[p.id].disabled=!enabled||!!mode.value||!!publishedWindow||timeInputs[p.id].options.length<2;
+   sortInputs[p.id].hidden=newestFirst||!!engagementPriority||!!mode.value;
+   timeInputs[p.id].hidden=!!publishedWindow||!!mode.value||timeInputs[p.id].options.length<2;
    setupHints[p.id].textContent=mode.value==='urls'?'Đọc trực tiếp URL':mode.value==='public-web'?'Chỉ mục công khai':setupHints[p.id].dataset.nativeText||'';
   }
   searchAvailable=sourceCapabilities.some(p=>mode.value==='urls'?(p.fetchEnabled??p.enabled):mode.value==='public-web'?p.publicSearchEnabled===true:p.enabled);
   keyword.hidden=mode.value==='urls';keywordLabel.hidden=mode.value==='urls';resultLabel.hidden=mode.value==='urls';
+  searchOptions.host.hidden=mode.value==='urls';
   help.textContent=mode.value==='urls'?'Dán URL bài viết công khai để đọc trực tiếp, không thực hiện bước tìm kiếm.':mode.value==='public-web'?'Tìm liên kết công khai qua nguồn bổ sung, sau đó tải bài và bình luận khi nền tảng cho phép.':'Tìm trên từng nền tảng, sau đó tải bài và bình luận. Một số nguồn có thể yêu cầu phiên đăng nhập.';
  }
  function showFeedback(message,allowManual=false,focusMessage=false){
@@ -77,7 +88,7 @@
   const statusLabel=identityPhase==='Loading'?'Đang tải hồ sơ':identityPhase==='Blocked'?'Hồ sơ chưa sẵn sàng':checkingSources?'Đang kiểm tra nguồn':!searchAvailable?'Nguồn chưa sẵn sàng':!focus?'Nhập tên thương hiệu':!question?'Nhập câu hỏi thu thập':!selected?'Chọn nền tảng thu thập':'Sẵn sàng';
   const ready=statusLabel==='Sẵn sàng';launch.disabled=busy||!ready;launchTop.disabled=launch.disabled;
   launch.textContent=mode.value==='urls'?'Thu thập từ URL':mode.value==='public-web'?'Tìm liên kết công khai':'Tìm trực tiếp trên nền tảng';
-  launchTop.textContent=busy?'Đang xử lý…':mode.value==='urls'?'Bắt đầu thu thập':'Bắt đầu tìm kiếm';
+  launchTop.textContent=busy?'Đang thu thập…':'Bắt đầu thu thập';
   actionStatus.textContent=(identityPhase==='Manual'?(focus||'Thu thập phản hồi'):identityLabel)+' · '+(busy?'Đang xử lý':statusLabel);
   composer.update({platforms:selected,resultsPerPlatform:Number(resultLimit.value),postsPerPlatform:Number(count.value),identityLabel:identityPhase==='Manual'?(focus||'Chưa chọn'):identityLabel,statusLabel,ready,busy});
   if(!busy)showFeedback(identityPhase==='Blocked'||identityPhase==='Loading'?identityMessage:
@@ -88,10 +99,15 @@
  }
 
  panel.addEventListener('change',updateComposer);
+ searchOptions.host.addEventListener('change',applyCollectionMode);
  form.addEventListener('input',updateComposer);
  const output=el('section',null,'live-research-output');output.hidden=true;$('discovery-results').after(output);
  const motionHost=el('div',null,'live-processing-host');output.before(motionHost);let motion=null;
+ const notice=el('div',null,'live-collection-notice');
+ notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.hidden=true;output.before(notice);
  let timer=null,busy=false,current=null,signature='',requestKey='',configured=false,terminal=false,viewVersion=0;
+ let announcedRun=null,launchedRun=null,notification=null,pollFailures=0;
+ let pollSequence=0;
  const actor=()=>window.businessSession?.user?.id||'local';
  let viewActor=actor();
  const identity=CollectionIdentity.mount({host:composer.slots.scope,focus:$('research-focus'),keyword,urls,onChange:(value,phase,message)=>{identityLabel=value;identityPhase=phase;identityMessage=message;updateComposer();}});
@@ -107,6 +123,7 @@
   if(viewActor!==actor()){
    viewActor=actor();viewVersion++;clearTimeout(timer);current=null;busy=false;signature='';requestKey='';configured=false;
    motion?.dispose();motion=null;resultView.dispose();resultView=createResultView();output.replaceChildren();output.hidden=true;launch.disabled=false;window.showInlineLiveResults?.(false);
+   notice.hidden=true;notice.replaceChildren();notification?.remove();announcedRun=launchedRun=null;
    updateComposer();
   }
   if((ev?.detail?.mode==='collect'||panel.open)&&(!configured||Date.now()-capabilitiesLoadedAt>=5000)){
@@ -115,21 +132,73 @@
  });
  window.addEventListener('brandtracker:session-ready',()=>{if(panel.open||document.body.dataset.workspaceMode==='collect')void capabilities(false);});
  const storageKey=()=> 'problemradar.live.'+(window.businessSession?.user?.id||'local');
- const labels={Stopped:'Đã dừng',Waiting:'Chờ',Searching:'Đang tìm trên nền tảng',Collecting:'Đang tải bình luận',Collected:'Đã thu thập',Partial:'Một phần',Unavailable:'Chưa có dữ liệu',Queued:'Đang chờ',Running:'Đang thực hiện',Complete:'Hoàn tất phạm vi',NoResults:'Chưa tìm được bài khả dụng',Failed:'Chưa hoàn tất',Cancelled:'Đã dừng',Expired:'Kết quả hết hiệu lực'};
+ const labels={Stopped:'Đã dừng',Waiting:'Chờ',Searching:'Đang tìm trên nền tảng',Collecting:'Đang tải bài và bình luận',Collected:'Đã thu thập',Partial:'Đã thu thập một phần',Unavailable:'Chưa lưu được bài',Queued:'Đang chờ',Running:'Đang thực hiện',Complete:'Hoàn tất',NoResults:'Chưa lưu được bài nào',Failed:'Lượt thu thập gặp lỗi',Cancelled:'Đã dừng',Expired:'Kết quả hết hiệu lực'};
  const reasons={BrandScopeRequired:'Lượt cũ thiếu đối tượng thương hiệu đã dừng và hoàn lượt thu thập.',NativeSearchPageUnavailable:'Trang tìm kiếm chưa khả dụng cho phiên này.',NativeSearchPlatformError:'Nền tảng báo lỗi khi tìm kiếm.',AiSynthesisRunning:'Đang tổng hợp AI từ các bài vừa thu thập.',NativeBrowserNotInstalled:'Server chưa cài trình duyệt tìm kiếm.',NativeSearchLoginRequired:'Nền tảng yêu cầu đăng nhập.',NativeSearchChallenge:'Nền tảng yêu cầu xác minh. Đã dừng.',NativeSearchAccessDenied:'Nền tảng từ chối truy cập.',NativeSearchTimeout:'Nền tảng phản hồi quá lâu.',NativeSearchUnavailable:'Chưa truy cập được tìm kiếm.',NativeSearchNoVisibleResults:'Chưa thấy kết quả bài viết trên trang tìm kiếm.',NoSupportedPostUrls:'Có kết quả nhưng URL chưa được bộ thu thập hỗ trợ.',SourceDisabled:'Nguồn chưa bật.',CommentBudget:'Đạt giới hạn 50 bình luận.',RequestBudget:'Đạt giới hạn lượt tải.',LiveResearchTimeLimit:'Đạt giới hạn thời gian.',LiveResearchInterrupted:'Lượt tìm bị gián đoạn; tạo lượt mới để tiếp tục.',AiSynthesisUnavailable:'AI chưa tổng hợp được; bằng chứng vẫn có bên dưới.', 'AiUnavailable:402':'Đã có bằng chứng; không đủ lượt để tổng hợp AI.'};
  Object.assign(reasons,{NativeSessionInvalid:'Phiên trên server không hợp lệ; quản trị viên cần tạo lại.',NativeSessionExpired:'Phiên đã hết hiệu lực; cần đăng nhập lại trên server.',NativeSessionHostMismatch:'URL nằm ngoài phạm vi phiên của nền tảng.',SearchRateLimited:'Nền tảng đang giới hạn lượt tìm kiếm.'});
  const reason=code=>reasons[code]||friendlyErrors[code]||code;
  Object.assign(reasons,SourceHealthModel.labels);
  Object.assign(reasons,{GatewaySampleLimit:'Đạt giới hạn mẫu; còn bình luận hoặc reply chưa thu thập.',GatewayRequestBudget:'Đã giữ dữ liệu lấy được trong giới hạn lượt tải.',GatewayCoverageUnverified:'Đã lưu dữ liệu quan sát; chưa xác minh đủ bình luận và reply.',SearchRequestBudget:'Nguồn đã dừng khi hết giới hạn lượt tìm.'});
+ Object.assign(reasons,{
+  PublishedOutsideWindow:'Bài nằm ngoài khoảng ngày đăng đã chọn.',
+  PublicationDateUnavailable:'Nguồn không cung cấp ngày đăng để đối chiếu.',
+  CollectedPostUnavailable:'Không nhận được bài ở trạng thái có thể lưu.',
+  CollectionPartial:'Đã lưu bài; phiên tải bình luận chưa hoàn tất.',
+  YouTubeVideoUnavailable:'YouTube không trả nội dung video cho phiên này.',
+  YouTubeLayoutChanged:'Chưa đọc được cấu trúc trang YouTube.',
+  YouTubeCommentsUnavailable:'Đã đọc video; YouTube chưa trả bình luận.',
+  GatewayDiscoveryOnly:'Liên kết tìm được qua chỉ mục công khai.',
+ });
+ function showNotice(text, tone, retry=false){
+  notice.className='live-collection-notice alert alert-'+tone+' d-flex align-items-center flex-wrap gap-2';
+  notice.hidden=false;
+  const icon=el('i',null,'ki-duotone ki-information-5 fs-2');icon.setAttribute('aria-hidden','true');
+  icon.append(el('span',null,'path1'),el('span',null,'path2'));
+  notice.replaceChildren(icon,el('span',text,'flex-grow-1'));
+  if(retry){
+   const button=el('button','Kiểm tra lại','btn btn-sm btn-light');button.type='button';button.onclick=()=>void poll();notice.append(button);
+  }
+ }
+ function notifyCompletion(result,text){
+  if(launchedRun!==result.id||announcedRun===result.id)return;
+  announcedRun=result.id;
+  if(document.body.dataset.workspaceRoute==='collect')return;
+  notification?.remove();
+  const alert=el('div',null,'bt-live-collection-notification alert alert-light-primary shadow d-flex flex-wrap align-items-center gap-2');
+  alert.setAttribute('role','status');
+  const view=el('button','Xem lượt thu thập','btn btn-sm btn-primary');view.type='button';
+  const close=el('button','Đóng','btn btn-sm btn-light');close.type='button';
+  view.onclick=()=>{alert.remove();window.openLiveResearchHistory(result.id);};
+  close.onclick=()=>alert.remove();
+  alert.append(el('strong',text),view,close);document.body.append(alert);notification=alert;
+ }
  function render(result){
   const running=['Queued','Running'].includes(result.state);
+  const progress=result.progress||[],found=progress.reduce((n,p)=>n+(p.found||0),0),saved=progress.reduce((n,p)=>n+(p.collected||0),0);
+  const active=progress.find(p=>p.state==='Collecting');
+  const outcome=result.state==='NoResults'?found?`Đã tìm thấy ${found} liên kết nhưng chưa lưu được bài nào. Xem lý do ở từng nguồn.`:'Chưa tìm thấy liên kết có thể thu thập.':
+   ['Complete','Partial'].includes(result.state)?`Đã lưu ${saved} bài${result.state==='Partial'?' · Một số nguồn tải chưa đầy đủ.':'.'}`:
+   (labels[result.state]||result.state);
+  const scope=CollectionSearchOptions.label(result.publishedWindow);
   if(running&&(!motion||motion.disposed))motion=window.ProcessingStudio?.create(motionHost,{kind:'live',title:'Đang nhận tiến độ từ các nền tảng'});
   if(motion){
-   const progress=result.progress||[],items=[];
-   for(const p of progress)for(const hit of p.search?.hits||[])if(hit.title||hit.snippet)items.push({id:hit.url,kind:'Post',source:names[p.source]||p.source,text:[hit.title,hit.snippet].filter(Boolean).join(' · ').slice(0,240),state:'Context'});
+   const items=[];
+   for(const p of progress)for(const hit of p.search?.hits||[])if(hit.title||hit.snippet)items.push({id:hit.url,kind:'Post',source:names[p.source]||p.source,text:(hit.title||hit.snippet).slice(0,240),state:p.collectedUrls?.includes(hit.url)?'Collected':'Discovered'});
    for(const e of result.evidence||[])for(const c of e.comments||[])if(c.body)items.push({id:c.id,kind:'Comment',source:e.post.source,text:c.body.slice(0,240),state:'Complete'});
-   const title=result.errorCode==='AiSynthesisRunning'?reasons.AiSynthesisRunning:progress.some(p=>p.state==='Collecting')?'Đang tải bài viết & comment':progress.some(p=>p.state==='Searching')?'Đang tìm trực tiếp trên nền tảng':running?'Chờ cập nhật từ nền tảng':'Tiến độ · '+(labels[result.state]||result.state);
-   motion.update({state:result.state,stage:running?'live':['Complete','Partial','NoResults'].includes(result.state)?'complete':'failed',title,summary:`${progress.reduce((n,p)=>n+(p.found||0),0)} kết quả · ${progress.reduce((n,p)=>n+(p.collected||0),0)} bài đã tải`,items});
+   const title=!running?labels[result.state]||result.state:result.errorCode==='AiSynthesisRunning'?reasons.AiSynthesisRunning:
+    active?`${names[active.source]||active.source} · ${active.postFetched?'Đang đọc bình luận':'Đang tải bài'}`:
+    progress.some(p=>p.state==='Searching')?'Đang tìm liên kết trên các nguồn':result.state==='Queued'?'Đang chờ worker thu thập':'Đang chuẩn bị tải dữ liệu';
+   const summary=[`${found} liên kết tìm thấy`,`${saved} bài đã lưu`,
+    active?.attempted?`Liên kết ${active.attempted}/${active.attemptLimit}`:'',
+    active?.postFetched?`${active.observedComments||0} bình luận đã đọc ở nguồn này`:'',
+    active?.requests?`${active.requests} lượt đọc nguồn`:'',scope].filter(Boolean).join(' · ');
+   motion.update({state:result.state,stage:running?'live':['Complete','Partial','NoResults'].includes(result.state)?'complete':'failed',
+    title,summary,items,startedUtc:result.createdUtc,resultLabel:running?undefined:labels[result.state]});
+  }
+  if(running)notice.hidden=true;
+  else{
+   const message=[outcome,result.usageRefunded?'Đã hoàn lượt thu thập.':'',result.errorCode?reason(result.errorCode):''].filter(Boolean).join(' ');
+   showNotice(message,result.state==='Complete'?'success':result.state==='Failed'?'danger':'warning');
+   notifyCompletion(result,outcome);
   }
   output.hidden=false;
   window.showInlineLiveResults?.(true);
@@ -146,11 +215,17 @@
   window.dispatchEvent(new CustomEvent('brandtracker:live-result-rendered',{detail:{id:result.id,answer:result.answer||null}}));
  }
  async function poll(){
-  if(!current||viewActor!==actor())return;const ticket=viewVersion,capturedActor=actor();
-  try{const result=await api('/api/research/live/'+current);if(ticket!==viewVersion||capturedActor!==actor())return;render(result);
-   busy=['Queued','Running'].includes(result.state);launch.disabled=busy;updateComposer();
+  clearTimeout(timer);
+  if(!current||viewActor!==actor())return;const ticket=viewVersion,capturedActor=actor(),sequence=++pollSequence;
+  try{const result=await api('/api/research/live/'+current);if(ticket!==viewVersion||capturedActor!==actor()||sequence!==pollSequence)return;pollFailures=0;
+   busy=['Queued','Running'].includes(result.state);render(result);launch.disabled=busy;updateComposer();
    if(busy)timer=setTimeout(poll,2000);else{terminal=true;$('discovery-status').textContent=labels[result.state]||result.state;launch.textContent='Tạo lượt tìm trực tiếp mới';}
-  }catch(e){if(ticket!==viewVersion||capturedActor!==actor())return;busy=false;updateComposer();output.hidden=false;output.replaceChildren(el('p',e.message,'comment-error'));const retry=el('button','Kiểm tra tiến độ','secondary');retry.type='button';retry.onclick=poll;output.append(retry);}
+  }catch(e){
+   if(ticket!==viewVersion||capturedActor!==actor()||sequence!==pollSequence)return;
+   showNotice(`Chưa cập nhật được tiến trình. ${e.message}`,'warning',true);
+   if(busy&&++pollFailures<=3)timer=setTimeout(poll,4000);
+   else{busy=false;updateComposer();}
+  }
  }
  let capabilitiesLoadedAt=0;
  async function capabilities(force=false){
@@ -162,10 +237,11 @@
    const setupLabels: Record<string, string>={ApiConfigured:'API sẵn sàng',ApiNotConfigured:'Chưa cấu hình API',Disabled:'Đang tắt',ScriptMissing:'Chưa sẵn sàng',NodeMissing:'Chưa sẵn sàng',RuntimeProbeMissing:'Cần cập nhật bộ tìm',BrowserMissing:'Chưa cài trình duyệt',BrowserLaunchFailed:'Lỗi trình duyệt',RuntimeProbeTimeout:'Quá hạn kiểm tra',SessionPresentUnverified:'Có phiên lưu',SessionMissing:'Chưa có phiên trên server',AnonymousUnverified:'Phiên ẩn danh'};
    setupLabels.GatewayConfiguredUnverified='Nguồn dự phòng';
    sourceCapabilities=result.platforms;
+   setPostChoices(Math.max(1,Math.min(5,Number(result.maxPostsPerPlatform)||5)));
    for(const p of result.platforms){
     const input=platforms.querySelector(`input[value="${p.id}"]`);if(input){const wasDisabled=input.disabled;input.disabled=!p.enabled;if(!p.enabled)input.checked=false;else if(wasDisabled)input.checked=true;input.closest('label').title=p.enabled?'':'Nguồn chưa bật trên server';}
-    const sort=sortInputs[p.id];if(sort){sort.replaceChildren();for(const value of p.sorts||['relevance']){const option=el('option',p.id==='threads'&&value==='relevance'?'Top · Threads':sortLabels[value]||value);option.value=value;sort.append(option);}sort.hidden=false;sort.disabled=!p.enabled||sort.options.length<2;}
-    const time=timeInputs[p.id];if(time){time.replaceChildren();for(const value of p.timeRanges||['all']){const option=el('option',timeLabels[value]||value);option.value=value;time.append(option);}time.hidden=time.options.length<2;time.disabled=!p.enabled||time.options.length<2;}
+    const sort=sortInputs[p.id];if(sort){const previous=sort.value,values=p.sorts||['relevance'];sort.replaceChildren();for(const value of values){const option=el('option',p.id==='threads'&&value==='relevance'?'Top · Threads':sortLabels[value]||value);option.value=value;sort.append(option);}if(values.includes(previous))sort.value=previous;sort.hidden=false;}
+    const time=timeInputs[p.id];if(time){const previous=time.value,values=p.timeRanges||['all'];time.replaceChildren();for(const value of values){const option=el('option',timeLabels[value]||value);option.value=value;time.append(option);}if(values.includes(previous))time.value=previous;time.hidden=time.options.length<2;}
     const setup=setupHints[p.id];if(setup&&p.setup){setup.textContent=setupLabels[p.setup]||p.setup;setup.dataset.nativeText=setup.textContent;setup.hidden=false;}
     gateHints[p.id]?.update(SourceHealthModel.gate(p.gate));
    }
@@ -182,28 +258,29 @@
   try{selection=identity.selection();}catch(error){showFeedback(error.message,true,true);return;}
   const q=$('discovery-query').value.trim();const selected=[...platforms.querySelectorAll('input:checked:not(:disabled)')].map(i=>i.value);
   if(!q||!$('research-focus')?.value.trim()||!selected.length){showFeedback('Nhập đối tượng thương hiệu, câu hỏi và chọn ít nhất một nền tảng đang bật.',false,true);return;}
-  const request: Record<string, any>={q,platforms:selected,sorts:Object.fromEntries(selected.map(id=>[id,sortInputs[id].value||'relevance'])),timeRanges:Object.fromEntries(selected.map(id=>[id,timeInputs[id].value||'all'])),synthesize:ai.checked,postsPerPlatform:Number(count.value),searchLimit:Number(resultLimit.value),searchQuery:keyword.value.trim()||null,seedUrls:urls.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),focus:$('research-focus')?.value.trim()||null};
+  const request: Record<string, any>={q,platforms:selected,sorts:Object.fromEntries(selected.map(id=>[id,!sortInputs[id].disabled?sortInputs[id].value||'relevance':'relevance'])),timeRanges:Object.fromEntries(selected.map(id=>[id,!timeInputs[id].disabled?timeInputs[id].value||'all':'all'])),synthesize:ai.checked,postsPerPlatform:Number(count.value),searchLimit:Number(resultLimit.value),searchQuery:keyword.value.trim()||null,seedUrls:urls.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),focus:$('research-focus')?.value.trim()||null};
   if(mode.value){request.collectionMode=mode.value;request.sorts={};request.timeRanges={};}
+  if(mode.value!=='urls')Object.assign(request,searchOptions.values());
   if(selection){delete request.focus;delete request.searchQuery;if(mode.value!=='urls')request.seedUrls=[];request.identity=selection;}
   const capturedActor=actor();viewActor=capturedActor;
   const next=JSON.stringify(request);if(signature!==next||!requestKey||terminal){signature=next;requestKey=crypto.randomUUID();}terminal=false;viewVersion++;
   try{sessionStorage.setItem(storageKey()+'.request',JSON.stringify({signature,requestKey}));}catch{}
-  busy=true;launch.disabled=true;updateComposer();clearTimeout(timer);
+  busy=true;pollFailures=0;notice.hidden=true;launch.disabled=true;updateComposer();clearTimeout(timer);
   if(document.body.dataset.workspaceRoute!=='collect')showPage('collect');
   window.showInlineLiveResults?.(true);
   $('discovery-title').textContent=q;$('discovery-results').replaceChildren();$('discovery-results').classList.remove('has-live-inline-answer');$('discovery-overview').hidden=true;$('research-brief').hidden=true;window.setDiscoveryNetworkItems?.(null);
   motion?.dispose();motion=window.ProcessingStudio?.create(motionHost,{kind:'live',question:q,title:'Đang gửi yêu cầu tìm trực tiếp',focus:true});
   output.hidden=false;output.replaceChildren(el('p','Đang tạo lượt tìm kiếm trực tiếp…','hint'));
-  try{const result=await api('/api/research/live','POST',{...request,requestKey});if(capturedActor!==actor())return;current=result.id;try{sessionStorage.setItem(storageKey()+'.id',current);}catch{}await poll();}
+  try{const result=await api('/api/research/live','POST',{...request,requestKey});if(capturedActor!==actor())return;current=result.id;launchedRun=current;try{sessionStorage.setItem(storageKey()+'.id',current);}catch{}await poll();}
   catch(e){if(capturedActor!==actor())return;busy=false;launch.disabled=false;updateComposer();motion?.finish({failed:true,title:'Chưa tạo được lượt tìm'});output.replaceChildren(el('p',e.message,'comment-error'));}
  };
  window.openNativeResearch=()=>{showPage('collect');panel.open=true;launch.focus();};
- window.openLiveResearchHistory=id=>{current=id;viewVersion++;clearTimeout(timer);if(document.body.dataset.workspaceRoute!=='collect')showPage('collect');window.showInlineLiveResults?.(true);poll();};
+ window.openLiveResearchHistory=id=>{if(current!==id){motion?.dispose();motion=null;}current=id;viewVersion++;pollFailures=0;notice.hidden=true;clearTimeout(timer);if(document.body.dataset.workspaceRoute!=='collect')showPage('collect');window.showInlineLiveResults?.(true);poll();};
  const resume=el('button','Xem lượt tìm gần nhất','secondary');resume.type='button';resume.onclick=()=>{
-  let saved;try{current=sessionStorage.getItem(storageKey()+'.id');saved=JSON.parse(sessionStorage.getItem(storageKey()+'.request')||'null');}catch{}
+  let saved,id;try{id=sessionStorage.getItem(storageKey()+'.id');saved=JSON.parse(sessionStorage.getItem(storageKey()+'.request')||'null');}catch{}
   if(saved){signature=saved.signature;requestKey=saved.requestKey;}
-  if(!current){help.textContent='Chưa có lượt tìm đã lưu trong tab này.';return;}
-  viewVersion++;if(document.body.dataset.workspaceRoute!=='collect')showPage('collect');window.showInlineLiveResults?.(true);clearTimeout(timer);poll();
+  if(!id){showFeedback('Chưa có lượt tìm đã lưu trong tab này.');return;}
+  window.openLiveResearchHistory(id);
  };composer.slots.footer.append(resume);
  const discInputRow=document.querySelector('#discovery-form .discovery-input');
  const scopeRow=document.querySelector('#discovery-form .research-scope');
@@ -260,6 +337,6 @@
   document.body.appendChild(dlg);
   tplBtn.onclick=()=>dlg.showModal();
  }
- form.addEventListener('submit',()=>{viewVersion++;clearTimeout(timer);motion?.dispose();motion=null;output.hidden=true;busy=false;updateComposer();});
+ form.addEventListener('submit',()=>{viewVersion++;clearTimeout(timer);motion?.dispose();motion=null;notice.hidden=true;output.hidden=true;busy=false;updateComposer();});
  const more=el('button','Tìm thêm trực tiếp trên mạng xã hội','secondary live-search-more');more.type='button';more.onclick=window.openNativeResearch;$('discovery-results').after(more);
 })();

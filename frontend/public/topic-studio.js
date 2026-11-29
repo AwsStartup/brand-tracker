@@ -126,7 +126,14 @@
   quickSubmit.id = "bt-auto-apply-btn";
   quickSubmit.type = "submit";
   submitWrap.append(quickSubmit);
-  quickGrid.append(brandFieldWrap, issueFieldWrap, intervalFieldWrap, submitWrap);
+  const quickSearchOptions = CollectionSearchOptions.create("topic-quick");
+  const postsField = el("label", null, "bt-auto-field");
+  const quickPosts = el("select");
+  quickPosts.id = "bt-auto-post-limit";
+  quickPosts.className = "form-select form-select-sm form-select-solid";
+  for (const [value, text] of CollectionSearchOptions.postChoices()) quickPosts.append(new Option(text, String(value)));
+  postsField.append(el("span", "Số bài tải / nguồn", "bt-auto-field-label"), quickPosts);
+  quickGrid.append(brandFieldWrap, issueFieldWrap, intervalFieldWrap, quickSearchOptions.host, postsField, submitWrap);
   const quickStatus = el("p", null, "bt-auto-status mb-0");
   quickStatus.id = "bt-auto-status";
   quickStatus.setAttribute("role", "status");
@@ -622,12 +629,13 @@
           query: combinedQuery,
           platforms: ["youtube", "facebook", "tiktok"],
           intervalHours: Number(qInterval.value) || 6,
-          postsPerPlatform: 1,
+          postsPerPlatform: Number(quickPosts.value) || 1,
           creditsPer30Days: 30,
-          includeAi: false
+          includeAi: false,
+          ...quickSearchOptions.values()
         }
       });
-      let activated = false;
+      let activated = false, activationMessage = "";
       try {
         const curFollow = await api("/api/account/research-topics/" + savedTopic.id + "/follow");
         if (curFollow?.jobsEnabled) {
@@ -639,15 +647,16 @@
             revision: curFollow?.follow?.revision || 0
           });
           activated = true;
-        }
-      } catch {
+        } else activationMessage = curFollow?.scheduler?.message || "Chưa thể chạy lịch thu thập.";
+      } catch (e) {
+        activationMessage = e?.message || "Chưa bật được lịch thu thập.";
       }
       topics = topics.filter((t) => t.id !== savedTopic.id);
       topics.unshift(savedTopic);
       await open(savedTopic.id);
       panels.watch.dataset.watchKey = "";
       switchTab("watch");
-      quickStatus.textContent = activated ? `Đã tạo và bật lịch “${savedTopic.name}”. Bạn có thể gạt nút Bật/Tắt hoặc chỉnh nguồn bên dưới.` : `Đã tạo chủ đề “${savedTopic.name}”. Chọn nguồn sẵn sàng rồi gạt nút Bật ở cột bên phải.`;
+      quickStatus.textContent = activated ? `Đã tạo và bật lịch “${savedTopic.name}”. Bạn có thể gạt nút Bật/Tắt hoặc chỉnh nguồn bên dưới.` : `Đã lưu chủ đề “${savedTopic.name}”. ${activationMessage}`;
     } catch (e) {
       quickStatus.textContent = e.message || "Chưa tạo được lịch thu thập tự động.";
     } finally {

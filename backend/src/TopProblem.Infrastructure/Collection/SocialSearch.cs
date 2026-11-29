@@ -84,6 +84,7 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
                         hit?.ReportedComments is >=0?hit.ReportedComments:null,
                         hit?.PublishedUtc is {} date&&date>=DateTime.UnixEpoch&&date<=DateTime.UtcNow.AddDays(1)?date:null)
                     {
+                        ViewCount = hit?.ViewCount is >=0?hit.ViewCount:null,
                         NativePosition = observed ? hit!.NativePosition : null,
                         ObservationBatch = observed ? hit!.ObservationBatch : null,
                         PositionScope = observed ? hit!.PositionScope : null,

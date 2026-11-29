@@ -17,7 +17,7 @@ public static class LiveResearchEndpoints
             bool Enabled(string source) => CrawlGatewayCapabilities.CanDiscover(source,options,sources,reddit,runtime.Ready,gateways);
             bool Backup(string source) => gateways.Providers(source,"search").Any();
             return new { Enabled=SocialSearch.Platforms.Any(Enabled),Configured=options.Enabled,BrowserReady=runtime.Ready,RuntimeStatus=runtime.Code,
-            SearchMode=SocialSearch.Platforms.Any(Backup)?"native-with-fallback":"native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=2,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
+            SearchMode=SocialSearch.Platforms.Any(Backup)?"native-with-fallback":"native-platform",MaxSearchResultsPerPlatform=20,MaxPostsPerPlatform=CollectionLoadOptions.MaxPostsPerSource,MaxCommentsPerPost=50,MaxRequestsPerPost=6,
             Platforms=SocialSearch.Platforms.Select(s=>new {Id=s,Enabled=Enabled(s),
                 FetchEnabled=options.Enabled&&(s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s)),
                 PublicSearchEnabled=options.Enabled&&(s=="reddit"?reddit.IsConfigured:sources.IsEnabled(s))&&gateways.Providers(s,"search").Any(p=>p.PublicDiscovery),
@@ -50,12 +50,17 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
     public static LiveResearchRequest Validate(LiveResearchRequest r)
     {
         if(r==null||string.IsNullOrWhiteSpace(r.Q)||r.Q.Length>500||!ResearchPlanning.IsBrandScope("feedback",r.Focus)||r.Platforms is not {Length:>0 and <=5}||
-            r.Platforms.Any(s=>!SocialSearch.Platforms.Contains(s))||r.PostsPerPlatform is <1 or >2||r.SearchLimit is <1 or >20||r.SearchQuery?.Length>650||r.SeedUrls?.Length>10||
-            string.IsNullOrWhiteSpace(r.RequestKey)||r.RequestKey.Length>128)throw new ArgumentException("Nhập thương hiệu, doanh nghiệp hoặc cá nhân có thương hiệu (1–120 ký tự). Chọn 1–5 nền tảng, 1–20 kết quả và 1–2 bài tải bình luận mỗi nền tảng. Câu hỏi tối đa 500 ký tự, từ khóa tối đa 650 ký tự.");
+            r.Platforms.Any(s=>!SocialSearch.Platforms.Contains(s))||r.PostsPerPlatform is <1 or >CollectionLoadOptions.MaxPostsPerSource||r.SearchLimit is <1 or >20||r.SearchQuery?.Length>650||r.SeedUrls?.Length>10||
+            string.IsNullOrWhiteSpace(r.RequestKey)||r.RequestKey.Length>128)throw new ArgumentException("Nhập thương hiệu, doanh nghiệp hoặc cá nhân có thương hiệu (1–120 ký tự). Chọn 1–5 nền tảng, 1–20 kết quả và 1–5 bài tải bình luận mỗi nền tảng. Câu hỏi tối đa 500 ký tự, từ khóa tối đa 650 ký tự.");
         foreach(var url in r.SeedUrls??[]){
             if(url==null||url.Length>2048||!r.Platforms.Any(s=>TryId(s,url)!=null))throw new ArgumentException("URL bổ sung phải là bài viết hợp lệ trên nền tảng đã chọn.");
         }
         if(r.CollectionMode is not (null or "urls" or "public-web"))throw new ArgumentException("Chọn cách thu thập hợp lệ.");
+        if(!CollectionPublicationWindow.IsValid(r.PublishedWindow))throw new ArgumentException("Chọn khoảng ngày đăng hợp lệ.");
+        if(!CollectionLoadOptions.IsValidPriority(r.EngagementPriority)||r.EngagementPriority!=null&&r.NewestFirst)
+            throw new ArgumentException("Chọn một thứ tự ưu tiên hợp lệ.");
+        if(r.CollectionMode=="urls"&&(r.PublishedWindow is not (null or "all")||r.NewestFirst||r.EngagementPriority!=null))
+            throw new ArgumentException("Bộ lọc ngày đăng và thứ tự tìm kiếm áp dụng khi tìm theo từ khóa.");
         if(r.CollectionMode=="urls"&&(r.SeedUrls is not {Length:>0}||r.Platforms.Any(p=>!r.SeedUrls.Any(u=>TryId(p,u)!=null))))
             throw new ArgumentException("Mỗi nền tảng đã chọn cần ít nhất một URL bài viết hợp lệ.");
         if(r.CollectionMode=="public-web"&&(r.Sorts?.Any(p=>p.Value!="relevance")==true||r.TimeRanges?.Any(p=>p.Value!="all")==true))
@@ -66,7 +71,7 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
             throw new ArgumentException("Khoảng thời gian không được hỗ trợ trên nền tảng đã chọn.");
         var sorts=(r.Sorts??[]).Where(p=>p.Value!="relevance").OrderBy(p=>p.Key,StringComparer.Ordinal).ToDictionary(p=>p.Key,p=>p.Value);
         var ranges=(r.TimeRanges??[]).Where(p=>p.Value!="all").OrderBy(p=>p.Key,StringComparer.Ordinal).ToDictionary(p=>p.Key,p=>p.Value);
-        return r with{Q=r.Q.Trim(),Focus=r.Focus!.Trim(),SearchQuery=string.IsNullOrWhiteSpace(r.SearchQuery)?null:r.SearchQuery.Trim(),Sorts=sorts.Count==0?null:sorts,TimeRanges=ranges.Count==0?null:ranges,Platforms=r.Platforms.Distinct().Order(StringComparer.Ordinal).ToArray(),SeedUrls=(r.SeedUrls??[]).Distinct().ToArray()};
+        return r with{Q=r.Q.Trim(),Focus=r.Focus!.Trim(),SearchQuery=string.IsNullOrWhiteSpace(r.SearchQuery)?null:r.SearchQuery.Trim(),Sorts=sorts.Count==0?null:sorts,TimeRanges=ranges.Count==0?null:ranges,Platforms=r.Platforms.Distinct().Order(StringComparer.Ordinal).ToArray(),SeedUrls=(r.SeedUrls??[]).Distinct().ToArray(),PublishedWindow=r.PublishedWindow=="all"?null:r.PublishedWindow};
     }
     internal static string? TryId(string source,string url){try{return SourceIds.Parse(source,url);}catch(ArgumentException){return null;}}
     public async Task<LiveResearchRun> Submit(LiveResearchRequest request,Guid? user,bool admin,CancellationToken ct)
@@ -137,12 +142,20 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
             run=await Owned(id,user,ct);
         }
         var expired=run.ExpiresUtc<=DateTime.UtcNow;
+        BrandCollectionPlan? identity;
+        LiveResearchRequest savedRequest;
+        try{
+            savedRequest=JsonSerializer.Deserialize<LiveResearchRequest>(run.RequestJson,Intelligence.Json)??throw BrandCollectionSnapshots.Invalid();
+            identity=await BrandCollectionSnapshots.Load(db,run,savedRequest,ct);
+        }catch(JsonException){throw BrandCollectionSnapshots.Invalid();}
         var ids=expired?[]:JsonSerializer.Deserialize<string[]>(run.PostIdsJson,Intelligence.Json)??[];
         var now=DateTime.UtcNow;
         var posts=await db.Contents.AsNoTracking().Where(p=>ids.Contains(p.Id)&&p.Kind=="Post"&&p.Availability=="Available"&&p.ExpiresUtc>now)
             .Select(p=>new {p.Id,p.Title,p.Body,p.Source,p.Permalink,p.CreatedUtc}).ToArrayAsync(ct);
         var evidence=new List<object>();
-        foreach(var p in posts.OrderBy(p=>Array.IndexOf(ids,p.Id))){
+        var orderedPosts=savedRequest.NewestFirst?posts.OrderByDescending(p=>p.CreatedUtc).ThenBy(p=>Array.IndexOf(ids,p.Id)):
+            posts.OrderBy(p=>Array.IndexOf(ids,p.Id));
+        foreach(var p in orderedPosts){
             var comments=await db.Contents.AsNoTracking().Where(c=>c.PostId==p.Id&&c.Source==p.Source&&c.Kind=="Comment"&&c.Availability=="Available"&&c.ExpiresUtc>now)
                 .OrderByDescending(c=>c.Score).ThenBy(c=>c.Id).Select(c=>new {c.Id,c.ParentId,c.Body,c.Score,c.Permalink}).Take(3).ToArrayAsync(ct);
             evidence.Add(new {Post=new{p.Id,p.Title,Body=p.Body is {} b?b[..Math.Min(1000,b.Length)]:null,p.Source,p.Permalink,p.CreatedUtc},
@@ -153,18 +166,33 @@ public sealed class LiveResearchService(ProblemDbContext db,BusinessService busi
             var receipt=await db.ResearchAnswerRuns.AsNoTracking().SingleOrDefaultAsync(r=>r.Id==answerId&&r.OwnerKey==run.OwnerKey,ct);
             if(receipt?.AnswerJson!=null&&await answers.FreshAsync(receipt,ct))answer=JsonSerializer.Deserialize<ResearchAnswer>(receipt.AnswerJson,Intelligence.Json);
         }
-        BrandCollectionPlan? identity;
-        try{
-            var savedRequest=JsonSerializer.Deserialize<LiveResearchRequest>(run.RequestJson,Intelligence.Json)??throw BrandCollectionSnapshots.Invalid();
-            identity=await BrandCollectionSnapshots.Load(db,run,savedRequest,ct);
-        }catch(JsonException){throw BrandCollectionSnapshots.Invalid();}
         var savedProgress=expired?[]:JsonSerializer.Deserialize<LivePlatformProgress[]>(run.ProgressJson,Intelligence.Json)??[];
+        if(CollectionPublicationWindow.StartUtc(savedRequest.PublishedWindow,run.CreatedUtc) is {} since){
+            savedProgress=savedProgress.Select(p=>{
+                if(p.Search is not {} observation)return p;
+                var excluded=(p.ExcludedByDateUrls??[]).Concat((observation.Hits??[]).Where(h=>
+                    (h.PublishedUtc<since||h.PublishedUtc>now)&&p.CollectedUrls?.Contains(h.Url)!=true).Select(h=>h.Url)).ToHashSet(StringComparer.Ordinal);
+                return p with{ExcludedByDateUrls=null,Search=observation with{Urls=observation.Urls.Where(u=>!excluded.Contains(u)).ToArray(),
+                    Hits=observation.Hits?.Where(h=>!excluded.Contains(h.Url)).ToArray()}};
+            }).ToArray();
+        }
+        if(run.State=="Running"&&savedProgress.Any(p=>p.ActiveCrawlId!=null)){
+            var activeIds=savedProgress.Where(p=>p.ActiveCrawlId.HasValue).Select(p=>p.ActiveCrawlId!.Value).ToArray();
+            var prefix="live:"+id+":";
+            var active=await db.CrawlRuns.AsNoTracking().Where(r=>activeIds.Contains(r.Id)&&r.IdempotencyKey.StartsWith(prefix))
+                .Select(r=>new{r.Id,r.ObservedComments,r.RequestCount,r.InitialFetched}).ToDictionaryAsync(r=>r.Id,ct);
+            savedProgress=savedProgress.Select(p=>p.ActiveCrawlId is {} crawlId&&active.TryGetValue(crawlId,out var crawl)
+                ?p with{ObservedComments=p.ObservedComments+crawl.ObservedComments,Requests=p.Requests+crawl.RequestCount,PostFetched=crawl.InitialFetched}
+                :p).ToArray();
+        }
         if(db.RequireWorkspaceContent&&ids.Except(posts.Select(p=>p.Id),StringComparer.Ordinal).Any())
             savedProgress=savedProgress.Select(p=>p with{Search=null,CollectedUrls=null}).ToArray();
-        return new {run.Id,State=expired?"Expired":run.State,run.ErrorCode,run.CreatedUtc,run.UpdatedUtc,
+        var refunded=run.UsageId is {} usageId&&run.State is not ("Queued" or "Running")&&
+            await db.BusinessUsage.AnyAsync(x=>x.Id==usageId&&x.Refunded,ct);
+        return new {run.Id,State=expired?"Expired":run.State,run.ErrorCode,run.CreatedUtc,run.UpdatedUtc,savedRequest.PublishedWindow,savedRequest.NewestFirst,savedRequest.EngagementPriority,UsageRefunded=refunded,
             Identity=identity==null?null:new {identity.BrandId,identity.ProfileRevision,identity.DefinitionHash,identity.Version,identity.CapturedUtc,identity.Queries,identity.SearchLimit,identity.PostsPerPlatform,identity.MaxCommentsPerPost,identity.MaxRequestsPerPost},
             Progress=savedProgress,Evidence=evidence,Answer=answer,
-            Coverage="Thứ tự kết quả theo nguồn tìm kiếm trong lượt này, không phải bảng xếp hạng toàn mạng xã hội. Nguồn tìm kiếm bổ sung được ghi riêng và chưa xác nhận thứ tự trên nền tảng. Tìm tối đa 20 kết quả/nguồn; thử tải 1–2 bài/nguồn, tối đa 50 bình luận/bài. Nội dung và bình luận có thể chưa thu thập được; xem giới hạn từng nguồn."};
+            Coverage=$"Tìm tối đa {savedRequest.SearchLimit} liên kết mỗi nguồn, lưu tối đa {savedRequest.PostsPerPlatform} bài mỗi nguồn và tối đa 50 bình luận mỗi bài. Khi tải lỗi hoặc sai phạm vi, có thể thử thêm tối đa 2 liên kết."};
     }
 }
 
@@ -203,6 +231,7 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
             await db.SaveChangesAsync(shutdown);return;
         }
         var progress=request.Platforms.Select(s=>new LivePlatformProgress(s,"Waiting")).ToList();var posts=new List<string>();
+        var publishedSince=CollectionPublicationWindow.StartUtc(request.PublishedWindow,run.CreatedUtc);
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(shutdown);deadline.CancelAfter(TimeSpan.FromMinutes(6));var ct=deadline.Token;
         var userCancelled=false;var workspaceRevoked=false;using var monitorStop=new CancellationTokenSource();
         var connection=db.Database.GetConnectionString();
@@ -237,9 +266,14 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
                 var query=identity?.Queries.Single(q=>q.Platform==source);
                 var text=query?.Query??ResearchPlanning.BrandSearchQuery(request.Focus!,request.SearchQuery??request.Q);
                 var limit=identity?.SearchLimit??request.SearchLimit;
+                var sort=query?.Sort??request.Sorts?.GetValueOrDefault(source)??"relevance";
+                if(request.NewestFirst&&NativeSearchSpec.Supports(source,"recent"))sort="recent";
+                var range=query?.TimeRange??request.TimeRanges?.GetValueOrDefault(source)??"all";
+                var nativeRange=CollectionPublicationWindow.NativeRange(request.PublishedWindow);
+                if(range=="all"&&nativeRange!=null&&NativeSearchSpec.SupportsTime(source,nativeRange))range=nativeRange;
                 return request.CollectionMode=="public-web"?
                     search is IPublicSocialSearch publicSearch?await publicSearch.SearchPublicAsync(source,text,limit,ct):new([],"GatewayNotInstalled"):
-                    await search.SearchAsync(source,text,limit,ct,query?.Sort??request.Sorts?.GetValueOrDefault(source)??"relevance",query?.TimeRange??request.TimeRanges?.GetValueOrDefault(source)??"all");
+                    await search.SearchAsync(source,text,limit,ct,sort,range);
             }
             catch(Exception e) when(e is SourceException or HttpRequestException or JsonException or BudgetExceededException)
             {return new([],e is SourceException se?se.Code:e is BudgetExceededException?"SearchRequestBudget":"NativeSearchUnavailable");}
@@ -254,34 +288,87 @@ public sealed class LiveResearchJob(ProblemDbContext db,ISocialSearch search,Sou
             if(await db.LiveResearchRuns.Where(r=>r.Id==id).Select(r=>r.CancelRequested).SingleAsync(ct))throw new OperationCanceledException();}
         try{
             await Check();
-            foreach(var source in request.Platforms)searches[source]=Discover(source);
+            for(var i=0;i<progress.Count;i++){
+                var source=progress[i].Source;
+                if(source=="reddit"?!reddit.IsConfigured:!sources.IsEnabled(source))
+                    progress[i]=new(source,"Unavailable",Detail:"SourceDisabled");
+                else if(request.CollectionMode!="urls")
+                    progress[i]=new(source,"Searching");
+                searches[source]=Discover(source);
+            }
+            await Save();
             for(var i=0;i<progress.Count;i++){
                 await Check();var source=progress[i].Source;
-                if(source=="reddit"?!reddit.IsConfigured:!sources.IsEnabled(source)){progress[i]=new(source,"Unavailable",Detail:"SourceDisabled");await Save();continue;}
-                progress[i]=new(source,"Searching");await Save();
+                if(progress[i].Detail=="SourceDisabled")continue;
                 var found=await searches[source];
-                var urls=(request.SeedUrls??[]).Where(u=>LiveResearchService.TryId(source,u)!=null).Concat(found.Urls)
-                    .DistinctBy(u=>SourceIds.Parse(source,u)).Take(identity?.PostsPerPlatform??request.PostsPerPlatform).ToArray();
-                if(urls.Length==0){progress[i]=new(source,"Unavailable",Found:found.Urls.Length,Detail:found.Limitation??"NativeSearchNoVisibleResults",Search:found);await Save();continue;}
-                var collected=0;var collectedUrls=new List<string>();var partial=found.Limitation!=null;string? detail=found.Limitation;
-                foreach(var url in urls){
-                    await Check();progress[i]=new(source,"Collecting",found.Urls.Length,collected,detail,found,collectedUrls.ToArray());await Save();
-                    var postId=SourceIds.Parse(source,url);var key=SourceIds.PostKey(source,postId);
+                if(request.EngagementPriority is {} priority){
+                    if(search is GatewaySocialSearch gateway)
+                        found=await gateway.EnrichEngagementAsync(source,found,priority,ct);
+                    var metrics=(found.Hits??[]).GroupBy(h=>h.Url).ToDictionary(g=>g.Key,
+                        g=>priority=="views"?g.First().ViewCount:g.First().ReportedComments,StringComparer.Ordinal);
+                    if(found.Urls.Any(u=>metrics.GetValueOrDefault(u)>=0))
+                        found=found with{Urls=found.Urls.OrderByDescending(u=>metrics.GetValueOrDefault(u) is >=0?metrics[u]:null).ToArray(),
+                            Ranking=priority=="views"?"sample-most-views":"sample-most-comments"};
+                }
+                var datedHits=(found.Hits??[]).Where(h=>h.PublishedUtc.HasValue).GroupBy(h=>h.Url)
+                    .ToDictionary(g=>g.Key,g=>g.First().PublishedUtc,StringComparer.Ordinal);
+                if(request.NewestFirst&&found.Ranking!="platform-recent")
+                    found=found with{Urls=found.Urls.OrderByDescending(u=>datedHits.GetValueOrDefault(u)).ToArray()};
+                var postLimit=identity?.PostsPerPlatform??request.PostsPerPlatform;
+                var eligible=publishedSince is {} cutoff?found.Urls.Where(u=>datedHits.GetValueOrDefault(u) is not {} date||
+                    date>=cutoff&&date<=DateTime.UtcNow):found.Urls;
+                var urls=(request.SeedUrls??[]).Concat(eligible)
+                    .Select(url=>(Url:url,Id:LiveResearchService.TryId(source,url))).Where(x=>x.Id!=null)
+                    .DistinctBy(x=>x.Id).Take(request.CollectionMode=="urls"?postLimit:postLimit+CollectionLoadOptions.ExtraAttemptsPerSource).ToArray();
+                if(urls.Length==0){
+                    var reason=found.Limitation??(found.Urls.Length==0?"NativeSearchNoVisibleResults":
+                        !eligible.Any()?"PublishedOutsideWindow":"NoSupportedPostUrls");
+                    progress[i]=new(source,"Unavailable",Found:found.Urls.Length,Detail:reason,Search:found);await Save();continue;
+                }
+                var collectedUrls=new List<string>();
+                var excludedByDate=new List<string>();
+                var interruptions=new List<string>();
+                int attempted=0,comments=0,requests=0;string? coverageDetail=found.Limitation=="GatewayDiscoveryOnly"?null:found.Limitation;
+                foreach(var (url,postId) in urls){
+                    await Check();
                     var crawl=new CrawlRun{IdempotencyKey="live:"+id+":"+source+":"+postId,RequestHash=run.RequestHash,
-                        Source=source,SourceUrl=url,PostExternalId=postId,MaxComments=identity?.MaxCommentsPerPost??50,MaxRequests=identity?.MaxRequestsPerPost??6,State="Running",Topic=request.Focus};
-                    db.CrawlRuns.Add(crawl);await db.SaveChangesAsync(ct);
+                        Source=source,SourceUrl=url,PostExternalId=postId!,MaxComments=identity?.MaxCommentsPerPost??50,MaxRequests=identity?.MaxRequestsPerPost??6,State="Running",Topic=request.Focus};
+                    db.CrawlRuns.Add(crawl);
+                    progress[i]=new(source,"Collecting",found.Urls.Length,collectedUrls.Count,null,found,collectedUrls.ToArray(),
+                        crawl.Id,++attempted,urls.Length,comments,requests,ExcludedByDateUrls:excludedByDate.ToArray());
+                    await Save();
                     if(source=="reddit")await redditCollector.CollectAsync(crawl.Id,ct);else await collector.CollectAsync(crawl.Id,ct);
                     await db.Entry(crawl).ReloadAsync(ct);
                     await Check();
-                    if(crawl.InitialFetched&&await db.Contents.IgnoreQueryFilters().AnyAsync(p=>p.Id==key&&p.Kind=="Post"&&p.Availability=="Available"&&p.ExpiresUtc>DateTime.UtcNow,ct)&&
-                        await WorkspaceContentAdmissions.FromLiveCrawlAsync(db,id,crawl.Id,ct)){
-                        posts.Add(key);collected++;collectedUrls.Add(url);
+                    var key=SourceIds.PostKey(source,crawl.PostExternalId);
+                    var post=crawl.InitialFetched?await db.Contents.IgnoreQueryFilters().AsNoTracking()
+                        .SingleOrDefaultAsync(p=>p.Id==key&&p.Kind=="Post"&&p.Availability=="Available"&&p.ExpiresUtc>DateTime.UtcNow,ct):null;
+                    string? rejected=null;
+                    if(post==null)rejected=crawl.ErrorCode??"CollectedPostUnavailable";
+                    else if(publishedSince.HasValue){
+                        var date=post.CreatedUtc??datedHits.GetValueOrDefault(url);
+                        if(date==null)rejected="PublicationDateUnavailable";
+                        else if(date<publishedSince||date>DateTime.UtcNow)rejected="PublishedOutsideWindow";
                     }
-                    progress[i]=progress[i] with{Collected=collected,CollectedUrls=collectedUrls.ToArray()};
+                    if(rejected==null){
+                        if(await WorkspaceContentAdmissions.FromLiveCrawlAsync(db,id,crawl.Id,ct)){
+                            posts.Add(key);collectedUrls.Add(url);
+                            if(crawl.State!="Complete")coverageDetail??=crawl.ErrorCode??"CollectionPartial";
+                        }else rejected="CollectedPostUnavailable";
+                    }
+                    if(rejected!=null)interruptions.Add(rejected);
+                    if(rejected=="PublishedOutsideWindow")excludedByDate.Add(url);
+                    comments+=crawl.ObservedComments;
+                    requests+=crawl.RequestCount;
+                    progress[i]=progress[i] with{Collected=collectedUrls.Count,CollectedUrls=collectedUrls.ToArray(),
+                        ActiveCrawlId=null,ObservedComments=comments,Requests=requests,Detail=rejected??coverageDetail,ExcludedByDateUrls=excludedByDate.ToArray()};
                     await Save();
-                    if(crawl.State!="Complete"){partial=true;detail=crawl.ErrorCode??crawl.State;}
+                    if(collectedUrls.Count==postLimit||crawl.ErrorCode is "SourceRateLimited" or "SearchRateLimited" or "SourceHttp429"
+                        or "NativeSearchChallenge" or "NativeSearchLoginRequired" or "SourceDisabled" or "WorkspaceUnavailable")break;
                 }
-                progress[i]=new(source,collected==0?"Unavailable":partial?"Partial":"Collected",found.Urls.Length,collected,detail,found,collectedUrls.ToArray());await Save();
+                var detail=collectedUrls.Count==postLimit?coverageDetail:interruptions.FirstOrDefault()??coverageDetail;
+                progress[i]=progress[i] with{State=collectedUrls.Count==0?"Unavailable":detail!=null?"Partial":"Collected",Detail=detail};
+                await Save();
             }
             await Check();
             if(request.Synthesize&&posts.Count>0){

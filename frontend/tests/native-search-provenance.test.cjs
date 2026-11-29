@@ -26,9 +26,19 @@ test('legacy and malformed observations stay unknown', () => {
 
 test('native response positions survive unsupported items within the observed batch', () => {
   const hits = readTikTokSearchPayload({status_code: 0, item_list: [
-    {id: 'invalid'}, {id: '1234567890123456', author: {uniqueId: 'fixture'}, desc: 'Mẫu'}
+    {id: 'invalid'}, {id: '1234567890123456', author: {uniqueId: 'fixture'}, desc: 'Mẫu', stats: {playCount: 7632, commentCount: 18}}
   ]}, 'https://www.tiktok.com/api/search/item/full/?keyword=AWS', 'AWS');
   assert.equal(hits[0].nativePosition, 2);
   assert.equal(hits[0].positionScope, 'native-response-items');
   assert.equal(hits[0].observationMethod, 'native-response');
+  assert.equal(rankedHits('tiktok', hits, 10)[0].viewCount, 7632);
+  assert.equal(rankedHits('tiktok', hits, 10)[0].reportedComments, 18);
+});
+
+test('YouTube view labels support Vietnamese and English counts while missing stays unknown', () => {
+  const labels = ['1,2 Tr lượt xem', '12,345 views', '0 lượt xem', '3 days ago', '2 videos'];
+  const hits = rankedHits('youtube', labels.map((viewLabel, index) => ({
+    url: `https://www.youtube.com/watch?v=abcdefghij${index}`, viewLabel
+  })), 20);
+  assert.deepEqual(hits.map(hit => hit.viewCount), [1200000, 12345, 0, null, null]);
 });

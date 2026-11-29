@@ -137,16 +137,27 @@ public class TopicFollowTests
     }
     [SqlFact] public async Task ScheduledRequestUsesNativePipelineAndSurvivesMetadataExpiryUntilSettled()
     {
-        await using var f = await SqlTestDb.CreateAsync(); var (t, u) = await Seed(f.Db); var s = Service(f.Db); await s.Set(t.Id, u.Id, Start(), default);
+        await using var f = await SqlTestDb.CreateAsync(); var (t, u) = await Seed(f.Db); var s = Service(f.Db);
+        var draft = await f.Db.Set<TopicWatchDraft>().SingleAsync();
+        var plan = JsonSerializer.Deserialize<TopicWatchPlan>(draft.PlanJson, Intelligence.Json)!;
+        draft.PlanJson = JsonSerializer.Serialize(plan with { PublishedWindow = "last-7-days", NewestFirst = true }, Intelligence.Json);
+        await f.Db.SaveChangesAsync();
+        await s.Set(t.Id, u.Id, Start(), default);
         var id = (await s.Tick(t.Id, default))!.Value; f.Db.ChangeTracker.Clear();
+        var request = JsonSerializer.Deserialize<LiveResearchRequest>((await f.Db.LiveResearchRuns.AsNoTracking().SingleAsync()).RequestJson, Intelligence.Json)!;
+        Assert.Equal("last-7-days", request.PublishedWindow);
+        Assert.True(request.NewestFirst);
         var business = new BusinessService(f.Db, new()); var options = IntelligenceTests.Options(false);
         var answers = new ResearchAnswers(f.Db, new ResearchAnswerTests.FakeResearch(), new(f.Db, options, new TestIntelligenceModel()));
-        var search = new LiveResearchTests.FakeSearch(); var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<SourceCollector>.Instance;
+        const string url = "https://www.youtube.com/watch?v=abcdefghijk";
+        var search = new LiveResearchTests.FakeSearch { Result = new([url], Hits: [new(url, 1, PublishedUtc: DateTime.UtcNow.AddHours(-1))]) };
+        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<SourceCollector>.Instance;
         var source = new SourceCollector(f.Db, new(f.Db, new ContentStorageOptions()), [new FollowSource()], logger);
         var reddit = new ThreadCollector(f.Db, new(f.Db), new PageClient(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ThreadCollector>.Instance);
         var job = new LiveResearchJob(f.Db, search, source, reddit, new(), new(), new(f.Db, answers, business, options), business);
         await job.RunAsync(id, default); await job.RunAsync(id, default);
-        Assert.Equal(1, search.Calls); Assert.Equal("FPT lỗi mạng", search.LastQuery); Assert.Single(await f.Db.CrawlRuns.ToArrayAsync());
+        Assert.Equal(1, search.Calls); Assert.Equal("FPT lỗi mạng", search.LastQuery); Assert.Equal("week", search.LastTimeRange);
+        Assert.Single(await f.Db.CrawlRuns.ToArrayAsync());
         Assert.Single(await f.Db.BusinessUsage.ToArrayAsync()); Assert.Empty(await f.Db.ResearchAnswerRuns.ToArrayAsync());
         f.Db.ChangeTracker.Clear(); await f.Db.LiveResearchRuns.Where(r => r.Id == id).ExecuteUpdateAsync(p => p.SetProperty(r => r.ExpiresUtc, DateTime.UtcNow.AddHours(-1)));
         var maintenance = new MaintenanceJob(f.Db, new(f.Db, new ContentStorageOptions()), new LiveResearchTests.FakeJobs(), new());

@@ -30,10 +30,13 @@ const brand='11111111-1111-1111-1111-111111111111',run='22222222-2222-2222-2222-
   await page.locator('#live-collection-mode').selectOption('');assert.equal(await page.locator('#live-search-start').isDisabled(),true);
   await page.locator('#live-collection-mode').selectOption('urls');const urls=page.getByRole('textbox',{name:'URL bổ sung'});assert.equal(await urls.isDisabled(),false);
   const values=['https://www.youtube.com/watch?v=3XFODda6YXo','https://www.tiktok.com/@fixture/video/1234567890123456789'];await urls.fill(values.join('\n'));
-  await page.waitForFunction(()=>!document.querySelector('#live-search-start').disabled);await page.locator('#live-search-start').click();await page.waitForFunction(()=>document.querySelector('#discovery-status')?.textContent==='Hoàn tất phạm vi');
+  assert.equal(await page.locator('#live-published-window').isVisible(),false);
+  await page.waitForFunction(()=>!document.querySelector('#live-search-start').disabled);await page.locator('#live-search-start').click();await page.waitForFunction(()=>document.querySelector('#discovery-status')?.textContent==='Hoàn tất');
   assert.equal(requests.length,1);assert.equal(requests[0].collectionMode,'urls');assert.equal(requests[0].identity.brandId,brand);assert.deepEqual(requests[0].seedUrls,values);assert.equal(requests[0].focus,undefined);assert.equal(requests[0].synthesize,false);assert.deepEqual([...requests[0].platforms].sort(),['tiktok','youtube']);
   await page.evaluate(()=>showPage('collect'));await page.locator('#live-collection-mode').selectOption('public-web');
-  await page.waitForFunction(()=>!document.querySelector('#live-search-start').disabled);await page.locator('#live-search-start').click();await page.waitForFunction(()=>document.querySelector('#discovery-status')?.textContent==='Hoàn tất phạm vi');
+  await page.locator('#live-published-window').selectOption('last-7-days');
+  await page.waitForFunction(()=>!document.querySelector('#live-search-start').disabled);await page.locator('#live-search-start').click();await page.waitForFunction(()=>document.querySelector('#discovery-status')?.textContent==='Hoàn tất');
+  assert.equal(requests[1].publishedWindow,'last-7-days');
   assert.equal(requests.length,2);assert.equal(requests[1].collectionMode,'public-web');assert.deepEqual(requests[1].seedUrls,[]);assert.deepEqual(requests[1].sorts,{});assert.notEqual(requests[1].requestKey,requests[0].requestKey);assert.deepEqual(errors,[]);
   console.log('PASS public collection modes: approved identity + URL-only without native browser; explicit public discovery; source inference, scopes and idempotency');
  }finally{await browser.close();await new Promise(r=>server.close(r));}

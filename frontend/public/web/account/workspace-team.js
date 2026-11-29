@@ -318,7 +318,7 @@
     hRight.appendChild(refreshBtn);
     if (canManage) {
       if (seats.canBuyAddonSeats) {
-        const buySeatBtn = el("button", "secondary bt-compact-btn fw-bold", "+ Mua thêm ghế");
+        const buySeatBtn = el("button", "btn btn-light btn-sm fw-bold", "+ Mua thêm ghế");
         buySeatBtn.type = "button";
         buySeatBtn.onclick = () => openAddonSeatsDialog(data);
         hRight.appendChild(buySeatBtn);
@@ -511,15 +511,43 @@
     host.appendChild(wrap);
     initNativePopovers(host);
   }
-  function ensureDialog(id, label) {
+  function teamDialogForm(id, title, icon, submitLabel, cancelLabel = "Đóng") {
     let dlg = document.getElementById(id);
     if (!dlg) {
       dlg = el("dialog", "crm-dialog bt-team-dialog");
       dlg.id = id;
-      dlg.setAttribute("aria-label", label);
+      dlg.setAttribute("aria-labelledby", id + "-title");
       document.body.appendChild(dlg);
     }
-    return dlg;
+    const form = el("form");
+    const header = el("div", "bt-team-dialog-header d-flex align-items-center justify-content-between gap-3");
+    const heading = el("div", "d-flex align-items-center gap-3");
+    const symbol = el("span", "symbol symbol-35px flex-shrink-0");
+    symbol.innerHTML = `<span class="symbol-label bg-light-primary">${icon}</span>`;
+    const h2 = el("h2", "mb-0", title);
+    h2.id = id + "-title";
+    heading.append(symbol, h2);
+    const close = el("button", "btn btn-light btn-icon btn-sm flex-shrink-0");
+    close.type = "button";
+    close.setAttribute("aria-label", "Đóng hộp thoại");
+    close.innerHTML = ki("cross", "fs-2");
+    close.onclick = () => dlg.close();
+    header.append(heading, close);
+    const body = el("div", "bt-team-dialog-body");
+    const errBox = el("div", "alert alert-danger mb-0");
+    errBox.setAttribute("role", "alert");
+    errBox.hidden = true;
+    body.append(errBox);
+    const foot = el("div", "bt-team-dialog-footer d-flex flex-wrap justify-content-end gap-2");
+    const cancel = el("button", "btn btn-light btn-outline", cancelLabel);
+    cancel.type = "button";
+    cancel.onclick = () => dlg.close();
+    const submitBtn = el("button", "btn btn-primary px-3 px-sm-6", submitLabel);
+    submitBtn.type = "submit";
+    foot.append(cancel, submitBtn);
+    form.append(header, body, foot);
+    dlg.replaceChildren(form);
+    return { dlg, form, body, errBox, submitBtn };
   }
   function buildRbacMatrixEditor({ initialRole, initialPerms, initialBrandMode, initialBrandIds, initialQuotaCap, brands }) {
     let selectedRole = initialRole || "Responder";
@@ -616,18 +644,12 @@
     };
   }
   function openCreateInviteDialog(teamData) {
-    const dlg = ensureDialog("bt-invite-modal", "Tạo link mời nhân sự tham gia không gian làm việc");
-    dlg.replaceChildren();
-    const form = el("form", "d-grid gap-3 p-1");
-    const head = el("div", "d-flex align-items-center justify-content-between pb-3 border-bottom");
-    head.append(el("h2", "fs-4 fw-bolder mb-0", "Tạo link mời nhân sự tham gia"), (() => {
-      const x = el("button", "secondary bt-compact-btn", "✕");
-      x.type = "button";
-      x.onclick = () => dlg.close();
-      return x;
-    })());
-    const errBox = el("div", "alert alert-danger mb-0");
-    errBox.hidden = true;
+    const { dlg, form, body, errBox, submitBtn } = teamDialogForm(
+      "bt-invite-modal",
+      "Tạo link mời nhân sự tham gia",
+      ki("profile-user", "fs-3 text-primary", 4),
+      "Tạo link mời ngay"
+    );
     const editor = buildRbacMatrixEditor({
       initialRole: "Responder",
       initialPerms: ROLE_PRESETS.Responder,
@@ -654,13 +676,6 @@
     expLbl.appendChild(expInp);
     expCol.appendChild(expLbl);
     metaRow.append(noteCol, expCol);
-    const foot = el("div", "d-flex justify-content-end gap-2 pt-3 border-top");
-    const cancelBtn = el("button", "secondary", "Đóng");
-    cancelBtn.type = "button";
-    cancelBtn.onclick = () => dlg.close();
-    const submitBtn = el("button", "btn btn-primary fw-bold", "Tạo link mời ngay");
-    submitBtn.type = "submit";
-    foot.append(cancelBtn, submitBtn);
     form.onsubmit = async (ev) => {
       ev.preventDefault();
       errBox.hidden = true;
@@ -687,24 +702,18 @@
         submitBtn.disabled = false;
       }
     };
-    form.append(head, errBox, editor.root, metaRow, foot);
-    dlg.appendChild(form);
+    body.append(editor.root, metaRow);
     initNativePopovers(dlg);
     dlg.showModal();
   }
   function openEditMemberDialog(teamData, member) {
-    const dlg = ensureDialog("bt-member-rbac-modal", "Chỉnh sửa phân quyền thành viên");
-    dlg.replaceChildren();
-    const form = el("form", "d-grid gap-3 p-1");
-    const head = el("div", "d-flex align-items-center justify-content-between pb-3 border-bottom");
-    head.append(el("h2", "fs-4 fw-bolder mb-0", `Phân quyền: ${member.name}`), (() => {
-      const x = el("button", "secondary bt-compact-btn", "✕");
-      x.type = "button";
-      x.onclick = () => dlg.close();
-      return x;
-    })());
-    const errBox = el("div", "alert alert-danger mb-0");
-    errBox.hidden = true;
+    const { dlg, form, body, errBox, submitBtn: saveBtn } = teamDialogForm(
+      "bt-member-rbac-modal",
+      `Phân quyền: ${member.name}`,
+      ki("shield-tick", "fs-3 text-primary"),
+      "Lưu phân quyền",
+      "Hủy"
+    );
     const editor = buildRbacMatrixEditor({
       initialRole: member.role,
       initialPerms: member.permissions,
@@ -726,13 +735,6 @@
       stSel.appendChild(o);
     }
     statusGrp.append(stLbl, stSel);
-    const foot = el("div", "d-flex justify-content-end gap-2 pt-3 border-top");
-    const cancelBtn = el("button", "secondary", "Hủy");
-    cancelBtn.type = "button";
-    cancelBtn.onclick = () => dlg.close();
-    const saveBtn = el("button", "btn btn-primary fw-bold", "Lưu phân quyền");
-    saveBtn.type = "submit";
-    foot.append(cancelBtn, saveBtn);
     form.onsubmit = async (ev) => {
       ev.preventDefault();
       errBox.hidden = true;
@@ -753,26 +755,19 @@
         saveBtn.disabled = false;
       }
     };
-    form.append(head, errBox, editor.root, statusGrp, foot);
-    dlg.appendChild(form);
+    body.append(editor.root, statusGrp);
     initNativePopovers(dlg);
     dlg.showModal();
   }
   function openAddonSeatsDialog(teamData) {
-    const dlg = ensureDialog("bt-addon-seats-modal", "Mua thêm ghế thành viên");
-    dlg.replaceChildren();
-    const form = el("form", "d-grid gap-3 p-1");
+    const { dlg, form, body, errBox, submitBtn: payBtn } = teamDialogForm(
+      "bt-addon-seats-modal",
+      "Mua thêm ghế thành viên",
+      ki("wallet", "fs-3 text-primary", 4),
+      "Tạo đơn thanh toán VietQR / VNPay"
+    );
     const seats = teamData.seats || {};
     const maxAdd = Math.max(1, (seats.maxSeats || 50) - (seats.totalSeats || 1));
-    const head = el("div", "d-flex align-items-center justify-content-between pb-3 border-bottom");
-    head.append(el("h2", "fs-4 fw-bolder mb-0", "Mua thêm ghế thành viên (Tính theo ngày còn lại)"), (() => {
-      const x = el("button", "secondary bt-compact-btn", "✕");
-      x.type = "button";
-      x.onclick = () => dlg.close();
-      return x;
-    })());
-    const errBox = el("div", "alert alert-danger mb-0");
-    errBox.hidden = true;
     const countLbl = el("label", "fw-bold fs-7 d-block", `Số ghế muốn mở thêm (tối đa thêm ${maxAdd} ghế)`);
     const countInp = el("input", "form-control form-control-solid mt-1");
     countInp.type = "number";
@@ -780,14 +775,14 @@
     countInp.max = String(maxAdd);
     countInp.value = "2";
     countLbl.appendChild(countInp);
-    const quoteBox = el("div", "border border-dashed rounded p-4 d-grid gap-1 bt-acct-subwell");
+    const quoteBox = el("div", "bt-team-dialog-quote rounded p-4 d-grid gap-1");
     quoteBox.textContent = "Đang tính chi phí theo số ngày còn lại của kỳ gói…";
     const updateQuote = async () => {
       const n = Math.max(1, Math.min(maxAdd, Number(countInp.value || 1)));
       try {
         const q = await callApi("/api/billing/seats/quote", "POST", { seatsToAdd: n });
         quoteBox.replaceChildren(
-          el("div", "fs-5 fw-bolder text-primary", `Thành tiền trả trước: ${formatVnd(q.amountVnd)}`),
+          el("div", "fs-5 fw-bolder", `Thành tiền trả trước: ${formatVnd(q.amountVnd)}`),
           el("div", "fs-7 text-muted", `+${q.seatsToAdd} ghế × ${formatVnd(q.extraSeatPriceVnd)}/kỳ × (${q.remainingDays}/${q.planDurationDays} ngày còn lại)`),
           el("div", "fs-8 fw-semibold", `Tổng ghế sau khi kích hoạt: ${q.currentSeats + q.seatsToAdd}/${q.maxSeats} ghế · Đồng bộ hạn đến ${formatTime(q.endsUtc)}`)
         );
@@ -799,13 +794,6 @@
       void updateQuote();
     };
     void updateQuote();
-    const foot = el("div", "d-flex justify-content-end gap-2 pt-3 border-top");
-    const cancelBtn = el("button", "secondary", "Đóng");
-    cancelBtn.type = "button";
-    cancelBtn.onclick = () => dlg.close();
-    const payBtn = el("button", "btn btn-primary fw-bold", "Tạo đơn thanh toán VietQR / VNPay →");
-    payBtn.type = "submit";
-    foot.append(cancelBtn, payBtn);
     form.onsubmit = async (ev) => {
       ev.preventDefault();
       payBtn.disabled = true;
@@ -822,8 +810,7 @@
         payBtn.disabled = false;
       }
     };
-    form.append(head, errBox, countLbl, quoteBox, foot);
-    dlg.appendChild(form);
+    body.append(countLbl, quoteBox);
     dlg.showModal();
   }
   window.addEventListener("brandtracker:workspace-context", (ev) => {

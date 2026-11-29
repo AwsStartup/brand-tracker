@@ -841,7 +841,7 @@
 
   function crmDialogForm({ kind, title, rows, submit, recover, onClose, onCreateBrand, notice }) {
     const prefix = 'crm-' + kind;
-    const form = el('form', 'bt-crm-metronic-form p-1');
+    const form = el('form', 'bt-crm-metronic-form');
     form.method = 'dialog';
     form.noValidate = true;
     form.onsubmit = (ev) => {
@@ -850,16 +850,21 @@
       if (submitBtn && !submitBtn.disabled) submit.action();
     };
 
-    const header = el('div', 'crm-dialog-header d-flex align-items-center justify-content-between gap-3 pb-3 border-bottom mb-4');
-    const h2 = el('h2', 'fs-4 fw-bold mb-0', title);
+    const header = el('div', 'crm-dialog-header');
+    const heading = el('div', 'd-flex align-items-center gap-3');
+    const icon = el('span', 'symbol symbol-35px flex-shrink-0');
+    icon.innerHTML = `<span class="symbol-label bg-light-primary">${kiHtml('notepad-edit', 'fs-3 text-primary')}</span>`;
+    const h2 = el('h2', '', title);
     h2.id = prefix + '-dialog-title';
-    const closeBtn = el('button', 'secondary crm-btn crm-btn-secondary crm-btn-sm', '✕');
+    heading.append(icon, h2);
+    const closeBtn = el('button', 'btn btn-icon btn-sm btn-light flex-shrink-0');
+    closeBtn.innerHTML = kiHtml('cross', 'fs-2');
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', 'Đóng');
     closeBtn.onclick = onClose;
-    header.append(h2, closeBtn);
+    header.append(heading, closeBtn);
 
-    const body = el('div', 'crm-dialog-body d-grid gap-3');
+    const body = el('div', 'crm-dialog-body');
     const errAlert = el('div', 'alert alert-danger crm-alert crm-alert-error mb-0');
     errAlert.id = prefix + '-dialog-error';
     errAlert.setAttribute('role', 'alert');
@@ -896,17 +901,17 @@
     }
 
     const buildField = (field) => {
-      const grp = el('div', 'crm-form-group d-grid gap-1');
+      const grp = el('div', 'crm-form-group');
       if (field.groupId) grp.id = field.groupId;
       if (field.hidden) grp.hidden = true;
 
-      const lbl = el('label', 'crm-form-label fw-semibold' + (field.required ? ' is-required' : ''), field.label);
+      const lbl = el('label', 'crm-form-label' + (field.required ? ' is-required' : ''), field.label);
       lbl.htmlFor = field.id;
       grp.appendChild(lbl);
 
       let control;
       if (field.type === 'select') {
-        control = el('select', 'crm-select form-select form-select-solid');
+        control = el('select', 'form-select form-select-solid');
         for (const opt of field.options || []) {
           const o = el('option', null, opt.label);
           o.value = opt.value;
@@ -932,7 +937,7 @@
       grp.appendChild(control);
 
       if (field.hint) {
-        const hintEl = el('p', 'crm-form-hint text-muted mb-0', field.hint);
+        const hintEl = el('p', 'crm-form-hint', field.hint);
         hintEl.id = field.id + '-hint';
         grp.appendChild(hintEl);
       }
@@ -942,17 +947,13 @@
     for (const row of rows || []) {
       if (row.length === 1) body.appendChild(buildField(row[0]));
       else {
-        const rowWrap = el('div', 'crm-form-row row g-3');
-        for (const f of row) {
-          const col = el('div', 'col-sm-6');
-          col.appendChild(buildField(f));
-          rowWrap.appendChild(col);
-        }
+        const rowWrap = el('div', 'crm-form-row');
+        rowWrap.append(...row.map(buildField));
         body.appendChild(rowWrap);
       }
     }
 
-    const footer = el('div', 'crm-dialog-footer d-flex justify-content-end gap-2 pt-4 mt-3 border-top');
+    const footer = el('div', 'crm-dialog-footer');
     const cancelBtn = el('button', 'secondary crm-btn crm-btn-secondary', 'Hủy');
     cancelBtn.type = 'button';
     cancelBtn.onclick = onClose;

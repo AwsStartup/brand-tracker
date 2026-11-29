@@ -389,6 +389,12 @@ public sealed class CommercialUpgradeTests
         Assert.Contains("42001", hnRes.Search.Urls[0]);
 
         var ytDef = active.Single(x => x.Id == "youtube-data-api");
+        var statsResponse = await transport.SendAsync(ytDef, new CrawlGatewayRequest("search", "youtube",
+            StatisticsVideoIds: ["dQw4w9WgXcQ", "abcdefghijk"]), CancellationToken.None);
+        var stats = Assert.Single(statsResponse.Search!.Hits!);
+        Assert.Equal(5000L, stats.ViewCount);
+        Assert.Equal(2, stats.ReportedComments);
+        Assert.Equal(1, statsResponse.Usage!.UpstreamRequests);
         var ytRes = await transport.SendAsync(ytDef, new CrawlGatewayRequest("fetch", "youtube", PostId: "dQw4w9WgXcQ", MaxRequests: 4), CancellationToken.None);
         Assert.NotNull(ytRes.Page);
         Assert.Equal("Đánh giá thực tế BrandX", ytRes.Page!.Contents.Single(c => c.Kind == "Post").Title);

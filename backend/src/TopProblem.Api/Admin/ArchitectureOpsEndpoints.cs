@@ -113,7 +113,7 @@ public sealed class ArchitectureOpsService(
         ("content-lifecycle", "Vòng đời dữ liệu & dọn Artifact/Order hết hạn", "default", "Xử lý đơn hết hạn, dọn nội dung & S3/Local artifact quá hạn, khôi phục phiên thu thập & phân tích treo."),
         ("scheduled-collection-no-ai", "Thu thập tự động theo lịch (0 token AI)", "scheduler", "Thực thi các lịch thu thập định kỳ của thương hiệu qua SourceGovernor không tiêu tốn hạn mức AI."),
         ("email-notifications", "Gửi thông báo Email hàng đợi", "notifications", "Phát hành thông báo sự cố thương hiệu, đơn hàng và cảnh báo hệ thống qua SMTP/SES."),
-        ("topic-follow", "Theo dõi chủ đề & chu kỳ thương hiệu", "scheduler", "Cập nhật chu kỳ theo dõi chủ đề đã cấu hình và đối chiếu biến động phản hồi mới."),
+        (TopicFollowJob.RecurringId, "Theo dõi chủ đề & chu kỳ thương hiệu", "scheduler", "Cập nhật chu kỳ theo dõi chủ đề đã cấu hình và đối chiếu biến động phản hồi mới."),
         ("session-vault-sync", "Đồng bộ & bảo vệ Kho Phiên Cookie đa Worker", "scheduler", "Đồng bộ phiên mã hóa DataProtection xuống worker và tự gỡ file phiên đã hết hạn hoặc bị đóng băng.")
     ];
 
@@ -416,7 +416,7 @@ public sealed class ArchitectureOpsService(
             "content-lifecycle" => cron.MaintenanceCron,
             "scheduled-collection-no-ai" => cron.ScheduledCollectionCron,
             "email-notifications" => cron.EmailCron,
-            "topic-follow" => cron.TopicFollowCron,
+            TopicFollowJob.RecurringId => cron.TopicFollowCron,
             "session-vault-sync" => cron.SessionSyncCron,
             _ => "*/5 * * * *"
         };
@@ -551,7 +551,7 @@ public sealed class ArchitectureOpsService(
             j => j.RunAsync(CancellationToken.None), cron.ScheduledCollectionCron));
         Apply("email-notifications", () => recurring.AddOrUpdate<EmailNotificationJob>("email-notifications", "notifications",
             j => j.RunAsync(CancellationToken.None), cron.EmailCron));
-        Apply("topic-follow", () => recurring.AddOrUpdate<TopicFollowJob>("topic-follow", "scheduler",
+        Apply(TopicFollowJob.RecurringId, () => recurring.AddOrUpdate<TopicFollowJob>(TopicFollowJob.RecurringId, "scheduler",
             j => j.RunAsync(CancellationToken.None), cron.TopicFollowCron));
         Apply("session-vault-sync", () => recurring.AddOrUpdate<SessionVaultSyncJob>("session-vault-sync", "scheduler",
             j => j.RunAsync(CancellationToken.None), cron.SessionSyncCron));

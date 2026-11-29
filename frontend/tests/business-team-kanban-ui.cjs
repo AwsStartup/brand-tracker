@@ -576,17 +576,51 @@ async function main() {
     await page.locator('#bt-open-invite-link-modal').waitFor();
     await page.screenshot({ path: path.join(screenshots, '01-account-team-hub-light.png'), fullPage: true });
 
+    async function checkTeamDialog(dialog, name, submitLabel, dismissLabel = 'Đóng') {
+      for (const [width, height, theme] of [[1440, 1000, 'light'], [1440, 1000, 'dark'], [390, 844, 'light'], [390, 844, 'dark']]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(t => {
+          document.documentElement.dataset.theme = t;
+          document.documentElement.setAttribute('data-bs-theme', t);
+        }, theme);
+        const dismiss = dialog.getByRole('button', { name: dismissLabel, exact: true });
+        const submit = dialog.getByRole('button', { name: submitLabel });
+        for (const button of [dismiss, submit]) {
+          const bounds = await button.boundingBox();
+          assert.ok(await button.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) >= 6), 'Actions use rounded Metronic buttons');
+          assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height, 'Actions remain within the viewport');
+          if (width === 390) assert.ok(bounds.width >= 44 && bounds.height >= 44, 'Mobile actions have 44px hit targets');
+        }
+        assert.ok(await dismiss.evaluate(el => parseFloat(getComputedStyle(el).borderTopWidth) >= 1), 'Secondary action has a visible boundary');
+        if (width === 390) assert.ok(Math.abs((await submit.boundingBox()).y - (await dismiss.boundingBox()).y) < 1, 'Footer actions fit one row on mobile');
+        const close = dialog.getByRole('button', { name: 'Đóng hộp thoại' });
+        const closeBox = await close.boundingBox();
+        assert.ok(closeBox.y >= 0 && closeBox.y + closeBox.height <= height, 'Close icon remains within the viewport');
+        if (width === 390) assert.ok(closeBox.width >= 44 && closeBox.height >= 44, 'Mobile close icon has a 44px hit target');
+        assert.equal(await dialog.locator('.bt-team-dialog-body').evaluate(el => el.scrollWidth > el.clientWidth), false);
+        await dialog.screenshot({ path: path.join(screenshots, `${name}-${width}-${theme}.png`) });
+      }
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.setAttribute('data-bs-theme', 'light');
+      });
+    }
+
     // Open Prorated Seat Add-on Modal & check live quote
     await page.getByRole('button', { name: '+ Mua thêm ghế' }).click();
     const addonDlg = page.locator('#bt-addon-seats-modal[open]');
     await addonDlg.waitFor();
     await page.waitForFunction(() => document.querySelector('#bt-addon-seats-modal')?.textContent.includes('27/30 ngày còn lại'));
-    await addonDlg.getByRole('button', { name: 'Đóng' }).click();
+    await checkTeamDialog(addonDlg, 'seat-dialog', /Tạo đơn thanh toán/);
+    await addonDlg.getByRole('button', { name: 'Đóng hộp thoại' }).click();
+    await addonDlg.waitFor({ state: 'hidden' });
 
     // Open Invite-Link RBAC Modal (Confirm NO manual password/email account creation inputs exist!)
     await page.locator('#bt-open-invite-link-modal').click();
     const invDialog = page.locator('#bt-invite-modal[open]');
     await invDialog.waitFor();
+    await checkTeamDialog(invDialog, 'invite-dialog', 'Tạo link mời ngay');
     assert.equal(await invDialog.locator('input[type="password"]').count(), 0, 'Invite modal must NOT create employee passwords');
     await invDialog.locator('select[name="role"]').selectOption('Responder');
     await invDialog.locator('input[placeholder*="dùng chung bể"]').fill('80');
@@ -659,6 +693,16 @@ async function main() {
     assert.equal(capturedComments.length, 1);
     assert.equal(capturedComments[0].actionId, task1Id);
     assert.deepEqual(capturedComments[0].mentionUserIds, [ownerId]);
+
+    activeActor = 'owner';
+    await page.goto(origin + '/account');
+    await teamTabBtn.click();
+    await page.getByRole('button', { name: 'Phân quyền cho Trần Nhân Sự Kanban' }).click();
+    const permissionsDialog = page.locator('#bt-member-rbac-modal[open]');
+    await permissionsDialog.waitFor();
+    await checkTeamDialog(permissionsDialog, 'member-dialog', 'Lưu phân quyền', 'Hủy');
+    await permissionsDialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+    await permissionsDialog.waitFor({ state: 'hidden' });
 
     assert.deepEqual(errors, [], 'Zero browser page errors across Admin, Pricing, Invite, RBAC & Task Kanban');
     console.log('PASS Business Team Seats, Invite-Link Onboarding, Granular RBAC, Header Switcher & 4-Column Task Kanban E2E!');

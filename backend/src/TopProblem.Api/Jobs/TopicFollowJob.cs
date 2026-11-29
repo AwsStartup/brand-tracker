@@ -7,6 +7,8 @@ namespace TopProblem.Api;
 
 public sealed class TopicFollowJob(IServiceScopeFactory scopes, IBackgroundJobClient jobs, ILogger<TopicFollowJob> logger)
 {
+    internal const string RecurringId = "topic-follow";
+
     [Queue("scheduler")]
     [AutomaticRetry(Attempts = 0)]
     [DisableConcurrentExecution(300)]

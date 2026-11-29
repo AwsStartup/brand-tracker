@@ -212,6 +212,7 @@ internal static class ServiceRegistrationExtensions
         builder.Services.AddScoped<TopicEvaluationExport>();
         builder.Services.AddScoped<TopicWatchService>();
         builder.Services.AddScoped<TopicFollowService>();
+        builder.Services.AddScoped<TopicFollowScheduler>();
 
         // Persistence, Storage, Collection & Source Transports
         var liveOptions = builder.Configuration.GetSection("LiveResearch").Get<LiveResearchOptions>() ?? new();

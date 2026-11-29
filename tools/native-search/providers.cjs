@@ -41,7 +41,9 @@ function rankedHits(source,candidates,limit){
   if(seen.has(identity))continue;seen.add(identity);
   const count=n=>Number.isInteger(n)&&n>=0&&n<=2147483647?n:null;
   const date=typeof c.publishedUtc==='string'?Date.parse(c.publishedUtc):NaN;
+  const views=source==='youtube'?parseYouTubeViewLabel(c.viewLabel):c.viewCount;
   hits.push({url,rank:hits.length+1,title:typeof c.title==='string'?c.title.trim().slice(0,500):null,snippet:typeof c.snippet==='string'?c.snippet.trim().slice(0,1000):null,
+   viewCount:Number.isSafeInteger(views)&&views>=0?views:null,
    score:count(c.score),reportedComments:count(c.reportedComments),publishedUtc:Number.isFinite(date)&&date>=0&&date<=Date.now()+86400000?new Date(date).toISOString():null,
    nativePosition:Number.isInteger(c.nativePosition)&&c.nativePosition>0&&c.nativePosition<=10000?c.nativePosition:null,
    observationBatch:Number.isInteger(c.observationBatch)&&c.observationBatch>0&&c.observationBatch<=100?c.observationBatch:null,
@@ -50,6 +52,16 @@ function rankedHits(source,candidates,limit){
   if(hits.length>=limit)break;
  }return hits;
 }
+function parseYouTubeViewLabel(label){
+ if(typeof label!=='string')return null;
+ const match=/^([\d.,]+)\s*(k|m|b|n|tr|t|nghìn|triệu|tỷ)?\s*(?:lượt xem|views?)$/iu.exec(label.trim());
+ if(!match)return null;
+ const [,value,suffix]=match;
+ if(!suffix)return /^\d+$|^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(value)?Number(value.replace(/[.,]/g,'')):null;
+ if(!/^\d+(?:[.,]\d+)?$/.test(value))return null;
+ const scale={k:1e3,n:1e3,nghìn:1e3,m:1e6,tr:1e6,triệu:1e6,b:1e9,t:1e9,tỷ:1e9};
+ return Math.round(Number(value.replace(',','.'))*scale[suffix.toLowerCase()]);
+}
 // Observe only the search request made by the native TikTok page for this exact query.
 function readTikTokSearchPayload(payload,responseUrl,query){
  let u;try{u=new URL(responseUrl);}catch{return [];}
@@ -57,7 +69,7 @@ function readTikTokSearchPayload(payload,responseUrl,query){
  if(payload?.status_code!=null&&payload.status_code!==0||!Array.isArray(payload?.item_list))return [];
  return payload.item_list.slice(0,100).flatMap((v,index)=>/^\d+$/.test(String(v?.id))&&/^[\w.-]+$/.test(v?.author?.uniqueId||'')?[{
   url:'https://www.tiktok.com/@'+v.author.uniqueId+'/video/'+v.id,title:typeof v.desc==='string'?v.desc:null,
-  snippet:typeof v.desc==='string'?v.desc:null,score:v.stats?.diggCount,reportedComments:v.stats?.commentCount,
+  snippet:typeof v.desc==='string'?v.desc:null,score:v.stats?.diggCount,reportedComments:v.stats?.commentCount,viewCount:v.stats?.playCount,
   publishedUtc:Number.isInteger(Number(v.createTime))&&Number(v.createTime)>0&&Number(v.createTime)<=253402300799?new Date(Number(v.createTime)*1000).toISOString():null,
   nativePosition:index+1,positionScope:'native-response-items',observationMethod:'native-response'
  }]:[]);
@@ -74,7 +86,10 @@ function readCards(source){
   if(source==='facebook'&&card&&[...card.querySelectorAll('a,span[aria-label]')].some(n=>/^(Sponsored|Được tài trợ)$/i.test(n.getAttribute('aria-label')||n.innerText?.trim()||'')))return [];
   const content=source==='facebook'?card?.querySelector('[data-ad-preview="message"],[data-ad-comet-preview="message"]')?.innerText:source==='threads'?card?.innerText:null;
   const snippet=(content||card?.innerText||'').slice(0,1000);
+  const viewLabel=source==='youtube'&&card?[...card.querySelectorAll('#metadata-line span')]
+   .flatMap(n=>[n.getAttribute('aria-label'),n.innerText]).find(text=>typeof text==='string'&&/(?:lượt xem|views?)$/iu.test(text.trim())):null;
   return [{url:a.href,title:(content||a.getAttribute('title')||a.innerText||a.getAttribute('aria-label')||snippet).slice(0,500),snippet,
+   viewLabel,
    publishedUtc:card?.querySelector('time[datetime]')?.getAttribute('datetime')||null,
    nativePosition:index+1,positionScope:'visible-organic-links',observationMethod:'dom'}];
  });

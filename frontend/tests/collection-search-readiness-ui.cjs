@@ -69,7 +69,7 @@ const A='11111111-1111-1111-1111-111111111111',B='22222222-2222-2222-2222-222222
   await launch.click();await page.getByText('Không kết nối được nguồn thử nghiệm',{exact:true}).waitFor();
   assert.equal(requests[0].focus,'aws');assert.equal(requests[0].identity,undefined);
   await page.evaluate(()=>showPage('collect'));await launch.click();
-  await page.getByRole('heading',{name:'Tìm trực tiếp · Chưa tìm được bài khả dụng',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Tìm trực tiếp · Chưa lưu được bài nào',exact:true}).waitFor();
   assert.equal(requests[0].requestKey,requests[1].requestKey,'Transport retry retains the request key');
   await page.evaluate(()=>showPage('collect'));await page.locator('#collection-brand').selectOption(B);
   await page.waitForFunction(()=>[...document.querySelectorAll('.bt-summary-row')].some(row=>row.textContent.includes('Trạng thái thiết lập')&&row.querySelector('.bt-summary-val')?.textContent==='Đang tải hồ sơ'));
@@ -97,7 +97,7 @@ const A='11111111-1111-1111-1111-111111111111',B='22222222-2222-2222-2222-222222
   await page.locator('.bt-section-sources').scrollIntoViewIfNeeded();
   assert.equal(await top.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,'Approved profile action remains visible and clickable on mobile while scrolling the long form');
   await page.screenshot({path:'artifacts/ui-check/collection-search/approved-mobile-dark.png'});
-  await top.click();await page.getByRole('heading',{name:'Tìm trực tiếp · Chưa tìm được bài khả dụng',exact:true}).waitFor();
+  await top.click();await page.getByRole('heading',{name:'Tìm trực tiếp · Chưa lưu được bài nào',exact:true}).waitFor();
   assert.equal(requests.length,3,'The top action submits exactly one request');
   assert.deepEqual(requests.at(-1).identity,{brandId:A,profileRevision:2,queryIndex:0});assert.equal(requests.at(-1).focus,undefined);
   assert.deepEqual(errors,[]);

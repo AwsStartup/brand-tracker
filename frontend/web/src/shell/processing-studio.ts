@@ -1,7 +1,7 @@
 /* Motion decorates observed work. Stages, counts and source text only come from real responses. */
 (()=>{
  const sessions=new Set(),stageLabels={scope:'Kiểm tra',retrieval:'Truy hồi',selection:'Sàng lọc',synthesis:'Tổng hợp',verification:'Kiểm chứng'};
- const itemLabels={Context:'Trong ngữ cảnh',Processing:'Đang phân tích',Complete:'Đã xử lý',ReviewRequired:'Cần xem lại',Pending:'Chờ xử lý',Failed:'Chưa hoàn tất',Post:'Bài viết',Comment:'Comment'};
+ const itemLabels={Context:'Trong ngữ cảnh',Processing:'Đang phân tích',Complete:'Đã xử lý',ReviewRequired:'Cần xem lại',Pending:'Chờ xử lý',Failed:'Chưa hoàn tất',Post:'Bài viết',Comment:'Bình luận',Discovered:'Tìm thấy',Collected:'Đã lưu bài'};
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  function reveal(host,focus=false){
   if(focus)requestAnimationFrame(()=>{if(host.getClientRects().length&&host.getBoundingClientRect().top>innerHeight*.65)host.scrollIntoView({block:'start',behavior:reduced()?'instant':'smooth'});});
@@ -86,14 +86,14 @@
    (snapshot.items||[]).forEach(add);
    if(['Stale','Obsolete','Expired'].includes(snapshot.state)){typing.forEach(t=>t.finish());feed.replaceChildren();rows.clear();details.hidden=true;}
    note.textContent='Tiến độ cập nhật từ hệ thống · trích nguồn, không phải kết luận AI';
-   if(!['Running','Queued'].includes(snapshot.state))finish({cached:snapshot.cached,failed:!['Complete','Partial'].includes(snapshot.state),title:snapshot.title});
+   if(!['Running','Queued'].includes(snapshot.state))finish({cached:snapshot.cached,failed:!['Complete','Partial','NoResults'].includes(snapshot.state),title:snapshot.title,resultLabel:snapshot.resultLabel});
   }
-  function finish({cached=false,failed=false,title:finalTitle}: Record<string, any>={}){
+  function finish({cached=false,failed=false,title:finalTitle,resultLabel}: Record<string, any>={}){
    if(disposed)return;active=false;clearPoll();controller?.abort();clearInterval(tick);
    loopTweens.forEach(t=>t.kill());loopTweens=[];typing.forEach(t=>t.finish());
    root.setAttribute('aria-busy','false');root.dataset.motion='paused';root.dataset.result=failed?'failed':cached?'cache':'complete';
    label.textContent=finalTitle||(cached?'Cache hợp lệ · không gọi AI mới':failed?'Yêu cầu chưa hoàn tất':'Kết quả đã sẵn sàng');
-   state.textContent=failed?'Đã dừng':cached?'CACHE':'Hoàn tất';if(cached)counts.textContent='0 token mới · không trừ lượt';
+   state.textContent=resultLabel||(failed?'Đã dừng':cached?'CACHE':'Hoàn tất');if(cached)counts.textContent='0 token mới · không trừ lượt';
    details.open=false;steps.hidden=true;beam.hidden=true;note.hidden=true;
   }
   function dispose(){

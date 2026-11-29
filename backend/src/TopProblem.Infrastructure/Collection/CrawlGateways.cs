@@ -56,7 +56,9 @@ public sealed class CrawlGatewayDefinition
 }
 
 public sealed record CrawlGatewayRequest(string Operation, string Source, string? PostId = null, string? Cursor = null,
-    string? SourceUrl = null, string? Query = null, int Limit = 10, string Sort = "relevance", string TimeRange = "all", double MinIntervalSeconds = 3, int MaxRequests = 6);
+    string? SourceUrl = null, string? Query = null, int Limit = 10, string Sort = "relevance", string TimeRange = "all", double MinIntervalSeconds = 3, int MaxRequests = 6,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string[]? StatisticsVideoIds = null);
 public sealed record CrawlGatewayUsage(int UpstreamRequests, int Limit, string Unit, string Coverage);
 public sealed record CrawlGatewayResponse(int SchemaVersion, string Source, string Operation,
     SocialSearchResult? Search = null, SourcePage? Page = null, string? ErrorCode = null, DateTime? RetryAfterUtc = null, bool Complete = false, CrawlGatewayUsage? Usage = null);
@@ -349,6 +351,40 @@ public sealed class GatewayConversationSource(IConversationSource native, CrawlG
 public sealed class GatewaySocialSearch(ISocialSearch native, CrawlGatewayRouter router) : ISocialSearch, IPublicSocialSearch
 {
     public bool CanSearch(string source) => native.CanSearch(source); // Existing source toggles remain authoritative.
+
+    public async Task<SocialSearchResult> EnrichEngagementAsync(string source, SocialSearchResult result, string priority, CancellationToken ct)
+    {
+        if (source != "youtube" || result.Urls.Length == 0) return result;
+        var provider = router.Providers(source, "search").FirstOrDefault(p => p.Endpoint == CrawlApiVault.ManagedScheme + "youtube-data-api");
+        if (provider == null) return result;
+        var hits = (result.Hits ?? []).GroupBy(h => h.Url).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var ids = result.Urls.Where(url => !hits.TryGetValue(url, out var hit) ||
+            (priority == "views" ? hit.ViewCount == null : hit.ReportedComments == null))
+            .Select(url => SourceIds.Parse(source, url)).Distinct(StringComparer.Ordinal).Take(20).ToArray();
+        if (ids.Length == 0) return result;
+
+        try
+        {
+            var response = await router.CallAsync(provider, new("search", source, Limit: ids.Length, StatisticsVideoIds: ids), null, ct);
+            var statistics = (response.Search?.Hits ?? []).GroupBy(h => SourceIds.Parse(source, h.Url))
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            return result with { Hits = result.Urls.Select((url, i) =>
+            {
+                var hit = hits.GetValueOrDefault(url) ?? new NativeSearchHit(url, i + 1);
+                return statistics.TryGetValue(SourceIds.Parse(source, url), out var stats)
+                    ? hit with { ViewCount = stats.ViewCount ?? hit.ViewCount, ReportedComments = stats.ReportedComments ?? hit.ReportedComments }
+                    : hit;
+            }).ToArray() };
+        }
+        catch (Exception e) when (e is SourceException or HttpRequestException or JsonException or ArgumentException)
+        {
+            return result;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return result;
+        }
+    }
     public async Task<SocialSearchResult> SearchPublicAsync(string source, string question, int limit, CancellationToken ct)
     {
         if(!CanSearch(source))throw new SourceException("SourceDisabled");
@@ -390,7 +426,10 @@ public sealed class GatewaySocialSearch(ISocialSearch native, CrawlGatewayRouter
                     Hits = search.Urls.Select((url, i) => {
                         var h = search.Hits?.FirstOrDefault(h => h.Url == url);
                         static string? Clip(string? s, int max) => s == null ? null : s[..Math.Min(s.Length, max)];
-                        return new NativeSearchHit(url, i + 1, Clip(h?.Title, 500), Clip(h?.Snippet, 1000));
+                        return new NativeSearchHit(url, i + 1, Clip(h?.Title, 500), Clip(h?.Snippet, 1000),
+                            ReportedComments: h?.ReportedComments is >= 0 ? h.ReportedComments : null,
+                            PublishedUtc: h?.PublishedUtc is {} date && date >= DateTime.UnixEpoch && date <= DateTime.UtcNow ? date : null)
+                            { ViewCount = h?.ViewCount is >= 0 ? h.ViewCount : null };
                     }).ToArray() };
             }
             catch (SourceException e)

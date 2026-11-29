@@ -1,6 +1,7 @@
 (() => {
   const labels = { Active: "Đang bật", Paused: "Đang tắt", ScopeChanged: "Cần cập nhật cấu hình", AccountDisabled: "Tài khoản không khả dụng", SourceUnavailable: "Nguồn chưa khả dụng", BudgetWaiting: "Chờ ngân sách chủ đề", QuotaWaiting: "Chờ hạn mức tài khoản", AccountBusy: "Chờ lượt đang chạy", Queued: "Đã xếp lịch", Running: "Đang tìm", Complete: "Hoàn tất", Partial: "Có dữ liệu · chưa đầy đủ", NoResults: "Chưa thu được bài", Cancelled: "Đã dừng", Failed: "Lượt tìm bị lỗi" };
   const names = { youtube: "YouTube", facebook: "Facebook", threads: "Threads", tiktok: "TikTok", reddit: "Reddit" };
+  const schedulerMessage = (data) => data.scheduler?.message || "Chưa thể chạy lịch thu thập. Hãy thử cập nhật trạng thái.";
   const btn = (text, action, cls = "secondary") => {
     const b = el("button", text, cls);
     b.type = "button";
@@ -73,7 +74,13 @@
           const latest = await api(path);
           if (!alive()) return;
           const cur = latest.follow;
-          if (!latest.jobsEnabled) throw Error("Máy chủ đang tắt tác vụ nền.");
+          if (!latest.jobsEnabled) {
+            busy = false;
+            data = latest;
+            view = { before: null, filter: "all", trail: [] };
+            render();
+            return;
+          }
           const useEmail = nextEmail !== void 0 ? nextEmail : Boolean(cur?.emailEnabled) && Boolean(latest.emailReady);
           await api(path, "PUT", { enabled: true, emailEnabled: useEmail, topicRevision: topic.revision, draftRevision: draftRev, revision: cur?.revision || 0 });
         }
@@ -105,8 +112,8 @@
       const toggleRow = el("div", null, "d-flex align-items-center justify-content-between gap-3 p-3 rounded border mt-3 mb-2");
       const toggleMeta = el("div", null, "min-w-0");
       toggleMeta.append(
-        el("strong", isOn ? "Đang tự động quét theo lịch" : "Tự động quét đang tắt", "d-block fs-6"),
-        el("span", !data.jobsEnabled ? "Tác vụ nền đang tắt trên máy chủ." : isOn ? "Gạt tắt bất cứ lúc nào để dừng quét." : "Gạt bật để áp dụng cấu hình bên trái và chạy định kỳ.", "text-muted fs-8 d-block")
+        el("strong", isOn ? data.jobsEnabled ? "Đang tự động quét theo lịch" : "Đã bật theo dõi" : "Tự động quét đang tắt", "d-block fs-6"),
+        el("span", !data.jobsEnabled ? schedulerMessage(data) : isOn ? "Gạt tắt bất cứ lúc nào để dừng quét." : "Gạt bật để áp dụng cấu hình bên trái và chạy định kỳ.", "text-muted fs-8 d-block")
       );
       const swWrap = el("label", null, "form-check form-switch form-check-custom form-check-solid m-0 flex-shrink-0 cursor-pointer");
       const sw = el("input");
@@ -128,9 +135,11 @@
       }
       if (f) {
         const p = JSON.parse(f.planJson);
+        const dateLabel = CollectionSearchOptions.label(p.publishedWindow);
+        const orderLabel = CollectionSearchOptions.priorityLabel(p.engagementPriority);
         card.append(
           el("p", p.query, "topic-follow-query fs-6 mt-2 mb-1"),
-          el("p", `${p.platforms.map((s) => names[s] || s).join(" · ")} · mỗi ${p.intervalHours} giờ · ${p.includeAi ? "có AI tổng hợp" : "chỉ thu thập"}`, "hint my-1"),
+          el("p", [p.platforms.map((s) => names[s] || s).join(" · "), `mỗi ${p.intervalHours} giờ`, `Tối đa ${p.postsPerPlatform || 1} bài/nguồn`, dateLabel, orderLabel || (p.newestFirst ? "Ưu tiên bài mới nhất" : ""), p.includeAi ? "có AI tổng hợp" : "chỉ thu thập"].filter(Boolean).join(" · "), "hint my-1"),
           el("p", `Đã dùng ${data.rollingCredits} / ${p.creditsPer30Days} lượt (30 ngày). ${isOn ? "Chạy tiếp: " + date(f.nextRunUtc) : "Đang tắt."}`, "hint my-1")
         );
       }
@@ -195,7 +204,7 @@
         row.append(links);
         eventsScroll.append(row);
       }
-      if (!data.cycles?.length) eventsScroll.append(el("p", view.before ? "Không còn lượt phù hợp ở trang này." : view.filter !== "all" ? "Không có lượt phù hợp bộ lọc." : "Chưa có lượt chạy nào. Gạt công tắc Bật ở trên để hệ thống tự động thu thập.", "hint my-2"));
+      if (!data.cycles?.length) eventsScroll.append(el("p", view.before ? "Không còn lượt phù hợp ở trang này." : view.filter !== "all" ? "Không có lượt phù hợp bộ lọc." : "Chưa có lượt chạy nào.", "hint my-2"));
       history.append(eventsScroll);
       const pager = el("nav", null, "topic-actions topic-follow-pager pt-2 mt-2");
       pager.setAttribute("aria-label", "Phân trang lịch theo dõi");

@@ -14,17 +14,17 @@ public class LiveResearchTests
     private const string Video="abcdefghijk";
     private static LiveResearchRequest Request(string key="request",bool ai=false)=>new("Khó khăn thanh toán FPT?",["youtube"],key,ai,Focus:"FPT Internet");
     private static JsonElement Json(object value)=>JsonSerializer.SerializeToElement(value,Intelligence.Json);
-    private static (LiveResearchService Service,LiveResearchJob Job,FakeJobs Jobs,SpyModel Model) Setup(ProblemDbContext db,FakeSearch search,int quota=5){
+    private static (LiveResearchService Service,LiveResearchJob Job,FakeJobs Jobs,SpyModel Model) Setup(ProblemDbContext db,FakeSearch search,int quota=5,IConversationSource? source=null){
         var jobs=new FakeJobs();var model=new SpyModel();var options=IntelligenceTests.Options(false);var business=new BusinessService(db,new(){FreeSearchLimit=quota});
         var answers=new ResearchAnswers(db,model,new(db,options,new TestIntelligenceModel()));var synthesis=new ResearchAnswerService(db,answers,business,options);
-        var collector=new SourceCollector(db,new(db),[new FakeSource()],NullLogger<SourceCollector>.Instance);
+        var collector=new SourceCollector(db,new(db),[source??new FakeSource()],NullLogger<SourceCollector>.Instance);
         var reddit=new ThreadCollector(db,new(db),new PageClient(),NullLogger<ThreadCollector>.Instance);
         return(new(db,business,jobs,new(),new(),new(),answers),new(db,search,collector,reddit,new(),new(),synthesis,business),jobs,model);
     }
     private static async Task<Guid> User(ProblemDbContext db){var u=new BusinessUser{Email=Guid.NewGuid()+"@example.test",Name="Test"};db.BusinessUsers.Add(u);WorkspaceProvisioning.AddDefault(db,u);await db.SaveChangesAsync();return u.Id;}
     [Fact] public void NativeScopeRejectsWebSourcesAndCrossPlatformSeeds(){
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{Platforms=["brave"]}));
-        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{PostsPerPlatform=3}));
+        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{PostsPerPlatform=6}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{SearchLimit=21}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{SearchQuery=new string('x',651)}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request() with{SeedUrls=["http://127.0.0.1/"]}));
@@ -146,6 +146,95 @@ public class LiveResearchTests
         var c=LiveResearchService.Validate(Request() with{Sorts=new(){["youtube"]="relevance"}});
         Assert.Equal(JsonSerializer.Serialize(LiveResearchService.Validate(Request()),Intelligence.Json),JsonSerializer.Serialize(c,Intelligence.Json));
     }
+    [Fact] public void PublicationWindowUsesVietnamMidnightAndMonday()
+    {
+        var sundayUtc = new DateTime(2026, 11, 29, 19, 15, 0, DateTimeKind.Utc);
+        Assert.Equal(sundayUtc.Date.AddHours(17), CollectionPublicationWindow.StartUtc("today", sundayUtc));
+        Assert.Equal(sundayUtc.Date.AddHours(17), CollectionPublicationWindow.StartUtc("this-week", sundayUtc));
+        Assert.Equal(sundayUtc.AddDays(-7), CollectionPublicationWindow.StartUtc("last-7-days", sundayUtc));
+        Assert.Throws<ArgumentException>(() => LiveResearchService.Validate(Request() with { PublishedWindow = "last-year" }));
+        Assert.Equal(JsonSerializer.Serialize(LiveResearchService.Validate(Request()), Intelligence.Json),
+            JsonSerializer.Serialize(LiveResearchService.Validate(Request() with { PublishedWindow = "all" }), Intelligence.Json));
+    }
+
+    [SqlFact] public async Task FailedAndOldHitsFallThroughToAnInWindowPostWithinTheAttemptBudget()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var db = fixture.Db;
+        var user = await User(db);
+        const string unavailable = "aaaaaaaaaaa", old = "bbbbbbbbbbb", current = "ccccccccccc", unused = "ddddddddddd";
+        var urls = new[] { unavailable, old, current, unused }.Select(id => $"https://www.youtube.com/watch?v={id}").ToArray();
+        var search = new FakeSearch { Result = new(urls) };
+        var source = new FakeSource(id => id switch
+        {
+            unavailable => throw new SourceException("YouTubeVideoUnavailable"),
+            old => DateTime.UtcNow.AddDays(-10),
+            _ => DateTime.UtcNow.AddMinutes(-30)
+        });
+        var setup = Setup(db, search, source: source);
+        var run = await setup.Service.Submit(Request() with { PublishedWindow = "last-7-days" }, user, false, default);
+        await setup.Job.RunAsync(run.Id, default);
+
+        var result = Json(await setup.Service.Read(run.Id, user, default));
+        Assert.Equal("Complete", result.GetProperty("state").GetString());
+        Assert.Equal("week", search.LastTimeRange);
+        Assert.Equal(3, await db.CrawlRuns.CountAsync());
+        Assert.Equal(3, result.GetProperty("progress")[0].GetProperty("attempted").GetInt32());
+        Assert.Equal(urls[2], Assert.Single(result.GetProperty("progress")[0].GetProperty("collectedUrls").EnumerateArray()).GetString());
+        Assert.DoesNotContain(result.GetProperty("progress")[0].GetProperty("search").GetProperty("urls").EnumerateArray(),
+            value => value.GetString() == urls[1]);
+        Assert.Equal(SourceIds.PostKey("youtube", current), Assert.Single(await db.WorkspaceContentGrants.ToArrayAsync()).ContentId);
+    }
+
+    [SqlFact] public async Task ReadShowsThePersistedCheckpointOfTheActiveChildCrawl()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var db = fixture.Db;
+        var user = await User(db);
+        var setup = Setup(db, new FakeSearch());
+        var run = await setup.Service.Submit(Request(), user, false, default);
+        var crawl = new CrawlRun { Source = "youtube", PostExternalId = Video, IdempotencyKey = $"live:{run.Id}:youtube:{Video}",
+            State = "Running", InitialFetched = true, ObservedComments = 7, RequestCount = 2 };
+        db.CrawlRuns.Add(crawl);
+        run.State = "Running";
+        run.ProgressJson = JsonSerializer.Serialize(new[] { new LivePlatformProgress("youtube", "Collecting",
+            ActiveCrawlId: crawl.Id, Attempted: 1, AttemptLimit: 3) }, Intelligence.Json);
+        await db.SaveChangesAsync();
+
+        var progress = Json(await setup.Service.Read(run.Id, user, default)).GetProperty("progress")[0];
+        Assert.True(progress.GetProperty("postFetched").GetBoolean());
+        Assert.Equal(7, progress.GetProperty("observedComments").GetInt32());
+        Assert.Equal(2, progress.GetProperty("requests").GetInt32());
+    }
+
+    [SqlFact] public async Task EngagementPriorityOrdersFoundCandidatesBeforeApplyingTheSaveLimit()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var db = fixture.Db;
+        var user = await User(db);
+        var urls = new[] { "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc", "ddddddddddd" }.Select(id =>
+            $"https://www.youtube.com/watch?v={id}").ToArray();
+        var search = new FakeSearch { Result = new(urls, Hits:
+        [
+            new(urls[0], 1),
+            new(urls[1], 2, ReportedComments: 32) { ViewCount = 0 },
+            new(urls[2], 3, ReportedComments: 1) { ViewCount = 9200 },
+            new(urls[3], 4, ReportedComments: 20) { ViewCount = 150 }
+        ]) };
+        var setup = Setup(db, search);
+
+        foreach (var (priority, expected) in new[] {
+            ("views", new[] { urls[2], urls[3], urls[1] }), ("comments", new[] { urls[1], urls[3], urls[2] }) })
+        {
+            var run = await setup.Service.Submit(Request(priority) with { PostsPerPlatform = 3, EngagementPriority = priority }, user, false, default);
+            await setup.Job.RunAsync(run.Id, default);
+            var response = Json(await setup.Service.Read(run.Id, user, default));
+            var progress = response.GetProperty("progress")[0];
+            Assert.Equal("sample-most-" + priority, progress.GetProperty("search").GetProperty("ranking").GetString());
+            Assert.Equal(expected, progress.GetProperty("collectedUrls").EnumerateArray().Select(u => u.GetString()));
+            Assert.Equal(3, progress.GetProperty("attempted").GetInt32());
+        }
+    }
     [SqlFact] public async Task TimeWindowReachesProviderAndOnlyLoadedUrlsAreMarkedCollected(){
         await using var f=await SqlTestDb.CreateAsync();var user=await User(f.Db);
         const string first="https://www.youtube.com/watch?v=abcdefghijk&feature=search",second="https://www.youtube.com/watch?v=lmnopqrstuv";
@@ -159,11 +248,11 @@ public class LiveResearchTests
         Assert.Equal(1,progress.GetProperty("collected").GetInt32());Assert.Equal(2,progress.GetProperty("found").GetInt32());
         Assert.Equal(1,await f.Db.CrawlRuns.CountAsync());Assert.Equal(0,setup.Model.Calls);
     }
-    private sealed class FakeSource:IConversationSource {
+    private sealed class FakeSource(Func<string,DateTime?>? publishedUtc=null):IConversationSource {
         public string Name=>"youtube";
         public Task<SourcePage> FetchAsync(string id,string? cursor,RequestBudget budget,CancellationToken ct){budget.Take();var key=SourceIds.PostKey(Name,id);
-            return Task.FromResult(new SourcePage([new(){Id=key,PostId=key,ExternalId="v_"+id,Kind="Post",Source=Name,Title="FPT thanh toán",Body="Bài viết nguồn",ExpiresUtc=DateTime.UtcNow.AddHours(1)},
-                new(){Id="youtube:c_1",PostId=key,ParentId=key,ExternalId="c_1",Kind="Comment",Source=Name,Body="Tôi gặp khó khăn thanh toán FPT",ExpiresUtc=DateTime.UtcNow.AddHours(1)}],null));}
+            return Task.FromResult(new SourcePage([new(){Id=key,PostId=key,ExternalId="v_"+id,Kind="Post",Source=Name,Title="FPT thanh toán",Body="Bài viết nguồn",CreatedUtc=publishedUtc?.Invoke(id),ExpiresUtc=DateTime.UtcNow.AddHours(1)},
+                new(){Id="youtube:c_"+id,PostId=key,ParentId=key,ExternalId="c_"+id,Kind="Comment",Source=Name,Body="Tôi gặp khó khăn thanh toán FPT",ExpiresUtc=DateTime.UtcNow.AddHours(1)}],null));}
     }
     private sealed class SpyModel:IResearchSynthesizer {
         public int Calls;public string[] PostIds=[];public ResearchQuestion? Question;

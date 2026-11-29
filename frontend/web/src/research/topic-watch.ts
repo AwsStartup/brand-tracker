@@ -40,9 +40,11 @@
    for(const p of data.platforms||[]){const l=el('label',null,'topic-watch-source bt-watch-pill'),check=el('input'),text=el('span');check.type='checkbox';check.value=p.id;check.checked=plan?plan.platforms.includes(p.id):(p.id==='youtube'||p.id==='facebook');check.setAttribute('aria-label',names[p.id]||p.id);text.append(el('strong',names[p.id]||p.id),el('small',setups[p.setup]||'Chưa xác minh'));l.append(check,text);choices.push(check);sources.append(l);}fields.append(sources);
    function select(label,options,value,name){const l=el('label',label),s=el('select');s.name=name;s.className='form-select form-select-sm form-select-solid';for(const [v,t]of options)s.append(new Option(t,String(v)));s.value=String(value);l.append(s);grid.append(l);return s;}
    const interval=select('Chu kỳ quét',[[1,'Mỗi giờ'],[6,'Mỗi 6 giờ'],[24,'Mỗi ngày (24h)']],plan?.intervalHours||24,'intervalHours');
-   const posts=select('Bài mỗi kênh / chu kỳ',[[1,'Tối đa 1 bài'],[2,'Tối đa 2 bài']],plan?.postsPerPlatform||1,'postsPerPlatform');
+   const posts=select('Bài mỗi kênh / chu kỳ',CollectionSearchOptions.postChoices(),plan?.postsPerPlatform||1,'postsPerPlatform');
    const budgetLabel=el('label','Trần lượt / 30 ngày'),budget=el('input');budget.type='number';budget.name='credits';budget.className='form-control form-control-sm form-control-solid';budget.min='1';budget.max='3000';budget.step='1';budget.required=true;budget.value=String(plan?.creditsPer30Days||30);budgetLabel.append(budget);grid.append(budgetLabel);
-   const ai=select('Sau khi có dữ liệu',[[0,'Chỉ thu thập'],[1,'Tự tổng hợp AI']],plan?.includeAi?1:0,'includeAi');fields.append(grid);
+   const ai=select('Sau khi có dữ liệu',[[0,'Chỉ thu thập'],[1,'Tự tổng hợp AI']],plan?.includeAi?1:0,'includeAi');
+   const searchOptions=CollectionSearchOptions.create('topic-watch',plan);
+   fields.append(searchOptions.host,grid);
    const reload=button(null,()=>{panel.dataset.watchKey='';window.renderTopicWatch(panel,topic);},'secondary bt-btn-xs bt-icon-action-btn');
    reload.setAttribute('aria-label','Làm mới cấu hình');reload.title='Làm mới cấu hình';
    reload.innerHTML='<i class="ki-duotone ki-arrows-circle fs-4" aria-hidden="true"><span class="path1"></span><span class="path2"></span></i>';
@@ -53,7 +55,7 @@
     if(!form.reportValidity())return null;
     const platforms=choices.filter(c=>c.checked).map(c=>c.value);
     if(!platforms.length){status.textContent='Chọn ít nhất một nền tảng.';return null;}
-    const input={topicRevision:topic.revision,revision,plan:{query:query.value,platforms,intervalHours:Number(interval.value),postsPerPlatform:Number(posts.value),creditsPer30Days:Number(budget.value),includeAi:ai.value==='1'}};
+    const input={topicRevision:topic.revision,revision,plan:{query:query.value,platforms,intervalHours:Number(interval.value),postsPerPlatform:Number(posts.value),creditsPer30Days:Number(budget.value),includeAi:ai.value==='1',...searchOptions.values()}};
     fields.disabled=true;run.disabled=save.disabled=reload.disabled=true;status.textContent=persist?'Đang lưu cấu hình…':'Đang tính phạm vi và ngân sách…';
     try{
      const result=await api(path+(persist?'':'/preview'),persist?'PUT':'POST',input);if(!active())return null;

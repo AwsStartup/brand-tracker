@@ -94,7 +94,7 @@
       }
       fields.append(sources);
       const interval = select2("Chu kỳ quét", [[1, "Mỗi giờ"], [6, "Mỗi 6 giờ"], [24, "Mỗi ngày (24h)"]], plan?.intervalHours || 24, "intervalHours");
-      const posts = select2("Bài mỗi kênh / chu kỳ", [[1, "Tối đa 1 bài"], [2, "Tối đa 2 bài"]], plan?.postsPerPlatform || 1, "postsPerPlatform");
+      const posts = select2("Bài mỗi kênh / chu kỳ", CollectionSearchOptions.postChoices(), plan?.postsPerPlatform || 1, "postsPerPlatform");
       const budgetLabel = el("label", "Trần lượt / 30 ngày"), budget = el("input");
       budget.type = "number";
       budget.name = "credits";
@@ -107,7 +107,8 @@
       budgetLabel.append(budget);
       grid.append(budgetLabel);
       const ai = select2("Sau khi có dữ liệu", [[0, "Chỉ thu thập"], [1, "Tự tổng hợp AI"]], plan?.includeAi ? 1 : 0, "includeAi");
-      fields.append(grid);
+      const searchOptions = CollectionSearchOptions.create("topic-watch", plan);
+      fields.append(searchOptions.host, grid);
       const reload = button(null, () => {
         panel.dataset.watchKey = "";
         window.renderTopicWatch(panel, topic);
@@ -131,7 +132,7 @@
           status.textContent = "Chọn ít nhất một nền tảng.";
           return null;
         }
-        const input = { topicRevision: topic.revision, revision, plan: { query: query.value, platforms, intervalHours: Number(interval.value), postsPerPlatform: Number(posts.value), creditsPer30Days: Number(budget.value), includeAi: ai.value === "1" } };
+        const input = { topicRevision: topic.revision, revision, plan: { query: query.value, platforms, intervalHours: Number(interval.value), postsPerPlatform: Number(posts.value), creditsPer30Days: Number(budget.value), includeAi: ai.value === "1", ...searchOptions.values() } };
         fields.disabled = true;
         run.disabled = save.disabled = reload.disabled = true;
         status.textContent = persist ? "Đang lưu cấu hình…" : "Đang tính phạm vi và ngân sách…";

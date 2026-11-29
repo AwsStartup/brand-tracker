@@ -1765,7 +1765,7 @@ html body #kt_page_root #main .card.bt-dash-purple-card,
 }
 [data-page="research"] .bt-auto-creator-grid {
   display: grid;
-  grid-template-columns: minmax(175px, 1.1fr) minmax(260px, 2.2fr) minmax(135px, 0.8fr) minmax(145px, 0.9fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   align-items: end;
 }
@@ -5089,15 +5089,17 @@ body:not([data-workspace-route="explore"]) #bt-explore-history-slot {
 }
 
 .bt-team-dialog {
-  width: min(640px, calc(100vw - 24px)) !important;
-  max-height: calc(100vh - 32px) !important;
-  margin: auto !important;
-  padding: 0 !important;
-  border: 1px solid var(--bt-d10-border-strong) !important;
-  border-radius: 14px !important;
-  background-color: var(--bt-d10-surface) !important;
-  color: var(--bt-d10-text) !important;
-  box-shadow: 0 24px 60px rgba(7, 20, 55, 0.24) !important;
+  width: calc(100% - 24px);
+  max-width: 640px;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--bt-d10-border);
+  border-radius: 12px;
+  background-color: var(--bt-d10-surface);
+  color: var(--bt-d10-text);
+  box-shadow: var(--bt-d10-shadow-float);
 }
 .bt-team-dialog::backdrop {
   background: rgba(7, 20, 55, 0.55);
@@ -5106,12 +5108,76 @@ body:not([data-workspace-route="explore"]) #bt-explore-history-slot {
 .bt-team-dialog > form {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 34px);
-  padding: 20px 24px !important;
+  max-height: calc(100dvh - 26px);
+}
+.bt-team-dialog :is(.bt-team-dialog-header, .bt-team-dialog-footer) {
+  flex: none;
+  padding: 12px 20px;
+  background-color: var(--bt-d10-card-head);
+}
+.bt-team-dialog .bt-team-dialog-header {
+  border-bottom: 1px solid var(--bt-d10-border);
+}
+.bt-team-dialog .bt-team-dialog-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.014em;
+  overflow-wrap: anywhere;
+}
+.bt-team-dialog .bt-team-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 20px;
   overflow-y: auto;
 }
-.bt-team-dialog > form > .card-body {
-  overflow-y: auto;
+.bt-team-dialog .bt-team-dialog-body > * {
+  flex-shrink: 0;
+}
+.bt-team-dialog .bt-team-dialog-footer {
+  border-top: 1px solid var(--bt-d10-border);
+}
+.bt-team-dialog :is(.bt-team-dialog-quote, .form-control-solid, .form-select-solid) {
+  background-color: var(--bt-d10-subtle);
+  color: var(--bt-d10-text);
+}
+.bt-team-dialog .text-muted {
+  color: var(--bt-d10-muted) !important;
+}
+.bt-team-dialog .bt-team-dialog-body .fs-8 {
+  font-size: 12px !important;
+}
+.bt-team-dialog :is(.bt-team-dialog-header, .bt-team-dialog-footer) .btn {
+  border-radius: 8px;
+  font-weight: 600;
+}
+.bt-team-dialog .bt-team-dialog-footer .btn {
+  min-height: 40px;
+  max-width: 100%;
+  white-space: normal;
+}
+.bt-team-dialog :is(.bt-team-dialog-header, .bt-team-dialog-footer) .btn-light {
+  border: 1px solid var(--bt-d10-border);
+  background-color: var(--bt-d10-subtle);
+  color: var(--bt-d10-text);
+}
+.bt-team-dialog :is(.bt-team-dialog-header, .bt-team-dialog-footer) .btn-light:hover {
+  border-color: var(--bt-d10-border-strong);
+  background-color: var(--bt-d10-surface);
+}
+.bt-team-dialog .bt-team-dialog-footer .btn-primary {
+  border-color: var(--bt-d10-primary);
+  background-color: var(--bt-d10-primary);
+  color: #fff;
+}
+.bt-team-dialog .bt-team-dialog-footer .btn-primary:hover:enabled {
+  background-color: color-mix(in srgb, var(--bt-d10-primary) 86%, #000);
+}
+.bt-team-dialog :is(button, input, select):focus-visible {
+  outline: 2px solid var(--bt-d10-primary);
+  outline-offset: 2px;
 }
 .bt-perm-tile {
   background-color: var(--bt-d10-surface) !important;
@@ -5250,6 +5316,14 @@ html[data-theme="dark"] .form-check.form-switch .form-check-input:checked {
 }
 
 @media (max-width: 640px) {
+  .bt-team-dialog :is(.bt-team-dialog-header, .bt-team-dialog-body, .bt-team-dialog-footer) {
+    padding-inline: 16px;
+  }
+
+  .bt-team-dialog .bt-team-dialog-footer .btn-primary {
+    flex: 1 1 0;
+  }
+
   #kt_header .bt-header-ws-select,
   #crm-workspace .bt-card-assign-select,
   .bt-team-dialog button,

@@ -9,7 +9,8 @@ namespace TopProblem.Api;
 public sealed record TopicFollowInput(bool Enabled, bool EmailEnabled, int TopicRevision, int DraftRevision, int Revision);
 
 public sealed class TopicFollowService(ProblemDbContext db, BusinessService business, LiveResearchOptions live,
-    ConversationSourceOptions sources, RedditOptions reddit, EmailOptions email, IConfiguration config)
+    ConversationSourceOptions sources, RedditOptions reddit, EmailOptions email, IConfiguration config,
+    TopicFollowScheduler? scheduler = null, TopicWatchService? watch = null)
 {
     private Task Lock(Guid user, CancellationToken ct) => db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={"research-topics:" + user},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Topic busy',1;", ct);
     private Task UsageLock(Guid user, CancellationToken ct) => db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={"business-usage:" + user},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Usage busy',1;", ct);
@@ -17,6 +18,7 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
         await db.Set<ResearchTopic>().AsNoTracking().SingleOrDefaultAsync(t => t.Id == id && t.UserId == user, ct) ?? throw new BusinessException(404, "Không tìm thấy chủ đề.");
     private bool SourcesReady(TopicWatchPlan p) => live.Enabled && p.Platforms.All(s => s == "reddit" ? reddit.IsConfigured :
         sources.IsEnabled(s) && File.Exists(live.BrowserScript) && (s == "youtube" || File.Exists(live.SessionPath(s))));
+    private TopicFollowSchedulerStatus SchedulerStatus() => scheduler?.Read() ?? TopicFollowScheduler.FromLocalJobs(config);
     private Task<bool> EmailReady(Guid user, CancellationToken ct) => db.Set<NotificationPreference>().AnyAsync(p => p.UserId == user && p.VerifiedUtc != null && p.Research &&
         db.BusinessUsers.Any(u => u.Id == user && !u.Disabled && u.Email == p.Email), ct);
 
@@ -49,7 +51,8 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
         var posts = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id) && c.Kind == "Post" && c.Availability == "Available" && c.ExpiresUtc > now)
             .Select(c => new { c.Id, c.Title, c.Source }).ToArrayAsync(ct);
         var used = await db.Set<TopicFollowCycle>().Where(c => c.TopicId == id && c.CreatedUtc > now.AddDays(-30)).SumAsync(c => (int?)c.PlannedCredits, ct) ?? 0;
-        return new { Follow = follow, RollingCredits = used, JobsEnabled = config.GetValue("Jobs:Enabled", true), EmailAvailable = email.Ready,
+        var schedulerStatus = SchedulerStatus();
+        return new { Follow = follow, RollingCredits = used, JobsEnabled = schedulerStatus.Ready, Scheduler = schedulerStatus, EmailAvailable = email.Ready,
             NextBefore = page.Length > 20 ? (Guid?)rows[^1].RunId : null, Filter = filter,
             EmailReady = email.Ready && await EmailReady(user, ct), Unread = await db.Set<TopicFollowCycle>().CountAsync(c => c.TopicId == id && c.ReadUtc == null && c.NewPosts + c.ChangedPosts > 0, ct),
             Cycles = rows.Select(c => new { c.RunId, c.State, c.CreatedUtc, c.CompletedUtc, c.ReadUtc, c.NewPosts, c.ChangedPosts,
@@ -85,13 +88,17 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
         else
         {
             if (!ResearchPlanning.IsBrandScope(topic.Mode, topic.Focus)) throw new BusinessException(409, "Chỉnh chủ đề cũ thành tracker của một thương hiệu trước khi bật theo dõi.");
-            if (!config.GetValue("Jobs:Enabled", true)) throw new BusinessException(503, "Máy chủ đang tắt tác vụ nền.");
+            var schedulerStatus = SchedulerStatus();
+            if (!schedulerStatus.Ready) throw new BusinessException(503, schedulerStatus.Message!);
             if (!await db.BusinessUsers.AnyAsync(u => u.Id == user && !u.Disabled, ct)) throw new BusinessException(403, "Tài khoản không khả dụng.");
             var draft = await db.Set<TopicWatchDraft>().SingleOrDefaultAsync(d => d.TopicId == id, ct) ?? throw new BusinessException(409, "Lưu bản nháp từ khóa trước khi theo dõi.");
             if (topic.Revision != input.TopicRevision || draft.TopicRevision != topic.Revision || draft.Revision != input.DraftRevision)
                 throw new BusinessException(409, "Phạm vi hoặc bản nháp đã thay đổi. Tải lại và kiểm tra trước khi theo dõi.");
             var plan = TopicWatchService.Validate(new(JsonSerializer.Deserialize<TopicWatchPlan>(draft.PlanJson, Intelligence.Json)!, topic.Revision));
-            if (!SourcesReady(plan)) throw new BusinessException(409, "Nguồn chưa đủ cấu hình hoặc thiếu phiên truy cập. Chọn nguồn khả dụng rồi lưu nháp.");
+            var sourcesReady = watch != null
+                ? (await watch.ReadPlatforms(plan.Platforms, ct)).All(TopicWatchService.SetupAvailable)
+                : SourcesReady(plan);
+            if (!sourcesReady) throw new BusinessException(409, "Nguồn chưa đủ cấu hình hoặc thiếu phiên truy cập. Chọn nguồn khả dụng rồi lưu nháp.");
             var enableDigest = input.EmailEnabled && email.Ready && await EmailReady(user, ct);
             if (row != null && await db.Set<TopicFollowCycle>().AnyAsync(c => c.TopicId == id && c.CompletedUtc == null, ct)) throw new BusinessException(409, "Chờ lượt đang chạy kết thúc trước khi áp dụng cấu hình.");
             if (row == null) { row = new() { TopicId = id }; db.Add(row); }
@@ -139,7 +146,8 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
             return await Block("AccountBusy", now.AddMinutes(10));
         var runId = Guid.NewGuid();
         var request = LiveResearchService.Validate(new(topic.Question, plan.Platforms, "follow:" + runId.ToString("N"),
-            plan.IncludeAi, plan.PostsPerPlatform, Focus: topic.Focus, SearchQuery: plan.Query, SearchLimit: 20));
+            plan.IncludeAi, plan.PostsPerPlatform, Focus: topic.Focus, SearchQuery: plan.Query, SearchLimit: 20,
+            PublishedWindow: plan.PublishedWindow, NewestFirst: plan.NewestFirst, EngagementPriority: plan.EngagementPriority));
         var json = JsonSerializer.Serialize(request, Intelligence.Json);
         var usage = new BusinessUsage { UserId = owner.Value, OrderId = e.OrderId, PeriodStartUtc = e.Start };
         db.Add(usage); db.Add(new LiveResearchRun { Id = runId, UserId = owner.Value, OwnerKey = key, Admin = false, RequestKey = request.RequestKey,

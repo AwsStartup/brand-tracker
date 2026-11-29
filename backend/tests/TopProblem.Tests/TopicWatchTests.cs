@@ -40,7 +40,7 @@ public class TopicWatchTests
             input with { Plan = p with { Platforms = [] } }, input with { Plan = p with { Platforms = ["web"] } },
             input with { Plan = p with { Platforms = ["reddit", "reddit"] } }, input with { Plan = p with { Platforms = [null!] } },
             input with { Plan = p with { IntervalHours = 2 } }, input with { Plan = p with { CreditsPer30Days = 0 } },
-            input with { Plan = p with { CreditsPer30Days = 3001 } }, input with { Plan = p with { PostsPerPlatform = 3 } },
+            input with { Plan = p with { CreditsPer30Days = 3001 } }, input with { Plan = p with { PostsPerPlatform = 6 } },
             input with { Plan = p with { IncludeAi = true, CreditsPer30Days = 1 } } };
         foreach (var value in invalid) Assert.Throws<ArgumentException>(() => TopicWatchService.Validate(value));
         var clean = TopicWatchService.Validate(input); Assert.Equal("phí giao hàng", clean.Query); Assert.Equal(["facebook", "youtube"], clean.Platforms);

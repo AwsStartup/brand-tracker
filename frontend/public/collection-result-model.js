@@ -10,13 +10,20 @@
       "platform-recent": "Mới nhất",
       "platform-popular": "Phổ biến · YouTube",
       "gateway-discovery": "Kết quả tìm kiếm bổ sung",
+      "sample-most-views": "Theo lượt xem trong mẫu",
+      "sample-most-comments": "Theo bình luận trong mẫu",
       "provided-urls": "URL công khai đã chọn"
     };
     return {
       id: result.id,
       state: result.state,
       stateLabel: labels[result.state] || result.state,
-      coverage: result.coverage || "",
+      coverage: [
+        result.publishedWindow ? `Ngày đăng: ${CollectionSearchOptions.label(result.publishedWindow)} (giờ Việt Nam).` : "",
+        result.newestFirst ? "Ưu tiên thứ tự mới nhất của nền tảng hoặc ngày đăng có thể xác định trong mẫu." : "",
+        result.engagementPriority ? "Ưu tiên bài có số liệu trong các kết quả tìm được. Bài thiếu số liệu xếp sau theo thứ tự nguồn." : "",
+        result.coverage || ""
+      ].filter(Boolean).join(" "),
       error: result.errorCode ? reason(result.errorCode) : "",
       platforms: (result.progress || []).map((platform) => {
         const search = platform.search;
@@ -27,11 +34,16 @@
           stateLabel: labels[platform.state] || platform.state,
           found: platform.found || 0,
           collected: platform.collected || 0,
-          detail: [platform.detail ? reason(platform.detail) : "", date(search?.retryAfterUtc) ? "Có thể thử lại sau " + date(search.retryAfterUtc) : ""].filter(Boolean).join(" · "),
+          detail: [
+            platform.detail ? reason(platform.detail) : "",
+            platform.attempted ? `Đã thử ${platform.attempted} liên kết` : "",
+            platform.state === "Collecting" && platform.postFetched ? `${platform.observedComments || 0} bình luận đã đọc` : "",
+            date(search?.retryAfterUtc) ? "Có thể thử lại sau " + date(search.retryAfterUtc) : ""
+          ].filter(Boolean).join(" · "),
           search: search ? {
             query: search.query || "",
             searchUrl: search.searchUrl,
-            rankingLabel: rankings[search.ranking] || "Thứ tự trong phần kết quả đã nhận",
+            rankingLabel: result.engagementPriority && !String(search.ranking).startsWith("sample-") ? "Theo thứ tự nguồn · Chưa có số liệu để xếp hạng" : rankings[search.ranking] || "Thứ tự trong phần kết quả đã nhận",
             timeLabel: timeLabels[search.timeRange || "all"] || "Chưa rõ",
             observedLabel: date(search.observedUtc),
             authLabel: search.contextMode === "url-only" ? "Đọc URL · không tìm kiếm" : typeof search.contextMode === "string" && search.contextMode.startsWith("public-web:") ? "Chỉ mục công khai" : typeof search.contextMode === "string" && search.contextMode.startsWith("gateway:") ? "Qua nguồn tìm kiếm bổ sung" : { anonymous: "Phiên ẩn danh", "saved-session": "Phiên truy cập đã lưu trên server" }[search.contextMode] || "Chưa ghi ngữ cảnh phiên",
@@ -48,7 +60,8 @@
                 methodLabel: { "visible-organic-links": "Liên kết quan sát trên trang", "native-response-items": "Mục trong phản hồi tìm kiếm" }[hit?.positionScope] || "",
                 scoreLabel: [hit?.community ? "r/" + hit.community : "", hit?.score == null ? "" : hit.score + (platform.source === "tiktok" ? " lượt thích" : " điểm nguồn")].filter(Boolean).join(" · "),
                 commentsLabel: hit?.reportedComments == null ? "" : hit.reportedComments + " bình luận",
-                dateLabel: date(hit?.publishedUtc),
+                viewsLabel: hit?.viewCount == null ? "" : Number(hit.viewCount).toLocaleString("vi-VN") + " lượt xem",
+                dateLabel: date(hit?.publishedUtc) || (result.publishedWindow && !platform.collectedUrls?.includes(url) ? "Chưa xác minh ngày đăng" : ""),
                 loaded: platform.collectedUrls?.includes(url) ?? (result.evidence || []).some((item) => item.post.permalink === url)
               };
             })

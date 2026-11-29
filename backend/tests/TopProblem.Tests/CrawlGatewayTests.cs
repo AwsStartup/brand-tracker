@@ -44,6 +44,28 @@ public class CrawlGatewayTests
         new(1, r.Source, r.Operation, Page: new([Post()], cursor), Complete: complete);
 
     [Fact]
+    public async Task OptionalYoutubeStatisticsOnlyEnrichFoundLinksAndRetainSearchMetadata()
+    {
+        var transport = new Transport((_, request) =>
+        {
+            Assert.Equal(new[] { Video }, request.StatisticsVideoIds);
+            return new(1, "youtube", "search", Search: new([Url], Hits: [new(Url, 1, ReportedComments: 0) { ViewCount = 8100 }]));
+        });
+        var provider = Provider("youtube-data-api");
+        provider.Endpoint = CrawlApiVault.ManagedScheme + provider.Id;
+        var search = new GatewaySocialSearch(new Search(null), new(new() { Enabled = true, Providers = [provider] }, transport));
+        var sourceUrl = Url + "&feature=search";
+        var result = await search.EnrichEngagementAsync("youtube",
+            new([sourceUrl], Hits: [new(sourceUrl, 1, "Título") { NativePosition = 3 }]), "comments", default);
+        var hit = Assert.Single(result.Hits!);
+        Assert.Equal(sourceUrl, hit.Url);
+        Assert.Equal(3, hit.NativePosition);
+        Assert.Equal(0, hit.ReportedComments);
+        Assert.Equal(8100, hit.ViewCount);
+        Assert.Single(transport.Calls);
+    }
+
+    [Fact]
     public async Task NativeThenPrimaryThenBackupAccountsEveryAttemptAndSanitizesEvidence()
     {
         var native = new Native(); var options = Options();

@@ -163,7 +163,7 @@ async function auditNavigation(page){
   includeAnswer=false;await page.evaluate(()=>showPage('collect'));
   await page.locator('#discovery-query').fill('Lượt mới không tổng hợp · mô phỏng');
   await page.evaluate(()=>document.querySelector('#discovery-form').requestSubmit());
-  await page.getByRole('heading',{name:'Tìm trực tiếp · Chưa tìm được bài khả dụng',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Tìm trực tiếp · Chưa lưu được bài nào',exact:true}).waitFor();
   assert.equal(await page.locator('#workspace-live-answer-banner').count(),0);
   assert.equal(writes.filter(w=>w.path==='/api/research/live').length,3);
   checks.push('Normal keyboard links, guarded deep link, requestSubmit and optional analysis access');

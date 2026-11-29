@@ -241,6 +241,7 @@ declare var SourceGateHint: any;
 declare var CollectionIdentity: any;
 declare var CollectionResultView: any;
 declare var CollectionResultModel: any;
+declare var CollectionSearchOptions: any;
 declare var CollectionWorkspaceView: any;
 declare var ThreadEvidenceWorkspace: any;
 declare function renderConversationResults(items: any[]): void;

@@ -1122,3 +1122,33 @@ body[data-workspace-mode="collect"] #discovery-form.bt-collection-form .bt-colle
  .bt-collection-workspace .bt-collection-identity select{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.bt-collection-result[data-state="queued"] .live-progress-fill{animation:none;transform:none}}
+.bt-collection-workspace .bt-collection-date-options,
+.topic-watch .bt-collection-date-options,
+[data-page="research"] .bt-auto-creator-grid .bt-collection-date-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.bt-collection-date-options .form-select {
+  padding-inline-end: 1.75rem;
+}
+
+.bt-collection-workspace .bt-collection-date-options[hidden],
+.live-collection-notice[hidden] { display: none !important; }
+
+.live-collection-notice { margin-bottom: 12px; }
+.bt-live-collection-notification {
+  position: fixed;
+  z-index: 1080;
+  inset-inline-end: 1rem;
+  bottom: 5rem;
+  max-width: min(460px, calc(100vw - 2rem));
+}
+
+@media (max-width: 640px) {
+  .bt-collection-date-options .form-select,
+  .live-collection-notice .btn,
+  .bt-live-collection-notification .btn { min-height: 44px; }
+}

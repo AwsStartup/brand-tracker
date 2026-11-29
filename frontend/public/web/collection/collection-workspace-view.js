@@ -486,6 +486,7 @@
             addHitMeta("bt-tag-method", hitItem.methodLabel);
             addHitMeta("bt-tag-score", hitItem.scoreLabel ? "Điểm " + hitItem.scoreLabel : "");
             addHitMeta("bt-tag-comments", hitItem.commentsLabel);
+            addHitMeta("bt-tag-score", hitItem.viewsLabel);
             addHitMeta("bt-tag-date", hitItem.dateLabel);
             if (cardFooter.childNodes.length > 0) {
               card.appendChild(cardFooter);

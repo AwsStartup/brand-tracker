@@ -1,6 +1,6 @@
 (() => {
   const sessions = /* @__PURE__ */ new Set(), stageLabels = { scope: "Kiểm tra", retrieval: "Truy hồi", selection: "Sàng lọc", synthesis: "Tổng hợp", verification: "Kiểm chứng" };
-  const itemLabels = { Context: "Trong ngữ cảnh", Processing: "Đang phân tích", Complete: "Đã xử lý", ReviewRequired: "Cần xem lại", Pending: "Chờ xử lý", Failed: "Chưa hoàn tất", Post: "Bài viết", Comment: "Comment" };
+  const itemLabels = { Context: "Trong ngữ cảnh", Processing: "Đang phân tích", Complete: "Đã xử lý", ReviewRequired: "Cần xem lại", Pending: "Chờ xử lý", Failed: "Chưa hoàn tất", Post: "Bài viết", Comment: "Bình luận", Discovered: "Tìm thấy", Collected: "Đã lưu bài" };
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function reveal(host, focus = false) {
     if (focus) requestAnimationFrame(() => {
@@ -181,9 +181,9 @@
         details.hidden = true;
       }
       note.textContent = "Tiến độ cập nhật từ hệ thống · trích nguồn, không phải kết luận AI";
-      if (!["Running", "Queued"].includes(snapshot.state)) finish({ cached: snapshot.cached, failed: !["Complete", "Partial"].includes(snapshot.state), title: snapshot.title });
+      if (!["Running", "Queued"].includes(snapshot.state)) finish({ cached: snapshot.cached, failed: !["Complete", "Partial", "NoResults"].includes(snapshot.state), title: snapshot.title, resultLabel: snapshot.resultLabel });
     }
-    function finish({ cached = false, failed = false, title: finalTitle } = {}) {
+    function finish({ cached = false, failed = false, title: finalTitle, resultLabel } = {}) {
       if (disposed) return;
       active = false;
       clearPoll();
@@ -196,7 +196,7 @@
       root.dataset.motion = "paused";
       root.dataset.result = failed ? "failed" : cached ? "cache" : "complete";
       label.textContent = finalTitle || (cached ? "Cache hợp lệ · không gọi AI mới" : failed ? "Yêu cầu chưa hoàn tất" : "Kết quả đã sẵn sàng");
-      state.textContent = failed ? "Đã dừng" : cached ? "CACHE" : "Hoàn tất";
+      state.textContent = resultLabel || (failed ? "Đã dừng" : cached ? "CACHE" : "Hoàn tất");
       if (cached) counts.textContent = "0 token mới · không trừ lượt";
       details.open = false;
       steps.hidden = true;

@@ -482,7 +482,7 @@ public sealed class AwsServiceHubRuntime :
         if (!cfg.JobMaintenanceEnabled) set.Add("content-lifecycle");
         if (!cfg.JobScheduledCollectionEnabled) set.Add("scheduled-collection-no-ai");
         if (!cfg.JobEmailEnabled) set.Add("email-notifications");
-        if (!cfg.JobTopicFollowEnabled) set.Add("topic-follow");
+        if (!cfg.JobTopicFollowEnabled) set.Add(TopicFollowJob.RecurringId);
         if (!cfg.JobSessionSyncEnabled) set.Add("session-vault-sync");
         return set;
     }
