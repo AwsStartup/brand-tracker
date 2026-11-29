@@ -6,6 +6,31 @@ namespace TopProblem.Api;
 public sealed record BillingFilter(string? Q=null,string? State=null,DateTime? From=null,DateTime? To=null,int Page=1);
 public sealed class BillingQueries(ProblemDbContext db)
 {
+    public async Task<object> Usage(Guid userId, int page, CancellationToken ct)
+    {
+        const int pageSize = 10;
+        if (page is < 1 or > 10000) throw new ArgumentException("Trang không hợp lệ.");
+        if (!await db.BusinessUsers.AnyAsync(u => u.Id == userId, ct))
+            throw new BusinessException(404, "Không tìm thấy tài khoản.");
+
+        var now = DateTime.UtcNow;
+        var periods = await db.BusinessOrders.AsNoTracking()
+            .Where(o => o.UserId == userId && o.OrderKind == "Subscription" && o.State == "Paid" && o.EndsUtc > now)
+            .OrderBy(o => o.StartsUtc).ThenBy(o => o.Id).Take(10)
+            .Select(o => new { o.PlanName, o.StartsUtc, o.EndsUtc, o.SearchLimit }).ToArrayAsync(ct);
+        var query = db.BusinessUsage.AsNoTracking().Where(u => u.UserId == userId);
+        var items = await query.OrderByDescending(u => u.CreatedUtc).ThenByDescending(u => u.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(u => new
+            {
+                u.Id, u.CreatedUtc, u.Refunded,
+                PlanName = db.BusinessOrders.Where(o => o.Id == u.OrderId).Select(o => o.PlanName).FirstOrDefault(),
+                Kind = db.LiveResearchRuns.Any(r => r.UsageId == u.Id) ? "Collection" :
+                    db.ResearchAnswerRuns.Any(r => r.UsageId == u.Id) ? "Analysis" : "Usage"
+            }).ToArrayAsync(ct);
+        return new { items, periods, page, pageSize, total = await query.CountAsync(ct) };
+    }
+
     private static void Validate(BillingFilter filter,string[] states)
     {
         if(filter.Q?.Length>120||filter.Page is <1 or >10000||(!string.IsNullOrEmpty(filter.State)&&!states.Contains(filter.State))||filter.From>=filter.To)

@@ -115,6 +115,10 @@ public sealed class BusinessTests
         Assert.Null(beforePurchase!.PendingOrder);Assert.Null(beforePurchase.ReservedPlanId);Assert.Empty(beforePurchase.Upcoming);
         Assert.Equal(HttpStatusCode.Forbidden,(await client.GetAsync("/api/admin/payments/101/preview?orderCode="+own.Code)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden,(await client.PostAsJsonAsync("/api/admin/payments/101/apply",new ReconcileInput(own.Code,"Member must never grant access"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,(await client.GetAsync($"/api/admin/users/{u.Id}/usage")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,(await client.PostAsJsonAsync($"/api/admin/users/{u.Id}/grant-plan",new AdminPlanGrant(Guid.NewGuid(),p.Id,"Requested by member"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,(await client.PostAsJsonAsync($"/api/admin/orders/{own.Id}/complete",new AdminPaymentConfirmation("FT-TEST","Requested by member"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,(await client.PostAsJsonAsync($"/api/admin/orders/{own.Id}/cancel",new NoteInput("Requested by member"))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,(await client.PostAsJsonAsync("/api/billing/sepay/webhook",Event(own))).StatusCode);
         client.DefaultRequestHeaders.Add("Authorization","Apikey "+Options().SePayWebhookKey);
         var payment=await client.PostAsJsonAsync("/api/billing/sepay/webhook",Event(own));Assert.Equal(HttpStatusCode.OK,payment.StatusCode);
@@ -135,6 +139,52 @@ public sealed class BusinessTests
         Assert.Equal(0,await fixture.Db.BusinessUsage.CountAsync(x=>x.UserId==newUser.Id&&!x.Refunded));
         Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync("/api/billing/orders")).StatusCode);
     }
+    [SqlFact] public async Task AdminCanCompleteCancelAndGrantWithoutDuplicatingPaymentOrPeriods()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var db = fixture.Db;
+        var (service, user, plan) = await Seed(db);
+        var actor = Guid.NewGuid();
+        const string note = "Confirmed against bank statement";
+        var paid = await service.CreateOrder(user.Id, plan.Id, default);
+        await service.ResolvePendingOrder(actor, paid.Id, note, "EXT-1", default);
+        await service.ResolvePendingOrder(actor, paid.Id, note, "ext-1", default);
+        Assert.Equal("Paid", paid.State);
+        Assert.Equal(paid.Id, (await service.Entitlements(user.Id, default)).OrderId);
+
+        await service.ReserveSearch(user.Id, default);
+        var usage = JsonSerializer.SerializeToElement(await new BillingQueries(db).Usage(user.Id, 1, default), Intelligence.Json);
+        Assert.Equal(1, usage.GetProperty("total").GetInt32());
+        Assert.Equal(plan.Name, usage.GetProperty("items")[0].GetProperty("planName").GetString());
+
+        var pending = await service.CreateOrder(user.Id, plan.Id, default);
+        Assert.Equal(409, (await Assert.ThrowsAsync<BusinessException>(() =>
+            service.ResolvePendingOrder(actor, pending.Id, note, "EXT-1", default))).Status);
+        Assert.Equal("Review", await service.Receive(Event(pending, 333) with { ReferenceCode = "EXT-1" }, default));
+        Assert.Equal(409, (await Assert.ThrowsAsync<BusinessException>(() =>
+            service.Reconcile(actor, 333, pending.Code, note, default))).Status);
+
+        var upgrade = new BusinessPlan { Name = "Business Pro", PriceVnd = 299000, SearchLimit = 200, Published = true };
+        db.Add(upgrade);
+        await db.SaveChangesAsync();
+        var grant = new AdminPlanGrant(Guid.NewGuid(), upgrade.Id, "Service upgrade approved by support");
+        Assert.Equal(409, (await Assert.ThrowsAsync<BusinessException>(() => service.GrantPlan(actor, user.Id, grant, default))).Status);
+
+        await service.ResolvePendingOrder(actor, pending.Id, "Customer requested cancellation", null, default);
+        Assert.Equal("Cancelled", pending.State);
+        Assert.Null(pending.PaidUtc);
+        Assert.Equal(409, (await Assert.ThrowsAsync<BusinessException>(() =>
+            service.ResolvePendingOrder(actor, pending.Id, note, "EXT-2", default))).Status);
+        var granted = await service.GrantPlan(actor, user.Id, grant, default);
+        Assert.Equal(granted.Id, (await service.GrantPlan(actor, user.Id, grant, default)).Id);
+        Assert.Equal(paid.EndsUtc, granted.StartsUtc);
+        Assert.Equal(0, granted.AmountVnd);
+        Assert.Equal(upgrade.SearchLimit, granted.SearchLimit);
+        Assert.Single(await db.BusinessAudit.Where(a => a.Action == "AdminOrderCompleted" && a.ActorId == actor).ToListAsync());
+        Assert.Single(await db.BusinessAudit.Where(a => a.Action == "AdminOrderCancelled" && a.ActorId == actor).ToListAsync());
+        Assert.Single(await db.BusinessAudit.Where(a => a.Action == "AdminPlanGranted" && a.ActorId == actor).ToListAsync());
+    }
+
     [SqlFact] public async Task ConcurrentSearchesCannotOverspendTheLastCredit()
     {
         await using var fixture=await SqlTestDb.CreateAsync();var(s,u,p)=await Seed(fixture.Db);await s.ReserveSearch(u.Id,default);

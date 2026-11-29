@@ -1217,3 +1217,44 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
     animation: none !important;
   }
 }
+.bt-admin-shell :is(#admin-users, #admin-orders, #admin-audit) td {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .bt-admin-shell :is(#admin-users, #admin-orders, #audit-filter) :is(.kt-btn, .kt-input, .kt-select, .kt-textarea) {
+    min-height: 44px;
+  }
+
+  .bt-admin-shell :is(#admin-users, #admin-orders) :is(table, tbody) {
+    display: block;
+    min-width: 0;
+  }
+
+  .bt-admin-shell :is(#admin-users, #admin-orders) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .bt-admin-shell :is(#admin-users, #admin-orders) tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-bottom: 1px solid var(--color-border);
+    padding: 10px;
+  }
+
+  .bt-admin-shell :is(#admin-users, #admin-orders) tbody td {
+    display: block;
+    padding: 5px;
+    border: 0;
+  }
+
+  .bt-admin-shell :is(#admin-users, #admin-orders) tbody td:is(:first-child, :last-child),
+  .bt-admin-shell #admin-orders tbody td:nth-child(2),
+  .bt-admin-shell :is(#admin-users, #admin-orders) tbody td[colspan] {
+    grid-column: 1 / -1;
+  }
+}

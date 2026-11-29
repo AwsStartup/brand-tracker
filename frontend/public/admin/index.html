@@ -10,7 +10,7 @@
   <script src="/admin/runtime/admin-theme.js?v=20261129-modular1"></script>
   <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" href="/admin-v95/keenicons/keenicons-scoped.css?v=20261129-modular1" data-v95-keenicons="">
-  <link rel="stylesheet" href="/admin/admin.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/admin/admin.css?v=20261130-billing1">
   <link rel="stylesheet" href="/skeleton-ui.css?v=20261129-modular1">
   <link rel="stylesheet" href="/studio-analytics.css?v=20261129-modular1">
   <link rel="stylesheet" href="/data-recovery.css?v=20261129-modular1">
@@ -605,6 +605,13 @@
     </div>
   </div>
 
+  <form id="audit-filter" class="flex flex-wrap items-end gap-2">
+    <div class="grid gap-1 grow min-w-0">
+      <label for="bt-audit-q" class="kt-form-label text-xs font-semibold text-mono">Tìm trong nhật ký</label>
+      <input id="bt-audit-q" name="q" class="kt-input" maxlength="120" placeholder="Người thực hiện, mã đơn hoặc nội dung">
+    </div>
+    <button class="kt-btn kt-btn-outline">Lọc nhật ký</button>
+  </form>
   <div id="admin-audit"></div>
 
   <div class="kt-card">
@@ -858,7 +865,7 @@
 
   <script src="/web/core/skeleton-ui.js?v=20261129-modular1" defer></script>
   <script src="/web/core/workspace-routes.js?v=20261129-modular1" defer></script>
-  <script src="/admin/admin.js?v=20261129-modular1" defer></script>
+  <script src="/admin/admin.js?v=20261130-billing1" defer></script>
   <script src="/admin/runtime/admin-standalone.js?v=20261129-modular1" defer></script>
   <script src="/web/collection/source-collection.js?v=20261129-modular1" defer></script>
   <script src="/web/collection/crawl-url-import.js?v=20261129-modular1" defer></script>
@@ -868,7 +875,7 @@
   <script src="/web/collection/source-health-controller.js?v=20261129-modular1" defer></script>
   <script src="/web/collection/crawl-recovery-view.js?v=20261129-modular1" defer></script>
   <script src="/web/collection/crawl-recovery-controller.js?v=20261129-modular1" defer></script>
-  <script src="/admin/runtime/admin-records.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/admin-records.js?v=20261130-billing1" defer></script>
   <script src="/admin/runtime/business-operations.js?v=20261129-modular1" defer></script>
   <script src="/admin/runtime/research-measurement.js?v=20261129-modular1" defer></script>
   <script src="/admin/runtime/provider-calls.js?v=20261129-modular1" defer></script>

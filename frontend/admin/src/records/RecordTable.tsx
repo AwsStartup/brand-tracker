@@ -190,13 +190,14 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
           aria-label={caption}
           tabIndex={0}
         >
-          <table className="kt-table table-auto kt-table-border w-full">
+          <table className="kt-table table-auto kt-table-border w-full" role="table">
             <caption className="bt-sr-only">{caption}</caption>
-            <thead>
-              <tr className="bg-accent/60">
+            <thead role="rowgroup">
+              <tr className="bg-accent/60" role="row">
                 {columns.map((columnLabel, colIndex) => (
                   <th
                     key={`${columnLabel}-${colIndex}`}
+                    role="columnheader"
                     scope="col"
                     className="text-start text-xs font-semibold text-secondary-foreground py-3 px-4"
                   >
@@ -207,10 +208,10 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
                 ))}
               </tr>
             </thead>
-            <tbody className="text-foreground font-normal">
+            <tbody className="text-foreground font-normal" role="rowgroup">
               {visibleRows.length > 0 ? (
                 visibleRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-muted/50">
+                  <tr key={row.id} className="hover:bg-muted/50" role="row">
                     {columns.map((columnLabel, colIndex) => {
                       const cellValue = row.cells[colIndex];
                       const isNumeric = typeof cellValue === 'number';
@@ -218,6 +219,7 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
                       return (
                         <td
                           key={`${row.id}-col-${colIndex}`}
+                          role="cell"
                           className="py-3.5 px-4 align-middle"
                           data-column={columnLabel}
                           data-cell-type={
@@ -237,8 +239,8 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
                   </tr>
                 ))
               ) : (
-                <tr>
-                  <td colSpan={colSpan} className="py-10 px-5 text-center">
+                <tr role="row">
+                  <td colSpan={colSpan} className="py-10 px-5 text-center" role="cell">
                     <div className="flex flex-col items-center justify-center gap-2.5" role="status">
                       <div className="relative size-[46px] shrink-0" aria-hidden="true">
                         <svg

@@ -8,7 +8,8 @@
     ExpiredOrder: "Chuyển tiền sau hạn đơn",
     AmountMismatch: "Số tiền không khớp",
     DifferentActivePlan: "Khách còn gói khác đang hiệu lực",
-    DisabledAccount: "Tài khoản khách đang khóa"
+    DisabledAccount: "Tài khoản khách đang khóa",
+    ReferenceAlreadyConfirmed: "Mã giao dịch đã được xác nhận thủ công"
   };
   const orderState = {
     Pending: "Chờ chuyển khoản",
@@ -19,6 +20,11 @@
     Review: "Cần đối soát",
     Reviewed: "Đã đối soát",
     Applied: "Đã kích hoạt"
+  };
+  const auditAction = {
+    AdminOrderCompleted: "Xác nhận thanh toán",
+    AdminOrderCancelled: "Hủy đơn chờ",
+    AdminPlanGranted: "Cấp gói cho khách hàng"
   };
   const sessionUser = () => window.businessSession?.user;
   const isAdmin = () => sessionUser()?.role === "Admin";
@@ -178,6 +184,85 @@
     node.append(sum, card);
     return node;
   }
+  function renderCustomerService(user) {
+    const root = el("div", null, "grid gap-3 min-w-0");
+    const status = el("p", null, "text-xs text-muted-foreground");
+    status.setAttribute("role", "status");
+    const history = el("div", null, "grid gap-2");
+    const planHost = el("div", null, "grid gap-2");
+    const path = "/api/admin/users/" + user.id;
+    const labels = { Collection: "Thu thập trực tiếp", Analysis: "Phân tích", Usage: "Lượt sử dụng" };
+    async function readHistory(page = 1) {
+      const result = await api(path + "/usage?page=" + page);
+      const periods = el("div", null, "grid gap-1 text-xs");
+      periods.append(el("strong", "Gói hiện tại và kỳ đã lên lịch", "text-sm text-mono"));
+      if (!result.periods.length) periods.append(el("span", "Chưa có kỳ gói được cấp."));
+      for (const period of result.periods) {
+        periods.append(el("span", `${period.planName} · ${period.searchLimit} lượt · ${fmtDate(period.startsUtc)} – ${fmtDate(period.endsUtc)}`));
+      }
+      const title = el("strong", "Lịch sử sử dụng", "text-sm text-mono");
+      const list = el("ul", null, "grid gap-1 max-h-64 overflow-y-auto");
+      for (const entry of result.items) {
+        const line = el("li", null, "flex flex-wrap items-center gap-2 py-1 text-xs");
+        line.append(
+          el("span", `${fmtDate(entry.createdUtc)} · ${labels[entry.kind] || labels.Usage} · ${entry.planName || "Gói miễn phí"}`),
+          v95Badge(entry.refunded ? "Đã hoàn lượt" : "Đã tính lượt", entry.refunded ? "neutral" : "primary")
+        );
+        list.append(line);
+      }
+      const pager = el("div", null, "flex flex-wrap items-center gap-2");
+      const prev = adminButton("Trang trước", () => readHistory(page - 1));
+      const next = adminButton("Trang sau", () => readHistory(page + 1));
+      prev.disabled = page <= 1;
+      next.disabled = page * result.pageSize >= result.total;
+      pager.append(prev, el("span", `Trang ${page} · ${result.total} lượt`, "text-xs"), next);
+      history.replaceChildren(periods, title, result.items.length ? list : el("p", "Chưa ghi nhận lượt sử dụng.", "text-xs"), pager);
+    }
+    async function loadPlans() {
+      const plans = (await api("/api/admin/plans")).filter((plan) => plan.published);
+      if (!plans.length) {
+        planHost.replaceChildren(el("p", "Chưa có gói đang mở bán.", "text-xs"));
+        return;
+      }
+      const select = el("select", null, "kt-select kt-select-sm w-full");
+      select.setAttribute("aria-label", "Gói cấp cho " + user.email);
+      for (const plan of plans) {
+        const option = el("option", `${plan.name} · ${plan.durationDays} ngày · ${plan.searchLimit} lượt`);
+        option.value = plan.id;
+        select.append(option);
+      }
+      const note = el("textarea", null, "kt-textarea p-2 text-xs");
+      note.setAttribute("aria-label", "Lý do cấp gói " + user.email);
+      note.placeholder = "Lý do cấp gói (10–800 ký tự)";
+      note.maxLength = 800;
+      let attempt;
+      const submit = adminButton("Xác nhận cấp gói", async () => {
+        if (note.value.trim().length < 10) {
+          note.focus();
+          throw Error("Nhập lý do cấp gói từ 10 đến 800 ký tự.");
+        }
+        if (!window.confirm(`Cấp ${select.selectedOptions[0].textContent} cho ${user.email} với số tiền 0 ₫?`)) return;
+        if (attempt?.planId !== select.value || attempt.note !== note.value.trim())
+          attempt = { operationId: crypto.randomUUID(), planId: select.value, note: note.value.trim() };
+        const order = await api(path + "/grant-plan", "POST", attempt);
+        attempt = void 0;
+        planHost.replaceChildren();
+        status.textContent = `Đã cấp ${order.planName} · Bắt đầu ${fmtDate(order.startsUtc)}.`;
+        await readHistory();
+      }, "kt-btn kt-btn-sm kt-btn-primary");
+      planHost.replaceChildren(
+        select,
+        note,
+        el("p", "Cấp gói 0 ₫. Kỳ mới bắt đầu sau các kỳ đã được cấp.", "text-xs text-muted-foreground"),
+        submit
+      );
+    }
+    const controls = el("div", null, "flex flex-wrap gap-2");
+    controls.append(adminButton("Lịch sử sử dụng", () => readHistory()));
+    if (user.role === "Member" && !user.disabled) controls.append(adminButton("Nâng gói", loadPlans));
+    root.append(controls, status, history, planHost);
+    return root;
+  }
   function showAdminRecordTable(root, kind, items) {
     if (!window.BrandTrackerAdminUi) return;
     const cards = [...root.querySelectorAll(":scope>.business-row")];
@@ -263,9 +348,9 @@
       } else {
         cells = [
           el("span", fmtDate(item.createdUtc), "text-xs text-secondary-foreground tabular-nums"),
-          v95Badge(item.action, "primary"),
+          v95Badge(auditAction[item.action] || item.action, "primary"),
           item.note || item.target,
-          el("span", item.actorId || "Hệ thống", "text-xs font-medium text-mono"),
+          el("span", item.actorName || item.actorEmail || item.actorId || "Hệ thống", "text-xs font-medium text-mono"),
           el("span", item.target || "—", "font-mono text-xs text-muted-foreground")
         ];
       }
@@ -286,6 +371,7 @@
     for (const u of items) {
       const row = el("article", null, "business-row");
       row.append(el("h3", u.name), el("p", u.email), el("small", `${u.role === "Admin" ? "Quản trị viên" : "Khách hàng"} · ${u.disabled ? "Đã khóa" : "Đang hoạt động"} · ${u.id}`));
+      row.append(renderCustomerService(u));
       if (u.id !== currentId) {
         const actions = el("div", null, "flex flex-wrap items-center gap-2");
         const role = el("select", null, "kt-select kt-select-sm w-40");
@@ -515,6 +601,39 @@
       const row = el("article", null, "business-row");
       row.append(el("h3", o.code + " · " + o.planName), el("p", `${fmtMoney(o.amountVnd)} · ${orderState[o.state] || o.state}`), el("p", `${o.customerName} · ${o.customerEmail}`), el("small", `Tạo lúc ${fmtDate(o.createdUtc)}`, "text-xs text-muted-foreground block"));
       if (o.paidUtc) row.append(el("p", `Hiệu lực: ${fmtDate(o.startsUtc)} → ${fmtDate(o.endsUtc)}`, "text-xs font-medium text-foreground"));
+      if (o.state === "Pending") {
+        const note = el("textarea", null, "kt-textarea p-2 text-xs");
+        note.setAttribute("aria-label", "Ghi chú xử lý " + o.code);
+        note.placeholder = "Căn cứ xử lý (10–800 ký tự)";
+        note.maxLength = 800;
+        const reference = el("input", null, "kt-input kt-input-sm");
+        reference.setAttribute("aria-label", "Mã giao dịch " + o.code);
+        reference.placeholder = "Mã giao dịch khi hoàn thành";
+        reference.maxLength = 120;
+        const actions = el("div", null, "flex flex-wrap gap-2");
+        const resolve = async (complete) => {
+          if (note.value.trim().length < 10) {
+            note.focus();
+            throw Error("Nhập ghi chú xử lý từ 10 đến 800 ký tự.");
+          }
+          if (complete && !reference.value.trim()) {
+            reference.focus();
+            throw Error("Nhập mã giao dịch đã xác minh.");
+          }
+          const prompt = complete ? `Xác nhận đã nhận ${fmtMoney(o.amountVnd)} cho đơn ${o.code} và cấp quyền theo đơn này?` : `Hủy đơn chờ thanh toán ${o.code}?`;
+          if (!window.confirm(prompt)) return;
+          const payload = complete ? { note: note.value, reference: reference.value } : { note: note.value };
+          await api("/api/admin/orders/" + o.id + (complete ? "/complete" : "/cancel"), "POST", payload);
+          const message = $("message");
+          if (message) message.textContent = complete ? `Đã hoàn thành đơn ${o.code}.` : `Đã hủy đơn ${o.code}.`;
+          await loadAdminOrders();
+        };
+        actions.append(
+          adminButton("Hoàn thành đơn", () => resolve(true), "kt-btn kt-btn-sm kt-btn-primary"),
+          adminButton("Hủy đơn", () => resolve(false), "kt-btn kt-btn-sm kt-btn-outline")
+        );
+        row.append(el("p", "Hoàn thành đơn sau khi xác minh đã nhận đủ tiền.", "text-xs text-muted-foreground"), reference, note, actions);
+      }
       if (o.state === "Paid") {
         const note = el("textarea", null, "kt-textarea p-2 text-xs");
         note.placeholder = "Lý do thu hồi quyền sử dụng";
@@ -614,7 +733,9 @@
     const root = $("admin-audit");
     if (!root) return;
     if (!root.children.length && window.BrandTrackerSkeleton) window.BrandTrackerSkeleton.mount(root, window.BrandTrackerSkeleton.adminTable(5, 5));
-    const raw = await api("/api/admin/audit?page=" + adminAuditPage), rows = Array.isArray(raw) ? raw : raw?.items || [];
+    const q = $("audit-filter")?.elements?.q?.value || "";
+    const raw = await api("/api/admin/audit?" + new URLSearchParams({ page: String(adminAuditPage), q }));
+    const rows = Array.isArray(raw) ? raw : raw?.items || [];
     clearAdminRecordTable(root);
     for (const a of rows) {
       const row = el("article", null, "business-row");
@@ -696,6 +817,10 @@
     bindAdminForm("orders-filter", async () => {
       adminOrdersPage = 1;
       await loadAdminOrders();
+    });
+    bindAdminForm("audit-filter", async () => {
+      adminAuditPage = 1;
+      await loadAudit();
     });
     bindAdminForm("payments-filter", async () => {
       adminPaymentsPage = 1;

@@ -35,7 +35,7 @@ public sealed record PendingPurchase(Guid Id, Guid PlanId, string Code, string P
 public sealed record SubscriptionOverview(Entitlement Current, int Remaining, Guid? ReservedPlanId, DateTime? PaidUntilUtc,
     int UpcomingCount, SubscriptionPeriod[] Upcoming, PendingPurchase? PendingOrder);
 
-public sealed class BusinessService(ProblemDbContext db, BusinessOptions options, VnPayOptions? vnpay = null, AppEventBus? events = null)
+public sealed partial class BusinessService(ProblemDbContext db, BusinessOptions options, VnPayOptions? vnpay = null, AppEventBus? events = null)
 {
     public bool CheckoutReady => options.CheckoutEnabled && (options.PaymentReady || vnpay?.Ready == true);
     public static bool CheckWebhookKey(string supplied, string expected) => expected.Length>=32 &&
@@ -218,7 +218,8 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
             var now=DateTime.UtcNow;
             var existing=await db.BusinessOrders.Where(x=>x.UserId==order.UserId&&x.State=="Paid"&&x.EndsUtc>now).ToListAsync(ct);
             var existingSubs=existing.Where(x=>x.OrderKind=="Subscription").ToList();
-            if(order.OrderKind=="Subscription"&&existingSubs.Any(x=>x.PlanId!=order.PlanId))payment.Reason="DifferentActivePlan";
+            if(!string.IsNullOrWhiteSpace(payment.Reference)&&await WasConfirmedManually(payment.Reference,ct))payment.Reason="ReferenceAlreadyConfirmed";
+            else if(order.OrderKind=="Subscription"&&existingSubs.Any(x=>x.PlanId!=order.PlanId))payment.Reason="DifferentActivePlan";
             else if(order.OrderKind=="SeatAddon"&&!existingSubs.Any(x=>x.PlanId==order.PlanId&&x.StartsUtc<=now&&x.EndsUtc>now))payment.Reason="DifferentActivePlan";
             else if(await db.BusinessUsers.AnyAsync(x=>x.Id==order.UserId&&x.Disabled,ct))payment.Reason="DisabledAccount";
             else
@@ -258,6 +259,8 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
         var payment=await db.BusinessPayments.SingleOrDefaultAsync(x=>x.Id==paymentId,ct)??throw new BusinessException(404,"Không tìm thấy giao dịch.");
         var order=await db.BusinessOrders.SingleOrDefaultAsync(x=>x.Code==code,ct)??throw new BusinessException(404,"Không tìm thấy đơn hàng.");
         if(payment.State!="Review")throw new BusinessException(409,"Giao dịch không còn chờ đối soát. Hãy tải lại danh sách.");
+        if(!string.IsNullOrWhiteSpace(payment.Reference)&&await WasConfirmedManually(payment.Reference,ct))
+            throw new BusinessException(409,"Mã giao dịch này đã được dùng để hoàn thành một đơn.");
         if(!payment.ReceiverVerified||payment.TransferType!="in")throw new BusinessException(409,"Chưa xác minh tiền vào đúng tài khoản nhận. Không thể cấp quyền từ giao dịch này.");
         if(payment.OrderId!=null&&payment.OrderId!=order.Id)throw new BusinessException(409,"Giao dịch đã gắn với đơn khác; không được chuyển quyền sang khách hàng khác.");
         if(order.State is not ("Pending" or "Expired"))throw new BusinessException(409,"Chỉ khớp được đơn chờ thanh toán hoặc hết hạn; không khớp đơn đã hủy, trả tiền hoặc thu hồi.");

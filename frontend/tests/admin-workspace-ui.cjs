@@ -7,7 +7,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
 (async()=>{
  const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(publicRoot,'.'+(name==='/'?'/index.html':name));
   if(!file.startsWith(publicRoot+path.sep)){res.writeHead(404).end();return;}
-  fs.readFile(file,(error,data)=>{if(error){if(!path.extname(name)&&!name.startsWith('/api/')&&!name.startsWith('/health/')){fs.readFile(path.join(publicRoot,'index.html'),(e2,html)=>{if(e2){res.writeHead(404).end();return;}res.setHeader('Content-Type','text/html');res.end(html);});return;}res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data);});
+  fs.readFile(file,(error,data)=>{if(error){if(!path.extname(name)&&!name.startsWith('/api/')&&!name.startsWith('/health/')){const entry=name==='/admin'||name.startsWith('/admin/')?'admin/index.html':'index.html';fs.readFile(path.join(publicRoot,entry),(e2,html)=>{if(e2){res.writeHead(404).end();return;}res.setHeader('Content-Type','text/html');res.end(html);});return;}res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data);});
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({headless:true});
@@ -18,8 +18,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
   const users=[{id:'member-1',name:'Khách hàng <img src=x>',email:'member@example.test',role:'Member',disabled:false},{id:'admin',name:'Admin QC',email:'admin@example.test',role:'Admin',disabled:false}];
   const plans=[{id:'plan-1',name:'Gói thử nghiệm',description:'Dùng cho kiểm tra giao diện',priceVnd:149000,durationDays:30,searchLimit:100,published:false}];
   const orders=[{id:'order-1',code:'BT0000000001',planName:'Gói thử nghiệm',amountVnd:149000,state:'Paid',customerName:'Khách hàng QC',customerEmail:'member@example.test',createdUtc:'2026-11-01T00:00:00Z',paidUtc:'2026-11-01T00:00:00Z',startsUtc:'2026-11-01T00:00:00Z',endsUtc:'2026-12-01T00:00:00Z'}];
+  for (const [id,code] of [['order-2','PR0000000002'],['order-3','PR0000000003']]) {
+   orders.push({...orders[0],id,code,state:'Pending',paidUtc:null,startsUtc:null,endsUtc:null});
+  }
   const payments=[{id:101,amountVnd:149000,state:'Review',reason:'UnknownOrder',receiverVerified:true,transferType:'in',receivedUtc:'2026-11-09T00:00:00Z',accountSuffix:'1234',transferContent:'Nội dung chuyển khoản cần xác minh'}];
-  const audit=[{id:'audit-1',action:'ConfigPublished',note:'Cấu hình đã cập nhật',actorId:'admin',target:'graph',createdUtc:'2026-11-09T00:00:00Z'}];
+  const audit=[{id:'audit-1',action:'ConfigPublished',note:'Cấu hình đã cập nhật',actorId:'admin',actorName:'Admin QC',target:'graph',createdUtc:'2026-11-09T00:00:00Z'}];
   const config={groups:[{kind:'graph',title:'Đồ thị',description:'Giới hạn hiển thị Lab',applyMode:'NextOperation',status:'Available',revision:4,hash:'hash-graph',fields:[{key:'maxPrimaryNodes',label:'Số điểm tối đa',type:'number',min:10,max:160,value:80}],history:[]},{kind:'sources',title:'Nguồn truy cập',description:'Cấu hình lúc khởi động',applyMode:'Restart',status:'ReadOnly',revision:0,hash:'',fields:[{key:'enabled',label:'Trạng thái cấu hình nguồn',type:'string',value:'Read-only'}],history:[]}]};
   await page.route('**/api/**',async route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;let json=[];
@@ -35,14 +38,18 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
     if(failOverview)return route.fulfill({status:503,json:{title:'Số liệu tạm thời chưa sẵn sàng'}});
     json={customers:2,activeSubscriptions:0,collectedVnd:149000,pendingOrders:0,collectedThisMonthVnd:149000,paymentsToReview:1,searchesThisMonth:0,crawlBacklog:0,checkoutEnabled:false,paymentConfigured:false,registrationEnabled:true};
    }else if(p==='/api/admin/users'){const q=url.searchParams.get('q')||'';const rows=users.filter(u=>(u.name+' '+u.email).toLowerCase().includes(q.toLowerCase()));json={items:rows,total:rows.length};}
+   else if(p.endsWith('/usage'))json={items:[{kind:'Analysis',createdUtc:'2026-11-01T00:00:00Z',planName:'Gói thử nghiệm',refunded:true}],periods:[],total:1,pageSize:10};
+   else if(p.endsWith('/grant-plan'))json={planName:'Gói thử nghiệm',startsUtc:'2026-12-01T00:00:00Z'};
    else if(p.startsWith('/api/admin/users/')){const id=p.split('/')[4],u=users.find(x=>x.id===id);assert.ok(u);if(p.endsWith('/reset'))json={token:'synthetic-recovery-code'};else{Object.assign(u,req.postDataJSON());json={id};}}
    else if(p==='/api/admin/plans'){if(req.method()==='POST'){plans.push({id:'plan-2',...req.postDataJSON()});json=plans.at(-1);}else json=plans;}
    else if(p==='/api/admin/orders')json={items:orders,total:orders.length,confirmedGrossVnd:149000};
+   else if(p==='/api/admin/orders/order-2/complete'){orders[1].state='Paid';return route.fulfill({status:204});}
+   else if(p==='/api/admin/orders/order-3/cancel'){orders[2].state='Cancelled';return route.fulfill({status:204});}
    else if(p.endsWith('/revoke')){if(failRevoke){failRevoke=false;return route.fulfill({status:409,json:{title:'Đơn đã thay đổi, hãy kiểm tra lại'}});}orders[0].state='Revoked';json={id:'order-1'};}
    else if(p==='/api/admin/payments')json={items:payments,total:payments.length};
    else if(p.endsWith('/preview'))json={orderCode:'BT0000000001',planName:'Gói thử nghiệm',amountVnd:149000,searchLimit:100,customer:{name:'Khách hàng QC',email:'member@example.test'},expectedStartsUtc:'2026-11-09T00:00:00Z',expectedEndsUtc:'2026-12-09T00:00:00Z'};
    else if(p.endsWith('/apply')){payments[0].state='Applied';json={id:101};}
-   else if(p==='/api/admin/audit')json=audit;
+   else if(p==='/api/admin/audit')json=audit.filter(entry=>entry.target.includes(url.searchParams.get('q')||''));
    else if(p==='/api/admin/analytics/studio')json=analytics();
    else if(p==='/api/admin/business/health')json={collectedVnd:149000,discountVnd:0,converted:1,registered:2,renewedPeriods:0,renewalEligiblePeriods:0,chargedActions:0,refundedActions:0,cachedAnswers:0,answerRuns:0,costStatus:'Chưa đủ dữ liệu chi phí',readiness:{paymentConfigured:false,checkoutEnabled:false,emailReady:false,publishedPlans:0}};
    else if(p==='/api/admin/business/research-metrics')json={configuredRateEstimateVnd:null,unknownCostRuns:0,sampledRuns:0,inputTokens:0,outputTokens:0,incompleteRuns:0,cacheRuns:0,refundedRuns:0,quality:{ratedAnswers:0,eligibleAnswers:0,usefulAmongRatedPercent:null,usefulAnswers:0,partialAnswers:0,notUsefulAnswers:0,responsePercent:null,excludedRatings:0,reasons:[]},items:[]};
@@ -70,6 +77,17 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
   await page.evaluate(()=>BrandTrackerAdmin.navigate('customers'));await page.locator('#admin-users table').waitFor();
   assert.equal(await page.locator('#admin-users img').count(),0);assert.match(await page.locator('#admin-users').innerText(),/<img src=x>/);
   assert.equal(await page.locator('#admin-users').getByRole('textbox',{name:/Lọc dữ liệu trong bảng/}).count(),0,'native editing tables retain their server filters');
+  plans[0].published=true;
+  const customer=page.locator('#admin-users details').first();
+  await customer.locator('summary').click();
+  await customer.getByRole('button',{name:'Lịch sử sử dụng',exact:true}).click();
+  await customer.getByText('Đã hoàn lượt',{exact:true}).waitFor();
+  await customer.getByRole('button',{name:'Nâng gói',exact:true}).click();
+  await customer.getByLabel('Lý do cấp gói member@example.test').fill('Hỗ trợ nâng cấp khách hàng');
+  page.once('dialog',dialog=>dialog.accept());
+  await customer.getByRole('button',{name:'Xác nhận cấp gói',exact:true}).click();
+  await customer.getByText(/Đã cấp Gói thử nghiệm/).waitFor();
+  assert.equal(writes.find(w=>w.path.endsWith('/grant-plan')).body.planId,'plan-1');
   const userSwitch=page.locator('#admin-users input.kt-switch').first();await userSwitch.uncheck();
   await page.locator('#admin-users').getByText('Đã khóa',{exact:true}).waitFor();assert.deepEqual(writes.at(-1).body,{role:'Member',disabled:true});
   await page.locator('#admin-users details').first().locator('summary').click();await page.getByRole('button',{name:'Tạo mã khôi phục',exact:true}).click();await page.getByText('synthetic-recovery-code',{exact:true}).waitFor();
@@ -79,6 +97,37 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
   await form.getByRole('button',{name:'Lưu gói',exact:true}).click();await page.locator('#admin-plans').getByText('Gói B2B QC',{exact:true}).waitFor();assert.equal(writes.find(w=>w.path==='/api/admin/plans').body.published,true);
   await page.evaluate(()=>BrandTrackerAdmin.navigate('orders'));const order=page.locator('#admin-orders details').first();await order.locator('summary').click();const note=order.getByLabel('Lý do thu hồi BT0000000001');await note.fill('Khách hàng yêu cầu ngừng quyền');await order.getByRole('button',{name:'Thu hồi quyền (không hoàn tiền)',exact:true}).click();
   await shell.getByText('Đơn đã thay đổi, hãy kiểm tra lại',{exact:true}).waitFor();assert.equal(await note.inputValue(),'Khách hàng yêu cầu ngừng quyền');assert.equal(await order.getByRole('button',{name:'Thu hồi quyền (không hoàn tiền)',exact:true}).isEnabled(),true);
+  await order.locator('summary').click();
+  const pending=code=>page.locator('#admin-orders tr').filter({hasText:code});
+  await pending('PR0000000002').locator('summary').click();
+  for(const [width,theme] of [[1440,'light'],[390,'dark']]){
+   await page.setViewportSize({width,height:1000});
+   await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+   const completeButton=pending('PR0000000002').getByRole('button',{name:'Hoàn thành đơn',exact:true});
+   await completeButton.scrollIntoViewIfNeeded();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   if(width===390){
+    const box=await completeButton.boundingBox();
+    assert.ok(box.height>=44 && box.x>=0 && box.x+box.width<=width);
+   }
+   await page.screenshot({path:path.join(out,`orders-pending-${theme}.png`)});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await page.evaluate(()=>document.documentElement.dataset.theme='light');
+  await pending('PR0000000002').getByLabel('Mã giao dịch PR0000000002').fill('FT-TEST-1');
+  await pending('PR0000000002').getByLabel('Ghi chú xử lý PR0000000002').fill('Đã đối chiếu sao kê ngân hàng');
+  page.once('dialog',dialog=>dialog.accept());
+  await pending('PR0000000002').getByRole('button',{name:'Hoàn thành đơn',exact:true}).click();
+  await pending('PR0000000002').getByText('Đã thanh toán',{exact:true}).waitFor();
+  assert.equal(writes.find(w=>w.path.endsWith('/complete')).body.reference,'FT-TEST-1');
+  await pending('PR0000000003').locator('summary').click();
+  await pending('PR0000000003').getByLabel('Ghi chú xử lý PR0000000003').fill('Khách hàng đã yêu cầu hủy');
+  page.once('dialog',dialog=>dialog.accept());
+  await pending('PR0000000003').getByRole('button',{name:'Hủy đơn',exact:true}).click();
+  await pending('PR0000000003').getByText('Đã hủy',{exact:true}).waitFor();
+  assert.equal(writes.find(w=>w.path.endsWith('/cancel')).body.note,'Khách hàng đã yêu cầu hủy');
+  fs.mkdirSync(out,{recursive:true});
+  await page.screenshot({path:path.join(out,'orders-desktop.png')});
   await page.evaluate(()=>BrandTrackerAdmin.navigate('payments'));const payment=page.locator('#admin-payments details').first();await payment.locator('summary').click();await payment.getByLabel('Ghi chú đối soát 101').fill('Đã kiểm tra khách hàng và giao dịch');await payment.getByLabel('Mã đơn đối soát 101').fill('BT0000000001');
   await payment.getByRole('button',{name:'Xem trước quyền sẽ cấp',exact:true}).click();await payment.getByRole('button',{name:'Xác nhận khớp tiền và cấp quyền',exact:true}).waitFor();assert.equal(writes.some(w=>w.path.endsWith('/apply')),false);
   await payment.getByRole('button',{name:'Xác nhận khớp tiền và cấp quyền',exact:true}).click();await page.locator('#admin-payments').getByText('Đã kích hoạt',{exact:true}).waitFor();assert.equal(writes.find(w=>w.path.endsWith('/apply')).body.orderCode,'BT0000000001');
@@ -114,6 +163,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
   for(let i=0;i<100&&!blocked;i++)await page.waitForTimeout(20);assert.ok(blocked);
   await page.evaluate(()=>{window.businessSession={enabled:true,user:{id:'member-late',role:'Member'}};showPage('brands');});releaseBundle();
   await page.waitForFunction(()=>!!window.BrandTrackerAdminUi);await page.waitForTimeout(80);assert.equal(await page.locator('[data-admin-shell]').count(),0);assert.equal(await page.evaluate(()=>document.body.classList.contains('bt-admin-active')),false);
-  assert.deepEqual(errors,[]);console.log('PASS Twenty Admin: eleven separate pages, real widgets/charts, table controls, safe text, form persistence, errors/retry, explicit payment preview/apply, config revisions/read-only, no Minia/mount writes, mobile/dark/keyboard and workspace/role isolation.');
+  await page.unroute('**/admin/admin.js*');
+  await page.goto(base+'/admin/audit');
+  const auditFilter=page.locator('#audit-filter');
+  await auditFilter.getByLabel('Tìm trong nhật ký').fill('graph');
+  const filtered=page.waitForRequest(r=>new URL(r.url()).searchParams.get('q')==='graph');
+  await auditFilter.getByRole('button',{name:'Lọc nhật ký',exact:true}).click();
+  await filtered;
+  await page.locator('#admin-audit').getByText('Admin QC',{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);console.log('PASS Admin workspace: billing and customer controls, explicit payment preview/apply, config revisions, mobile/dark/keyboard and role isolation.');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

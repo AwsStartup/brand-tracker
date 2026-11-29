@@ -132,6 +132,13 @@ public static class BusinessEndpoints
         });
         app.MapPost("/api/admin/users/{id:guid}/reset",async(Guid id,HttpContext c,AccountService accounts,CancellationToken ct)=>
             new{token=await accounts.IssueReset(UserId(c),id,ct),expiresInMinutes=30});
+        app.MapGet("/api/admin/users/{id:guid}/usage", (Guid id, int? page, ProblemDbContext db, CancellationToken ct) =>
+            new BillingQueries(db).Usage(id, page ?? 1, ct));
+        app.MapPost("/api/admin/users/{id:guid}/grant-plan", async (Guid id, AdminPlanGrant input, HttpContext c, BusinessService service, CancellationToken ct) =>
+        {
+            var order = await service.GrantPlan(UserId(c), id, input, ct);
+            return Results.Ok(new { order.Id, order.Code, order.PlanName, order.StartsUtc, order.EndsUtc });
+        });
         app.MapGet("/api/admin/plans",async(ProblemDbContext db,CancellationToken ct)=>await db.BusinessPlans.AsNoTracking().OrderBy(x=>x.PriceVnd).ToListAsync(ct));
         app.MapPost("/api/admin/plans/install-business-template",async(HttpContext c,ProblemDbContext db,CancellationToken ct)=>
             Results.Ok(await new CommercialService(db).InstallBusinessDraftPlan(UserId(c),ct)));
@@ -171,6 +178,16 @@ public static class BusinessEndpoints
             return Results.NoContent();
         });
         app.MapGet("/api/admin/orders",([AsParameters] BillingFilter filter,ProblemDbContext db,CancellationToken ct)=>new BillingQueries(db).Orders(filter,ct));
+        app.MapPost("/api/admin/orders/{id:guid}/complete", async (Guid id, AdminPaymentConfirmation input, HttpContext c, BusinessService service, CancellationToken ct) =>
+        {
+            await service.ResolvePendingOrder(UserId(c), id, input.Note, input.Reference ?? "", ct);
+            return Results.NoContent();
+        });
+        app.MapPost("/api/admin/orders/{id:guid}/cancel", async (Guid id, NoteInput input, HttpContext c, BusinessService service, CancellationToken ct) =>
+        {
+            await service.ResolvePendingOrder(UserId(c), id, input.Note, null, ct);
+            return Results.NoContent();
+        });
         app.MapPost("/api/admin/orders/{id:guid}/revoke",async(Guid id,NoteInput input,HttpContext c,BusinessService service,CancellationToken ct)=>
         {await service.Revoke(UserId(c),id,input.Note,ct);return Results.NoContent();});
         app.MapGet("/api/admin/payments",([AsParameters] BillingFilter filter,ProblemDbContext db,CancellationToken ct)=>new BillingQueries(db).Payments(filter,ct));
@@ -183,7 +200,21 @@ public static class BusinessEndpoints
         {
             await service.ReviewPayment(UserId(c),id,input.Note,ct);return Results.NoContent();
         });
-        app.MapGet("/api/admin/audit",async(int? page,ProblemDbContext db,CancellationToken ct)=>
-            await db.BusinessAudit.AsNoTracking().OrderByDescending(x=>x.Id).Skip((Math.Clamp(page??1,1,10000)-1)*50).Take(50).ToListAsync(ct));
+        app.MapGet("/api/admin/audit", async (int? page, string? q, ProblemDbContext db, CancellationToken ct) =>
+        {
+            if (q?.Length > 120) throw new ArgumentException("Từ khóa quá dài.");
+            var query = from entry in db.BusinessAudit.AsNoTracking()
+                        join actor in db.BusinessUsers on entry.ActorId equals (Guid?)actor.Id into actors
+                        from actor in actors.DefaultIfEmpty()
+                        select new { entry.Id, entry.ActorId, ActorName = actor == null ? null : actor.Name,
+                            ActorEmail = actor == null ? null : actor.Email, entry.Action, entry.Target, entry.Note, entry.CreatedUtc };
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var term = q.Trim();
+                query = query.Where(e => e.Action.Contains(term) || e.Target.Contains(term) || e.Note.Contains(term) ||
+                    e.ActorName != null && e.ActorName.Contains(term) || e.ActorEmail != null && e.ActorEmail.Contains(term));
+            }
+            return await query.OrderByDescending(e => e.Id).Skip((Math.Clamp(page ?? 1, 1, 10000) - 1) * 50).Take(50).ToListAsync(ct);
+        });
     }
 }
