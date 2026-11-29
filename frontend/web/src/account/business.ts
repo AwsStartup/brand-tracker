@@ -74,6 +74,8 @@ async function refreshAccount() {
   const accLabel = $('account-nav-label') || $('account-nav');
   if (accLabel) accLabel.textContent = u ? 'Tài khoản & thông báo' : 'Đăng nhập';
   if ($('admin-nav')) $('admin-nav').hidden = !admin;
+  const userGuideButton = $('bt-open-user-guide');
+  if (userGuideButton) userGuideButton.hidden = !u;
   if (previousOwner !== u?.id) {
     subscriptionState = null;
     checkoutOrder = null;
@@ -456,7 +458,7 @@ async function startBusiness() {
   const entryResolved = hasExplicitEntry ? BrandTrackerRoutes.resolveLocation({ pathname: entryPathname, hash: entryHash }) : null;
 
   bindForm('login-form', async (data, form) => { await api('/api/account/login', 'POST', data); form.reset(); await transitionSessionState('dashboard'); });
-  bindForm('register-form', async (data, form) => { await api('/api/account/register', 'POST', data); form.reset(); await transitionSessionState('dashboard'); });
+  bindForm('register-form', async (data, form) => { await api('/api/account/register', 'POST', data); form.reset(); await transitionSessionState('dashboard'); (window as any).BrandTrackerUserGuide?.open({ welcome: true }); });
   bindForm('password-form', async (data, form) => { await api('/api/account/password', 'POST', data); form.reset(); $('message').textContent = 'Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.'; await transitionSessionState('account'); });
   bindForm('reset-form', async (data, form) => { await api('/api/account/reset', 'POST', data); form.reset(); $('message').textContent = 'Đã đổi mật khẩu. Bạn có thể đăng nhập.'; });
   if ($('orders-refresh')) $('orders-refresh').onclick = () => perform(async () => { await refreshAccount(); await loadMyOrders(); });
