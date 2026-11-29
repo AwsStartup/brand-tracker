@@ -95,7 +95,7 @@ const auditCrm = require('./crm-accessibility.cjs');
     await page.locator('#crm-c-submit').click();
     await page.locator('#crm-case-dialog-error').getByText(/thay đổi|xung đột/i).first().waitFor();
     assert.equal(await page.locator('#crm-c-title').inputValue(),draft);
-    await page.getByRole('button',{name:/Tải phiên bản mới.*giữ bản nháp/i}).click();
+    await page.getByRole('button',{name:/Tải dữ liệu mới nhất|Tải phiên bản mới/i}).click();
     assert.equal(await page.locator('#crm-c-title').inputValue(),draft);
     await page.locator('#crm-c-submit').click();await page.locator('#crm-case-dialog').waitFor({state:'hidden'});
     await page.getByRole('heading',{name:draft,exact:true}).waitFor();

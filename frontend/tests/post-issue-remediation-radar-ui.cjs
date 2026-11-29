@@ -442,7 +442,31 @@ async function auditRegion(page, selector) {
       const lightRadarAudit = await auditRegion(page, '#research-issue-radar');
       assert.equal(lightRadarAudit.overflow, false);
       assert.deepEqual(lightRadarAudit.contrastFailures, [], 'Light mode WCAG AA contrast on #research-issue-radar');
-      await page.screenshot({ path: path.join(out, 'explore-radar-light.png') });
+      await page.screenshot({ path: path.join(out, 'explore-radar-light.png'), fullPage: true });
+
+      // 1b. Open "Xem chi tiết" modal on first finding card -> verify full playbook, quote XSS safety & WCAG AA contrast
+      await radar.locator('.bt-qi-finding-card').first().getByRole('button', { name: 'Xem chi tiết' }).click();
+      const detailModal = page.locator('#bt-finding-detail-modal[open]');
+      await detailModal.waitFor();
+      assert.equal(await detailModal.locator('img').count(), 0, 'XSS payload in quote inside detail modal never parsed as HTML');
+      assert.match(await detailModal.innerText(), /Kế hoạch hành động đề xuất/);
+      assert.match(await detailModal.innerText(), /Ý kiến trái chiều \/ Điểm cộng đối chứng/);
+      const detailModalAudit = await auditRegion(page, '#bt-finding-detail-modal');
+      assert.deepEqual(detailModalAudit.contrastFailures, [], 'Light mode WCAG AA contrast on finding detail modal');
+      await page.screenshot({ path: path.join(out, 'explore-finding-detail-modal.png') });
+      await detailModal.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await detailModal.waitFor({ state: 'hidden' });
+
+      // 1c. Open "Chi tiết số liệu" modal -> verify secondary KPIs & hotspot posts
+      await radar.locator('#bt-radar-details-btn').click();
+      const metricsModal = page.locator('#bt-radar-metrics-modal[open]');
+      await metricsModal.waitFor();
+      assert.match(await metricsModal.innerText(), /Bài viết tập trung nhiều phản ánh nhất/);
+      const metricsModalAudit = await auditRegion(page, '#bt-radar-metrics-modal');
+      assert.deepEqual(metricsModalAudit.contrastFailures, [], 'Light mode WCAG AA contrast on radar metrics modal');
+      await page.screenshot({ path: path.join(out, 'explore-metrics-modal.png') });
+      await metricsModal.getByRole('button', { name: 'Đóng', exact: true }).first().click();
+      await metricsModal.waitFor({ state: 'hidden' });
 
       // 2. 1-Click 0-Token CRM Handoff from Radar Issue Card (even when external AI is disabled!)
       await radar.locator('.bt-qi-finding-card').first().getByRole('button', { name: 'Chuyển vào CRM', exact: true }).click();
@@ -512,6 +536,13 @@ async function auditRegion(page, selector) {
       const mobileRadarAudit = await auditRegion(page, '#research-issue-radar');
       assert.equal(mobileRadarAudit.overflow, false, 'Zero horizontal overflow on 390px mobile #explore');
       assert.deepEqual(mobileRadarAudit.smallTargets, [], 'All mobile controls >= 44px on #research-issue-radar');
+      await page.screenshot({ path: path.join(out, 'explore-radar-mobile-dark.png'), fullPage: true });
+
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.waitForTimeout(80);
+      const darkRadarAudit = await auditRegion(page, '#research-issue-radar');
+      assert.deepEqual(darkRadarAudit.contrastFailures, [], 'Dark mode WCAG AA contrast on #research-issue-radar');
+      await page.screenshot({ path: path.join(out, 'explore-radar-dark.png'), fullPage: true });
 
       assert.deepEqual(errors, [], 'Zero uncaught page errors');
       console.log('PASS post-issue-remediation-radar-ui: corpus ABSA radar, root-post & comment issue extraction, 3-horizon playbooks, 0-token CRM handoff, signal filter chips, WCAG AA light/dark & 390px mobile.');

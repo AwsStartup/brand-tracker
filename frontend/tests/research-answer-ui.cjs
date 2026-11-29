@@ -8,6 +8,7 @@ try{
  await page.route('**/api/**',async route=>{
   const p=new URL(route.request().url()).pathname;let json;
   if(p==='/api/account/me')return route.fulfill({status:503,json:{}});
+  if(p==='/api/config/public'||p==='/api/features'||p==='/api/feature-catalog')return route.fulfill({json:{}});
   if(p==='/api/status')json={sources:[{id:'reddit',enabled:true}],intelligence:{configured:false}};
   else if(p==='/api/search')json={items:[],total:0};
   else if(p==='/api/research/communities')json={items:[]};

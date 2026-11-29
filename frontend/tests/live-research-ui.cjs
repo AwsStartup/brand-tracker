@@ -5,6 +5,7 @@ const out='artifacts/ui-check/native-search';fs.mkdirSync(out,{recursive:true});
  page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',async route=>{
  const p=new URL(route.request().url()).pathname;let json;
  if(p==='/api/account/me')return route.fulfill({status:503,json:{}});
+ else if(p==='/api/config/public'||p==='/api/features'||p==='/api/feature-catalog')return route.fulfill({json:{}});
  else if(p==='/api/billing/plans')json={plans:[],paymentReady:false};
  else if(p==='/api/status')json={sources:[{id:'youtube',enabled:true},{id:'facebook',enabled:true}],intelligence:{configured:false}};
  else if(p==='/api/search')json={items:[],total:0};

@@ -1,26 +1,19 @@
-/* ==========================================================================
-   BrandTracker · Metronic Demo 10 Native Shell & Workspace Mount
-   Replaces the hybrid Tailwind/React shell with authentic Demo 10 DOM
-   ========================================================================== */
 (() => {
-  'use strict';
-
-  const host = document.getElementById('brandtracker-app');
+  "use strict";
+  const host = document.getElementById("brandtracker-app");
   if (!host) return;
-
-  function ki(name, extraClass = 'fs-2', paths = 2) {
-    let spans = '';
+  function ki(name, extraClass = "fs-2", paths = 2) {
+    let spans = "";
     for (let i = 1; i <= paths; i++) spans += `<span class="path${i}"></span>`;
     return `<i class="ki-duotone ki-${name} ${extraClass}" aria-hidden="true">${spans}</i>`;
   }
-
   host.innerHTML = `
     <div class="bt-d10-shell" id="kt_page_root">
       <!--begin::Demo 10 Header (#kt_header)-->
       <header id="kt_header" class="header header-bg studio-toolbar bt-d10-header d-flex align-items-center justify-content-between gap-3">
         <div class="toolbar-location d-flex align-items-center gap-2 min-w-0">
           <button id="studio-toggle" type="button" class="bt-d10-topbtn bt-d10-icon-only" aria-label="Thu gọn điều hướng" aria-controls="studio-sidebar" aria-expanded="true">
-            ${ki('abstract-14', 'fs-2 text-white', 2)}
+            ${ki("abstract-14", "fs-2 text-white", 2)}
           </button>
           <a class="metronic-brand d-flex align-items-center gap-3 flex-shrink-0" href="/dashboard" data-nav="dashboard" aria-label="BrandTracker · Tổng quan">
             <img src="/brandtracker.svg" width="32" height="32" alt="" />
@@ -31,39 +24,39 @@
         <div class="toolbar-actions d-flex align-items-center gap-2 flex-shrink-0">
           <div class="bt-header-mode-switch bt-hide-mobile" role="group" aria-label="Chế độ hiển thị giao diện">
             <button type="button" class="bt-header-mode-btn" data-bt-mode="basic" aria-pressed="true" title="Chế độ Cơ bản: Giao diện tinh gọn theo luồng làm việc chính">
-              ${ki('user', 'fs-4 text-white', 2)}
+              ${ki("user", "fs-4 text-white", 2)}
               <span>Cơ bản</span>
             </button>
             <button type="button" class="bt-header-mode-btn" data-bt-mode="advanced" aria-pressed="false" title="Chế độ Nâng cao: Mở đầy đủ tham số truy xuất, đồ thị 2D/3D và công cụ chuyên sâu">
-              ${ki('setting-3', 'fs-4 text-white', 5)}
+              ${ki("setting-3", "fs-4 text-white", 5)}
               <span>Nâng cao</span>
             </button>
           </div>
 
           <button id="quick-search" type="button" class="bt-d10-topbtn" aria-label="Tìm nhanh">
-            ${ki('magnifier', 'fs-3 text-white', 2)}
+            ${ki("magnifier", "fs-3 text-white", 2)}
             <span class="bt-hide-mobile">Tìm nhanh</span>
             <kbd class="bt-hide-mobile">Ctrl K</kbd>
           </button>
 
           <button id="bt-notifications-trigger" type="button" class="bt-d10-topbtn bt-d10-icon-only position-relative" aria-label="Thông báo email" title="Thông báo email" hidden>
-            ${ki('notification-bing', 'fs-2 text-white', 3)}
+            ${ki("notification-bing", "fs-2 text-white", 3)}
             <span class="bullet bullet-dot bg-success h-6px w-6px position-absolute top-0 end-0 mt-2 me-2" aria-hidden="true"></span>
           </button>
 
           <a href="/account" data-route="account" class="bt-d10-topbtn bt-d10-icon-only metronic-account-shortcut" aria-label="Tài khoản" title="Tài khoản">
-            ${ki('user', 'fs-2 text-white', 2)}
+            ${ki("user", "fs-2 text-white", 2)}
           </a>
 
           <button id="theme-toggle" type="button" class="bt-d10-topbtn bt-d10-icon-only" aria-label="Đổi giao diện sáng tối"></button>
 
           <a href="/crm" data-nav="crm" class="bt-d10-cta bt-hide-mobile" title="Mở không gian xử lý vấn đề thương hiệu">
-            ${ki('plus-square', 'fs-3 text-white', 3)}
+            ${ki("plus-square", "fs-3 text-white", 3)}
             <span>Tạo hồ sơ</span>
           </a>
 
           <a href="/launcher" data-nav="launcher" data-bt-feature="nav.launcher" class="bt-d10-topbtn bt-d10-icon-only" title="Trung tâm khởi chạy (Launcher)" aria-label="Mở trung tâm khởi chạy">
-            ${ki('element-11', 'fs-2 text-white', 4)}
+            ${ki("element-11", "fs-2 text-white", 4)}
           </a>
         </div>
       </header>
@@ -77,7 +70,7 @@
             <div class="menu menu-column menu-rounded menu-sub-indention menu-active-bg fw-semibold mb-1" data-bt-menu-root="dashboards">
               <div data-kt-menu-trigger="click" class="menu-item menu-accordion" data-bt-accordion="dashboard">
                 <span class="menu-link bt-d10-acc-head" data-bt-acc-trigger="dashboard" role="button" tabindex="0" aria-expanded="false">
-                  <span class="menu-icon">${ki('element-11', 'fs-2', 4)}</span>
+                  <span class="menu-icon">${ki("element-11", "fs-2", 4)}</span>
                   <span class="menu-title">Dashboards</span>
                   <span class="menu-arrow"></span>
                 </span>
@@ -108,7 +101,7 @@
               <!-- 1. Thương hiệu -->
               <div class="menu-item">
                 <a href="/brands" data-route="brands" class="menu-link bt-d10-nav-link" title="Thương hiệu">
-                  <span class="menu-icon">${ki('shop', 'fs-2', 5)}</span>
+                  <span class="menu-icon">${ki("shop", "fs-2", 5)}</span>
                   <span class="menu-title">Thương hiệu</span>
                 </a>
               </div>
@@ -117,7 +110,7 @@
               <div data-kt-menu-trigger="click" class="menu-item menu-accordion show" data-bt-accordion="collection">
                 <div class="bt-d10-acc-row">
                   <a href="/research" data-route="research" class="menu-link bt-d10-nav-link flex-grow-1" title="Theo dõi & thu thập">
-                    <span class="menu-icon">${ki('shield-search', 'fs-2', 2)}</span>
+                    <span class="menu-icon">${ki("shield-search", "fs-2", 2)}</span>
                     <span class="menu-title">Theo dõi &amp; thu thập</span>
                   </a>
                   <button type="button" class="bt-d10-acc-toggle" data-bt-acc-trigger="collection" aria-label="Thu gọn hoặc mở rộng Theo dõi & thu thập" aria-expanded="true">
@@ -135,12 +128,6 @@
                     <button type="button" class="menu-link bt-d10-sub-btn" data-nav="collect">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                       <span class="menu-title">Thu thập thủ công</span>
-                    </button>
-                  </div>
-                  <div class="menu-item" data-bt-feature="nav.collectedRaw">
-                    <button type="button" class="menu-link bt-d10-sub-btn" data-nav="collected">
-                      <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-                      <span class="menu-title">Kết quả thu thập</span>
                     </button>
                   </div>
                   <div class="menu-item" data-bt-local-only="true" data-bt-feature="nav.audiencesAndSources" hidden>
@@ -161,16 +148,16 @@
               <!-- 3. Phản hồi -->
               <div class="menu-item">
                 <a href="/conversations" data-route="conversations" class="menu-link bt-d10-nav-link" title="Phản hồi">
-                  <span class="menu-icon">${ki('message-text-2', 'fs-2', 3)}</span>
+                  <span class="menu-icon">${ki("message-text-2", "fs-2", 3)}</span>
                   <span class="menu-title">Phản hồi</span>
                 </a>
               </div>
 
-              <!-- 4. Phân tích (Accordion with sub-pages: /explore, /problems, /graph) -->
+              <!-- 4. Phân tích (Inline results on /explore + optional /graph) -->
               <div data-kt-menu-trigger="click" class="menu-item menu-accordion" data-bt-accordion="analysis">
                 <div class="bt-d10-acc-row">
                   <a href="/explore" data-route="explore" class="menu-link bt-d10-nav-link flex-grow-1" title="Phân tích">
-                    <span class="menu-icon">${ki('chart-simple-2', 'fs-2', 4)}</span>
+                    <span class="menu-icon">${ki("chart-simple-2", "fs-2", 4)}</span>
                     <span class="menu-title">Phân tích</span>
                   </a>
                   <button type="button" class="bt-d10-acc-toggle" data-bt-acc-trigger="analysis" aria-label="Thu gọn hoặc mở rộng Phân tích" aria-expanded="false">
@@ -182,12 +169,6 @@
                     <button type="button" class="menu-link bt-d10-sub-btn" data-nav="explore">
                       <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
                       <span class="menu-title">Phân tích phản hồi</span>
-                    </button>
-                  </div>
-                  <div class="menu-item">
-                    <button type="button" class="menu-link bt-d10-sub-btn" data-nav="problems">
-                      <span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-                      <span class="menu-title">Kết quả phân tích</span>
                     </button>
                   </div>
                   <div class="menu-item" data-bt-expert="true" data-bt-feature="nav.evidenceGraph">
@@ -202,7 +183,7 @@
               <!-- 5. Vấn đề & hành động -->
               <div class="menu-item">
                 <a href="/crm" data-route="crm" class="menu-link bt-d10-nav-link" title="Vấn đề & hành động">
-                  <span class="menu-icon">${ki('check-square', 'fs-2', 2)}</span>
+                  <span class="menu-icon">${ki("check-square", "fs-2", 2)}</span>
                   <span class="menu-title">Vấn đề &amp; hành động</span>
                 </a>
               </div>
@@ -213,8 +194,14 @@
             <div class="menu menu-column menu-rounded menu-sub-indention menu-active-bg fw-semibold">
               <div class="menu-item">
                 <a href="/pricing" data-route="pricing" class="menu-link bt-d10-nav-link" title="Gói dịch vụ">
-                  <span class="menu-icon">${ki('wallet', 'fs-2', 4)}</span>
+                  <span class="menu-icon">${ki("wallet", "fs-2", 4)}</span>
                   <span class="menu-title">Gói dịch vụ</span>
+                </a>
+              </div>
+              <div class="menu-item">
+                <a href="/billing" data-route="billing" class="menu-link bt-d10-nav-link" title="Thanh toán & Hóa đơn">
+                  <span class="menu-icon">${ki("bill", "fs-2", 6)}</span>
+                  <span class="menu-title">Thanh toán &amp; Hóa đơn</span>
                 </a>
               </div>
 
@@ -222,7 +209,7 @@
               <div id="bt-admin-accordion" data-kt-menu-trigger="click" class="menu-item menu-accordion" data-bt-accordion="admin" hidden>
                 <div class="bt-d10-acc-row">
                   <a href="/admin" id="admin-nav" data-route="admin" class="menu-link bt-d10-nav-link flex-grow-1" title="Quản trị">
-                    <span class="menu-icon">${ki('setting-2', 'fs-2', 2)}</span>
+                    <span class="menu-icon">${ki("setting-2", "fs-2", 2)}</span>
                     <span class="menu-title">Quản trị hệ thống</span>
                   </a>
                   <button type="button" class="bt-d10-acc-toggle" data-bt-acc-trigger="admin" aria-label="Thu gọn hoặc mở rộng Quản trị hệ thống" aria-expanded="false">
@@ -277,7 +264,7 @@
 
               <div class="menu-item">
                 <a href="/account" id="account-nav" data-route="account" class="menu-link bt-d10-nav-link" title="Tài khoản">
-                  <span class="menu-icon">${ki('user-square', 'fs-2', 3)}</span>
+                  <span class="menu-icon">${ki("user-square", "fs-2", 3)}</span>
                   <span class="menu-title" id="account-nav-label">Tài khoản</span>
                 </a>
               </div>
@@ -294,7 +281,7 @@
               </div>
             </div>
             <a href="/account" data-nav="account" class="btn btn-sm btn-icon btn-light flex-shrink-0" title="Thiết lập tài khoản" aria-label="Thiết lập tài khoản">
-              ${ki('gear', 'fs-3', 2)}
+              ${ki("gear", "fs-3", 2)}
             </a>
           </div>
           <!--end::Demo 10 User Panel Footer-->
@@ -316,10 +303,10 @@
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2" id="bt-toolbar-cta-group">
               <a href="/collect" data-nav="collect" id="bt-toolbar-secondary" class="btn btn-sm btn-light fw-semibold">
-                ${ki('cloud-download', 'fs-4 me-1', 2)}<span>Thu thập mới</span>
+                ${ki("cloud-download", "fs-4 me-1", 2)}<span>Thu thập mới</span>
               </a>
               <a href="/brands" data-nav="brands" id="bt-toolbar-primary" class="btn btn-sm btn-primary fw-semibold">
-                ${ki('shop', 'fs-4 me-1 text-white', 5)}<span>Danh bạ thương hiệu</span>
+                ${ki("shop", "fs-4 me-1 text-white", 5)}<span>Danh bạ thương hiệu</span>
               </a>
             </div>
           </div>
@@ -352,23 +339,23 @@
                 <div class="card-header py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2 bt-discovery-card-head bt-focal-card-head">
                   <div class="d-flex align-items-center gap-3 min-w-0">
                     <span class="symbol symbol-40px flex-shrink-0" aria-hidden="true">
-                      <span class="symbol-label bg-light-primary text-primary">${ki('chart-simple-2', 'fs-2 text-primary', 4)}</span>
+                      <span class="symbol-label bg-light-primary text-primary">${ki("chart-simple-2", "fs-2 text-primary", 4)}</span>
                     </span>
                     <div class="min-w-0">
                       <h2 class="card-label fw-bolder fs-5 mb-0">Phân tích vấn đề &amp; đề xuất cải thiện</h2>
                     </div>
                   </div>
                   <div class="d-flex flex-wrap align-items-center gap-2">
-                    <button type="button" id="bt-explore-template-btn" class="secondary bt-compact-btn">${ki('bookmark-2', 'fs-5 me-1 text-primary', 2)}<span>Mẫu câu hỏi</span></button>
+                    <button type="button" id="bt-explore-template-btn" class="secondary bt-compact-btn">${ki("bookmark-2", "fs-5 me-1 text-primary", 2)}<span>Mẫu câu hỏi</span></button>
                     <a href="/crm" data-nav="crm" class="secondary bt-compact-btn">Hồ sơ CRM →</a>
                   </div>
                 </div>
                 <div class="card-body">
                   <h2 class="results-heading fs-4 fw-bold mb-3" hidden>Vấn đề &amp; bằng chứng</h2>
-                  <form id="discovery-form" class="discovery-form">
+                  <form id="discovery-form" autocomplete="off" class="discovery-form">
                     <div class="discovery-input d-flex align-items-center gap-2 mb-3">
-                      <span class="search-icon d-inline-flex align-items-center ps-2" aria-hidden="true">${ki('magnifier', 'fs-3 text-muted', 2)}</span>
-                      <input id="discovery-query" class="form-control form-control-solid flex-grow-1" required maxlength="500" placeholder="Khách hàng đang phản ánh vấn đề gì và nên cải thiện thế nào?" aria-label="Câu hỏi nghiên cứu" />
+                      <span class="search-icon d-inline-flex align-items-center ps-2" aria-hidden="true">${ki("magnifier", "fs-3 text-muted", 2)}</span>
+                      <input id="discovery-query" name="bt_discovery_query" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="form-control form-control-solid flex-grow-1" required maxlength="500" placeholder="Khách hàng đang phản ánh vấn đề gì và nên cải thiện thế nào?" aria-label="Câu hỏi nghiên cứu" />
                       <kbd class="badge badge-light">Ctrl K</kbd>
                     </div>
                     <div class="search-options d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -455,13 +442,13 @@
                         </select>
                       </label>
                       <label class="col-md-3">Chủ đề đã gán
-                        <input id="discovery-topic" maxlength="250" placeholder="Ví dụ: Công nghệ" list="topic-suggestions" class="form-control form-control-solid mt-1" />
+                        <input id="discovery-topic" name="bt_discovery_topic" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" maxlength="250" placeholder="Ví dụ: Công nghệ" list="topic-suggestions" class="form-control form-control-solid mt-1" />
                         <datalist id="topic-suggestions">
                           <option value="Công nghệ"></option><option value="Kinh doanh"></option><option value="Tài chính"></option>
                           <option value="Giáo dục"></option><option value="Sức khỏe"></option><option value="Di chuyển"></option><option value="Giải trí &amp; đời sống"></option>
                         </datalist>
                       </label>
-                      <label class="col-md-3">Cộng đồng / kênh<input id="discovery-community" maxlength="200" placeholder="Tên cộng đồng hoặc mã kênh" class="form-control form-control-solid mt-1" /></label>
+                      <label class="col-md-3">Cộng đồng / kênh<input id="discovery-community" name="bt_discovery_community" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" maxlength="200" placeholder="Tên cộng đồng hoặc mã kênh" class="form-control form-control-solid mt-1" /></label>
                       <label class="col-md-4">Loại nội dung
                         <select id="discovery-kind" class="form-select form-select-solid mt-1">
                           <option value="">Bài viết và bình luận</option>
@@ -501,32 +488,8 @@
                 </div>
               </section>
 
-              <section class="page-view home-content" data-page="explore">
-                <div class="row g-4 align-items-start bt-explore-lower-grid">
-                  <div class="col-lg-7">
-                    <section class="recent-section card card-flush h-100">
-                      <div class="card-header py-3 px-4 d-flex align-items-center justify-content-between gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                          <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                            <span class="symbol-label bg-light-info text-info">${ki('messages', 'fs-3 text-info', 5)}</span>
-                          </span>
-                          <h2 class="card-title fs-5 fw-bold mb-0">Hội thoại gần đây</h2>
-                        </div>
-                        <button type="button" class="secondary bt-compact-btn" data-nav="conversations">Xem tất cả →</button>
-                      </div>
-                      <div class="card-body py-3 px-4 bt-explore-recent-scroll">
-                        <div id="home-recent" class="row g-3">
-                          <div class="empty text-muted">Đang tải hội thoại đã thu thập…</div>
-                        </div>
-                      </div>
-                    </section>
-                  </div>
-                  <div class="col-lg-5" id="bt-explore-history-slot"></div>
-                </div>
-              </section>
-
-              <!-- 4. Analysis & Collection Results -->
-              <section class="page-view" data-page="problems" hidden>
+              <!-- 4. Inline Analysis & Collection Results (rendered directly on /explore and /collect) -->
+              <section id="bt-inline-results-zone" class="page-view bt-inline-results mb-4" data-page="problems" hidden>
                 <div class="results-layout">
                   <div>
                     <section class="insight-summary card card-flush bt-focal-primary-card mb-4">
@@ -534,7 +497,7 @@
                         <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
                           <div class="d-flex align-items-start gap-3 min-w-0 flex-grow-1">
                             <span class="symbol symbol-45px flex-shrink-0" aria-hidden="true">
-                              <span class="symbol-label bg-light-primary text-primary">${ki('verify', 'fs-2x text-primary', 2)}</span>
+                              <span class="symbol-label bg-light-primary text-primary">${ki("verify", "fs-2x text-primary", 2)}</span>
                             </span>
                             <div class="min-w-0 flex-grow-1">
                               <h2 id="discovery-title" class="fs-4 fw-bolder mb-1">Phân tích phản hồi đã thu thập</h2>
@@ -542,8 +505,7 @@
                             </div>
                           </div>
                           <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-                            <a href="/explore" data-nav="explore" class="btn btn-sm btn-light fw-bold secondary bt-compact-btn">Đặt câu hỏi khác</a>
-                            <a href="/crm" data-nav="crm" class="btn btn-sm btn-primary fw-bold bt-compact-btn">${ki('check-square', 'fs-5 me-1 text-white', 2)}<span>Hồ sơ CRM →</span></a>
+                            <a href="/crm" data-nav="crm" class="btn btn-sm btn-primary fw-bold bt-compact-btn">${ki("check-square", "fs-5 me-1 text-white", 2)}<span>Hồ sơ CRM →</span></a>
                           </div>
                         </div>
                         <details class="search-scope-details mt-2">
@@ -568,29 +530,20 @@
                     <div class="section-title result-tabs d-flex align-items-center justify-content-between mb-3">
                       <div class="d-flex align-items-center gap-2">
                         <span class="symbol symbol-30px flex-shrink-0" aria-hidden="true">
-                          <span class="symbol-label bg-light-primary text-primary">${ki('abstract-26', 'fs-4 text-primary', 2)}</span>
+                          <span class="symbol-label bg-light-primary text-primary">${ki("abstract-26", "fs-4 text-primary", 2)}</span>
                         </span>
                         <h2 class="fs-5 fw-bold mb-0">Kết quả đối chiếu</h2>
                       </div>
                       <button type="button" class="secondary" id="aside-filter" hidden>Tinh chỉnh bộ lọc</button>
                     </div>
                     <div id="evidence-selection" class="evidence-selection" role="status" tabindex="-1"></div>
-                    <div id="discovery-results">
-                      <div class="card card-body text-center py-8">
-                        <div class="mb-3" aria-hidden="true">
-                          <img src="/assets/media/svg/illustrations/easy/1.svg" class="h-100px theme-light-show" alt="" />
-                          <img src="/assets/media/svg/illustrations/easy/1-dark.svg" class="h-100px theme-dark-show" alt="" />
-                        </div>
-                        <h3 class="fs-4 fw-bold">Bắt đầu bằng vấn đề thương hiệu bạn cần kiểm chứng</h3>
-                        <p class="text-muted mb-0">Nhập tên thương hiệu và câu hỏi ở trang Phân tích để đối chiếu trích dẫn gốc.</p>
-                      </div>
-                    </div>
+                    <div id="discovery-results"></div>
                   </div>
                   <aside class="studio-inspector card card-flush" id="studio-inspector" aria-labelledby="studio-inspector-title" hidden>
                     <div class="card-header inspector-heading d-flex align-items-center justify-content-between gap-2">
                       <div class="d-flex align-items-center gap-2">
                         <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                          <span class="symbol-label bg-light-primary text-primary">${ki('shield-tick', 'fs-3 text-primary', 2)}</span>
+                          <span class="symbol-label bg-light-primary text-primary">${ki("shield-tick", "fs-3 text-primary", 2)}</span>
                         </span>
                         <div>
                           <span class="eyebrow fw-bold text-uppercase d-block">ĐỐI CHIẾU NGUỒN GỐC</span>
@@ -604,14 +557,38 @@
                 </div>
               </section>
 
+              <section class="page-view home-content" data-page="explore">
+                <div class="row g-4 align-items-start bt-explore-lower-grid">
+                  <div class="col-lg-7">
+                    <section class="recent-section card card-flush h-100">
+                      <div class="card-header py-3 px-4 d-flex align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
+                            <span class="symbol-label bg-light-info text-info">${ki("messages", "fs-3 text-info", 5)}</span>
+                          </span>
+                          <h2 class="card-title fs-5 fw-bold mb-0">Hội thoại gần đây</h2>
+                        </div>
+                        <button type="button" class="secondary bt-compact-btn" data-nav="conversations">Xem tất cả →</button>
+                      </div>
+                      <div class="card-body py-3 px-4 bt-explore-recent-scroll">
+                        <div id="home-recent" class="row g-3">
+                          <div class="empty text-muted">Đang tải hội thoại đã thu thập…</div>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                  <div class="col-lg-5" id="bt-explore-history-slot"></div>
+                </div>
+              </section>
+
               <!-- 5. Conversations Library (pages/user-profile/overview.html Feeds + apps/projects/project.html CountUp Stats) -->
               <section class="page-view" data-page="conversations" hidden>
-                <form id="search-form" class="panel card card-flush bt-conv-hub-card bt-focal-primary-card mb-3">
+                <form id="search-form" autocomplete="off" class="panel card card-flush bt-conv-hub-card bt-focal-primary-card mb-3">
                   <div class="card-body py-3 px-4">
                     <div class="page-heading d-flex flex-wrap align-items-center justify-content-between gap-3 pb-2 mb-2 border-bottom">
                       <div class="d-flex align-items-center gap-3 min-w-0">
                         <span class="symbol symbol-40px flex-shrink-0" aria-hidden="true">
-                          <span class="symbol-label bg-light-info text-info">${ki('message-text-2', 'fs-3 text-info', 3)}</span>
+                          <span class="symbol-label bg-light-info text-info">${ki("message-text-2", "fs-3 text-info", 3)}</span>
                         </span>
                         <div class="min-w-0">
                           <h2 class="fs-5 fw-bolder mb-0">Kho Hội thoại &amp; Cây Bình luận đã lưu</h2>
@@ -619,24 +596,24 @@
                       </div>
                       <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="border border-dashed rounded py-1 px-3 d-inline-flex align-items-center gap-2 bg-body">
-                          <span aria-hidden="true">${ki('document', 'fs-5 text-primary', 2)}</span>
+                          <span aria-hidden="true">${ki("document", "fs-5 text-primary", 2)}</span>
                           <span class="fs-8 fw-semibold"><strong class="me-1 fs-7 fw-bolder" id="bt-conv-stat-total">0</strong><span class="text-muted">phạm vi</span></span>
                         </div>
                         <div class="border border-dashed rounded py-1 px-3 d-inline-flex align-items-center gap-2 bg-body">
-                          <span aria-hidden="true">${ki('messages', 'fs-5 text-info', 5)}</span>
+                          <span aria-hidden="true">${ki("messages", "fs-5 text-info", 5)}</span>
                           <span class="fs-8 fw-semibold"><strong class="me-1 fs-7 fw-bolder" id="bt-conv-stat-comments">0</strong><span class="text-muted">bình luận trang</span></span>
                         </div>
                         <div class="border border-dashed rounded py-1 px-3 d-inline-flex align-items-center gap-2 bg-body">
-                          <span aria-hidden="true">${ki('like', 'fs-5 text-success', 2)}</span>
+                          <span aria-hidden="true">${ki("like", "fs-5 text-success", 2)}</span>
                           <span class="fs-8 fw-semibold"><strong class="me-1 fs-7 fw-bolder" id="bt-conv-stat-likes">0</strong><span class="text-muted">tương tác trang</span></span>
                         </div>
                         <span class="badge badge-light-primary fw-bold" id="bt-conv-stat-source">Tất cả nguồn</span>
-                        <button type="button" class="btn btn-sm btn-primary fw-bold" data-native-search="">${ki('cloud-download', 'fs-4 me-1 text-white', 2)}Tìm bài mới →</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" data-native-search="">${ki("cloud-download", "fs-4 me-1 text-white", 2)}Tìm bài mới →</button>
                       </div>
                     </div>
 
                     <div class="searchbar d-flex flex-wrap align-items-center gap-2 mb-2">
-                      <input id="query" class="form-control form-control-sm form-control-solid" style="flex:1 1 170px;min-width:150px" placeholder="Tìm từ khóa trong nội dung…" aria-label="Từ khóa tìm hội thoại" />
+                      <input id="query" name="bt_conv_query" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="form-control form-control-sm form-control-solid" style="flex:1 1 170px;min-width:150px" placeholder="Tìm từ khóa trong nội dung…" aria-label="Từ khóa tìm hội thoại" />
                       <select id="source" aria-label="Nguồn hội thoại" class="form-select form-select-sm form-select-solid" style="width:130px">
                         <option value="">Tất cả nguồn</option>
                         <option value="reddit-archive">Reddit archive</option>
@@ -654,8 +631,8 @@
                         <option value="Comment">Bình luận / phản hồi</option>
                         <option value="Post">Bài viết</option>
                       </select>
-                      <input id="community" aria-label="Cộng đồng hoặc kênh" class="form-control form-control-sm form-control-solid" style="width:130px" placeholder="Cộng đồng / kênh" />
-                      <input id="topic-filter" aria-label="Chủ đề" class="form-control form-control-sm form-control-solid" style="width:120px" placeholder="Chủ đề" />
+                      <input id="community" name="bt_conv_community" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Cộng đồng hoặc kênh" class="form-control form-control-sm form-control-solid" style="width:130px" placeholder="Cộng đồng / kênh" />
+                      <input id="topic-filter" name="bt_conv_topic" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Chủ đề" class="form-control form-control-sm form-control-solid" style="width:120px" placeholder="Chủ đề" />
                       <button type="submit" class="btn btn-sm btn-primary fw-bold">Tìm hội thoại →</button>
                     </div>
 
@@ -699,7 +676,7 @@
                       <span class="badge badge-light fw-semibold" id="bt-aud-stat-catalog">0 cộng đồng trong kho</span>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
-                      <a href="/explore" data-nav="explore" class="btn btn-sm btn-primary fw-bold bt-compact-btn">${ki('chart-simple-2', 'fs-5 me-1 text-white', 4)}<span>Lọc tại Phân tích →</span></a>
+                      <a href="/explore" data-nav="explore" class="btn btn-sm btn-primary fw-bold bt-compact-btn">${ki("chart-simple-2", "fs-5 me-1 text-white", 4)}<span>Lọc tại Phân tích →</span></a>
                       <a href="/conversations" data-nav="conversations" class="secondary bt-compact-btn">Thư viện hội thoại →</a>
                     </div>
                   </div>
@@ -712,7 +689,7 @@
                         <div class="d-flex align-items-center justify-content-between w-100 gap-2">
                           <div class="d-flex align-items-center gap-2">
                             <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                              <span class="symbol-label bg-light-primary text-primary">${ki('people', 'fs-3 text-primary', 5)}</span>
+                              <span class="symbol-label bg-light-primary text-primary">${ki("people", "fs-3 text-primary", 5)}</span>
                             </span>
                             <h2 class="fs-5 fw-bold mb-0">Tạo nhóm</h2>
                           </div>
@@ -720,9 +697,9 @@
                         </div>
                       </div>
                       <div class="card-body py-3 px-4">
-                        <form id="audience-form" class="d-grid gap-2">
+                        <form id="audience-form" autocomplete="off" class="d-grid gap-2">
                           <label class="fs-8 fw-semibold">Tên nhóm
-                            <input id="audience-name" class="form-control form-control-sm form-control-solid mt-1" required maxlength="120" placeholder="Ví dụ: Viễn thông &amp; Internet" />
+                            <input id="audience-name" name="bt_audience_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="form-control form-control-sm form-control-solid mt-1" required maxlength="120" placeholder="Ví dụ: Viễn thông &amp; Internet" />
                           </label>
                           <div class="row g-2 align-items-end">
                             <label class="col-sm-4 fs-8 fw-semibold">Nguồn
@@ -739,10 +716,10 @@
                               </select>
                             </label>
                             <label class="col-sm-5 fs-8 fw-semibold"><span class="d-inline-flex align-items-center">Tên kênh<span class="lh-1 ms-1 cursor-pointer" tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="right" data-bs-content="Nhập đúng mã kênh hoặc tên cộng đồng như xuất hiện trong hội thoại đã lưu (ví dụ tên subreddit hoặc tên kênh YouTube)."><i class="ki-duotone ki-information-5 text-gray-500 fs-6"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></span></span>
-                              <input id="audience-community" class="form-control form-control-sm form-control-solid mt-1" maxlength="128" placeholder="Tên kênh / cộng đồng" />
+                              <input id="audience-community" name="bt_audience_community" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="form-control form-control-sm form-control-solid mt-1" maxlength="128" placeholder="Tên kênh / cộng đồng" />
                             </label>
-                            <div class="col-sm-3 d-grid">
-                              <button id="audience-add" type="button" class="secondary bt-compact-btn">＋ Thêm</button>
+                            <div class="col-sm-3 d-flex align-items-end">
+                              <button id="audience-add" type="button" class="secondary bt-compact-btn bt-icon-action-btn" aria-label="Thêm kênh vào nhóm" title="Thêm kênh vào nhóm">${ki("plus", "fs-3", 2)}</button>
                             </div>
                           </div>
                           <div id="audience-draft" class="audience-draft"></div>
@@ -758,15 +735,15 @@
                       <div class="card-header min-h-40px py-2 px-4 border-bottom d-flex align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-2">
                           <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                            <span class="symbol-label bg-light-info text-info">${ki('compass', 'fs-3 text-info', 2)}</span>
+                            <span class="symbol-label bg-light-info text-info">${ki("compass", "fs-3 text-info", 2)}</span>
                           </span>
                           <h2 class="fs-5 fw-bold mb-0">Cộng đồng gợi ý</h2>
                         </div>
-                        <button id="research-refresh" type="button" class="secondary bt-compact-btn">Cập nhật</button>
+                        <button id="research-refresh" type="button" class="secondary bt-compact-btn bt-icon-action-btn" aria-label="Cập nhật cộng đồng gợi ý" title="Cập nhật cộng đồng gợi ý">${ki("arrows-circle", "fs-4", 2)}</button>
                       </div>
                       <div class="card-body py-3 px-4">
                         <div class="mb-2">
-                          <input id="bt-community-filter" type="search" class="form-control form-control-sm form-control-solid" placeholder="Lọc nhanh tên kênh…" aria-label="Lọc nhanh cộng đồng đã thu thập" />
+                          <input id="bt-community-filter" name="bt_community_filter" type="search" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="form-control form-control-sm form-control-solid" placeholder="Lọc nhanh tên kênh…" aria-label="Lọc nhanh cộng đồng đã thu thập" />
                         </div>
                         <div id="research-communities" class="research-communities bt-scroll-box-sm"></div>
                         <p id="research-catalog-note" class="hint text-muted fs-8 mt-2 mb-0" hidden></p>
@@ -779,7 +756,7 @@
                       <div class="card-header min-h-40px py-2 px-4 border-bottom d-flex align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-2">
                           <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                            <span class="symbol-label bg-light-success text-success">${ki('bookmark-2', 'fs-3 text-success', 2)}</span>
+                            <span class="symbol-label bg-light-success text-success">${ki("bookmark-2", "fs-3 text-success", 2)}</span>
                           </span>
                           <h2 class="fs-5 fw-bold mb-0">Nhóm đã lưu</h2>
                         </div>
@@ -836,7 +813,7 @@
                         </div>
                       </div>
                       <div class="kt-card-content card-body p-5 grid gap-4 d-flex flex-column">
-                        <form id="crawl-form" class="grid gap-3 pb-4 border-b border-border d-grid border-bottom">
+                        <form id="crawl-form" autocomplete="off" class="grid gap-3 pb-4 border-b border-border d-grid border-bottom">
                           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end row g-2 align-items-end">
                             <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-sm-3 fs-8"><span class="text-nowrap">Nguồn</span>
                               <select id="crawl-source" class="kt-select form-select form-select-sm form-select-solid mt-1">
@@ -851,7 +828,7 @@
                               </select>
                             </label>
                             <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-sm-3 fs-8"><span class="text-nowrap">Chủ đề</span>
-                              <input id="topic" maxlength="250" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="Tùy chọn" />
+                              <input id="topic" name="bt_web_crawl_topic" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" maxlength="250" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="Tùy chọn" />
                             </label>
                             <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 col-sm-3 fs-8"><span class="text-nowrap">Bình luận</span>
                               <input id="max-comments" type="number" min="1" max="5000" value="500" class="kt-input form-control form-control-sm form-control-solid mt-1" />
@@ -862,7 +839,7 @@
                           </div>
                           <div class="flex flex-wrap items-end gap-2.5 d-flex align-items-end">
                             <label class="flex-1 min-w-[200px] grid gap-1 text-xs font-semibold text-secondary-foreground flex-grow-1 fs-8">URL đơn lẻ
-                              <input id="url" type="url" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="https://…" required />
+                              <input id="url" name="bt_web_crawl_url" type="url" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="https://…" required />
                             </label>
                             <button id="crawl-button" type="submit" class="kt-btn kt-btn-primary btn btn-sm btn-primary fw-bold bt-compact-btn">Thu thập hội thoại</button>
                           </div>
@@ -876,7 +853,7 @@
                             <details class="bt-subreddit-inline-details relative">
                               <summary class="text-xs font-semibold text-primary cursor-pointer fs-8">＋ Từ Subreddit</summary>
                               <div class="bt-subreddit-popover kt-card card card-body p-4 mt-2 grid gap-3 d-grid shadow-lg">
-                                <label class="grid gap-1 text-xs font-semibold text-secondary-foreground fs-8">Subreddit<input id="discover-community" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="Ví dụ: redditdev" /></label>
+                                <label class="grid gap-1 text-xs font-semibold text-secondary-foreground fs-8">Subreddit<input id="discover-community" name="bt_web_discover_community" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="Ví dụ: redditdev" /></label>
                                 <div class="grid grid-cols-2 gap-2 row g-2">
                                   <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 fs-8">Sắp xếp<select id="discover-sort" class="kt-select form-select form-select-sm form-select-solid mt-1"><option value="new">Mới nhất</option><option value="hot">Hot</option><option value="top">Top</option></select></label>
                                   <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 fs-8">Thời gian<select id="discover-time" class="kt-select form-select form-select-sm form-select-solid mt-1"><option value="day">Ngày</option><option value="week">Tuần</option><option value="month">Tháng</option><option value="all">Tất cả</option></select></label>
@@ -911,15 +888,15 @@
                           </span>
                           <h2 class="kt-card-title text-base font-bold text-mono fs-5 fw-bold mb-0">Lịch quét kho nền</h2>
                         </div>
-                        <button id="schedules-refresh" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Cập nhật lịch</button>
+                        <button id="schedules-refresh" type="button" class="kt-btn kt-btn-sm kt-btn-icon kt-btn-outline secondary bt-compact-btn bt-icon-action-btn" aria-label="Cập nhật lịch" title="Cập nhật lịch">${ki("arrows-circle", "fs-4", 2)}</button>
                       </div>
                       <div class="kt-card-content card-body p-5 grid gap-3">
                         <p id="schedule-engine" class="hint text-xs text-muted-foreground mb-1 fs-8" role="status">Đang kiểm tra bộ lập lịch…</p>
                         <details class="rounded-lg border border-dashed border-input bg-muted/30 p-3.5 bt-schedule-details">
                           <summary class="text-sm font-semibold text-mono cursor-pointer fw-semibold fs-7">＋ Tạo / chỉnh lịch quét kho nền</summary>
-                          <form id="schedule-form" class="mt-3 pt-3 border-t border-border grid gap-3 border-top">
+                          <form id="schedule-form" autocomplete="off" class="mt-3 pt-3 border-t border-border grid gap-3 border-top">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 row g-2 mb-2">
-                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Tên lịch<input id="schedule-name" class="kt-input form-control form-control-sm form-control-solid mt-1" required maxlength="120" placeholder="Ví dụ: Phản hồi FPT Internet" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Tên lịch<input id="schedule-name" name="bt_web_schedule_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" required maxlength="120" placeholder="Ví dụ: Phản hồi FPT Internet" /></label>
                               <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Chế độ
                                 <select id="schedule-mode" class="kt-select form-select form-select-sm form-select-solid mt-1">
                                   <option value="topic">Tìm bài theo chủ đề</option>
@@ -927,10 +904,10 @@
                                 </select>
                               </label>
                               <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Nguồn theo dõi<select id="schedule-source" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
-                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground sm:col-span-2 col-md-6 fs-8">Chủ đề / từ khóa<input id="schedule-query" class="kt-input form-control form-control-sm form-control-solid mt-1" maxlength="250" required placeholder="Ví dụ: FPT Internet mất kết nối" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground sm:col-span-2 col-md-6 fs-8">Chủ đề / từ khóa<input id="schedule-query" name="bt_web_schedule_query" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" maxlength="250" required placeholder="Ví dụ: FPT Internet mất kết nối" /></label>
                               <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Thứ tự bài<select id="schedule-sort" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
                               <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Thời gian đăng<select id="schedule-time" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
-                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Subreddit<input id="schedule-community" class="kt-input form-control form-control-sm form-control-solid mt-1" disabled maxlength="32" placeholder="Ví dụ: aws" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Subreddit<input id="schedule-community" name="bt_web_schedule_community" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" disabled maxlength="32" placeholder="Ví dụ: aws" /></label>
                               <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Lặp lại sau
                                 <select id="schedule-interval" class="kt-select form-select form-select-sm form-select-solid mt-1">
                                   <option value="60">Mỗi giờ</option>
@@ -969,7 +946,7 @@
                         </span>
                         <h2 class="kt-card-title text-base font-bold text-mono fs-5 fw-bold mb-0">Hàng đợi gần đây</h2>
                       </div>
-                      <button id="refresh-runs" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Cập nhật</button>
+                      <button id="refresh-runs" type="button" class="kt-btn kt-btn-sm kt-btn-icon kt-btn-outline secondary bt-compact-btn bt-icon-action-btn" aria-label="Cập nhật hàng đợi" title="Cập nhật hàng đợi">${ki("arrows-circle", "fs-4", 2)}</button>
                     </div>
                     <div class="kt-card-content card-body p-5 min-w-0 bt-sources-queue-body">
                       <div id="run-list" class="min-w-0"></div>
@@ -1016,12 +993,12 @@
                       </div>
                       <div class="col-md-4">
                         <section class="panel kt-card card card-flush border h-full h-100">
-                          <div class="kt-card-content card-body p-4 grid gap-2.5 d-grid">
+                          <form id="bt-web-apikey-form" autocomplete="off" onsubmit="return false" class="kt-card-content card-body p-4 grid gap-2.5 d-grid">
                             <h4 class="text-sm font-bold text-mono fs-6 fw-bold mb-0">Kết nối bằng API Key</h4>
-                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground fs-8">API key (nếu server yêu cầu)<input id="api-key" type="password" autocomplete="off" class="kt-input form-control form-control-sm form-control-solid mt-1" /></label>
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground fs-8">API key (nếu server yêu cầu)<input id="api-key" name="bt_web_session_api_key" type="password" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" /></label>
                             <div><button id="connect" type="button" class="kt-btn kt-btn-sm kt-btn-outline w-full secondary w-100">Kết nối</button></div>
                             <p class="hint text-xs text-muted-foreground fs-8 mb-0">Key chỉ giữ trong bộ nhớ của tab hiện tại.</p>
-                          </div>
+                          </form>
                         </section>
                       </div>
                     </div>
@@ -1032,7 +1009,7 @@
               <!-- 8. Evidence Graph 2D/3D -->
               <section class="page-view" data-page="graph" hidden>
                 <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5 align-items-center gap-4">
-                  ${ki('abstract-26', 'fs-2tx text-primary flex-shrink-0', 2)}
+                  ${ki("abstract-26", "fs-2tx text-primary flex-shrink-0", 2)}
                   <div>
                     <div class="eyebrow fw-bold text-uppercase">MẠNG PHÂN TÍCH HỘI THOẠI 2D / 3D</div>
                     <h2 class="fs-3 fw-bold mb-1">Đồ thị bằng chứng</h2>
@@ -1080,7 +1057,7 @@
                     <summary class="card-header bt-analysis-card-head d-flex align-items-center justify-content-between gap-2 fw-bold fs-5">
                       <span class="d-inline-flex align-items-center gap-2">
                         <span class="symbol symbol-30px flex-shrink-0" aria-hidden="true">
-                          <span class="symbol-label bg-light-info text-info">${ki('graph-up', 'fs-4 text-info', 6)}</span>
+                          <span class="symbol-label bg-light-info text-info">${ki("graph-up", "fs-4 text-info", 6)}</span>
                         </span>
                         <span>Phân tích &amp; đồ thị</span>
                       </span>
@@ -1118,6 +1095,9 @@
 
               <!-- 13. Pricing & Checkout (mounted by demo10-bridges.js) -->
               <section class="page-view" data-page="pricing" id="demo10-pricing-page" hidden></section>
+
+              <!-- 14. Billing, Payment & Invoice 1 View + Transaction History (mounted by billing-invoices.js) -->
+              <section class="page-view" data-page="billing" id="demo10-billing-page" hidden></section>
             </main>
           </div>
 
@@ -1132,6 +1112,7 @@
               <a href="/dashboard" data-nav="dashboard" class="text-decoration-none" style="color:var(--bt-d10-muted)">Dashboard</a>
               <a href="/brands" data-nav="brands" class="text-decoration-none" style="color:var(--bt-d10-muted)">Thương hiệu</a>
               <a href="/pricing" data-nav="pricing" class="text-decoration-none" style="color:var(--bt-d10-muted)">Gói dịch vụ</a>
+              <a href="/billing" data-nav="billing" class="text-decoration-none" style="color:var(--bt-d10-muted)">Thanh toán &amp; Hóa đơn</a>
               <a href="/account" data-nav="account" class="text-decoration-none" style="color:var(--bt-d10-muted)">Tài khoản &amp; thông báo</a>
             </div>
           </footer>
@@ -1160,67 +1141,64 @@
     </aside>
     <!--end::Demo 10 Email Notifications Drawer-->
   `;
-
-  // --- Workspace Mode Switcher (Basic / Advanced) ---
   function modePrefKey() {
     const uid = window.businessSession?.user?.id;
-    return uid ? 'brandtracker.workspace-mode.v1.' + uid : null;
+    return uid ? "brandtracker.workspace-mode.v1." + uid : null;
   }
-
   function applyWorkspaceMode(mode, persist = false, bypassPolicy = false) {
     const features = window.BrandTrackerFeatures;
-    let next = mode === 'advanced' ? 'advanced' : 'basic';
+    let next = mode === "advanced" ? "advanced" : "basic";
     if (!bypassPolicy && features?.isLoaded?.()) {
       const policy = features.getModePolicy();
       if (policy?.allowUserModeSwitch === false) {
-        next = policy.defaultMode === 'advanced' ? 'advanced' : 'basic';
+        next = policy.defaultMode === "advanced" ? "advanced" : "basic";
         persist = false;
       }
     }
     document.documentElement.dataset.metronicMode = next;
     const key = modePrefKey();
     if (persist && key) {
-      try { localStorage.setItem(key, next); } catch {}
+      try {
+        localStorage.setItem(key, next);
+      } catch {
+      }
     }
-    document.querySelectorAll('[data-bt-mode]').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.btMode === next));
+    document.querySelectorAll("[data-bt-mode]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.btMode === next));
     });
-    window.dispatchEvent(new CustomEvent('brandtracker:mode-change', { detail: { mode: next } }));
+    window.dispatchEvent(new CustomEvent("brandtracker:mode-change", { detail: { mode: next } }));
   }
-
   window.BrandTrackerMode = Object.freeze({
-    get: () => document.documentElement.dataset.metronicMode || 'basic',
+    get: () => document.documentElement.dataset.metronicMode || "basic",
     set: (mode) => applyWorkspaceMode(mode, true, false),
     applyPolicyMode: (mode) => applyWorkspaceMode(mode, false, true),
-    toggle: () => applyWorkspaceMode((document.documentElement.dataset.metronicMode || 'basic') === 'advanced' ? 'basic' : 'advanced', true, false)
+    toggle: () => applyWorkspaceMode((document.documentElement.dataset.metronicMode || "basic") === "advanced" ? "basic" : "advanced", true, false)
   });
-
   window.BrandTrackerGoldenFlow = Object.freeze({
     collectManual(brand) {
       window.__btPrefillBrand = brand || null;
-      window.showPage?.('collect');
+      window.showPage?.("collect");
       setTimeout(() => {
-        const sel = document.getElementById('collection-brand');
-        const focusInput = document.getElementById('research-focus');
+        const sel = document.getElementById("collection-brand");
+        const focusInput = document.getElementById("research-focus");
         if (sel && brand?.id && [...sel.options].some((o) => o.value === brand.id)) {
           sel.value = brand.id;
-          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
         } else if (focusInput && brand?.name) {
           focusInput.value = brand.name;
-          focusInput.dispatchEvent(new Event('input', { bubbles: true }));
+          focusInput.dispatchEvent(new Event("input", { bubbles: true }));
         }
       }, 180);
     },
     setupAutoWatch(brand) {
       window.__btPrefillBrand = brand || null;
-      window.showPage?.('research');
+      window.showPage?.("research");
       setTimeout(() => {
-        window.dispatchEvent(new CustomEvent('brandtracker:prefill-watch', { detail: brand || {} }));
+        window.dispatchEvent(new CustomEvent("brandtracker:prefill-watch", { detail: brand || {} }));
       }, 200);
     }
   });
-
-  let lastModeKey = undefined;
+  let lastModeKey = void 0;
   function syncWorkspaceModeFromSession() {
     const key = modePrefKey();
     if (key === lastModeKey) return;
@@ -1230,153 +1208,193 @@
       applyWorkspaceMode(policy.defaultMode, false, true);
       return;
     }
-    let stored = policy?.defaultMode || 'basic';
+    let stored = policy?.defaultMode || "basic";
     try {
       const saved = key ? localStorage.getItem(key) : null;
-      if (saved === 'advanced' || saved === 'basic') stored = saved;
-    } catch {}
+      if (saved === "advanced" || saved === "basic") stored = saved;
+    } catch {
+    }
     applyWorkspaceMode(stored, false, false);
   }
-
-  document.querySelectorAll('[data-bt-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => applyWorkspaceMode(btn.dataset.btMode, true));
+  document.querySelectorAll("[data-bt-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => applyWorkspaceMode(btn.dataset.btMode, true));
   });
-
-  const srcToolsDlg = document.getElementById('bt-sources-tools-modal');
-  const openSrcToolsBtn = document.getElementById('bt-open-sources-tools-modal');
-  const closeSrcToolsBtn = document.getElementById('bt-close-sources-tools-modal');
+  const srcToolsDlg = document.getElementById("bt-sources-tools-modal");
+  const openSrcToolsBtn = document.getElementById("bt-open-sources-tools-modal");
+  const closeSrcToolsBtn = document.getElementById("bt-close-sources-tools-modal");
   if (srcToolsDlg && openSrcToolsBtn) {
-    openSrcToolsBtn.addEventListener('click', () => srcToolsDlg.showModal());
-    closeSrcToolsBtn?.addEventListener('click', () => srcToolsDlg.close());
-    srcToolsDlg.addEventListener('click', (ev) => {
+    openSrcToolsBtn.addEventListener("click", () => srcToolsDlg.showModal());
+    closeSrcToolsBtn?.addEventListener("click", () => srcToolsDlg.close());
+    srcToolsDlg.addEventListener("click", (ev) => {
       if (ev.target === srcToolsDlg) srcToolsDlg.close();
     });
   }
-
-  // --- Native Metronic Demo 10 Bootstrap Popover Helper (ki-duotone ki-information-5) ---
+  function bindPopoverEnhancements(node) {
+    if (!node || node.dataset.btPopoverBound === "1") return;
+    node.dataset.btPopoverBound = "1";
+    node.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const pop = window.bootstrap?.Popover?.getOrCreateInstance(node, { container: "body" });
+      if (!pop) return;
+      if (document.activeElement !== node) {
+        node.focus();
+        pop.show();
+      } else {
+        const isShown = Boolean(node.getAttribute("aria-describedby"));
+        if (isShown) {
+          pop.hide();
+          node.blur();
+        } else {
+          pop.show();
+        }
+      }
+    });
+    node.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        window.bootstrap?.Popover?.getInstance(node)?.hide();
+        node.blur();
+      } else if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        const pop = window.bootstrap?.Popover?.getOrCreateInstance(node, { container: "body" });
+        if (!pop) return;
+        const isShown = Boolean(node.getAttribute("aria-describedby"));
+        if (isShown) pop.hide();
+        else pop.show();
+      }
+    });
+  }
   function initMetronicPopovers(scope = document) {
     if (!window.bootstrap?.Popover) return;
     scope.querySelectorAll('[data-bs-toggle="popover"]').forEach((node) => {
       if (!window.bootstrap.Popover.getInstance(node)) {
-        new window.bootstrap.Popover(node);
+        new window.bootstrap.Popover(node, { container: "body" });
       }
+      bindPopoverEnhancements(node);
     });
   }
   initMetronicPopovers(document);
-  window.addEventListener('brandtracker:page', () => {
+  window.addEventListener("brandtracker:page", () => {
     document.querySelectorAll('[data-bs-toggle="popover"]').forEach((node) => {
       window.bootstrap?.Popover?.getInstance(node)?.hide();
     });
   });
-
-  window.btMetronicPopover = function btMetronicPopover(content, placement = 'right') {
-    const span = document.createElement('span');
-    span.className = 'lh-1 ms-1 d-inline-flex align-items-center cursor-pointer';
+  window.btDisposePopovers = function btDisposePopovers(scope) {
+    if (!scope || !window.bootstrap?.Popover) return;
+    scope.querySelectorAll('[data-bs-toggle="popover"]').forEach((node) => {
+      const inst = window.bootstrap.Popover.getInstance(node);
+      if (inst) {
+        inst.hide();
+        inst.dispose();
+      }
+    });
+  };
+  window.btMetronicPopover = function btMetronicPopover(content, placement = "right", options = null) {
+    const opts = options && typeof options === "object" ? options : {};
+    const span = document.createElement("span");
+    const inverse = Boolean(opts.inverse);
+    span.className = `lh-1 ms-1 d-inline-flex align-items-center justify-content-center cursor-pointer bt-info-popover-trigger${inverse ? " bt-info-popover-trigger--inverse" : ""}`;
     span.tabIndex = 0;
-    span.setAttribute('data-bs-toggle', 'popover');
-    span.setAttribute('data-bs-trigger', 'hover focus');
-    span.setAttribute('data-bs-placement', placement);
-    span.setAttribute('data-bs-content', String(content || ''));
-    span.innerHTML = '<i class="ki-duotone ki-information-5 text-gray-500 fs-6"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>';
-    if (window.bootstrap?.Popover) new window.bootstrap.Popover(span);
+    span.setAttribute("role", "button");
+    span.setAttribute("aria-label", opts.ariaLabel || "Xem giải thích");
+    span.setAttribute("data-bs-toggle", "popover");
+    span.setAttribute("data-bs-trigger", "hover focus");
+    span.setAttribute("data-bs-placement", placement);
+    span.setAttribute("data-bs-content", String(content || ""));
+    const iconTone = inverse ? "text-white opacity-75" : "text-gray-500";
+    span.innerHTML = `<i class="ki-duotone ki-information-5 ${iconTone} fs-6" aria-hidden="true"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>`;
+    if (window.bootstrap?.Popover) {
+      new window.bootstrap.Popover(span, { container: "body", trigger: "hover focus" });
+    }
+    bindPopoverEnhancements(span);
     return span;
   };
-
-  // --- Dynamic Breadcrumb, Aside Active State & User Footer Sync ---
   const sectionLabels = {
-    dashboard: 'Dashboards',
-    brands: 'Không gian làm việc',
-    cases: 'Không gian làm việc',
-    collection: 'Theo dõi & thu thập',
-    feedback: 'Phản hồi',
-    analysis: 'Phân tích',
-    account: 'Tài khoản & dịch vụ',
-    admin: 'Quản trị hệ thống'
+    dashboard: "Dashboards",
+    brands: "Không gian làm việc",
+    cases: "Không gian làm việc",
+    collection: "Theo dõi & thu thập",
+    feedback: "Phản hồi",
+    analysis: "Phân tích",
+    account: "Tài khoản & dịch vụ",
+    admin: "Quản trị hệ thống"
   };
-
   function syncShellState() {
     syncWorkspaceModeFromSession();
-    const routeName = document.body.dataset.workspaceRoute || 'brands';
-    const resolved = window.BrandTrackerRoutes?.resolve(routeName) || { route: routeName, section: 'brands', title: 'Thương hiệu' };
-    const titleEl = document.getElementById('studio-route-title');
+    const routeName = document.body.dataset.workspaceRoute || "brands";
+    const resolved = window.BrandTrackerRoutes?.resolve(routeName) || { route: routeName, section: "brands", title: "Thương hiệu" };
+    const titleEl = document.getElementById("studio-route-title");
     if (titleEl && resolved.title) titleEl.textContent = resolved.title;
-    const secEl = document.getElementById('bt-breadcrumb-section');
-    const curEl = document.getElementById('bt-breadcrumb-current');
-    if (secEl) secEl.textContent = sectionLabels[resolved.section] || 'Không gian làm việc';
-    if (curEl) curEl.textContent = resolved.title || 'BrandTracker';
-
+    const secEl = document.getElementById("bt-breadcrumb-section");
+    const curEl = document.getElementById("bt-breadcrumb-current");
+    if (secEl) secEl.textContent = sectionLabels[resolved.section] || "Không gian làm việc";
+    if (curEl) curEl.textContent = resolved.title || "BrandTracker";
     const ctaMap = {
-      dashboard: [['/collect', 'collect', 'cloud-download', 2, 'Thu thập mới'], ['/brands', 'brands', 'shop', 5, 'Danh bạ thương hiệu']],
-      launcher: [['/collect', 'collect', 'cloud-download', 2, 'Thu thập mới'], ['/dashboard', 'dashboard', 'element-11', 4, 'Vào Dashboard']],
-      brands: [['/collect', 'collect', 'cloud-download', 2, 'Thu thập mới'], ['/crm', 'crm', 'check-square', 2, 'Hồ sơ vấn đề CRM']],
-      crm: [['/brands', 'brands', 'shop', 5, 'Danh bạ thương hiệu'], ['/dashboard', 'dashboard', 'calendar-8', 6, 'Lịch hạn xử lý']],
-      research: [['/collect', 'collect', 'cloud-download', 2, 'Thu thập thủ công'], ['/brands', 'brands', 'shop', 5, 'Danh bạ thương hiệu']],
-      collect: [['/research', 'research', 'shield-search', 2, 'Theo dõi tự động'], ['/conversations', 'conversations', 'message-text-2', 3, 'Thư viện phản hồi']],
-      collected: [['/collect', 'collect', 'cloud-download', 2, 'Thu thập lượt mới'], ['/explore', 'explore', 'chart-simple-2', 4, 'Phân tích & Insight']],
-      sources: [['/collect', 'collect', 'cloud-download', 2, 'Thu thập mới'], ['/research', 'research', 'shield-search', 2, 'Theo dõi tự động']],
-      audiences: [['/conversations', 'conversations', 'message-text-2', 3, 'Thư viện phản hồi'], ['/explore', 'explore', 'chart-simple-2', 4, 'Phân tích kho']],
-      conversations: [['/collect', 'collect', 'cloud-download', 2, 'Thu thập bài mới'], ['/explore', 'explore', 'chart-simple-2', 4, 'Phân tích & Insight']],
-      thread: [['/conversations', 'conversations', 'message-text-2', 3, 'Về thư viện'], ['/crm', 'crm', 'check-square', 2, 'Hồ sơ vấn đề CRM']],
-      explore: [['/conversations', 'conversations', 'message-text-2', 3, 'Thư viện phản hồi'], ['/crm', 'crm', 'check-square', 2, 'Xử lý trên CRM']],
-      problems: [['/research', 'research', 'shield-search', 2, 'Lưu sổ theo dõi'], ['/crm', 'crm', 'check-square', 2, 'Xử lý trên CRM']],
-      graph: [['/conversations', 'conversations', 'message-text-2', 3, 'Chọn hội thoại'], ['/problems', 'problems', 'chart-simple-2', 4, 'Báo cáo Insight']],
-      pricing: [['/account', 'account', 'user-square', 3, 'Tài khoản của tôi'], ['/dashboard', 'dashboard', 'element-11', 4, 'Vào Dashboard']],
-      account: [['/pricing', 'pricing', 'wallet', 4, 'Xem gói dịch vụ'], ['/dashboard', 'dashboard', 'element-11', 4, 'Vào Dashboard']]
+      dashboard: [["/collect", "collect", "cloud-download", 2, "Thu thập mới"], ["/brands", "brands", "shop", 5, "Danh bạ thương hiệu"]],
+      launcher: [["/collect", "collect", "cloud-download", 2, "Thu thập mới"], ["/dashboard", "dashboard", "element-11", 4, "Vào Dashboard"]],
+      brands: [["/collect", "collect", "cloud-download", 2, "Thu thập mới"], ["/crm", "crm", "check-square", 2, "Hồ sơ vấn đề CRM"]],
+      crm: [["/brands", "brands", "shop", 5, "Danh bạ thương hiệu"], ["/dashboard", "dashboard", "calendar-8", 6, "Lịch hạn xử lý"]],
+      research: [["/collect", "collect", "cloud-download", 2, "Thu thập thủ công"], ["/brands", "brands", "shop", 5, "Danh bạ thương hiệu"]],
+      collect: [["/research", "research", "shield-search", 2, "Theo dõi tự động"], ["/conversations", "conversations", "message-text-2", 3, "Thư viện phản hồi"]],
+      collected: [["/collect", "collect", "cloud-download", 2, "Thu thập lượt mới"], ["/explore", "explore", "chart-simple-2", 4, "Phân tích & Insight"]],
+      sources: [["/collect", "collect", "cloud-download", 2, "Thu thập mới"], ["/research", "research", "shield-search", 2, "Theo dõi tự động"]],
+      audiences: [["/conversations", "conversations", "message-text-2", 3, "Thư viện phản hồi"], ["/explore", "explore", "chart-simple-2", 4, "Phân tích kho"]],
+      conversations: [["/collect", "collect", "cloud-download", 2, "Thu thập bài mới"], ["/explore", "explore", "chart-simple-2", 4, "Phân tích & Insight"]],
+      thread: [["/conversations", "conversations", "message-text-2", 3, "Về thư viện"], ["/crm", "crm", "check-square", 2, "Hồ sơ vấn đề CRM"]],
+      explore: [["/conversations", "conversations", "message-text-2", 3, "Thư viện phản hồi"], ["/crm", "crm", "check-square", 2, "Xử lý trên CRM"]],
+      problems: [["/research", "research", "shield-search", 2, "Lưu sổ theo dõi"], ["/crm", "crm", "check-square", 2, "Xử lý trên CRM"]],
+      graph: [["/conversations", "conversations", "message-text-2", 3, "Chọn hội thoại"], ["/problems", "problems", "chart-simple-2", 4, "Báo cáo Insight"]],
+      pricing: [["/billing", "billing", "bill", 6, "Hóa đơn & lịch sử"], ["/dashboard", "dashboard", "element-11", 4, "Vào Dashboard"]],
+      billing: [["/pricing", "pricing", "wallet", 4, "Nâng cấp gói"], ["/account", "account", "user-square", 3, "Tài khoản của tôi"]],
+      account: [["/billing", "billing", "bill", 6, "Hóa đơn & lịch sử"], ["/pricing", "pricing", "wallet", 4, "Xem gói dịch vụ"]]
     };
     const [secCta, priCta] = ctaMap[resolved.route] || ctaMap.dashboard;
-    const secBtn = document.getElementById('bt-toolbar-secondary');
-    const priBtn = document.getElementById('bt-toolbar-primary');
+    const secBtn = document.getElementById("bt-toolbar-secondary");
+    const priBtn = document.getElementById("bt-toolbar-primary");
     if (secBtn && secCta) {
       secBtn.href = secCta[0];
       secBtn.dataset.nav = secCta[1];
-      secBtn.innerHTML = `${ki(secCta[2], 'fs-4 me-1', secCta[3])}<span>${secCta[4]}</span>`;
+      secBtn.innerHTML = `${ki(secCta[2], "fs-4 me-1", secCta[3])}<span>${secCta[4]}</span>`;
     }
     if (priBtn && priCta) {
       priBtn.href = priCta[0];
       priBtn.dataset.nav = priCta[1];
-      priBtn.innerHTML = `${ki(priCta[2], 'fs-4 me-1 text-white', priCta[3])}<span>${priCta[4]}</span>`;
+      priBtn.innerHTML = `${ki(priCta[2], "fs-4 me-1 text-white", priCta[3])}<span>${priCta[4]}</span>`;
     }
-
-    const dashLink = document.getElementById('bt-aside-dashboard-link');
-    const launchLink = document.getElementById('bt-aside-launcher-link');
-    if (dashLink) dashLink.classList.toggle('active', resolved.route === 'dashboard');
-    if (launchLink) launchLink.classList.toggle('active', resolved.route === 'launcher');
-
-    // Sync active state on all Accordion sub-items (.menu-sub .menu-link) & auto-open active parent accordion
-    document.querySelectorAll('#kt_aside_menu_wrapper .menu-sub .menu-link[data-nav]').forEach((item) => {
+    const dashLink = document.getElementById("bt-aside-dashboard-link");
+    const launchLink = document.getElementById("bt-aside-launcher-link");
+    if (dashLink) dashLink.classList.toggle("active", resolved.route === "dashboard");
+    if (launchLink) launchLink.classList.toggle("active", resolved.route === "launcher");
+    document.querySelectorAll("#kt_aside_menu_wrapper .menu-sub .menu-link[data-nav]").forEach((item) => {
       const match = item.dataset.nav === resolved.route;
-      item.classList.toggle('active', match);
-      item.classList.toggle('is-active', match);
+      item.classList.toggle("active", match);
+      item.classList.toggle("is-active", match);
     });
-    document.querySelectorAll('#kt_aside_menu_wrapper [data-bt-accordion]').forEach((acc) => {
+    document.querySelectorAll("#kt_aside_menu_wrapper [data-bt-accordion]").forEach((acc) => {
       const key = acc.dataset.btAccordion;
       const isHere = key === resolved.section;
-      acc.classList.toggle('here', isHere);
+      acc.classList.toggle("here", isHere);
       if (isHere) {
-        acc.classList.add('show');
-        acc.querySelector(':scope > .menu-sub')?.classList.add('show');
-        const btn = acc.querySelector('[data-bt-acc-trigger]');
-        if (btn) btn.setAttribute('aria-expanded', 'true');
+        acc.classList.add("show");
+        acc.querySelector(":scope > .menu-sub")?.classList.add("show");
+        const btn = acc.querySelector("[data-bt-acc-trigger]");
+        if (btn) btn.setAttribute("aria-expanded", "true");
       }
     });
-
     const u = window.businessSession?.user;
-    const isAdmin = u?.role === 'Admin';
+    const isAdmin = u?.role === "Admin";
     const isAdminOrLocal = isAdmin || window.businessSession?.enabled === false;
-    const isGuestAuthOrLanding = resolved.route === 'landing'
-      || (resolved.route === 'account' && !u && window.businessSession?.enabled !== false);
-    document.body.classList.toggle('bt-public-fullbleed', isGuestAuthOrLanding);
-    document.body.dataset.authState = u ? 'authenticated' : 'guest';
-    const nameEl = document.getElementById('bt-aside-user-name');
-    const roleEl = document.getElementById('bt-aside-user-role');
-    const monoEl = document.getElementById('bt-aside-user-monogram');
-    const notifBtn = document.getElementById('bt-notifications-trigger');
-    const widgetsNav = document.getElementById('admin-widgets-nav');
-    const adminAcc = document.getElementById('bt-admin-accordion');
-
-    if (nameEl) nameEl.textContent = u ? u.name : 'Khách truy cập';
-    if (roleEl) roleEl.textContent = u ? (isAdmin ? 'Quản trị viên' : u.email || 'Tài khoản nghiên cứu') : 'Đăng nhập để lưu hồ sơ';
-    if (monoEl) monoEl.textContent = u?.name ? (u.name.trim()[0] || 'U').toUpperCase() : 'BT';
+    const isGuestAuthOrLanding = resolved.route === "landing" || resolved.route === "account" && !u && window.businessSession?.enabled !== false;
+    document.body.classList.toggle("bt-public-fullbleed", isGuestAuthOrLanding);
+    document.body.dataset.authState = u ? "authenticated" : "guest";
+    const nameEl = document.getElementById("bt-aside-user-name");
+    const roleEl = document.getElementById("bt-aside-user-role");
+    const monoEl = document.getElementById("bt-aside-user-monogram");
+    const notifBtn = document.getElementById("bt-notifications-trigger");
+    const widgetsNav = document.getElementById("admin-widgets-nav");
+    const adminAcc = document.getElementById("bt-admin-accordion");
+    if (nameEl) nameEl.textContent = u ? u.name : "Khách truy cập";
+    if (roleEl) roleEl.textContent = u ? isAdmin ? "Quản trị viên" : u.email || "Tài khoản nghiên cứu" : "Đăng nhập để lưu hồ sơ";
+    if (monoEl) monoEl.textContent = u?.name ? (u.name.trim()[0] || "U").toUpperCase() : "BT";
     if (notifBtn) notifBtn.hidden = !u?.id;
     if (widgetsNav) widgetsNav.hidden = !isAdmin;
     if (adminAcc) adminAcc.hidden = !isAdmin;
@@ -1388,71 +1406,63 @@
     });
     window.BrandTrackerFeatures?.applyDomVisibility?.();
   }
-
-  // Interactive Sidebar Accordion Toggle (Metronic Demo 10 menu-accordion show/hide)
-  const asideWrapper = document.getElementById('kt_aside_menu_wrapper');
+  const asideWrapper = document.getElementById("kt_aside_menu_wrapper");
   function toggleAccordion(trigger) {
-    const acc = trigger?.closest('[data-bt-accordion]');
+    const acc = trigger?.closest("[data-bt-accordion]");
     if (!acc) return;
-    const sub = acc.querySelector(':scope > .menu-sub');
-    const willOpen = !acc.classList.contains('show');
-    acc.classList.toggle('show', willOpen);
-    acc.classList.toggle('hover', willOpen);
-    if (sub) sub.classList.toggle('show', willOpen);
-    trigger.setAttribute('aria-expanded', String(willOpen));
+    const sub = acc.querySelector(":scope > .menu-sub");
+    const willOpen = !acc.classList.contains("show");
+    acc.classList.toggle("show", willOpen);
+    acc.classList.toggle("hover", willOpen);
+    if (sub) sub.classList.toggle("show", willOpen);
+    trigger.setAttribute("aria-expanded", String(willOpen));
   }
-  asideWrapper?.addEventListener('click', (ev) => {
-    const trigger = ev.target.closest('[data-bt-acc-trigger]');
+  asideWrapper?.addEventListener("click", (ev) => {
+    const trigger = ev.target.closest("[data-bt-acc-trigger]");
     if (trigger) {
       ev.preventDefault();
       ev.stopPropagation();
       toggleAccordion(trigger);
     }
   });
-  asideWrapper?.addEventListener('keydown', (ev) => {
-    const trigger = ev.target.closest('[data-bt-acc-trigger]');
-    if (trigger && (ev.key === 'Enter' || ev.key === ' ')) {
+  asideWrapper?.addEventListener("keydown", (ev) => {
+    const trigger = ev.target.closest("[data-bt-acc-trigger]");
+    if (trigger && (ev.key === "Enter" || ev.key === " ")) {
       ev.preventDefault();
       toggleAccordion(trigger);
     }
   });
-
-  // --- Email Notifications Drawer (with AbortController, Retry & Owner Fencing) ---
-  const notifStateLabels = new Map([
-    ['Pending', 'Chờ gửi'],
-    ['Sending', 'Đang gửi'],
-    ['Sent', 'SMTP đã nhận'],
-    ['Failed', 'Gửi thất bại'],
-    ['Unknown', 'Chưa xác định đã gửi'],
-    ['Cancelled', 'Đã hủy'],
-    ['Expired', 'Hết hạn']
+  const notifStateLabels = /* @__PURE__ */ new Map([
+    ["Pending", "Chờ gửi"],
+    ["Sending", "Đang gửi"],
+    ["Sent", "SMTP đã nhận"],
+    ["Failed", "Gửi thất bại"],
+    ["Unknown", "Chưa xác định đã gửi"],
+    ["Cancelled", "Đã hủy"],
+    ["Expired", "Hết hạn"]
   ]);
-  const notifTimeFmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+  const notifTimeFmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
   let notifAbort = null, notifOpener = null;
-
   function activeOwnerId() {
     return window.businessSession?.user?.id || null;
   }
-
   function closeNotificationsDrawer(restoreFocus = true) {
     notifAbort?.abort();
     notifAbort = null;
-    const drawer = document.getElementById('bt-notifications-drawer');
-    const backdrop = document.getElementById('bt-notifications-backdrop');
-    const body = document.getElementById('bt-notifications-body');
+    const drawer = document.getElementById("bt-notifications-drawer");
+    const backdrop = document.getElementById("bt-notifications-backdrop");
+    const body = document.getElementById("bt-notifications-body");
     if (drawer) drawer.hidden = true;
     if (backdrop) backdrop.hidden = true;
     if (body) body.replaceChildren();
     if (restoreFocus && notifOpener?.isConnected && !notifOpener.hidden) notifOpener.focus();
   }
-
   async function loadNotificationHistory(owner) {
     notifAbort?.abort();
     const ctrl = new AbortController();
     notifAbort = ctrl;
-    const body = document.getElementById('bt-notifications-body');
+    const body = document.getElementById("bt-notifications-body");
     if (!body) return;
-
     body.innerHTML = `
       <div class="p-5 d-grid gap-3" role="status">
         <span class="visually-hidden">Đang tải thông báo email</span>
@@ -1460,56 +1470,51 @@
         <div class="placeholder-glow"><span class="placeholder col-10 rounded py-4"></span></div>
       </div>
     `;
-
     try {
-      const res = await fetch('/api/account/notifications/history', {
-        credentials: 'same-origin',
-        cache: 'no-store',
+      const res = await fetch("/api/account/notifications/history", {
+        credentials: "same-origin",
+        cache: "no-store",
         signal: ctrl.signal
       });
-      if (!res.ok) throw new Error('Email history unavailable');
+      if (!res.ok) throw new Error("Email history unavailable");
       const items = await res.json();
-      if (!Array.isArray(items) || !items.every((it) => it && typeof it === 'object' && ['id', 'subject', 'state', 'createdUtc'].every((k) => typeof it[k] === 'string'))) {
-        throw new Error('Invalid email history');
+      if (!Array.isArray(items) || !items.every((it) => it && typeof it === "object" && ["id", "subject", "state", "createdUtc"].every((k) => typeof it[k] === "string"))) {
+        throw new Error("Invalid email history");
       }
       if (ctrl.signal.aborted || activeOwnerId() !== owner) return;
-
       body.replaceChildren();
       if (!items.length) {
-        const empty = document.createElement('p');
-        empty.setAttribute('role', 'status');
-        empty.className = 'p-6 text-center mb-0';
-        empty.textContent = 'Chưa có thông báo email.';
+        const empty = document.createElement("p");
+        empty.setAttribute("role", "status");
+        empty.className = "p-6 text-center mb-0";
+        empty.textContent = "Chưa có thông báo email.";
         body.appendChild(empty);
         return;
       }
-
-      const ul = document.createElement('ul');
-      ul.setAttribute('aria-label', 'Lịch sử thông báo email');
-      ul.className = 'list-unstyled m-0 p-0';
+      const ul = document.createElement("ul");
+      ul.setAttribute("aria-label", "Lịch sử thông báo email");
+      ul.className = "list-unstyled m-0 p-0";
       for (const item of items) {
-        const li = document.createElement('li');
-        li.className = 'd-flex gap-3 px-5 py-4 border-bottom';
-        const iconWrap = document.createElement('span');
-        iconWrap.className = 'symbol symbol-40px flex-shrink-0';
-        iconWrap.innerHTML = `<span class="symbol-label bg-light-primary">${ki('sms', 'fs-3 text-primary', 2)}</span>`;
-
-        const content = document.createElement('div');
-        content.className = 'min-w-0 d-grid gap-1';
-        const subj = document.createElement('div');
-        subj.className = 'fw-semibold text-break';
+        const li = document.createElement("li");
+        li.className = "d-flex gap-3 px-5 py-4 border-bottom";
+        const iconWrap = document.createElement("span");
+        iconWrap.className = "symbol symbol-40px flex-shrink-0";
+        iconWrap.innerHTML = `<span class="symbol-label bg-light-primary">${ki("sms", "fs-3 text-primary", 2)}</span>`;
+        const content = document.createElement("div");
+        content.className = "min-w-0 d-grid gap-1";
+        const subj = document.createElement("div");
+        subj.className = "fw-semibold text-break";
         subj.textContent = item.subject;
-        const badge = document.createElement('span');
-        badge.className = 'badge badge-light w-fit';
-        badge.style.width = 'fit-content';
-        badge.textContent = notifStateLabels.get(item.state) || 'Trạng thái chưa xác định';
+        const badge = document.createElement("span");
+        badge.className = "badge badge-light w-fit";
+        badge.style.width = "fit-content";
+        badge.textContent = notifStateLabels.get(item.state) || "Trạng thái chưa xác định";
         content.append(subj, badge);
-
         if (Number.isFinite(Date.parse(item.createdUtc))) {
-          const time = document.createElement('time');
+          const time = document.createElement("time");
           time.dateTime = item.createdUtc;
-          time.style.fontSize = '12px';
-          time.style.color = 'var(--bt-d10-muted)';
+          time.style.fontSize = "12px";
+          time.style.color = "var(--bt-d10-muted)";
           time.textContent = notifTimeFmt.format(new Date(item.createdUtc));
           content.appendChild(time);
         }
@@ -1520,48 +1525,44 @@
     } catch {
       if (ctrl.signal.aborted || activeOwnerId() !== owner) return;
       body.replaceChildren();
-      const wrap = document.createElement('div');
-      wrap.className = 'p-5 d-grid gap-3';
-      const alertEl = document.createElement('div');
-      alertEl.setAttribute('role', 'alert');
-      alertEl.className = 'alert alert-danger mb-0';
-      alertEl.textContent = 'Chưa tải được thông báo email.';
-      const retryBtn = document.createElement('button');
-      retryBtn.type = 'button';
-      retryBtn.className = 'btn btn-light';
-      retryBtn.style.minHeight = '44px';
-      retryBtn.textContent = 'Thử lại';
+      const wrap = document.createElement("div");
+      wrap.className = "p-5 d-grid gap-3";
+      const alertEl = document.createElement("div");
+      alertEl.setAttribute("role", "alert");
+      alertEl.className = "alert alert-danger mb-0";
+      alertEl.textContent = "Chưa tải được thông báo email.";
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn btn-light";
+      retryBtn.style.minHeight = "44px";
+      retryBtn.textContent = "Thử lại";
       retryBtn.onclick = () => loadNotificationHistory(owner);
       wrap.append(alertEl, retryBtn);
       body.appendChild(wrap);
     }
   }
-
   function openNotificationsDrawer() {
     const owner = activeOwnerId();
     if (!owner) return;
     notifOpener = document.activeElement;
-    const drawer = document.getElementById('bt-notifications-drawer');
-    const backdrop = document.getElementById('bt-notifications-backdrop');
+    const drawer = document.getElementById("bt-notifications-drawer");
+    const backdrop = document.getElementById("bt-notifications-backdrop");
     if (backdrop) backdrop.hidden = false;
     if (drawer) drawer.hidden = false;
-    document.getElementById('bt-notifications-close')?.focus();
+    document.getElementById("bt-notifications-close")?.focus();
     void loadNotificationHistory(owner);
   }
-
-  document.getElementById('bt-notifications-trigger')?.addEventListener('click', openNotificationsDrawer);
-  document.getElementById('bt-notifications-close')?.addEventListener('click', () => closeNotificationsDrawer(true));
-  document.getElementById('bt-notifications-backdrop')?.addEventListener('click', () => closeNotificationsDrawer(true));
-  document.getElementById('bt-notifications-settings-link')?.addEventListener('click', () => closeNotificationsDrawer(false));
-
-  document.addEventListener('keydown', (e) => {
-    const drawer = document.getElementById('bt-notifications-drawer');
-    if (e.key === 'Escape' && drawer && !drawer.hidden) {
+  document.getElementById("bt-notifications-trigger")?.addEventListener("click", openNotificationsDrawer);
+  document.getElementById("bt-notifications-close")?.addEventListener("click", () => closeNotificationsDrawer(true));
+  document.getElementById("bt-notifications-backdrop")?.addEventListener("click", () => closeNotificationsDrawer(true));
+  document.getElementById("bt-notifications-settings-link")?.addEventListener("click", () => closeNotificationsDrawer(false));
+  document.addEventListener("keydown", (e) => {
+    const drawer = document.getElementById("bt-notifications-drawer");
+    if (e.key === "Escape" && drawer && !drawer.hidden) {
       e.preventDefault();
       closeNotificationsDrawer(true);
     }
   });
-
   let knownNotifOwner = activeOwnerId();
   const handleSessionOrPage = () => {
     const nextOwner = activeOwnerId();
@@ -1571,8 +1572,7 @@
     }
     syncShellState();
   };
-
-  window.addEventListener('brandtracker:page', handleSessionOrPage);
-  window.addEventListener('brandtracker:session-changed', handleSessionOrPage);
+  window.addEventListener("brandtracker:page", handleSessionOrPage);
+  window.addEventListener("brandtracker:session-changed", handleSessionOrPage);
   syncShellState();
 })();

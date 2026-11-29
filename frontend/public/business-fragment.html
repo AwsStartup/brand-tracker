@@ -22,7 +22,7 @@
         </div>
       </div>
       <div id="bt-v95-readiness-pills" class="flex flex-wrap gap-1.5"></div>
-      <p id="admin-readiness" class="text-xs text-secondary-foreground leading-relaxed"></p>
+      <p id="admin-readiness" class="text-xs text-secondary-foreground leading-relaxed" hidden></p>
     </div>
     <div class="kt-card-footer justify-between flex-wrap gap-2 py-3">
       <button type="button" id="bt-overview-open-cms" class="kt-btn kt-btn-sm kt-btn-primary">
@@ -162,7 +162,7 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <button id="install-plan-templates" type="button" class="kt-btn kt-btn-sm kt-btn-outline bg-background">
-        Thêm 3 gói đề xuất ở dạng nháp
+        Thêm 3 gói đề xuất
       </button>
       <button id="install-business-template" type="button" class="kt-btn kt-btn-sm kt-btn-primary">
         Thêm mẫu gói Business Team (5 ghế)
@@ -234,7 +234,7 @@
           </div>
         </div>
         <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border bg-muted/30 cursor-pointer">
-          <input name="published" type="checkbox" class="kt-switch">
+          <input name="published" type="checkbox" class="kt-switch" checked>
           <span class="text-sm font-medium text-foreground">Mở bán gói này trên trang Bảng giá</span>
         </label>
       </div>
@@ -335,7 +335,7 @@
   <div class="kt-card-content grid gap-5">
     <div id="admin-discounts" class="grid gap-2.5"></div>
     <form id="discount-form" class="grid gap-4 pt-4 border-t border-border">
-      <h3 class="text-sm font-bold text-mono">Tạo mã ưu đãi ở dạng nháp</h3>
+      <h3 class="text-sm font-bold text-mono">Tạo mã ưu đãi mới</h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         <div class="grid gap-1.5">
           <label for="bt-disc-code" class="kt-form-label font-semibold text-mono">Mã ưu đãi</label>
@@ -377,7 +377,7 @@
           <input name="firstPurchaseOnly" type="checkbox" class="kt-switch" checked>
           <span class="text-sm font-medium text-foreground">Chỉ áp dụng lần thanh toán đầu tiên</span>
         </label>
-        <button class="kt-btn kt-btn-primary">Lưu mã nháp</button>
+        <button class="kt-btn kt-btn-primary">Lưu mã ưu đãi</button>
       </div>
     </form>
   </div>

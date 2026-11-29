@@ -1,0 +1,293 @@
+/* ==========================================================================
+   BrandTracker · Unified Skeleton Screen, Shimmer Sweep & 240ms Fade-In
+   Synchronized across Metronic v8.2.0 (Web Product) & v9.5.0 (Admin Portal)
+   Supports Light Mode, Dark Mode, Zero-CLS Geometry & Reduced Motion
+   ========================================================================== */
+
+:root {
+  --bt-skel-base: #e6ecf5;
+  --bt-skel-base-subtle: #eef2f8;
+  --bt-skel-shimmer: rgba(255, 255, 255, 0.78);
+  --bt-skel-surface: #ffffff;
+  --bt-skel-border: #dce3ee;
+}
+
+:root[data-theme="dark"],
+.dark,
+[data-bs-theme="dark"]:not([data-theme="light"]),
+.bt-admin-shell[data-theme="dark"] {
+  --bt-skel-base: #24283b;
+  --bt-skel-base-subtle: #1e2233;
+  --bt-skel-shimmer: rgba(255, 255, 255, 0.085);
+  --bt-skel-surface: #1b1d2b;
+  --bt-skel-border: #2c3047;
+}
+
+@keyframes bt-shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes bt-content-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bt-skel-block {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bt-skel-base);
+  border-radius: 6px;
+  isolation: isolate;
+}
+
+.bt-skel-block::after,
+.wm-skeleton-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--bt-skel-shimmer) 48%,
+    transparent 100%
+  );
+  animation: bt-shimmer-sweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.wm-skeleton-line {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bt-skel-base) !important;
+}
+
+.bt-skel-circle {
+  border-radius: 9999px !important;
+}
+
+.bt-skel-pill {
+  border-radius: 9999px !important;
+}
+
+.bt-skel-card {
+  background-color: var(--bt-skel-surface);
+  border: 1px solid var(--bt-skel-border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.bt-fade-in {
+  animation: bt-content-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-skel-block::after,
+  .wm-skeleton-line::after {
+    animation: none !important;
+    transform: none !important;
+    background: none !important;
+  }
+  .bt-fade-in {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   ZERO-FLASH F5 BOOT ISOLATION (Prevents User UI Flash on /admin & Auth Race)
+   ========================================================================== */
+
+/* 1. When booting directly into /admin or /admin/* (before AdminShell mounts):
+      Immediately apply Obsidian #13141c background and hide ALL Web Product chrome */
+html[data-bt-boot-surface="admin"] body {
+  background-color: #13141c !important;
+  margin: 0 !important;
+}
+
+html[data-bt-boot-surface="admin"] #studio-sidebar,
+html[data-bt-boot-surface="admin"] #kt_header,
+html[data-bt-boot-surface="admin"] #kt_toolbar,
+html[data-bt-boot-surface="admin"] #kt_footer,
+html[data-bt-boot-surface="admin"] > .studio-toolbar,
+html[data-bt-boot-surface="admin"] #workspace-context-nav,
+html[data-bt-boot-surface="admin"] #studio-backdrop,
+html[data-bt-boot-surface="admin"] #bt-global-announcement-banner,
+html[data-bt-boot-surface="admin"] #message,
+html[data-bt-boot-surface="admin"] .page-view:not([data-page="admin"]) {
+  display: none !important;
+}
+
+html[data-bt-boot-surface="admin"] .bt-d10-shell,
+html[data-bt-boot-surface="admin"] .bt-d10-body,
+html[data-bt-boot-surface="admin"] .bt-d10-wrapper,
+html[data-bt-boot-surface="admin"] #kt_content,
+html[data-bt-boot-surface="admin"] #main {
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+/* Instant Metronic v9.5 Admin Boot Skeleton (visible ONLY until AdminShell mounts) */
+#bt-admin-boot-skeleton {
+  display: none;
+}
+
+html[data-bt-boot-surface="admin"] body:not(.bt-admin-active) #bt-admin-boot-skeleton {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background-color: #13141c;
+  box-sizing: border-box;
+}
+
+.bt-admin-boot-aside {
+  width: 270px;
+  flex-shrink: 0;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-color: #13141c;
+}
+
+@media (max-width: 1023.98px) {
+  .bt-admin-boot-aside {
+    display: none;
+  }
+}
+
+.bt-admin-boot-aside .bt-skel-block {
+  --bt-skel-base: #222533;
+  --bt-skel-shimmer: rgba(255, 255, 255, 0.08);
+}
+
+.bt-admin-boot-main {
+  flex: 1;
+  min-width: 0;
+  margin: 10px 10px 10px 0;
+  border-radius: 14px;
+  background-color: var(--bt-skel-surface);
+  border: 1px solid var(--bt-skel-border);
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 1023.98px) {
+  .bt-admin-boot-main {
+    margin: 0;
+    border-radius: 0;
+    padding: 16px;
+  }
+}
+
+/* 2. When booting a protected Workspace route while /api/account/me is still in-flight:
+      Hide unverified static page views and show layout-matched Workspace Skeleton */
+#bt-workspace-boot-skeleton {
+  display: none;
+}
+
+html[data-bt-boot-pending="true"][data-bt-boot-surface="workspace"] #main > .page-view,
+html[data-bt-boot-pending="true"][data-bt-boot-surface="workspace"] #main > #discovery {
+  display: none !important;
+}
+
+html[data-bt-boot-pending="true"][data-bt-boot-surface="workspace"] #bt-workspace-boot-skeleton {
+  display: grid;
+  gap: 18px;
+}
+
+/* Responsive Skeleton Grids */
+.bt-skel-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1199.98px) {
+  .bt-skel-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639.98px) {
+  .bt-skel-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bt-skel-cards-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1099.98px) {
+  .bt-skel-cards-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 699.98px) {
+  .bt-skel-cards-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bt-skel-split-2 {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 991.98px) {
+  .bt-skel-split-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bt-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bt-skel-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bt-skel-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.bt-skel-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

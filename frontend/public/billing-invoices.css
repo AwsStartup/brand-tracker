@@ -1,0 +1,367 @@
+/* ==========================================================================
+   BrandTracker · Billing, Payment & Invoice 1 View Styles
+   Adapted faithfully from template-dashboard/demo10/dist/apps/invoices/view/invoice-1.html
+   Scoped strictly to #demo10-billing-page (Web Product Metronic v8.2.0 Demo 10)
+   ========================================================================== */
+
+#demo10-billing-page .bt-billing-kpi-card {
+  background: var(--bt-d10-surface, #ffffff);
+  border: 1px solid var(--bt-d10-border, #dce3ee);
+  border-radius: 12px;
+  padding: 16px 18px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#demo10-billing-page .bt-billing-kpi-num {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--bt-d10-text, #071437);
+  font-variant-numeric: tabular-nums;
+}
+
+#demo10-billing-page .bt-billing-kpi-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bt-d10-muted, #475569);
+  margin-top: 4px;
+}
+
+#demo10-billing-page .bt-billing-kpi-sub {
+  font-size: 12px;
+  color: var(--bt-d10-muted, #475569);
+  margin-top: 2px;
+}
+
+/* Authentic Metronic Demo 10 Invoice 1 Main Layout */
+#demo10-billing-page .bt-invoice1-card {
+  overflow: hidden;
+}
+
+#demo10-billing-page .bt-invoice1-card > .card-body {
+  padding: 28px 32px !important;
+}
+
+#demo10-billing-page .bt-invoice1-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+@media (min-width: 1200px) {
+  #demo10-billing-page .bt-invoice1-layout {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 36px;
+  }
+}
+
+#demo10-billing-page .bt-invoice1-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#demo10-billing-page .bt-invoice1-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+#demo10-billing-page .bt-invoice1-brand-name {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--bt-d10-text, #071437);
+  line-height: 1.15;
+}
+
+#demo10-billing-page .bt-invoice1-brand-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bt-d10-muted, #475569);
+}
+
+#demo10-billing-page .bt-invoice1-table th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--bt-d10-muted, #475569) !important;
+  border-bottom: 1px solid var(--bt-d10-border, #dce3ee) !important;
+  padding-bottom: 12px !important;
+}
+
+#demo10-billing-page .bt-invoice1-table td {
+  padding-top: 16px !important;
+  padding-bottom: 16px !important;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+#demo10-billing-page .bt-invoice1-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+#demo10-billing-page .bt-invoice1-totals {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#demo10-billing-page .bt-invoice1-total-grand {
+  padding-top: 10px;
+  border-top: 1px dashed var(--bt-d10-border, #dce3ee);
+}
+
+/* Authentic Metronic Demo 10 Invoice 1 Dashed Right Sidebar */
+#demo10-billing-page .bt-invoice1-sidebar {
+  flex: 0 0 auto;
+  width: 100%;
+  border: 1px dashed var(--bt-d10-border, #cbd5e1);
+  border-radius: 12px;
+  background-color: var(--bt-d10-subtle, #f6f8fc);
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+@media (min-width: 1200px) {
+  #demo10-billing-page .bt-invoice1-sidebar {
+    width: 350px;
+    min-width: 340px;
+  }
+}
+
+#demo10-billing-page .bt-invoice1-sidebar-heading {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bt-d10-muted, #475569);
+  margin: 0 0 14px;
+}
+
+#demo10-billing-page .bt-invoice1-qr-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(7, 20, 55, 0.06);
+}
+
+#demo10-billing-page .bt-invoice1-qr-box img {
+  display: block;
+  border-radius: 6px;
+}
+
+#demo10-billing-page .bt-invoice1-copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bt-d10-surface, #ffffff);
+  border: 1px solid var(--bt-d10-border, #dce3ee);
+}
+
+#demo10-billing-page .bt-invoice1-copy-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bt-d10-text, #071437);
+  word-break: break-all;
+}
+
+/* High-Contrast Semantic Action Buttons on Billing */
+#demo10-billing-page .btn-success {
+  background-color: #15803d !important;
+  border-color: #15803d !important;
+  color: #ffffff !important;
+}
+
+#demo10-billing-page .btn-success:hover:not(:disabled) {
+  background-color: #166534 !important;
+  border-color: #166534 !important;
+}
+
+#demo10-billing-page .bt-billing-status-danger {
+  color: #b91c1c !important;
+}
+
+#demo10-billing-page .bt-billing-status-success {
+  color: #15803d !important;
+}
+
+:root[data-theme="dark"] #demo10-billing-page .bt-billing-status-danger,
+[data-bs-theme="dark"] #demo10-billing-page .bt-billing-status-danger {
+  color: #fca5a5 !important;
+}
+
+:root[data-theme="dark"] #demo10-billing-page .bt-billing-status-success,
+[data-bs-theme="dark"] #demo10-billing-page .bt-billing-status-success {
+  color: #4ade80 !important;
+}
+
+/* Transaction History Filter Pills & Table */
+#demo10-billing-page .bt-billing-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#demo10-billing-page .bt-billing-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#demo10-billing-page .bt-billing-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--bt-d10-border, #dce3ee);
+  background: var(--bt-d10-surface, #ffffff);
+  color: var(--bt-d10-muted, #475569);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+#demo10-billing-page .bt-billing-chip:hover {
+  border-color: var(--bt-d10-primary, #005fb8);
+  color: var(--bt-d10-primary, #005fb8);
+}
+
+#demo10-billing-page .bt-billing-chip.is-active {
+  background: var(--bt-d10-primary, #005fb8);
+  border-color: var(--bt-d10-primary, #005fb8);
+  color: #ffffff !important;
+}
+
+#demo10-billing-page .bt-billing-search-form {
+  position: relative;
+  min-width: 220px;
+  flex: 0 1 280px;
+}
+
+#demo10-billing-page .bt-billing-search-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px 6px 38px !important;
+  border-radius: 9px;
+  border: 1px solid var(--bt-d10-border, #dce3ee);
+  background: var(--bt-d10-subtle, #f6f8fc);
+  color: var(--bt-d10-text, #071437);
+  font-size: 13px;
+}
+
+#demo10-billing-page .bt-billing-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--bt-d10-muted, #475569);
+}
+
+#demo10-billing-page .bt-billing-history-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+#demo10-billing-page .bt-billing-history-table tbody tr:hover {
+  background-color: var(--bt-d10-subtle, #f6f8fc);
+}
+
+#demo10-billing-page .bt-billing-history-table tbody tr.is-selected {
+  background-color: rgba(0, 95, 184, 0.08);
+  box-shadow: inset 3px 0 0 var(--bt-d10-primary, #005fb8);
+}
+
+:root[data-theme="dark"] #demo10-billing-page .bt-billing-history-table tbody tr.is-selected,
+[data-bs-theme="dark"] #demo10-billing-page .bt-billing-history-table tbody tr.is-selected {
+  background-color: rgba(56, 152, 255, 0.14);
+  box-shadow: inset 3px 0 0 #60a5fa;
+}
+
+/* Mobile responsiveness & >= 44px touch targets */
+@media (max-width: 768px) {
+  #demo10-billing-page .bt-invoice1-card > .card-body {
+    padding: 18px 16px !important;
+  }
+  #demo10-billing-page .bt-invoice1-sidebar {
+    padding: 18px 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  #demo10-billing-page button,
+  #demo10-billing-page a.btn,
+  #demo10-billing-page input {
+    min-height: 44px !important;
+  }
+  #demo10-billing-page button.bt-icon-action-btn {
+    min-width: 44px !important;
+  }
+  #demo10-billing-page .bt-billing-search-form {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+/* Clean A4 Print Layout for Invoice 1 */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #071437 !important;
+  }
+  #kt_header,
+  #studio-sidebar,
+  #kt_toolbar,
+  #kt_footer,
+  #workspace-context-nav,
+  #message,
+  .d-print-none {
+    display: none !important;
+  }
+  .bt-d10-wrapper {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+  #demo10-billing-page .bt-invoice1-card {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+  #demo10-billing-page .bt-invoice1-card > .card-body {
+    padding: 0 !important;
+  }
+}

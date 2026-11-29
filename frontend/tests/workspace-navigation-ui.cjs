@@ -103,8 +103,8 @@ async function auditNavigation(page){
   assert.ok((await page.locator('#discovery-query').boundingBox()).width>100);
   assert.equal(await page.locator('#discovery-submit').isVisible(),false);
   const contextLinks=page.locator('#workspace-context-nav a');
-  assert.equal(await contextLinks.count(),3);
-  assert.deepEqual(await contextLinks.evaluateAll(links=>links.map(a=>({tabIndex:a.tabIndex,role:a.getAttribute('role')}))),Array(3).fill({tabIndex:0,role:null}));
+  assert.equal(await contextLinks.count(),2);
+  assert.deepEqual(await contextLinks.evaluateAll(links=>links.map(a=>({tabIndex:a.tabIndex,role:a.getAttribute('role')}))),Array(2).fill({tabIndex:0,role:null}));
   await contextLinks.nth(0).focus();await page.keyboard.press('Tab');
   assert.equal(await contextLinks.nth(1).evaluate(a=>a===document.activeElement),true);
   // Enter on a non-submit control must keep its own keyboard behavior.
@@ -114,9 +114,9 @@ async function auditNavigation(page){
   const launched=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/research/live'&&r.request().method()==='POST');
   await page.locator('#discovery-query').press('Enter');
   await launched;
-  await page.waitForFunction(()=>document.body.dataset.workspaceMode==='collected');
+  await page.waitForFunction(()=>document.body.dataset.workspaceMode==='collect');
   await page.locator('.live-research-output').waitFor();
-  assert.equal(await page.locator('#discovery-form').isVisible(),false);
+  assert.equal(await page.locator('#discovery-form').isVisible(),true,'Inline result stays on /collect alongside form');
   assert.equal(writes.filter(w=>w.path==='/api/research/live').length,1);
   assert.equal(writes.filter(w=>w.path==='/api/research/plan').length,0);
   assert.equal(writes[0].body.synthesize,false);
@@ -125,40 +125,40 @@ async function auditNavigation(page){
   assert.equal(await page.locator('.live-research-options').isVisible(),false);
   await page.locator('#discovery-submit').click();
   await page.getByText('[MÔ PHỎNG] Không gọi AI.',{exact:true}).waitFor();
+  assert.equal(await page.locator('body').getAttribute('data-workspace-mode'),'analysis','Analysis stays inline on /explore');
   assert.equal(writes.filter(w=>w.path==='/api/research/plan').length,1);
   assert.equal(await page.locator('#discovery-title').innerText(),'Ghi nhận phản hồi mô phỏng về dịch vụ','Real question title remains intact');
-  checks.push('Collection Enter uses native launch, keeps AI off and isolates result modes');
+  checks.push('Collection Enter uses native launch, keeps AI off and isolates inline result modes');
 
-  // requestSubmit follows the same collection action; optional output stays reachable.
+  // requestSubmit follows the same collection action; optional output renders inline on the same page.
   includeAnswer=true;await page.evaluate(()=>showPage('collect'));
   await page.waitForFunction(()=>!document.querySelector('#live-search-start').disabled);
   await page.evaluate(()=>document.querySelector('#discovery-form').requestSubmit());
-  await page.waitForFunction(()=>document.body.dataset.workspaceMode==='collected');
-  await page.getByRole('link',{name:/Xem.*(phân tích|tổng hợp)/i}).waitFor();
-  assert.equal(await page.locator('#workspace-empty-collected').isVisible(),false);
+  await page.waitForFunction(()=>document.body.dataset.workspaceMode==='collect');
+  await page.getByRole('link',{name:/Xem tổng hợp ngay bên dưới/i}).waitFor();
   assert.equal(await page.locator('.workspace-live-answer-badge').innerText(),'TỔNG HỢP SẴN SÀNG');
   for(const width of [1440,390])for(const theme of ['light','dark']){
    await page.setViewportSize({width,height:1000});await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
-   const samples=await auditNavigation(page);accessibility.push({width,theme,route:'collected-with-answer',samples});
+   const samples=await auditNavigation(page);accessibility.push({width,theme,route:'collect-with-inline-answer',samples});
    assert.ok(samples.every(s=>s.ratio>=4.5),'Analysis CTA contrast '+JSON.stringify({width,theme,samples}));
    if(width===390)assert.ok(samples.every(s=>s.height>=44),'Analysis CTA mobile target');
   }
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>document.documentElement.dataset.theme='light');
   assert.equal(writes.filter(w=>w.path==='/api/research/live').length,2);
   assert.equal(writes.filter(w=>w.path==='/api/research/plan').length,1);
-  await page.getByRole('link',{name:/Xem.*(phân tích|tổng hợp)/i}).click();
+  await page.getByRole('link',{name:/Xem tổng hợp ngay bên dưới/i}).click();
   await page.getByRole('heading',{name:answer.overview,exact:true}).waitFor();
-  assert.equal(await page.locator('body').getAttribute('data-workspace-mode'),'analysis-results');
-  await page.evaluate(()=>{showPage('collected');currentThreadId='fixture-only';showPage('thread');});
+  assert.equal(await page.locator('body').getAttribute('data-workspace-mode'),'collect');
+  await page.evaluate(()=>{showPage('collect');currentThreadId='fixture-only';showPage('thread');});
   await page.locator('#close-thread').click();
-  assert.equal(await page.locator('body').getAttribute('data-workspace-mode'),'collected');
+  assert.equal(await page.locator('body').getAttribute('data-workspace-mode'),'collect');
   assert.equal(await page.locator('.live-research-output').isVisible(),true);
   await page.evaluate(()=>{currentThreadId=null;});
   // Another corpus answer overwrites the shared outlet. The previous collection
   // must not advertise it as its own result when reopened.
-  await page.evaluate(answer=>{showPage('problems');renderResearchAnswer({...answer,overview:'[MÔ PHỎNG] Phân tích khác'});},answer);
+  await page.evaluate(answer=>{showPage('explore');renderResearchAnswer({...answer,overview:'[MÔ PHỎNG] Phân tích khác'});},answer);
   await page.evaluate(()=>new Promise(r=>queueMicrotask(r)));
-  await page.evaluate(()=>showPage('collected'));
+  await page.evaluate(()=>showPage('collect'));
   assert.equal(await page.locator('#workspace-live-answer-banner').count(),0);
   includeAnswer=false;await page.evaluate(()=>showPage('collect'));
   await page.locator('#discovery-query').fill('Lượt mới không tổng hợp · mô phỏng');
@@ -192,7 +192,7 @@ async function auditNavigation(page){
   assert.equal(await page.locator('#workspace-context-nav').isVisible(),true);
   assert.equal(await page.locator('#workspace-context-nav [aria-current=page]').getAttribute('href'),'/explore');
   await page.evaluate(()=>showPage('research'));
-  assert.equal(await page.locator('#workspace-context-nav a').count(),5);
+  assert.equal(await page.locator('#workspace-context-nav a').count(),4);
   sessionMode='Guest';await page.goto('http://127.0.0.1:'+server.address().port+'/?fixture=guest#brands');
   await page.waitForFunction(()=>window.businessSession?.enabled===true && !window.businessSession.user && document.body.dataset.workspaceMode==='account');
   assert.equal(await page.locator('#workspace-context-nav').isVisible(),false);
@@ -200,7 +200,7 @@ async function auditNavigation(page){
   await page.waitForFunction(()=>window.businessSession?.user?.role==='Admin');
   await page.locator('#workspace-context-nav [data-route=audiences]').waitFor();
   assert.equal(await page.locator('#workspace-context-nav [data-route=sources]').count(),0);
-  assert.equal(await page.locator('#workspace-context-nav a').count(),4);
+  assert.equal(await page.locator('#workspace-context-nav a').count(),3);
   await page.evaluate(()=>showPage('sources'));
   assert.equal(await page.locator('body').getAttribute('data-workspace-route'),'admin/collection');
   checks.push('Member, Admin, guest and API-key presentation matches resolved permissions');

@@ -389,23 +389,19 @@ const outDir = path.resolve(__dirname, '../../artifacts/ui-check/demo10-complete
       await page.locator('#bi-tab-btn-queries').click();
       await page.locator('#bi-execute-queries-btn').click();
       await page.locator('.bi-query-card').first().waitFor();
-
-      await page.locator('#bi-tab-btn-history').click();
-      await page.locator('.bi-activity-timeline').waitFor();
-      await page.locator('.bi-history-table').waitFor();
-      await page.screenshot({ path: path.join(outDir, '04c-brand-setup-activity-history.png'), fullPage: true });
+      assert.equal(await page.locator('#bi-tab-btn-history').count(), 0, 'No version history tab in brand identity');
 
       await page.locator('#bi-tab-btn-profile').click();
       await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
       await page.screenshot({ path: path.join(outDir, '04d-brand-setup-project-detail-dark.png'), fullPage: true });
 
-      // Full 24-state Accessibility, Contrast & 44px Mobile Target Audit on #brand-identity-dialog
+      // Full 18-state Accessibility, Contrast & 44px Mobile Target Audit on #brand-identity-dialog
       const dialog = page.locator('#brand-identity-dialog');
       for (const width of [1440, 768, 390]) {
         await page.setViewportSize({ width, height: 1000 });
         for (const theme of ['light', 'dark']) {
           await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
-          for (const tabName of ['profile', 'preview', 'queries', 'history']) {
+          for (const tabName of ['profile', 'preview', 'queries']) {
             await page.locator(`#bi-tab-btn-${tabName}`).click();
             if (tabName === 'queries' && !(await page.locator('.bi-query-card').count())) {
               await page.locator('#bi-execute-queries-btn').click();

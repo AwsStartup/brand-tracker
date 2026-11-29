@@ -2,19 +2,23 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const routes = require('../public/workspace-routes.js');
 
-test('legacy data pages keep physical contracts while sharing one navigation parent', () => {
-  for(const name of ['explore','problems','graph']) {
-    assert.equal(routes.resolve(name).page,name);
-    assert.equal(routes.resolve(name).section,'analysis');
-  }
+test('legacy result routes alias cleanly onto their originating inline workflow pages', () => {
+  assert.equal(routes.resolve('explore').page,'explore');
+  assert.equal(routes.resolve('explore').section,'analysis');
+  assert.equal(routes.resolve('problems').route,'explore');
+  assert.equal(routes.resolve('problems').page,'explore');
+  assert.equal(routes.resolve('problems').section,'analysis');
+  assert.equal(routes.resolve('graph').page,'graph');
+  assert.equal(routes.resolve('graph').section,'analysis');
   assert.equal(routes.resolve('thread').section,'feedback');
   assert.equal(routes.resolve('sources').section,'collection');
   assert.equal(routes.resolve('audiences').section,'collection');
 });
-test('collection input and output remain separate from corpus analysis using the existing views', () => {
+test('collection and corpus analysis share the unified view while keeping distinct modes and sections', () => {
   assert.equal(routes.resolve('collect').page,routes.resolve('explore').page);
   assert.notEqual(routes.resolve('collect').mode,routes.resolve('explore').mode);
-  assert.equal(routes.resolve('collected').page,routes.resolve('problems').page);
+  assert.equal(routes.resolve('collected').route,'collect');
+  assert.equal(routes.resolve('collected').mode,'collect');
   assert.notEqual(routes.resolve('collected').section,routes.resolve('problems').section);
 });
 test('brands and cases use one CRM store with explicit independent sections', () => {
@@ -32,7 +36,13 @@ test('unknown and object prototype route names land on brands without injecting 
 });
 test('billing and account remain utilities instead of duplicate business sections', () => {
   assert.equal(routes.resolve('account').section,routes.resolve('pricing').section);
-  assert.ok(!routes.primary.some(p=>['account','admin','pricing'].includes(p.route)));
+  assert.equal(routes.resolve('billing').page,'billing');
+  assert.equal(routes.resolve('billing').section,'account');
+  assert.equal(routes.resolve('invoices').route,'billing');
+  const inv = routes.resolve('/invoices/11111111-2222-3333-4444-555555555555');
+  assert.equal(inv.route,'billing');
+  assert.equal(inv.orderId,'11111111-2222-3333-4444-555555555555');
+  assert.ok(!routes.primary.some(p=>['account','admin','pricing','billing'].includes(p.route)));
 });
 
 test('admin subpages retain the protected admin entry and resolve to one explicit screen', () => {

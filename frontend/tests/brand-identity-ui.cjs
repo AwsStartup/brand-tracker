@@ -45,38 +45,39 @@ async function audit(page){return page.locator('#brand-identity-dialog').evaluat
   const dialog=page.locator('#brand-identity-dialog'),aws=brands[0],root='/api/crm/brands/'+aws.id+'/identity';
   async function open(b){await page.getByRole('button',{name:'Nhận diện thương hiệu: '+b.name,exact:true}).click();await page.locator('#bi-canonical-name').waitFor();}
   async function close(){await page.locator('#bi-dialog-close-btn').click();await dialog.waitFor({state:'hidden'});}
-  async function approveAlias(value){const index=await page.locator('#bi-alias-tbody tr').evaluateAll((rows,value)=>rows.findIndex(row=>row.querySelector('input[type=text]')?.value===value),value);assert.ok(index>=0,value);await page.locator('#bi-alias-tbody tr').nth(index).locator('select').nth(1).selectOption('Approved');}
+  async function setAliasActive(value, on){const index=await page.locator('#bi-alias-tbody tr').evaluateAll((rows,value)=>rows.findIndex(row=>row.querySelector('input[type=text]')?.value===value),value);assert.ok(index>=0,value);const sw=page.locator('#bi-alias-tbody tr').nth(index).locator('td.bi-alias-status-cell input[type=checkbox]');if(on)await sw.check();else await sw.uncheck();}
   async function tab(name){await page.locator('#bi-tab-btn-'+name).click();}
   async function sample(text,status){await tab('preview');await page.locator('#bi-prev-text').fill(text);await page.locator('#bi-prev-url').fill('');await page.locator('#bi-execute-preview-btn').click();await page.locator('.bi-preview-result').waitFor();assert.match(await page.locator('.bi-preview-result').innerText(),status);}
   await open(aws);assert.equal((await get(root)).revision,0);
+  assert.equal(await page.locator('#bi-review-status').count(),0,'No Draft/Approved status dropdown');
+  assert.equal(await page.locator('#bi-tab-btn-history').count(),0,'No version history tab');
   assert.equal(await page.locator('#bi-canonical-name').evaluate(e=>e.labels.length),1,'Canonical name has a real associated label');
   assert.equal(await page.locator('#workspace-primary-nav a').count(),5);
   await page.locator('#bi-seed-template-select option[value=aws]').waitFor({state:'attached'});
   await page.locator('#bi-seed-template-select').selectOption('aws');await page.locator('#bi-apply-template-btn').click();
-  assert.equal(await page.locator('#bi-canonical-name').inputValue(),'Amazon Web Services','Template applies its canonical identity to the draft');
-  assert.equal((await get(root)).revision,0,'Applying seed only changes a draft');assert.equal(await page.locator('#bi-review-status').inputValue(),'Draft');
-  await approveAlias('AWS');await page.locator('#bi-review-status').selectOption('Approved');
+  assert.equal(await page.locator('#bi-canonical-name').inputValue(),'Amazon Web Services','Template applies its canonical identity');
+  assert.equal((await get(root)).revision,0,'Applying seed does not auto-save');
+  await setAliasActive('S3', false);
   let loseAck=true;await page.route('**/api/crm/brands/'+aws.id+'/identity',async route=>{
    if(route.request().method()!=='PUT'||!loseAck)return route.continue();loseAck=false;
    const res=await route.fetch();assert.equal(res.status(),200);await route.fulfill({status:503,json:{title:'[MÔ PHỎNG] Mất phản hồi sau khi SQL đã lưu.'}});
   });
   await page.locator('#bi-save-btn').click();await page.locator('#bi-profile-notice').filter({hasText:'[MÔ PHỎNG] Mất phản hồi sau khi SQL đã lưu.'}).waitFor();
-  assert.equal((await get(root)).revision,1);await page.locator('#bi-save-btn').click();await page.locator('#bi-profile-notice').filter({hasText:/Lưu.*thành công|Đã lưu.*thành công/i}).waitFor();
+  assert.equal((await get(root)).revision,1);await page.locator('#bi-save-btn').click();await page.locator('#bi-profile-notice').filter({hasText:/Đã lưu cấu hình nhận diện/i}).waitFor();
   assert.equal((await get(root+'/history')).length,1,'Retry after lost acknowledgement appends one SQL version');
-  assert.equal((await get(root)).definition.aliases.find(a=>a.value==='S3').status,'Candidate','Saving does not auto-approve aliases');
+  assert.equal((await get(root)).definition.aliases.find(a=>a.value==='S3').status,'Candidate','Toggling off an alias disables it cleanly');
   await page.locator('#bi-context-terms').fill('cloud\nEC2\nRDS');
   assert.equal(await page.locator('#bi-save-btn').isEnabled(),true,'Save is usable for edits after a successful acknowledgement');
   await page.unroute('**/api/crm/brands/'+aws.id+'/identity');await close();
   assert.equal(await page.getByRole('button',{name:'Nhận diện thương hiệu: AWS',exact:true}).evaluate(e=>e===document.activeElement),true,'Dialog restores focus');
-  checks.push('Owned profile, linked labels, seed draft, explicit review and idempotent SQL save after lost response');
+  checks.push('Owned profile, linked labels, direct save, alias toggle switch and idempotent SQL save after lost response');
 
   for(const b of brands.slice(1)){
    await open(b);await page.locator('#bi-seed-template-select option[value="'+b.template+'"]').waitFor({state:'attached'});await page.locator('#bi-seed-template-select').selectOption(b.template);
    assert.equal(await page.locator('#bi-seed-template-select').inputValue(),b.template);
    await page.locator('#bi-apply-template-btn').click();
    assert.equal(await page.locator('#bi-canonical-name').inputValue(),b.name,'The chosen brand template is applied');
-   for(const alias of b.approve)await approveAlias(alias);
-   await page.locator('#bi-review-status').selectOption('Approved');await page.locator('#bi-save-btn').click();await page.locator('#bi-profile-notice').filter({hasText:/Lưu.*thành công|Đã lưu.*thành công/i}).waitFor();
+   await page.locator('#bi-save-btn').click();await page.locator('#bi-profile-notice').filter({hasText:/Đã lưu cấu hình nhận diện/i}).waitFor();
    assert.equal((await get('/api/crm/brands/'+b.id+'/identity')).revision,1);await close();
   }
   checks.push('All three real-brand identity templates persist through the UI in a disposable database');
