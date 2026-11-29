@@ -157,3 +157,14 @@ class RolloutTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Expected one sentiment container"):
             self.deploy()
         self.assertEqual([], self.ecs.updates)
+
+    def test_aws_only_tags_omit_tags_field_before_register_task_definition(self):
+        def call(operation, *args):
+            result = self.ecs(operation, *args)
+            if operation == "describe-task-definition":
+                result["tags"] = [{"key": "aws:cloudformation:stack-name", "value": "brandtracker-staging"}]
+            return result
+
+        rollout("staging", self.images, self.receipt, call)
+        for definition in self.ecs.registered.values():
+            self.assertNotIn("tags", definition)

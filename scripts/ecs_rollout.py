@@ -30,7 +30,11 @@ def register(call, previous, container_images):
         if len(containers) != 1:
             raise RuntimeError(f"Expected one {component} container in {previous}")
         containers[0]["image"] = image
-    definition["tags"] = [t for t in response.get("tags", []) if not t["key"].lower().startswith("aws:")]
+    tags = [t for t in response.get("tags", []) if not t["key"].lower().startswith("aws:")]
+    if tags:
+        definition["tags"] = tags
+    else:
+        definition.pop("tags", None)
     return call("register-task-definition", "--cli-input-json", json.dumps(definition))["taskDefinition"]["taskDefinitionArn"]
 
 
