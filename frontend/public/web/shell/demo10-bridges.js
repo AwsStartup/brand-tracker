@@ -1063,8 +1063,7 @@
     for (const [lbl, val] of [
       ["Định danh thương hiệu", model.identityLabel || "Chưa chọn"],
       ["Nền tảng hoạt động", count],
-      ["Kết quả / kênh", model.resultsPerPlatform ?? 0],
-      ["Bài viết / kênh", model.postsPerPlatform ?? 0]
+      ...model.enteredUrls != null ? [["URL đã nhập", model.enteredUrls]] : [["Kết quả / kênh", model.resultsPerPlatform ?? 0], ["Bài viết / kênh", model.postsPerPlatform ?? 0]]
     ]) {
       const row = el("div", "bt-summary-row border border-dashed rounded px-3 py-2 d-flex justify-content-between align-items-center gap-2");
       row.append(el("dt", "bt-summary-label text-muted fs-7 fw-semibold", lbl), el("dd", "bt-summary-val fw-bold mb-0 text-end", val));

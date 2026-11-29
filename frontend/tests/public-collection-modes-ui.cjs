@@ -18,7 +18,8 @@ const brand='11111111-1111-1111-1111-111111111111',run='22222222-2222-2222-2222-
    else if(p.endsWith('/identity/queries'))json={brandId:brand,profileRevision:1,reviewStatus:'Approved',queries:[{platform:'facebook',query:'Amazon Web Services'}]};
    else if(p==='/api/research/live/capabilities')json={enabled:false,configured:true,browserReady:false,platforms:['facebook','threads','tiktok','youtube','reddit'].map(id=>({id,enabled:false,fetchEnabled:true,publicSearchEnabled:['youtube','tiktok'].includes(id),sorts:['relevance'],timeRanges:['all'],setup:'BrowserMissing'}))};
    else if(p==='/api/research/live'&&req.method()==='POST'){requests.push(req.postDataJSON());json={id:run,state:'Queued'};}
-   else if(p==='/api/research/live/'+run)json={id:run,state:'Complete',coverage:'Synthetic only',progress:[],evidence:[],answer:null};
+   else if(p==='/api/research/live/'+run)json={id:run,state:'Complete',collectionMode:requests.at(-1)?.collectionMode,coverage:'Synthetic only',
+    progress:requests.at(-1)?.collectionMode==='urls'?[{source:'youtube',state:'Collected',found:2,collected:2}]:[],evidence:[],answer:null};
    await route.fulfill({json});
   });
   await page.goto('http://127.0.0.1:'+server.address().port+'/#collect');
@@ -28,12 +29,20 @@ const brand='11111111-1111-1111-1111-111111111111',run='22222222-2222-2222-2222-
   await page.locator('#discovery-query').fill('AWS có vấn đề gì cần xử lý?');await page.waitForFunction(()=>document.querySelector('#collection-brand-query')?.options.length===1);
   assert.equal(await page.locator('#live-collection-mode').inputValue(),'public-web','Prefer configured anonymous discovery');
   await page.locator('#live-collection-mode').selectOption('');assert.equal(await page.locator('#live-search-start').isDisabled(),true);
-  await page.locator('#live-collection-mode').selectOption('urls');const urls=page.getByRole('textbox',{name:'URL bổ sung'});assert.equal(await urls.isDisabled(),false);
-  const values=['https://www.youtube.com/watch?v=3XFODda6YXo','https://www.tiktok.com/@fixture/video/1234567890123456789'];await urls.fill(values.join('\n'));
+  await page.locator('#live-collection-mode').selectOption('urls');const urls=page.getByRole('textbox',{name:'URL bài viết'});await urls.waitFor();assert.equal(await urls.isDisabled(),false);
+  await page.locator('#discovery-query').fill('');
+  await urls.fill('http://www.youtube.com/watch?v=3XFODda6YXo');
+  assert.equal(await page.locator('#live-search-start').isDisabled(),true);
+  const values=['https://www.youtube.com/watch?v=3XFODda6YXo','https://youtu.be/jNQXAC9IVRw',
+    'https://www.tiktok.com/@fixture/video/1234567890123456789','https://redd.it/test123'];
+  await urls.fill(values.join('\n'));
   assert.equal(await page.locator('#live-published-window').isVisible(),false);
   await page.waitForFunction(()=>!document.querySelector('#live-search-start').disabled);await page.locator('#live-search-start').click();await page.waitForFunction(()=>document.querySelector('#discovery-status')?.textContent==='Hoàn tất');
-  assert.equal(requests.length,1);assert.equal(requests[0].collectionMode,'urls');assert.equal(requests[0].identity.brandId,brand);assert.deepEqual(requests[0].seedUrls,values);assert.equal(requests[0].focus,undefined);assert.equal(requests[0].synthesize,false);assert.deepEqual([...requests[0].platforms].sort(),['tiktok','youtube']);
+  assert.equal(requests.length,1);assert.equal(requests[0].collectionMode,'urls');assert.equal(requests[0].identity.brandId,brand);assert.deepEqual(requests[0].seedUrls,values);assert.equal(requests[0].focus,undefined);assert.equal(requests[0].synthesize,false);assert.deepEqual([...requests[0].platforms].sort(),['reddit','tiktok','youtube']);
+  assert.match(requests[0].q,/^Phản hồi về /);assert.equal(requests[0].publishedWindow,undefined);
+  await page.getByRole('heading',{name:'Thu thập từ URL · Hoàn tất'}).waitFor();
   await page.evaluate(()=>showPage('collect'));await page.locator('#live-collection-mode').selectOption('public-web');
+  await page.locator('#discovery-query').fill('AWS có vấn đề gì cần xử lý?');
   await page.locator('#live-published-window').selectOption('last-7-days');
   await page.waitForFunction(()=>!document.querySelector('#live-search-start').disabled);await page.locator('#live-search-start').click();await page.waitForFunction(()=>document.querySelector('#discovery-status')?.textContent==='Hoàn tất');
   assert.equal(requests[1].publishedWindow,'last-7-days');

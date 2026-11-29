@@ -24,6 +24,40 @@ public class MultiSourceTests
     public void YouTubeRejectsNoncanonicalTargets(string url) => Assert.Throws<ArgumentException>(() => SourceIds.Parse("youtube", url));
 
     [Fact]
+    public async Task YouTubeKeepsVerifiedVideoAndUploadDateWithoutCommentMarkup()
+    {
+        const string page = """
+            <script>var ytInitialPlayerResponse = {
+              "videoDetails": {"videoId":"jNQXAC9IVRw","title":"A verified public video","shortDescription":"Original public description"},
+              "microformat":{"playerMicroformatRenderer":{"uploadDate":"2026-02-12T10:40:00+07:00"}}
+            };</script>
+            """;
+        var handler = new ScriptedHandler(RedditClientTests.Json(page));
+        var source = new YouTubeClient(new(new(handler), new RecordingDelay(), 30), new());
+        var result = await source.FetchAsync("jNQXAC9IVRw", null, new(1), default);
+        var post = Assert.Single(result.Contents);
+        Assert.Equal("Original public description", post.Body);
+        Assert.Equal(new DateTime(2026, 2, 12, 3, 40, 0, DateTimeKind.Utc), post.CreatedUtc);
+        Assert.Equal("YouTubeCommentsUnavailable", result.Warning);
+    }
+
+    [Fact]
+    public async Task YouTubePublicMetadataNeedsAnExactVideoIdAndDoesNotPromotePreviewText()
+    {
+        const string id = "jNQXAC9IVRw";
+        string Html(string video) => $"""<meta content="{video}" itemprop="videoId"><meta itemprop="name" content="Verified title"><meta itemprop="datePublished" content="2024-10-01"><meta property="og:description" content="Teaser">""";
+        var handler = new ScriptedHandler(RedditClientTests.Json(Html(id)), RedditClientTests.Json(Html("abcdefghijk")));
+        var source = new YouTubeClient(new(new(handler), new RecordingDelay(), 30), new());
+        var page = await source.FetchAsync(id, null, new(1), default);
+        var post = Assert.Single(page.Contents);
+        Assert.Equal("PostMetadataOnly", page.Warning);
+        Assert.Equal("Verified title", post.Title);
+        Assert.Equal(new DateTime(2024, 10, 1, 0, 0, 0, DateTimeKind.Utc), post.CreatedUtc);
+        Assert.Null(post.Body);
+        Assert.Equal("YouTubeLayoutChanged", (await Assert.ThrowsAsync<SourceException>(() => source.FetchAsync(id, null, new(1), default))).Code);
+    }
+
+    [Fact]
     public async Task ArchiveUsesSeparateNamespaceAndPreservesParentsAndSourceTime()
     {
         var handler = new ScriptedHandler(RedditClientTests.Json("""{"data":[{"id":"post","title":"API software","selftext":"context","created_utc":1600000000,"retrieved_on":1600000010}]}"""),

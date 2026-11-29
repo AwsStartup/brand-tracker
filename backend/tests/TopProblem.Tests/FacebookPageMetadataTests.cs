@@ -30,10 +30,26 @@ public class FacebookPageMetadataTests
         var page=await source.FetchWithUrlAsync("123",null,url,new(2),default);
         Assert.Equal(url,Assert.Single(handler.Urls).AbsoluteUri);Assert.Equal("Group post",Assert.Single(page.Contents).Title);Assert.Null(page.Contents[0].Body);
     }
-    private sealed class PreviewSource:IConversationSource
+
+    [Fact]
+    public async Task VerifiedPublicPageKeepsPostAndPublicationDateWhenCommentsAreUnavailable()
+    {
+        const string url = "https://www.facebook.com/groups/public/permalink/123/";
+        var html = $"<meta property='og:url' content='{url}'><meta property='og:title' content='Bài viết công khai | Facebook'><meta property='article:published_time' content='2024-11-03T12:00:00+07:00'>";
+        var handler = new ScriptedHandler(RedditClientTests.Json(html));
+        var adapter = new PostDetailsSource(new PreviewSource("FacebookPostUnavailable"), new(new(handler), new RecordingDelay(), 30));
+        var page = await adapter.FetchWithUrlAsync("123", null, url, new(2), default);
+        Assert.Equal("PostMetadataOnly", page.Warning);
+        var post = Assert.Single(page.Contents);
+        Assert.Equal("facebook:t3_123", post.Id);
+        Assert.Equal("Bài viết công khai", post.Title);
+        Assert.Equal(new DateTime(2024, 11, 3, 5, 0, 0, DateTimeKind.Utc), post.CreatedUtc);
+        Assert.Null(post.Body);
+    }
+    private sealed class PreviewSource(string? error = null):IConversationSource
     {
         public string Name=>"facebook";
         public Task<SourcePage> FetchAsync(string postId,string? cursor,RequestBudget budget,CancellationToken ct)
-        {budget.Take();return Task.FromResult(new SourcePage([new Content{Source="facebook",Kind="Post",Title="Placeholder"}],null));}
+        {budget.Take();if(error!=null)throw new SourceException(error);return Task.FromResult(new SourcePage([new Content{Source="facebook",Kind="Post",Title="Placeholder"}],null));}
     }
 }

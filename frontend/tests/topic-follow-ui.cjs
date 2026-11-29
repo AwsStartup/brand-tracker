@@ -48,8 +48,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  await panel.locator('.topic-follow-state').getByText('Đang bật',{exact:true}).waitFor();assert.equal(writes.filter(w=>w.p===path+'/follow').length,1);assert.equal(writes.find(w=>w.p===path+'/follow').body.emailEnabled,false);
  const savedPlan=writes.find(w=>w.p===path+'/watch-draft').body.plan;
  assert.equal(savedPlan.publishedWindow,'this-week');assert.equal(savedPlan.engagementPriority,'comments');assert.equal(savedPlan.postsPerPlatform,5);
- cycles=[{runId:run,state:'Partial',createdUtc:'2026-10-11T09:00:00Z',completedUtc:'2026-10-11T09:05:00Z',newPosts:1,changedPosts:1,posts:[{id:'youtube:v_fixture',title:'Phản hồi về chất lượng kết nối',source:'youtube'}]}];unread=1;
+ cycles=[{runId:run,state:'Partial',createdUtc:'2026-10-11T09:00:00Z',completedUtc:'2026-10-11T09:05:00Z',newPosts:1,changedPosts:1,
+  sources:[{source:'facebook',found:2,collected:0,detail:'PublicationDateUnavailable'}],
+  posts:[{id:'youtube:v_fixture',title:'Phản hồi về chất lượng kết nối',source:'youtube'}]}];unread=1;
  await panel.getByRole('button',{name:'Cập nhật thông báo',exact:true}).click();await panel.getByRole('heading',{name:'Thông báo & lịch chạy · 1 chưa đọc',exact:true}).waitFor();assert.equal(await panel.locator('.topic-follow-event.unread').count(),1);
+ await panel.getByText('Chi tiết theo nguồn',{exact:true}).click();
+ await panel.getByText('Facebook · 2 liên kết · 0 bài đã lưu · Nguồn không cung cấp ngày đăng để đối chiếu.',{exact:true}).waitFor();
  fs.mkdirSync('artifacts/ui-check/topic-follow',{recursive:true});await panel.locator('.topic-follow').screenshot({path:'artifacts/ui-check/topic-follow/light.png',animations:'disabled'});
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await panel.locator('.topic-follow').screenshot({path:'artifacts/ui-check/topic-follow/dark.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await panel.locator('.topic-follow').screenshot({path:'artifacts/ui-check/topic-follow/mobile.png',animations:'disabled'});await page.setViewportSize({width:1440,height:1050});

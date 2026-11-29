@@ -152,7 +152,12 @@ public class LiveResearchTests
         Assert.Equal(sundayUtc.Date.AddHours(17), CollectionPublicationWindow.StartUtc("today", sundayUtc));
         Assert.Equal(sundayUtc.Date.AddHours(17), CollectionPublicationWindow.StartUtc("this-week", sundayUtc));
         Assert.Equal(sundayUtc.AddDays(-7), CollectionPublicationWindow.StartUtc("last-7-days", sundayUtc));
-        Assert.Throws<ArgumentException>(() => LiveResearchService.Validate(Request() with { PublishedWindow = "last-year" }));
+        Assert.Equal(sundayUtc.AddMonths(-6), CollectionPublicationWindow.StartUtc("last-6-months", sundayUtc));
+        Assert.Equal(sundayUtc.AddYears(-1), CollectionPublicationWindow.StartUtc("last-year", sundayUtc));
+        Assert.Equal(new DateTime(2026, 2, 27, 18, 0, 0, DateTimeKind.Utc),
+            CollectionPublicationWindow.StartUtc("last-6-months", new DateTime(2026, 8, 30, 18, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal("year", CollectionPublicationWindow.NativeRange("last-6-months"));
+        Assert.Throws<ArgumentException>(() => LiveResearchService.Validate(Request() with { PublishedWindow = "all-year" }));
         Assert.Equal(JsonSerializer.Serialize(LiveResearchService.Validate(Request()), Intelligence.Json),
             JsonSerializer.Serialize(LiveResearchService.Validate(Request() with { PublishedWindow = "all" }), Intelligence.Json));
     }
@@ -172,7 +177,7 @@ public class LiveResearchTests
             _ => DateTime.UtcNow.AddMinutes(-30)
         });
         var setup = Setup(db, search, source: source);
-        var run = await setup.Service.Submit(Request() with { PublishedWindow = "last-7-days" }, user, false, default);
+        var run = await setup.Service.Submit(Request() with { PublishedWindow = "last-7-days", TimeRanges = new() { ["youtube"] = "day" } }, user, false, default);
         await setup.Job.RunAsync(run.Id, default);
 
         var result = Json(await setup.Service.Read(run.Id, user, default));
@@ -207,6 +212,27 @@ public class LiveResearchTests
         Assert.Equal(2, progress.GetProperty("requests").GetInt32());
     }
 
+    [SqlFact] public async Task UndatedSourcePostIsSavedForAllTimeButExcludedFromAnExplicitDateWindow()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var db = fixture.Db;
+        var user = await User(db);
+        var setup = Setup(db, new FakeSearch());
+        var filtered = await setup.Service.Submit(Request("filtered") with { PublishedWindow = "last-year" }, user, false, default);
+        await setup.Job.RunAsync(filtered.Id, default);
+        var result = Json(await setup.Service.Read(filtered.Id, user, default));
+        Assert.Equal("PublicationDateUnavailable", result.GetProperty("progress")[0].GetProperty("detail").GetString());
+        Assert.Empty(result.GetProperty("evidence").EnumerateArray());
+        Assert.True(result.GetProperty("usageRefunded").GetBoolean());
+
+        var unfiltered = await setup.Service.Submit(Request("unfiltered"), user, false, default);
+        await setup.Job.RunAsync(unfiltered.Id, default);
+        result = Json(await setup.Service.Read(unfiltered.Id, user, default));
+        Assert.Equal("Complete", result.GetProperty("state").GetString());
+        Assert.Null(Assert.Single(result.GetProperty("evidence").EnumerateArray()).GetProperty("post").GetProperty("createdUtc").GetString());
+        Assert.Single(await db.WorkspaceContentGrants.ToArrayAsync());
+    }
+
     [SqlFact] public async Task EngagementPriorityOrdersFoundCandidatesBeforeApplyingTheSaveLimit()
     {
         await using var fixture = await SqlTestDb.CreateAsync();
@@ -226,14 +252,32 @@ public class LiveResearchTests
         foreach (var (priority, expected) in new[] {
             ("views", new[] { urls[2], urls[3], urls[1] }), ("comments", new[] { urls[1], urls[3], urls[2] }) })
         {
-            var run = await setup.Service.Submit(Request(priority) with { PostsPerPlatform = 3, EngagementPriority = priority }, user, false, default);
+            var run = await setup.Service.Submit(Request(priority) with { PostsPerPlatform = 3, EngagementPriority = priority,
+                Sorts = new() { ["youtube"] = "popular" } }, user, false, default);
             await setup.Job.RunAsync(run.Id, default);
             var response = Json(await setup.Service.Read(run.Id, user, default));
             var progress = response.GetProperty("progress")[0];
             Assert.Equal("sample-most-" + priority, progress.GetProperty("search").GetProperty("ranking").GetString());
+            Assert.Equal("relevance", search.LastSort);
             Assert.Equal(expected, progress.GetProperty("collectedUrls").EnumerateArray().Select(u => u.GetString()));
             Assert.Equal(3, progress.GetProperty("attempted").GetInt32());
         }
+    }
+
+    [SqlFact] public async Task NewestPriorityUsesVerifiedDatesAndKeepsUnknownCandidatesAfterThem()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var db = fixture.Db;
+        var user = await User(db);
+        var urls = new[] { "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc" }.Select(id => $"https://youtu.be/{id}").ToArray();
+        var search = new FakeSearch { Result = new(urls, Hits: [new(urls[1], 2, PublishedUtc: DateTime.UtcNow.AddDays(-7)),
+            new(urls[2], 3, PublishedUtc: DateTime.UtcNow.AddHours(-1))]) };
+        var setup = Setup(db, search);
+        var run = await setup.Service.Submit(Request("newest") with { PostsPerPlatform = 3, NewestFirst = true }, user, false, default);
+        await setup.Job.RunAsync(run.Id, default);
+        var progress = Json(await setup.Service.Read(run.Id, user, default)).GetProperty("progress")[0];
+        Assert.Equal("sample-newest", progress.GetProperty("search").GetProperty("ranking").GetString());
+        Assert.Equal(new[] { urls[2], urls[1], urls[0] }, progress.GetProperty("collectedUrls").EnumerateArray().Select(u => u.GetString()));
     }
     [SqlFact] public async Task TimeWindowReachesProviderAndOnlyLoadedUrlsAreMarkedCollected(){
         await using var f=await SqlTestDb.CreateAsync();var user=await User(f.Db);

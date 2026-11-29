@@ -16,8 +16,13 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
     private Task UsageLock(Guid user, CancellationToken ct) => db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={"business-usage:" + user},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Usage busy',1;", ct);
     private async Task<ResearchTopic> Owned(Guid id, Guid user, CancellationToken ct) =>
         await db.Set<ResearchTopic>().AsNoTracking().SingleOrDefaultAsync(t => t.Id == id && t.UserId == user, ct) ?? throw new BusinessException(404, "Không tìm thấy chủ đề.");
-    private bool SourcesReady(TopicWatchPlan p) => live.Enabled && p.Platforms.All(s => s == "reddit" ? reddit.IsConfigured :
-        sources.IsEnabled(s) && File.Exists(live.BrowserScript) && (s == "youtube" || File.Exists(live.SessionPath(s))));
+    private async Task<bool> SourcesReady(TopicWatchPlan plan, CancellationToken ct)
+    {
+        if (watch != null)
+            return (await watch.ReadPlatforms(plan.Platforms, ct)).Any(TopicWatchService.SetupAvailable);
+        return live.Enabled && plan.Platforms.Any(s => s == "reddit" ? reddit.IsConfigured :
+            sources.IsEnabled(s) && File.Exists(live.BrowserScript));
+    }
     private TopicFollowSchedulerStatus SchedulerStatus() => scheduler?.Read() ?? TopicFollowScheduler.FromLocalJobs(config);
     private Task<bool> EmailReady(Guid user, CancellationToken ct) => db.Set<NotificationPreference>().AnyAsync(p => p.UserId == user && p.VerifiedUtc != null && p.Research &&
         db.BusinessUsers.Any(u => u.Id == user && !u.Disabled && u.Email == p.Email), ct);
@@ -41,6 +46,9 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
         var page = await query.OrderByDescending(c => c.CreatedUtc).ThenByDescending(c => c.RunId).Take(21).ToArrayAsync(ct);
         var rows = page.Take(20).ToArray();
         var runIds = rows.Select(c => c.RunId).ToArray();
+        var ownerKey = user.ToString("N");
+        var runProgress = await db.LiveResearchRuns.AsNoTracking().Where(r => runIds.Contains(r.Id) && r.OwnerKey == ownerKey)
+            .Select(r => new { r.Id, r.ProgressJson }).ToDictionaryAsync(r => r.Id, r => r.ProgressJson, ct);
         var ai = await (from l in db.LiveResearchRuns.AsNoTracking()
             join a in db.ResearchAnswerRuns.AsNoTracking() on l.AnswerRunId equals (Guid?)a.Id
             where runIds.Contains(l.Id) && a.OwnerKey == user.ToString("N") && a.State == "Complete"
@@ -56,6 +64,8 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
             NextBefore = page.Length > 20 ? (Guid?)rows[^1].RunId : null, Filter = filter,
             EmailReady = email.Ready && await EmailReady(user, ct), Unread = await db.Set<TopicFollowCycle>().CountAsync(c => c.TopicId == id && c.ReadUtc == null && c.NewPosts + c.ChangedPosts > 0, ct),
             Cycles = rows.Select(c => new { c.RunId, c.State, c.CreatedUtc, c.CompletedUtc, c.ReadUtc, c.NewPosts, c.ChangedPosts,
+                Sources = runProgress.TryGetValue(c.RunId, out var json)
+                    ? JsonSerializer.Deserialize<LivePlatformProgress[]>(json, Intelligence.Json)?.Select(p => new { p.Source, p.Found, p.Collected, p.Detail }) : null,
                 Ai = ai.Where(a => a.Id == c.RunId).Select(a => new { a.Reused, a.ProviderCalls, a.EmbeddingRequests, a.InputTokens, a.OutputTokens, a.OriginalRunUtc }).SingleOrDefault(),
                 Posts = posts.Where(p => (JsonSerializer.Deserialize<string[]>(c.PostIdsJson, Intelligence.Json) ?? []).Contains(p.Id)) }) };
     }
@@ -95,10 +105,8 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
             if (topic.Revision != input.TopicRevision || draft.TopicRevision != topic.Revision || draft.Revision != input.DraftRevision)
                 throw new BusinessException(409, "Phạm vi hoặc bản nháp đã thay đổi. Tải lại và kiểm tra trước khi theo dõi.");
             var plan = TopicWatchService.Validate(new(JsonSerializer.Deserialize<TopicWatchPlan>(draft.PlanJson, Intelligence.Json)!, topic.Revision));
-            var sourcesReady = watch != null
-                ? (await watch.ReadPlatforms(plan.Platforms, ct)).All(TopicWatchService.SetupAvailable)
-                : SourcesReady(plan);
-            if (!sourcesReady) throw new BusinessException(409, "Nguồn chưa đủ cấu hình hoặc thiếu phiên truy cập. Chọn nguồn khả dụng rồi lưu nháp.");
+            if (!await SourcesReady(plan, ct))
+                throw new BusinessException(409, "Chưa có nguồn khả dụng. Chọn ít nhất một kênh đã bật hoặc kiểm tra cấu hình trong Quản trị.");
             var enableDigest = input.EmailEnabled && email.Ready && await EmailReady(user, ct);
             if (row != null && await db.Set<TopicFollowCycle>().AnyAsync(c => c.TopicId == id && c.CompletedUtc == null, ct)) throw new BusinessException(409, "Chờ lượt đang chạy kết thúc trước khi áp dụng cấu hình.");
             if (row == null) { row = new() { TopicId = id }; db.Add(row); }
@@ -134,7 +142,7 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
         if (!ResearchPlanning.IsBrandScope(topic.Mode, topic.Focus)) return await Block("ScopeChanged", now, true);
         if (row.TopicRevision != topic.Revision) return await Block("ScopeChanged", now, true);
         var plan = JsonSerializer.Deserialize<TopicWatchPlan>(row.PlanJson, Intelligence.Json)!;
-        if (!SourcesReady(plan)) return await Block("SourceUnavailable", now.AddHours(plan.IntervalHours));
+        if (!await SourcesReady(plan, ct)) return await Block("SourceUnavailable", now.AddHours(plan.IntervalHours));
         var credits = plan.IncludeAi ? 2 : 1;
         var used = await db.Set<TopicFollowCycle>().Where(c => c.TopicId == id && c.CreatedUtc > now.AddDays(-30)).SumAsync(c => (int?)c.PlannedCredits, ct) ?? 0;
         if (used + credits > plan.CreditsPer30Days) return await Block("BudgetWaiting", now.AddHours(plan.IntervalHours));

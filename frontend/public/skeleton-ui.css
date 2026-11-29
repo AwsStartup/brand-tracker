@@ -197,20 +197,24 @@ html[data-bt-boot-surface="admin"] body:not(.bt-admin-active) #bt-admin-boot-ske
   }
 }
 
-/* 2. When booting a protected Workspace route while /api/account/me is still in-flight:
-      Hide unverified static page views and show layout-matched Workspace Skeleton */
-#bt-workspace-boot-skeleton {
+#bt-session-boot {
   display: none;
 }
 
-html[data-bt-boot-pending="true"][data-bt-boot-surface="workspace"] #main > .page-view,
-html[data-bt-boot-pending="true"][data-bt-boot-surface="workspace"] #main > #discovery {
+html[data-bt-boot-pending="true"] #brandtracker-app {
   display: none !important;
 }
 
-html[data-bt-boot-pending="true"][data-bt-boot-surface="workspace"] #bt-workspace-boot-skeleton {
+html[data-bt-boot-pending="true"] #bt-session-boot {
   display: grid;
-  gap: 18px;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--bt-d10-canvas);
+  color: var(--bt-d10-text-secondary);
+  font-size: 14px;
 }
 
 /* Responsive Skeleton Grids */

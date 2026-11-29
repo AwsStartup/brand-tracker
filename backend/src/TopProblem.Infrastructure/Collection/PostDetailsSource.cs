@@ -6,7 +6,7 @@ namespace TopProblem.Infrastructure;
 
 // Enrich the first page without sacrificing comments if a public post page is unavailable.
 // The same request budget bounds both metadata and comment collection.
-public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http) : IConversationSource
+public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http, int retentionHours = 24) : IConversationSource
 {
     public string Name=>inner.Name;
     public Task<SourcePage> FetchAsync(string postId,string? cursor,RequestBudget budget,CancellationToken token) => FetchWithUrlAsync(postId,cursor,null,budget,token);
@@ -18,7 +18,23 @@ public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http
             if(!input.NeedsResolution && input.Id!=postId)throw new SourceException("CrossThreadPayload");
             url=input.Url;
         }
-        var page=await inner.FetchAsync(postId,cursor,budget,token);
+        if(Name=="tiktok" && sourceUrl!=null){
+            if(SourceIds.Parse("tiktok",sourceUrl)!=postId)throw new SourceException("CrossThreadPayload");
+            url=new Uri(sourceUrl).GetLeftPart(UriPartial.Path);
+        }
+        SourcePage page;
+        try { page=await inner.FetchAsync(postId,cursor,budget,token); }
+        catch(SourceException e) when(cursor==null && e.Code is "FacebookPostUnavailable" or "FacebookQueryFailed" or
+            "FacebookLayoutChanged" or "TikTokCommentsUnavailable" or "TikTokLayoutChanged")
+        {
+            var now=DateTime.UtcNow;
+            var key=SourceIds.PostKey(Name,postId);
+            var postOnly=new Content{Id=key,PostId=key,ExternalId=(Name=="facebook"?"t3_":"v_")+postId,Kind="Post",Source=Name,
+                Permalink=url,RetrievedUtc=now,SourceObservedUtc=now,ExpiresUtc=now.AddHours(retentionHours)};
+            Engagement.Capture(postOnly,default,contentStatus:"OriginalTextUnavailable");
+            if(await TryEnrichAsync(postOnly,postId,url,budget,token))return new([postOnly],null,"PostMetadataOnly");
+            throw;
+        }
         var post=cursor==null?page.Contents.FirstOrDefault(c=>c.Kind=="Post"):null;
         if(Name=="facebook"){
             if(post!=null)post.Permalink=url;
@@ -27,13 +43,19 @@ public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http
                 foreach(var content in page.Contents)content.Community=group.Groups[1].Value;
             foreach(var comment in page.Contents.Where(c=>c.Kind=="Comment"))comment.Permalink=url+"?comment_id="+Uri.EscapeDataString(comment.ExternalId[3..]);
         }
-        if(post==null || Name=="facebook" && post.Body!=null)return page;
+        if(post==null || (post.Body!=null && post.CreatedUtc.HasValue))return page;
+        await TryEnrichAsync(post,postId,url,budget,token);
+        return page;
+    }
+
+    private async Task<bool> TryEnrichAsync(Content post,string postId,string url,RequestBudget budget,CancellationToken token)
+    {
         try{
             var html=await http.SendAsync(()=>new(HttpMethod.Get,url),budget,token);
-            Enrich(post,postId,html);
+            return Enrich(post,postId,html);
         }catch(OperationCanceledException) when(!token.IsCancellationRequested){}
         catch(Exception e) when(e is SourceException or HttpRequestException or JsonException or BudgetExceededException or RegexMatchTimeoutException){}
-        return page;
+        return false;
     }
     public static bool Enrich(Content post,string postId,string html)
     {
@@ -56,7 +78,7 @@ public sealed class PostDetailsSource(IConversationSource inner, SourceHttp http
                     var id=Engagement.At(item,post.Source=="facebook"?"post_id":"id");
                     if((Engagement.Text(id)??(id.ValueKind==JsonValueKind.Number?id.GetRawText():null))!=postId)continue;
                     var text=Engagement.Text(post.Source=="facebook"?Engagement.At(item,"message","text"):Engagement.At(item,"desc"));
-                    if(text==null)continue;
+                    if(string.IsNullOrWhiteSpace(text))continue;
                     post.Body=text;post.Title=text[..Math.Min(1000,text.Length)];
                     var author=Engagement.Text(Engagement.At(item,"author","uniqueId"));
                     var display=Engagement.Text(Engagement.At(item,"author","nickname"));

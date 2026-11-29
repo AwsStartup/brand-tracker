@@ -58,7 +58,8 @@ public class TopicFollowApiTests
         await Csrf(client); Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PutAsJsonAsync(path + "/follow", input)).StatusCode);
         Assert.Empty(await f.Db.Set<TopicFollow>().ToArrayAsync()); Assert.Empty(await f.Db.LiveResearchRuns.ToArrayAsync()); Assert.Empty(await f.Db.BusinessUsage.ToArrayAsync());
 
-        var draftInput = new TopicWatchInput(new("FPT lỗi mạng", ["youtube"]), 1);
+        var draftInput = new TopicWatchInput(new("FPT lỗi mạng", ["youtube", "facebook", "threads", "tiktok"],
+            PublishedWindow: "last-6-months"), 1);
         (await client.PutAsJsonAsync(path + "/watch-draft", draftInput)).EnsureSuccessStatusCode();
         using var hangfire = factory.Services.GetRequiredService<JobStorage>().GetConnection();
         hangfire.AnnounceServer("test-worker", new ServerContext { WorkerCount = 1, Queues = ["scheduler"] });
@@ -72,7 +73,7 @@ public class TopicFollowApiTests
         var youtube = Assert.Single(draft.GetProperty("platforms").EnumerateArray(), p => p.GetProperty("id").GetString() == "youtube");
         Assert.Equal("AnonymousUnverified", youtube.GetProperty("setup").GetString());
         var facebook = Assert.Single(draft.GetProperty("platforms").EnumerateArray(), p => p.GetProperty("id").GetString() == "facebook");
-        Assert.Equal("SessionMissing", facebook.GetProperty("setup").GetString());
+        Assert.Equal("PublicSearchUnverified", facebook.GetProperty("setup").GetString());
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync(path + "/follow", input)).StatusCode);
         var active = await f.Db.Set<TopicFollow>().AsNoTracking().SingleAsync();
         Assert.True(active.Enabled);

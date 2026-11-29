@@ -42,18 +42,21 @@ public sealed record LivePlatformProgress(string Source, string State, int Found
 
 public static class CollectionPublicationWindow
 {
-    public static bool IsValid(string? window) => window is null or "all" or "today" or "this-week" or "last-7-days" or "last-30-days";
+    public static bool IsValid(string? window) => window is null or "all" or "today" or "this-week" or "last-7-days" or "last-30-days" or "last-6-months" or "last-year";
 
     public static DateTime? StartUtc(string? window, DateTime referenceUtc)
     {
         // Vietnam currently observes UTC+7 year-round. Weeks start on Monday.
-        var localDay = referenceUtc.AddHours(7).Date;
+        var localTime = referenceUtc.AddHours(7);
+        var localDay = localTime.Date;
         return window switch
         {
             "today" => localDay.AddHours(-7),
             "this-week" => localDay.AddDays(-((int)localDay.DayOfWeek + 6) % 7).AddHours(-7),
             "last-7-days" => referenceUtc.AddDays(-7),
             "last-30-days" => referenceUtc.AddDays(-30),
+            "last-6-months" => localTime.AddMonths(-6).AddHours(-7),
+            "last-year" => localTime.AddYears(-1).AddHours(-7),
             _ => null
         };
     }
@@ -62,9 +65,13 @@ public static class CollectionPublicationWindow
     {
         "today" => "day",
         "this-week" or "last-7-days" => "week",
+        "last-6-months" or "last-year" => "year",
         // A platform's calendar month can be shorter than 30 days.
         _ => null
     };
+
+    public static DateTime? ValidDate(DateTime? date, DateTime now) =>
+        date is {} value && value >= DateTime.UnixEpoch && value <= now ? value : null;
 }
 public static class CollectionLoadOptions
 {

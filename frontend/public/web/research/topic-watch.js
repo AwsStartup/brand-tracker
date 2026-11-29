@@ -1,6 +1,6 @@
 (() => {
   const names = { facebook: "Facebook", threads: "Threads", tiktok: "TikTok", youtube: "YouTube", reddit: "Reddit" };
-  const setups = { Disabled: "Chưa bật", ScriptMissing: "Thiếu công cụ", SessionMissing: "Chưa có kết nối", SessionPresentUnverified: "Sẵn sàng", AnonymousUnverified: "Công khai", ApiConfiguredUnverified: "Có API" };
+  const setups = { Disabled: "Chưa bật", ScriptMissing: "Thiếu công cụ", SessionMissing: "Chưa có kết nối", SessionPresentUnverified: "Có phiên kết nối", AnonymousUnverified: "Công khai", PublicSearchUnverified: "Công khai · có thể cần đăng nhập", ApiConfiguredUnverified: "Có API", GatewayConfiguredUnverified: "Có nguồn bổ sung" };
   const button = (label, action, cls = "secondary") => {
     const b = el("button", label, cls);
     b.type = "button";
@@ -85,14 +85,21 @@
         const l = el("label", null, "topic-watch-source bt-watch-pill"), check = el("input"), text = el("span");
         check.type = "checkbox";
         check.value = p.id;
-        check.checked = plan ? plan.platforms.includes(p.id) : p.id === "youtube" || p.id === "facebook";
+        check.checked = plan ? plan.platforms.includes(p.id) : p.enabled && (p.id === "youtube" || p.id === "facebook");
         check.setAttribute("aria-label", names[p.id] || p.id);
-        text.append(el("strong", names[p.id] || p.id), el("small", setups[p.setup] || "Chưa xác minh"));
+        l.title = setups[p.setup] || "Chưa xác minh";
+        text.append(el("strong", names[p.id] || p.id), el("small", l.title));
         l.append(check, text);
         choices.push(check);
         sources.append(l);
       }
-      fields.append(sources);
+      const publicChannels = (data.platforms || []).filter((p) => p.setup === "PublicSearchUnverified").map((p) => names[p.id]).join(", ");
+      if (publicChannels) {
+        const hint = el("p", publicChannels + " sẽ thử tìm công khai. Khi nguồn yêu cầu đăng nhập, xem lý do trong lịch chạy.", "hint mb-0");
+        hint.id = "topic-watch-public-sources";
+        sources.setAttribute("aria-describedby", hint.id);
+        fields.append(sources, hint);
+      } else fields.append(sources);
       const interval = select2("Chu kỳ quét", [[1, "Mỗi giờ"], [6, "Mỗi 6 giờ"], [24, "Mỗi ngày (24h)"]], plan?.intervalHours || 24, "intervalHours");
       const posts = select2("Bài mỗi kênh / chu kỳ", CollectionSearchOptions.postChoices(), plan?.postsPerPlatform || 1, "postsPerPlatform");
       const budgetLabel = el("label", "Trần lượt / 30 ngày"), budget = el("input");

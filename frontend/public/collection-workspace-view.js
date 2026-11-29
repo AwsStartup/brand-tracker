@@ -404,7 +404,7 @@
           summaryBadges.className = "bt-summary-counts";
           var foundBadge = document.createElement("span");
           foundBadge.className = "bt-count-tag bt-tag-found";
-          foundBadge.textContent = "Tìm thấy " + (plat.found != null ? plat.found : "0");
+          foundBadge.textContent = (currentModel.collectionMode === "urls" ? "URL đã nhập " : "Tìm thấy ") + (plat.found ?? 0);
           summaryBadges.appendChild(foundBadge);
           var collectedBadge = document.createElement("span");
           collectedBadge.className = "bt-count-tag bt-tag-collected";
@@ -634,7 +634,7 @@
         var caretEnd = isSearchActive ? searchInput.selectionEnd : null;
         var stateKey = currentModel.state || "idle";
         root.setAttribute("data-state", String(stateKey).toLowerCase());
-        resultTitle.textContent = "Tìm trực tiếp · " + (currentModel.stateLabel || stateKey);
+        resultTitle.textContent = (currentModel.collectionMode === "urls" ? "Thu thập từ URL" : "Tìm trực tiếp") + " · " + (currentModel.stateLabel || stateKey);
         stateBadge.replaceChildren(window2.BrandTrackerMetronic.collectionStatus({
           state: String(stateKey),
           label: currentModel.stateLabel || currentModel.state || "Khởi tạo"
@@ -677,7 +677,7 @@
         }
         var metricsWidget = window2.BrandTrackerMetronic.collectionMetrics([
           { label: "Nền tảng", value: String(platforms.length) },
-          { label: "Tìm thấy", value: String(totalFound) },
+          { label: currentModel.collectionMode === "urls" ? "URL đã nhập" : "Tìm thấy", value: String(totalFound) },
           { label: "Đã thu thập", value: String(totalCollected) },
           { label: "Bằng chứng", value: String(evidence.length) }
         ]);

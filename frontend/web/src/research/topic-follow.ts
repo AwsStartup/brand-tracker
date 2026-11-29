@@ -140,6 +140,15 @@
 
    const eventsScroll=el('div',null,'bt-follow-events-scroll');
    for(const c of data.cycles||[]){const row=el('article',null,'topic-follow-event'+(!c.readUtc&&c.newPosts+c.changedPosts>0?' unread':''));row.append(el('strong',`${labels[c.state]||c.state} · ${c.newPosts} bài lần đầu thấy · ${c.changedPosts} hội thoại thay đổi`),el('small',date(c.createdUtc)));
+    if(c.sources?.length){
+     const sources=el('details',null,'mt-2');
+     sources.append(el('summary','Chi tiết theo nguồn'));
+     for(const p of c.sources){
+      const detail=p.detail?(window.collectionSourceReason?.(p.detail)||p.detail):'';
+      sources.append(el('small',[`${names[p.source]||p.source} · ${p.found} liên kết · ${p.collected} bài đã lưu`,detail].filter(Boolean).join(' · ')));
+     }
+     row.append(sources);
+    }
     if(c.ai)row.append(el('small',c.ai.reused?`AI · dùng lại kết quả đã lưu · 0 lượt gọi AI/embedding · lượt gốc ${date(c.ai.originalRunUtc)}`:`AI · ${c.ai.providerCalls} lượt gọi · ${c.ai.embeddingRequests} embedding · ${(c.ai.inputTokens+c.ai.outputTokens).toLocaleString('vi-VN')} token`,'topic-follow-ai'));
     const links=el('div',null,'topic-actions');for(const p of c.posts||[])links.append(btn((names[p.source]||p.source)+' · '+(p.title||'Mở hội thoại'),()=>perform(()=>openThread(p.id))));
     if(c.newPosts+c.changedPosts>0&&!c.readUtc)links.append(btn('Đánh dấu đã đọc',async()=>{if(busy)return;busy=true;const ticket=++version,snapshot=view;loading=false;host.setAttribute('aria-busy','false');try{await api(path+'/'+c.runId+'/read','POST',{});if(alive()&&ticket===version)await load(snapshot);}catch(e){if(alive()&&ticket===version)status.textContent=e.message;}finally{busy=false;}}));

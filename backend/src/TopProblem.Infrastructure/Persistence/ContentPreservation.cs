@@ -12,7 +12,7 @@ public static class ContentPreservation
     {
         var now=DateTime.UtcNow;
         if(previous==null||previous.Id!=incoming.Id||previous.Source!=incoming.Source||previous.Kind!="Post"||incoming.Kind!="Post"||
-            incoming.Source is not ("facebook" or "tiktok")||previous.Availability!="Available"||incoming.Availability!="Available"||previous.ExpiresUtc<=now||
+            incoming.Source is not ("facebook" or "tiktok" or "youtube")||previous.Availability!="Available"||incoming.Availability!="Available"||previous.ExpiresUtc<=now||
             previous.Body==null||incoming.Body!=null||Engagement.From(incoming)?.ContentStatus!="OriginalTextUnavailable")return;
         incoming.Body=previous.Body;incoming.Title=previous.Title;incoming.Author??=previous.Author;incoming.CreatedUtc??=previous.CreatedUtc;
         incoming.ExpiresUtc=incoming.ExpiresUtc<previous.ExpiresUtc?incoming.ExpiresUtc:previous.ExpiresUtc;

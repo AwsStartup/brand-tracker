@@ -55,7 +55,7 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
                     throw new SourceException("GatewayUnavailable");
                 var page = source is GatewayConversationSource gateway
                     ? await gateway.FetchWithUrlAsync(run.PostExternalId, run.CursorJson, run.SourceUrl, budget, token)
-                    : source is PostDetailsSource details && run.Source == "facebook"
+                    : source is PostDetailsSource details
                     ? await details.FetchWithUrlAsync(run.PostExternalId, run.CursorJson, run.SourceUrl, budget, token)
                     : await source.FetchAsync(run.PostExternalId, run.CursorJson, budget, token);
                 if (page.Contents.Any(c => c.Source != run.Source || c.PostId != postKey || c.Kind == "Post" && c.Id != postKey))
@@ -103,7 +103,7 @@ public sealed class SourceCollector(ProblemDbContext db, ContentStore store, IEn
         {
             run.RequestCount = previousRequests + budget.Used;
             await lease.FinishAsync(run, run.RequestCount);
-            logger.LogInformation("Source crawl {RunId}: {Source} {State}, {Count} comments", runId, run.Source, run.State, run.ObservedComments);
+            logger.LogInformation("Source crawl {RunId}: {Source} {State}, {Count} comments, detail={Detail}", runId, run.Source, run.State, run.ObservedComments, run.ErrorCode);
         }
     }
 }

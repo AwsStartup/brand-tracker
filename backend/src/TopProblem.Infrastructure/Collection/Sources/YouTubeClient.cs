@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -20,21 +21,35 @@ public sealed class YouTubeClient(SourceHttp http, ConversationSourceOptions opt
         if (cursor == null)
         {
             var html = await http.SendAsync(() => new(HttpMethod.Get, $"https://www.youtube.com/watch?v={postId}&hl=en"), budget, token);
-            var config = ExtractJson(html, @"ytcfg\.set\(\s*(?=\{)");
-            var initial = ExtractJson(html, @"(?:var\s+)?ytInitialData\s*=\s*(?=\{)");
-            var player = ExtractJson(html, @"(?:var\s+)?ytInitialPlayerResponse\s*=\s*(?=\{)");
-            if (!player.TryGetProperty("videoDetails", out var details)) throw new SourceException("YouTubeVideoUnavailable");
+            var player = TryExtractJson(html, @"(?:\bytInitialPlayerResponse|window\[""ytInitialPlayerResponse""\])\s*=\s*(?=\{)") ?? default;
+            if (player.ValueKind != JsonValueKind.Object || !player.TryGetProperty("videoDetails", out var details))
+            {
+                if (player.ValueKind == JsonValueKind.Object && player.TryGetProperty("playabilityStatus", out var playability) &&
+                    SafeText(playability, "status") is "LOGIN_REQUIRED" or "UNPLAYABLE" or "ERROR")
+                    throw new SourceException("YouTubeVideoUnavailable");
+                var publicVideo = PublicMetadata(html, postId);
+                if (publicVideo == null) throw new SourceException("YouTubeLayoutChanged");
+                return new([publicVideo], null, "PostMetadataOnly");
+            }
+            if (details.ValueKind != JsonValueKind.Object) throw new SourceException("YouTubeLayoutChanged");
             if (Text(details, "videoId") != postId) throw new SourceException("CrossThreadPayload");
-            if (!config.TryGetProperty("INNERTUBE_CONTEXT", out var context)) throw new SourceException("YouTubeLayoutChanged");
-            var sections = Find(initial, "itemSectionRenderer").Where(s => Text(s, "targetId") == "comments-section" || Text(s, "sectionIdentifier") == "comment-item-section");
-            var continuations = sections.SelectMany(s => Find(s, "continuationEndpoint")).Select(e => ToContinuation(e)).Where(c => c != null).Cast<YouTubeContinuation>().Distinct().ToArray();
-            var now = DateTime.UtcNow;
-            var post = new Content { Source = Name, ExternalId = "v_" + postId, Id = SourceIds.PostKey(Name, postId),
-                PostId = SourceIds.PostKey(Name, postId), Kind = "Post", Title = Clip(Text(details, "title"), 1000), Body = Text(details, "shortDescription"),
-                Author = Clip(Text(details, "channelId"), 128), Community = Clip(Text(details, "author"), 128),
-                Permalink = $"https://www.youtube.com/watch?v={postId}", RetrievedUtc = now, ExpiresUtc = now.AddHours(options.RetentionHours) };
+            if (string.IsNullOrWhiteSpace(Text(details, "title")) && string.IsNullOrWhiteSpace(Text(details, "shortDescription")))
+                throw new SourceException("YouTubeLayoutChanged");
+            var config = TryExtractJson(html, @"ytcfg\.set\(\s*(?=\{)");
+            var initial = TryExtractJson(html, @"(?:var\s+)?ytInitialData\s*=\s*(?=\{)");
+            var context = default(JsonElement);
+            var continuations = config is {} settings && settings.TryGetProperty("INNERTUBE_CONTEXT", out context) && initial is {} page
+                ? Find(page, "itemSectionRenderer").Where(s => Text(s, "targetId") == "comments-section" || Text(s, "sectionIdentifier") == "comment-item-section")
+                    .SelectMany(s => Find(s, "continuationEndpoint")).Select(e => ToContinuation(e)).OfType<YouTubeContinuation>().Distinct().ToArray() : [];
+            var post = Video(postId, Text(details, "title"));
+            post.Body = Text(details, "shortDescription");
+            post.Author = Clip(Text(details, "channelId"), 128);
+            post.Community = Clip(Text(details, "author"), 128);
             var microformat = Find(player, "playerMicroformatRenderer").FirstOrDefault();
-            if (microformat.ValueKind == JsonValueKind.Object && DateTimeOffset.TryParse(Text(microformat, "publishDate"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var published)) post.CreatedUtc = published.UtcDateTime;
+            foreach (var field in new[] { "publishDate", "uploadDate" })
+                if (DateTimeOffset.TryParse(SafeText(microformat, field), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var published))
+                { post.CreatedUtc = published.UtcDateTime; break; }
+            post.CreatedUtc ??= PublicMetadata(html, postId)?.CreatedUtc;
             Engagement.Capture(post, details, Text(details,"author"));
             Finish(post);
             // Missing comment controls can mean disabled comments, consent, or a changed layout. Never claim full coverage.
@@ -49,6 +64,40 @@ public sealed class YouTubeClient(SourceHttp http, ConversationSourceOptions opt
         { Content = new StringContent(payload, Encoding.UTF8, "application/json") }, budget, token);
         using var doc = JsonDocument.Parse(raw);
         return ParseContinuation(doc.RootElement, postId, state, options.RetentionHours);
+    }
+
+    private Content Video(string postId, string? title)
+    {
+        var now = DateTime.UtcNow;
+        var key = SourceIds.PostKey(Name, postId);
+        return new Content { Source = Name, ExternalId = "v_" + postId, Id = key, PostId = key, Kind = "Post",
+            Title = Clip(title, 1000), Permalink = $"https://www.youtube.com/watch?v={postId}",
+            RetrievedUtc = now, ExpiresUtc = now.AddHours(options.RetentionHours) };
+    }
+
+    private Content? PublicMetadata(string html, string postId)
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match tag in Regex.Matches(html, @"<meta\b[^>]*>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2)))
+        {
+            var attrs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Match attr in Regex.Matches(tag.Value, """([\w-]+)\s*=\s*(["'])(.*?)\2""", RegexOptions.Singleline, TimeSpan.FromSeconds(2)))
+                attrs[attr.Groups[1].Value] = WebUtility.HtmlDecode(attr.Groups[3].Value);
+            if (attrs.TryGetValue("itemprop", out var property) && attrs.TryGetValue("content", out var value))
+            {
+                if (property.Equals("videoId", StringComparison.OrdinalIgnoreCase) && value != postId) return null;
+                metadata.TryAdd(property, value);
+            }
+        }
+        var title = metadata.GetValueOrDefault("name")?.Trim();
+        if (!metadata.ContainsKey("videoId") || string.IsNullOrWhiteSpace(title) || title == "YouTube") return null;
+        var post = Video(postId, title);
+        foreach (var field in new[] { "datePublished", "uploadDate" })
+            if (DateTimeOffset.TryParse(metadata.GetValueOrDefault(field), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date))
+            { post.CreatedUtc = date.UtcDateTime; break; }
+        Engagement.Capture(post, default, contentStatus: "OriginalTextUnavailable");
+        Finish(post);
+        return post;
     }
 
     public static SourcePage ParseContinuation(JsonElement root, string postId, YouTubeCursor state, int retentionHours)
@@ -137,14 +186,17 @@ public sealed class YouTubeClient(SourceHttp http, ConversationSourceOptions opt
         Finish(c); return c;
     }
     private static void Finish(Content c) { c.ContentHash = RedditParser.Hash(c.Title, c.Body, c.ParentId, c.Author); SignalFilter.Apply(c); }
-    public static JsonElement ExtractJson(string html, string pattern)
+    public static JsonElement ExtractJson(string html, string pattern) =>
+        TryExtractJson(html, pattern) ?? throw new SourceException("YouTubeLayoutChanged");
+
+    private static JsonElement? TryExtractJson(string html, string pattern)
     {
         foreach (Match match in Regex.Matches(html, pattern, RegexOptions.None, TimeSpan.FromSeconds(2)))
         {
             try { var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(html[(match.Index + match.Length)..])); using var doc = JsonDocument.ParseValue(ref reader); return doc.RootElement.Clone(); }
             catch (JsonException) { }
         }
-        throw new SourceException("YouTubeLayoutChanged");
+        return null;
     }
     public static IEnumerable<JsonElement> Find(JsonElement e, string key)
     {

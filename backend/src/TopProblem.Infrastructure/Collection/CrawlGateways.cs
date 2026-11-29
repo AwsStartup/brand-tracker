@@ -250,7 +250,8 @@ public sealed class CrawlGatewayRouter(CrawlGatewayOptions options, ICrawlGatewa
         if (search?.Urls == null || search.Urls.Length > request.Limit || search.Hits?.Length > 20 || search.TimeRange != request.TimeRange ||
             search.Limitation != null && search.Urls.Length == 0) throw new SourceException(search?.Limitation is {} error ? NormalizeError(error) : "GatewayInvalidPayload");
         foreach (var url in search.Urls)
-            try { SourceIds.Parse(request.Source, url); } catch (ArgumentException) { throw new SourceException("GatewayInvalidPayload"); }
+            try { if (request.Source == "facebook") FacebookUrlInput.Parse(url); else SourceIds.Parse(request.Source, url); }
+            catch (ArgumentException) { throw new SourceException("GatewayInvalidPayload"); }
     }
     private static void ValidatePage(SourcePage? page, CrawlGatewayRequest request, string provider, int retentionHours)
     {
@@ -306,6 +307,19 @@ public sealed class GatewayConversationSource(IConversationSource native, CrawlG
         }
         // Raw legacy cursors always belong to the original adapter. Never hand one to another provider.
         SourceException? last = null;
+        var providers = router.Providers(Name, "fetch").Where(p => pinned == null || p.Id == pinned.Provider).ToArray();
+        // Use the explicitly configured YouTube Data API for a fresh fetch, avoiding fragile public-page markup.
+        var youtubeApi = cursor == null && Name == "youtube"
+            ? providers.FirstOrDefault(p => p.Endpoint == CrawlApiVault.ManagedScheme + "youtube-data-api") : null;
+        if (youtubeApi != null)
+        {
+            try
+            {
+                var result = await router.CallAsync(youtubeApi, new("fetch", Name, postId, null, sourceUrl), budget, ct);
+                return Pin(result.Page!, youtubeApi.Id, postId, null);
+            }
+            catch (SourceException e) when (CrawlGatewayErrors.CanFallback(e.Code) && !(e.RetryAfterUtc > DateTime.UtcNow)) { last = e; }
+        }
         if (pinned == null || pinned.Provider == "native")
         {
             try
@@ -319,9 +333,9 @@ public sealed class GatewayConversationSource(IConversationSource native, CrawlG
             catch (HttpRequestException) when (cursor == null) { last = new("SourceTransportFailure"); }
             catch (JsonException) when (cursor == null) { last = new("UnexpectedSourcePayload"); }
         }
-        var providers = router.Providers(Name, "fetch").Where(p => pinned == null || p.Id == pinned.Provider).ToArray();
         foreach (var provider in providers)
         {
+            if (provider == youtubeApi) continue;
             try
             {
                 var result = await router.CallAsync(provider, new("fetch", Name, postId, pinned?.Value, sourceUrl), budget, ct);
@@ -352,14 +366,16 @@ public sealed class GatewaySocialSearch(ISocialSearch native, CrawlGatewayRouter
 {
     public bool CanSearch(string source) => native.CanSearch(source); // Existing source toggles remain authoritative.
 
-    public async Task<SocialSearchResult> EnrichEngagementAsync(string source, SocialSearchResult result, string priority, CancellationToken ct)
+    public async Task<SocialSearchResult> EnrichSearchMetadataAsync(string source, SocialSearchResult result, string? priority,
+        bool needsPublishedDate, CancellationToken ct)
     {
-        if (source != "youtube" || result.Urls.Length == 0) return result;
+        if (source != "youtube" || result.Urls.Length == 0 || (priority == null && !needsPublishedDate)) return result;
         var provider = router.Providers(source, "search").FirstOrDefault(p => p.Endpoint == CrawlApiVault.ManagedScheme + "youtube-data-api");
         if (provider == null) return result;
         var hits = (result.Hits ?? []).GroupBy(h => h.Url).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var ids = result.Urls.Where(url => !hits.TryGetValue(url, out var hit) ||
-            (priority == "views" ? hit.ViewCount == null : hit.ReportedComments == null))
+            (needsPublishedDate && hit.PublishedUtc == null) ||
+            (priority == "views" && hit.ViewCount == null) || (priority == "comments" && hit.ReportedComments == null))
             .Select(url => SourceIds.Parse(source, url)).Distinct(StringComparer.Ordinal).Take(20).ToArray();
         if (ids.Length == 0) return result;
 
@@ -372,7 +388,8 @@ public sealed class GatewaySocialSearch(ISocialSearch native, CrawlGatewayRouter
             {
                 var hit = hits.GetValueOrDefault(url) ?? new NativeSearchHit(url, i + 1);
                 return statistics.TryGetValue(SourceIds.Parse(source, url), out var stats)
-                    ? hit with { ViewCount = stats.ViewCount ?? hit.ViewCount, ReportedComments = stats.ReportedComments ?? hit.ReportedComments }
+                    ? hit with { ViewCount = stats.ViewCount ?? hit.ViewCount, ReportedComments = stats.ReportedComments ?? hit.ReportedComments,
+                        PublishedUtc = CollectionPublicationWindow.ValidDate(stats.PublishedUtc, DateTime.UtcNow) ?? hit.PublishedUtc }
                     : hit;
             }).ToArray() };
         }

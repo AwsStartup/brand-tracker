@@ -5,6 +5,8 @@
     'this-week': 'Tuần này',
     'last-7-days': '7 ngày qua',
     'last-30-days': '30 ngày qua',
+    'last-6-months': '6 tháng qua',
+    'last-year': '1 năm qua',
   };
   const ordering = { relevance: 'Liên quan', recent: 'Mới nhất', views: 'Nhiều lượt xem nhất', comments: 'Nhiều bình luận nhất' };
 

@@ -165,6 +165,7 @@ document.addEventListener('click', event => {
 });
 
 function syncRoute() {
+  if (document.documentElement.dataset.btBootPending === 'true') return;
   if (location.hash.startsWith('#comment-') || location.hash === '#main') return;
   const resolved = BrandTrackerRoutes.resolveLocation(location);
   if (resolved.threadId && typeof openThread === 'function' && currentThreadId !== resolved.threadId) {
@@ -233,4 +234,5 @@ function renderDiscoveryOverview(overview) {
 }
 const initialResolved = BrandTrackerRoutes.resolveLocation(location);
 if (initialResolved.threadId) currentThreadId = initialResolved.threadId;
-showPage(initialResolved.path || initialResolved.route, false);
+if (document.documentElement.dataset.btBootPending !== 'true')
+  showPage(initialResolved.path || initialResolved.route, false);

@@ -27,14 +27,21 @@ public class PublicCollectionFlowTests
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request("urls") with{SeedUrls=["https://youtube.com/watch?v="+Video]}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request("public-web") with{TimeRanges=new(){["youtube"]="week"}}));
         Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request("unknown")));
+        var tooMany=Enumerable.Range(0,6).Select(i=>$"https://youtu.be/video00000{i}").ToArray();
+        Assert.Throws<ArgumentException>(()=>LiveResearchService.Validate(Request("urls") with{Platforms=["youtube"],SeedUrls=tooMany}));
         Assert.DoesNotContain("collectionMode",JsonSerializer.Serialize(LiveResearchService.Validate(Request()),Intelligence.Json));
     }
     [SqlFact] public async Task UrlOnlySkipsDiscoveryAndPersistsBothSourcesWithoutAi()
     {
         await using var fixture=await SqlTestDb.CreateAsync();var db=fixture.Db;var user=await User(db);var search=new Search{FailOnNative=true};var setup=Setup(db,search);
-        var run=await setup.Service.Submit(Request("urls") with{SeedUrls=["https://youtube.com/watch?v="+Video,"https://www.tiktok.com/@fixture/video/"+TikTok]},user,false,default);
+        var run=await setup.Service.Submit(Request("urls") with{SeedUrls=["https://youtube.com/watch?v="+Video,"https://youtu.be/"+Video,
+            "https://youtu.be/jNQXAC9IVRw","https://www.tiktok.com/@fixture/video/"+TikTok]},user,false,default);
         await setup.Job.RunAsync(run.Id,default);await db.Entry(run).ReloadAsync();
-        Assert.Equal("Complete",run.State);Assert.Equal(0,search.NativeCalls);Assert.Equal(0,search.PublicCalls);Assert.Equal(2,await db.Contents.CountAsync(c=>c.Kind=="Post"));
+        Assert.Equal("Complete",run.State);Assert.Equal(0,search.NativeCalls);Assert.Equal(0,search.PublicCalls);Assert.Equal(3,await db.Contents.CountAsync(c=>c.Kind=="Post"));
+        var result=JsonSerializer.SerializeToElement(await setup.Service.Read(run.Id,user,default),Intelligence.Json);
+        Assert.Equal("urls",result.GetProperty("collectionMode").GetString());
+        var youtube=Assert.Single(result.GetProperty("progress").EnumerateArray(),p=>p.GetProperty("source").GetString()=="youtube");
+        Assert.Equal(2,youtube.GetProperty("found").GetInt32());Assert.Equal(2,youtube.GetProperty("collected").GetInt32());
         Assert.Null(run.AnswerRunId);
     }
     [SqlFact] public async Task PublicDiscoveryNeverOpensNativeSearch()

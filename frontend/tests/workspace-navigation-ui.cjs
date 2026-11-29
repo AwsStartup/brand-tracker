@@ -34,7 +34,7 @@ async function auditNavigation(page){
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true});let page;
- const errors=[],writes=[],checks=[],sizes=[],accessibility=[];let sessionMode='Member',includeAnswer=false;
+ const errors=[],writes=[],checks=[],sizes=[],accessibility=[];let sessionMode='Member',includeAnswer=false,waitForMe,waitForPlans;
  const answer={id:'44444444-4444-4444-4444-444444444444',overview:'[MÔ PHỎNG] Tổng hợp lượt thu thập hiện tại',coverage:{selectedPosts:0,sampledComments:0,availableComments:0,catalogPosts:0,availablePosts:0},findings:[],dataGaps:[],usage:{calls:0,inputTokens:0,outputTokens:0}};
  try{
   await fs.mkdir(out,{recursive:true});
@@ -42,6 +42,8 @@ async function auditNavigation(page){
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/api/**',async route=>{
    const request=route.request(),p=new URL(request.url()).pathname;let json=[];
+   if(p==='/api/account/me'&&waitForMe)await waitForMe;
+   if(p==='/api/billing/plans'&&waitForPlans)await waitForPlans;
    if(request.method()!=='GET')writes.push({path:p,body:request.postDataJSON()});
    if(p==='/api/account/me')json={enabled:sessionMode!=='api-key',user:['api-key','Guest'].includes(sessionMode)?null:{id:'11111111-1111-1111-1111-111111111111',name:'UI fixture operator',email:'fixture@example.test',role:sessionMode},entitlement:{plan:'Fixture',used:0,limit:10,end:'2026-12-01T00:00:00Z'}};
    else if(p==='/api/dashboard/overview')json={asOfUtc:'2026-11-27T08:00:00Z',asOfDate:'2026-11-27',days:14,timeZone:'Asia/Ho_Chi_Minh',brandsCount:1,openCases:0,inProgressCases:0,waitingCases:0,resolvedCases30d:0,totalCases:0,totalActions:0,doneActions:0,overdueActions:0,dueSoonActions:0,totalEvidence:0,storedPosts:0,storedComments:0,trackedTopics:0,savedAnswers:0,stages:[],priorities:[],daily:[],sources:[],brands:[],upcomingActions:[],recentActivities:[],recentThreads:[],alerts:[]};
@@ -193,7 +195,23 @@ async function auditNavigation(page){
   assert.equal(await page.locator('#workspace-context-nav [aria-current=page]').getAttribute('href'),'/explore');
   await page.evaluate(()=>showPage('research'));
   assert.equal(await page.locator('#workspace-context-nav a').count(),4);
-  sessionMode='Guest';await page.goto('http://127.0.0.1:'+server.address().port+'/?fixture=guest#brands');
+  sessionMode='Guest';
+  let releaseMe,releasePlans;
+  waitForMe=new Promise(resolve=>{releaseMe=resolve;});
+  waitForPlans=new Promise(resolve=>{releasePlans=resolve;});
+  const slowGuest='http://127.0.0.1:'+server.address().port+'/?fixture=slow-guest';
+  await page.goto(slowGuest,{waitUntil:'domcontentloaded'});
+  await page.locator('#bt-session-boot').waitFor({state:'visible'});
+  await page.waitForTimeout(1750); // Longer than the previous 1.4-second early reveal.
+  assert.equal(await page.locator('#brandtracker-app').isVisible(),false,'Workspace stays hidden during the guest session check');
+  assert.equal(await page.locator('#demo10-dashboard-page').isVisible(),false);
+  releaseMe();waitForMe=null;
+  await page.locator('#demo10-landing-page').waitFor({state:'visible'});
+  assert.equal(await page.locator('#studio-sidebar').isVisible(),false,'Guest sees the public layout while pricing is still loading');
+  assert.equal(await page.locator('#bt-session-boot').isVisible(),false);
+  releasePlans();waitForPlans=null;
+
+  await page.goto('http://127.0.0.1:'+server.address().port+'/?fixture=guest#brands');
   await page.waitForFunction(()=>window.businessSession?.enabled===true && !window.businessSession.user && document.body.dataset.workspaceMode==='account');
   assert.equal(await page.locator('#workspace-context-nav').isVisible(),false);
   sessionMode='Admin';await page.goto('http://127.0.0.1:'+server.address().port+'/?fixture=admin#research');

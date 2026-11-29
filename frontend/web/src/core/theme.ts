@@ -51,9 +51,6 @@
       } else {
         root.dataset.btBootSurface = 'workspace';
         root.dataset.btBootPending = 'true';
-        setTimeout(() => {
-          root.removeAttribute('data-bt-boot-pending');
-        }, 1400);
       }
     }
   } catch {}

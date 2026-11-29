@@ -314,6 +314,10 @@ body[data-workspace-mode="collect"] #discovery-form.bt-collection-form .bt-colle
   color: var(--bt-text-muted);
 }
 
+.bt-collection-workspace[data-collection-mode="urls"] .bt-section-advanced {
+  display: none !important;
+}
+
 /* C01: Limits styling .live-options-row */
 .bt-collection-workspace .live-options-row {
   display: flex;

@@ -72,7 +72,7 @@ public sealed class SocialSearch(LiveResearchOptions options, RedditClient reddi
                 var result=JsonSerializer.Deserialize<SocialSearchResult>(output,Intelligence.Json);
                 if(result==null||result.Urls==null)return new([],"NativeSearchUnavailable");
                 var urls=new Dictionary<string,string>();
-                foreach(var url in result.Urls.Take(20))try{urls.TryAdd(SourceIds.Parse(source,url),url);}catch(ArgumentException){}
+                foreach(var url in result.Urls.Take(20))try{urls.TryAdd(source=="facebook"?FacebookUrlInput.Parse(url).Id:SourceIds.Parse(source,url),url);}catch(ArgumentException){}
                 var valid=urls.Values.Take(limit).ToArray();
                 var hits=valid.Select((u,i)=>{
                     var hit=result.Hits?.FirstOrDefault(h=>h.Url==u);

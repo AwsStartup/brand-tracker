@@ -155,9 +155,14 @@
       const stage = snapshot.stage;
       root.dataset.stage = stage;
       label.textContent = snapshot.title || title;
+      const utcTime = (value) => Date.parse(typeof value === "string" && !/Z$|[+-]\d\d:\d\d$/i.test(value) ? value + "Z" : value);
       if (snapshot.startedUtc) {
-        const stamp = Date.parse(snapshot.startedUtc + "");
+        const stamp = utcTime(snapshot.startedUtc);
         if (Number.isFinite(stamp)) start = stamp;
+      }
+      if (snapshot.finishedUtc) {
+        const end = utcTime(snapshot.finishedUtc);
+        if (Number.isFinite(end)) elapsed.textContent = Math.max(0, Math.floor((end - start) / 1e3)) + "s";
       }
       const index = Object.keys(stageLabels).indexOf(stage);
       for (const li of steps.children) {

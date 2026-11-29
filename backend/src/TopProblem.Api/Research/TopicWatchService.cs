@@ -22,7 +22,8 @@ public sealed record TopicWatchPreview(string State, int ScheduledCycles30Days, 
     int CurrentCreditsRemaining, DateTime CurrentPeriodEndsUtc, TopicWatchPlatform[] Platforms, string[] Warnings);
 
 public sealed class TopicWatchService(ProblemDbContext db, BusinessService business, LiveResearchOptions live,
-    ConversationSourceOptions sources, RedditOptions reddit, IConfiguration config, TopicFollowScheduler? scheduler = null)
+    ConversationSourceOptions sources, RedditOptions reddit, IConfiguration config, TopicFollowScheduler? scheduler = null,
+    CrawlGatewayRouter? gateways = null)
 {
     private async Task<ResearchTopic> Owned(Guid id, Guid user, CancellationToken ct) =>
         await db.Set<ResearchTopic>().AsNoTracking().SingleOrDefaultAsync(t => t.Id == id && t.UserId == user, ct)
@@ -48,10 +49,12 @@ public sealed class TopicWatchService(ProblemDbContext db, BusinessService busin
     private TopicWatchPlatform Platform(string source, HashSet<string>? workerSessions)
     {
         var enabled = live.Enabled && (source == "reddit" ? reddit.IsConfigured : sources.IsEnabled(source));
+        var gateway = enabled && source != "reddit" && gateways?.Providers(source, "search").Any() == true;
         var setup = !enabled ? "Disabled" : source == "reddit" ? "ApiConfiguredUnverified" :
+            gateway ? "GatewayConfiguredUnverified" :
             workerSessions == null && !File.Exists(live.BrowserScript) ? "ScriptMissing" :
             (workerSessions?.Contains(source) ?? File.Exists(live.SessionPath(source))) ? "SessionPresentUnverified" :
-            source is "facebook" or "threads" or "tiktok" ? "SessionMissing" : "AnonymousUnverified";
+            source is "facebook" or "threads" or "tiktok" ? "PublicSearchUnverified" : "AnonymousUnverified";
         return new(source, enabled, setup);
     }
 
@@ -72,7 +75,7 @@ public sealed class TopicWatchService(ProblemDbContext db, BusinessService busin
     }
 
     internal static bool SetupAvailable(TopicWatchPlatform platform) =>
-        platform.Setup is "ApiConfiguredUnverified" or "SessionPresentUnverified" or "AnonymousUnverified";
+        platform.Setup is "ApiConfiguredUnverified" or "GatewayConfiguredUnverified" or "SessionPresentUnverified" or "AnonymousUnverified" or "PublicSearchUnverified";
 
     private static TopicWatchView View(TopicWatchDraft d, ResearchTopic t) => new(
         JsonSerializer.Deserialize<TopicWatchPlan>(d.PlanJson, Intelligence.Json)!, d.TopicRevision, d.Revision, d.UpdatedUtc, d.TopicRevision != t.Revision);
@@ -120,6 +123,7 @@ public sealed class TopicWatchService(ProblemDbContext db, BusinessService busin
         var schedulerStatus = scheduler?.Read() ?? TopicFollowScheduler.FromLocalJobs(config);
         if (!schedulerStatus.Ready) warnings.Add(schedulerStatus.Message!);
         if (platforms.Any(p => !SetupAvailable(p))) warnings.Add("Một số nguồn chưa đủ cấu hình. Có thể lưu nháp để hoàn thiện sau.");
+        if (platforms.Any(p => p.Setup == "PublicSearchUnverified")) warnings.Add("Nguồn chưa có phiên sẽ thử tìm công khai. Nền tảng có thể yêu cầu quản trị viên kết nối phiên.");
         if (budgeted < cycles) warnings.Add("Ngân sách dự kiến không đủ mọi chu kỳ; cần tăng khoảng giờ hoặc giảm phạm vi trước khi bật.");
         if (budgeted * credits > available) warnings.Add("Dự toán vượt số lượt còn lại của kỳ hiện tại.");
         return new("DraftOnly", cycles, credits, budgeted, budgeted * credits, budgeted * plan.Platforms.Length * plan.PostsPerPlatform,

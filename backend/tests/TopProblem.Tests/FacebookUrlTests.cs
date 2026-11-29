@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TopProblem.Api;
 using TopProblem.Core;
 using TopProblem.Infrastructure;
 
@@ -120,6 +121,32 @@ public class FacebookUrlTests
         var source = new PostDetailsSource(new TestSource(new([comment], null)), Http(new()));
         await source.FetchWithUrlAsync(Id, "next-page", Group, new(1), default);
         Assert.Equal(Group + "?comment_id=42", comment.Permalink); Assert.Equal("608821322646056", comment.Community); Assert.Equal("facebook:t1_41", comment.ParentId);
+    }
+
+    [SqlFact]
+    public async Task ResolvedFacebookLinkIsAdmittedOnlyToItsOwningLiveRun()
+    {
+        await using var fixture = await SqlTestDb.CreateAsync();
+        var db = fixture.Db;
+        var user = new BusinessUser { Email = "facebook-live@example.test" };
+        db.Add(user);
+        WorkspaceProvisioning.AddDefault(db, user);
+        var run = new LiveResearchRun { UserId = user.Id, OwnerKey = user.Id.ToString("N"), RequestKey = "fb-live", State = "Running" };
+        var other = new LiveResearchRun { UserId = user.Id, OwnerKey = user.Id.ToString("N"), RequestKey = "fb-other", State = "Running" };
+        var input = FacebookUrlInput.Parse(Share);
+        Assert.Equal(input.Id, LiveResearchService.Validate(new("Phản hồi AWS", ["facebook"], "fb", SeedUrls: [Share], Focus: "AWS",
+            CollectionMode: "urls")).SeedUrls!.Select(url => FacebookUrlInput.Parse(url).Id).Single());
+        var crawl = new CrawlRun { Source = "facebook", SourceUrl = Share, PostExternalId = input.Id,
+            CursorJson = input.InitialCursor, IdempotencyKey = $"live:{run.Id}:facebook:{input.Id}" };
+        db.AddRange(run, other, crawl);
+        await db.SaveChangesAsync();
+        var handler = new ScriptedHandler(Redirect(Group));
+        await new SourceCollector(db, new(db), [new TestSource()], NullLogger<SourceCollector>.Instance, Resolver(handler)).CollectAsync(crawl.Id, default);
+        Assert.True(crawl.InitialFetched);
+        Assert.Equal(Id, crawl.PostExternalId);
+        Assert.False(await WorkspaceContentAdmissions.FromLiveCrawlAsync(db, other.Id, crawl.Id, default));
+        Assert.True(await WorkspaceContentAdmissions.FromLiveCrawlAsync(db, run.Id, crawl.Id, default));
+        Assert.Equal("facebook:t3_" + Id, Assert.Single(await db.WorkspaceContentGrants.ToArrayAsync()).ContentId);
     }
 
     private sealed class TestSource(SourcePage? page = null) : IConversationSource

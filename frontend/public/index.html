@@ -7,7 +7,7 @@
   <meta name="description" content="Theo dõi vấn đề của thương hiệu, doanh nghiệp và cá nhân có thương hiệu; thu gom phản hồi, đối chiếu bằng chứng và đề xuất giải pháp.">
   <title>BrandTracker · Vấn đề &amp; giải pháp thương hiệu</title>
   <link rel="icon" href="/brandtracker.svg" type="image/svg+xml">
-  <script src="/web/core/theme.js?v=20261129-ui-v4"></script>
+  <script src="/web/core/theme.js?v=20261130-boot1"></script>
   <link rel="stylesheet" href="/fonts/fonts.css">
 
   <!--begin::Metronic v8.2.0 Demo 10 Vendor & Global Stylesheets-->
@@ -51,20 +51,24 @@
   <link rel="stylesheet" href="/feedback-review-compact.css?v=20261108-selection1">
   <link rel="stylesheet" href="/graph-review-view.css?v=20261108-labels1">
   <link rel="stylesheet" href="/graph-workbench-view.css?v=20261108-premium1">
-  <link rel="stylesheet" href="/collection-workspace-view.css?v=20261130-ranking1">
+  <link rel="stylesheet" href="/collection-workspace-view.css?v=20261130-url1">
   <link rel="stylesheet" href="/source-health-view.css?v=20261108-governor2">
   <link rel="stylesheet" href="/crawl-recovery-view.css?v=20261109-recovery1">
   <link rel="stylesheet" href="/crm-intake.css?v=20261118-intake1">
   <link rel="stylesheet" href="/enterprise-upgrade.css?v=20261125-ent1">
   <link rel="stylesheet" href="/demo10-brandtracker.css?v=20261129-email1">
-  <link rel="stylesheet" href="/bt-enterprise-canonical.css?v=20261130-team-dialog1">
+  <link rel="stylesheet" href="/bt-enterprise-canonical.css?v=20261130-collection2">
   <link rel="stylesheet" href="/quick-insight.css?v=20261129-ui-v4">
   <link rel="stylesheet" href="/user-guide.css?v=20261129-onboarding1">
   <link rel="stylesheet" href="/billing-invoices.css?v=20261129-ui-v4">
-  <link rel="stylesheet" href="/skeleton-ui.css?v=20261129-ui-v4">
+  <link rel="stylesheet" href="/skeleton-ui.css?v=20261130-boot1">
   <!--end::BrandTracker Web Product Stylesheets-->
 </head>
 <body id="kt_body" class="header-tablet-and-mobile-fixed aside-enabled">
+  <div id="bt-session-boot" role="status">
+    <img src="/brandtracker.svg" width="40" height="40" alt="">
+    <span>Đang kiểm tra phiên đăng nhập…</span>
+  </div>
   <a href="#main" class="skip-link">Đến nội dung chính</a>
   <div id="brandtracker-app"></div>
 
@@ -79,13 +83,13 @@
   <!--end::Metronic Demo 10 Bundles-->
 
   <!--begin::Demo 10 Shell & Core Runtime-->
-  <script src="/web/core/skeleton-ui.js?v=20261129-ui-v4" defer></script>
+  <script src="/web/core/skeleton-ui.js?v=20261130-boot1" defer></script>
   <script src="/web/shell/demo10-shell.js?v=20261129-ui-v4" defer></script>
   <script src="/web/core/feature-catalog.js?v=20261129-ui-v4" defer></script>
-  <script src="/web/shell/demo10-bridges.js?v=20261130-dialog1" defer></script>
+  <script src="/web/shell/demo10-bridges.js?v=20261130-url1" defer></script>
   <script src="/web/core/app.js?v=20261129-ui-v4" defer></script>
   <script src="/vendor/gsap.v3.15.0.min.js" defer></script>
-  <script src="/web/shell/processing-studio.js?v=20261130-collection1" defer></script>
+  <script src="/web/shell/processing-studio.js?v=20261130-collection2" defer></script>
   <!--end::Demo 10 Shell & Core Runtime-->
 
   <!--begin::Web Product Feature Modules-->
@@ -103,7 +107,7 @@
   <script src="/web/core/workspace-routes.js?v=20261129-ui-v4" defer></script>
   <script src="/web/core/reactive-router.js?v=20261129-ui-v4" defer></script>
   <script src="/web/core/studio.js?v=20261129-ui-v4" defer></script>
-  <script src="/web/core/ui.js?v=20261129-ui-v4" defer></script>
+  <script src="/web/core/ui.js?v=20261130-boot1" defer></script>
   <script src="/web/research/research.js?v=20261129-ui-v4" defer></script>
   <script src="/web/collection/schedules.js?v=20261129-ui-v4" defer></script>
 
@@ -131,7 +135,7 @@
   <script src="/web/account/commercial.js?v=20261129-ui-v4" defer></script>
   <script src="/web/account/workspace-team.js?v=20261130-team-dialog1" defer></script>
   <script src="/web/account/billing-invoices.js?v=20261129-inv1" defer></script>
-  <script src="/web/account/business.js?v=20261129-ui-v4" defer></script>
+  <script src="/web/account/business.js?v=20261130-boot1" defer></script>
   <script src="/user-guide.js?v=20261129-onboarding1" defer></script>
 
   <script src="/web/research/research-feedback.js?v=20261129-ui-v4" defer></script>
@@ -139,17 +143,17 @@
   <script src="/web/research/quick-insight.js?v=20261129-ui-v4" defer></script>
   <script src="/web/collection/source-health-view.js?v=20261129-ui-v4" defer></script>
   <script src="/web/collection/source-health-model.js?v=20261129-ui-v4" defer></script>
-  <script src="/web/collection/collection-workspace-view.js?v=20261130-ranking1" defer></script>
+  <script src="/web/collection/collection-workspace-view.js?v=20261130-url1" defer></script>
   <script src="/web/collection/collection-identity.js?v=20261129-ui-v4" defer></script>
-  <script src="/web/collection/collection-search-options.js?v=20261130-ranking1" defer></script>
-  <script src="/web/collection/collection-result-model.js?v=20261130-ranking1" defer></script>
-  <script src="/web/collection/live-research.js?v=20261130-ranking1" defer></script>
+  <script src="/web/collection/collection-search-options.js?v=20261130-collection2" defer></script>
+  <script src="/web/collection/collection-result-model.js?v=20261130-url1" defer></script>
+  <script src="/web/collection/live-research.js?v=20261130-url1" defer></script>
   <script src="/web/research/research-history.js?v=20261129-ui-v4" defer></script>
   <script src="/web/research/topic-comparison-data.js?v=20261129-ui-v4" defer></script>
   <script src="/web/research/topic-comparison.js?v=20261129-ui-v4" defer></script>
   <script src="/web/research/topic-synthesis.js?v=20261129-ui-v4" defer></script>
-  <script src="/web/research/topic-follow.js?v=20261130-scheduler1" defer></script>
-  <script src="/web/research/topic-watch.js?v=20261130-ranking1" defer></script>
+  <script src="/web/research/topic-follow.js?v=20261130-collection2" defer></script>
+  <script src="/web/research/topic-watch.js?v=20261130-collection2" defer></script>
   <script src="/web/research/topic-studio.js?v=20261130-scheduler1" defer></script>
 
   <script src="/web/crm/crm-workspace.js?v=20261129-ui-v4" defer></script>

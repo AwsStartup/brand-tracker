@@ -7,9 +7,10 @@
     const rankings = {'platform-relevance': 'Liên quan', 'platform-top': 'Top của nền tảng',
       'platform-recent': 'Mới nhất', 'platform-popular': 'Phổ biến · YouTube', 'gateway-discovery': 'Kết quả tìm kiếm bổ sung',
       'sample-most-views': 'Theo lượt xem trong mẫu', 'sample-most-comments': 'Theo bình luận trong mẫu',
+      'sample-newest': 'Theo ngày đăng trong mẫu',
       'provided-urls':'URL công khai đã chọn'};
     return {
-      id: result.id, state: result.state, stateLabel: labels[result.state] || result.state,
+      id: result.id, state: result.state, stateLabel: labels[result.state] || result.state, collectionMode: result.collectionMode,
       coverage: [
         result.publishedWindow ? `Ngày đăng: ${CollectionSearchOptions.label(result.publishedWindow)} (giờ Việt Nam).` : '',
         result.newestFirst ? 'Ưu tiên thứ tự mới nhất của nền tảng hoặc ngày đăng có thể xác định trong mẫu.' : '',
@@ -30,6 +31,8 @@
             query: search.query || '', searchUrl: search.searchUrl,
             rankingLabel: result.engagementPriority && !String(search.ranking).startsWith('sample-')
               ? 'Theo thứ tự nguồn · Chưa có số liệu để xếp hạng'
+              : result.newestFirst && !['platform-recent','sample-newest'].includes(search.ranking)
+                ? 'Theo thứ tự nguồn · Chưa xác định được ngày đăng'
               : rankings[search.ranking] || 'Thứ tự trong phần kết quả đã nhận',
             timeLabel: timeLabels[search.timeRange || 'all'] || 'Chưa rõ',
             observedLabel: date(search.observedUtc),

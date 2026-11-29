@@ -296,12 +296,6 @@
     if (!document.getElementById("bt-admin-boot-skeleton")) {
       document.body.prepend(adminBootShell());
     }
-    const mainEl = document.getElementById("main");
-    if (mainEl && !document.getElementById("bt-workspace-boot-skeleton")) {
-      const wsSkel = dashboard();
-      wsSkel.id = "bt-workspace-boot-skeleton";
-      mainEl.prepend(wsSkel);
-    }
   }
   const apiObj = Object.freeze({
     block,

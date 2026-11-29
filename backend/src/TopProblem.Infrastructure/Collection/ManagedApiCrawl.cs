@@ -395,7 +395,7 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
                 if (statisticsIds.Length is < 1 or > 20 || statisticsIds.Any(id => id == null || !Regex.IsMatch(id, "^[A-Za-z0-9_-]{11}$")))
                     return Error(req, "GatewayInvalidPayload", 0);
                 await vault.ReserveQuotaAsync("youtube-data-api", 1, ct);
-                using var statsDoc = await SendGoogleJsonAsync("https://www.googleapis.com/youtube/v3/videos?part=statistics&id=" +
+                using var statsDoc = await SendGoogleJsonAsync("https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=" +
                     Uri.EscapeDataString(string.Join(',', statisticsIds)), apiKey, ct);
                 var statsHits = new List<NativeSearchHit>();
                 if (statsDoc.RootElement.TryGetProperty("items", out var statItems) && statItems.ValueKind == JsonValueKind.Array)
@@ -404,10 +404,12 @@ public sealed class ManagedApiGatewayTransport(ICrawlGatewayTransport inner, Cra
                     foreach (var item in statItems.EnumerateArray())
                     {
                         var video = JStr(item, "id");
-                        if (video == null || !requested.Remove(video) || !item.TryGetProperty("statistics", out var stats)) continue;
+                        if (video == null || !requested.Remove(video)) continue;
+                        item.TryGetProperty("statistics", out var stats);
+                        item.TryGetProperty("snippet", out var snippet);
                         var views = long.TryParse(JStr(stats, "viewCount"), NumberStyles.None, CultureInfo.InvariantCulture, out var count) ? (long?)count : null;
                         statsHits.Add(new("https://www.youtube.com/watch?v=" + video, statsHits.Count + 1,
-                            ReportedComments: JInt(stats, "commentCount")) { ViewCount = views });
+                            ReportedComments: JInt(stats, "commentCount"), PublishedUtc: JDate(snippet, "publishedAt")) { ViewCount = views });
                     }
                 }
                 return new(1, "youtube", "search", Search: new(statsHits.Select(h => h.Url).ToArray(),

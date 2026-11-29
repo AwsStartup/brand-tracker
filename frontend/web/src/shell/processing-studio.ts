@@ -72,7 +72,9 @@
   function update(snapshot){
    if(disposed||!snapshot?.stage)return;
    const stage=snapshot.stage;root.dataset.stage=stage;label.textContent=snapshot.title||title;
-   if(snapshot.startedUtc){const stamp=Date.parse(snapshot.startedUtc+'');if(Number.isFinite(stamp))start=stamp;}
+   const utcTime=value=>Date.parse(typeof value==='string'&&!/Z$|[+-]\d\d:\d\d$/i.test(value)?value+'Z':value);
+   if(snapshot.startedUtc){const stamp=utcTime(snapshot.startedUtc);if(Number.isFinite(stamp))start=stamp;}
+   if(snapshot.finishedUtc){const end=utcTime(snapshot.finishedUtc);if(Number.isFinite(end))elapsed.textContent=Math.max(0,Math.floor((end-start)/1000))+'s';}
    const index=Object.keys(stageLabels).indexOf(stage);
    for(const li of steps.children){const n=Object.keys(stageLabels).indexOf(li.dataset.step);li.dataset.state=n<index?'done':n===index?'active':'waiting';li.toggleAttribute('aria-current',n===index);}
    const real=[];

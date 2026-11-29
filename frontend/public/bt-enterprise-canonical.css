@@ -1916,6 +1916,10 @@ html body #kt_page_root #main .card.bt-dash-purple-card,
   }
 }
 @media (max-width: 640px) {
+  #main .page-view[data-page="research"].monitor-workspace .topic-watch-form .topic-watch-source.bt-watch-pill {
+    min-height: 44px !important;
+  }
+
   #main .page-view[data-page="research"].monitor-workspace .topic-watch-grid.bt-watch-grid-4 {
     grid-template-columns: minmax(0, 1fr) !important;
   }

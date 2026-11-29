@@ -280,9 +280,9 @@ internal static class ServiceRegistrationExtensions
         builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ThreadsClient>());
         builder.Services.AddSingleton<FacebookClient>(sp => new(CreateSourceHttp(sp, "facebook", facebookSession), sourceOptions, facebookContext));
         builder.Services.AddSingleton<FacebookUrlResolver>(sp => new(CreateSourceHttp(sp, "facebook", facebookSession), sourceOptions));
-        builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp, "facebook", facebookSession)));
+        builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<FacebookClient>(), CreateSourceHttp(sp, "facebook", facebookSession), sourceOptions.RetentionHours));
         builder.Services.AddSingleton<TikTokClient>(sp => new(CreateSourceHttp(sp, "tiktok", tiktokSession), sourceOptions));
-        builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp, "tiktok", tiktokSession)));
+        builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => new PostDetailsSource(sp.GetRequiredService<TikTokClient>(), CreateSourceHttp(sp, "tiktok", tiktokSession), sourceOptions.RetentionHours));
         builder.Services.AddSingleton<YouTubeClient>(sp => new(CreateSourceHttp(sp, "youtube"), sourceOptions));
         builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<ArcticShiftClient>());
         builder.Services.AddSingleton<TopProblem.Core.IConversationSource>(sp => sp.GetRequiredService<YouTubeClient>());

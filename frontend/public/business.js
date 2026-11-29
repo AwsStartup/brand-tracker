@@ -81,8 +81,8 @@ function applyWorkspaceRbacNav(ws, enabled, admin) {
   const secBtn = $("bt-toolbar-secondary");
   if (secBtn) secBtn.hidden = !canManual;
 }
-async function refreshAccount() {
-  accountState = await api("/api/account/me");
+async function refreshAccount(initial) {
+  accountState = initial ?? await api("/api/account/me");
   const u = accountState.user, admin = u?.role === "Admin";
   const previousOwner = window.businessSession?.user?.id;
   window.businessSession = accountState;
@@ -135,17 +135,18 @@ async function refreshAccount() {
     } : null
   });
   window.dispatchEvent(new CustomEvent("brandtracker:workspace-context", { detail: { user: u, activeWorkspace: ws, workspaces: accountState.workspaces || [] } }));
-  if (u && !admin) {
-    const subscription = await api("/api/billing/subscription");
-    if (accountState.user?.id === u.id) {
-      subscriptionState = subscription;
-      renderSubscription(subscription);
-    }
-  } else {
+  if (u && !admin && !initial) await refreshSubscription(u.id);
+  if (!u || admin) {
     subscriptionState = null;
     window.BrandTrackerAccountUi.publish({ entitlement: null });
   }
   return accountState;
+}
+async function refreshSubscription(ownerId) {
+  const subscription = await api("/api/billing/subscription");
+  if (accountState.user?.id !== ownerId) return;
+  subscriptionState = subscription;
+  renderSubscription(subscription);
 }
 function renderSubscription(s) {
   const e = s.current, p = s.pendingOrder;
@@ -411,12 +412,18 @@ function markBootScopesFresh(isAdmin) {
     if (typeof window.loadAdmin === "function") rx.markFresh("admin");
   }
 }
+let sessionTransition = 0;
 async function transitionSessionState(targetRoute) {
+  sessionTransition++;
   csrfToken = null;
   checkoutOrder = null;
   clearTimeout(checkoutTimer);
   await refreshAccount();
-  await loadPlans();
+  showPage(targetRoute || (accountState.user ? "dashboard" : "landing"));
+  finishBootGate(accountState);
+  window.dispatchEvent(new CustomEvent("brandtracker:session-changed", { detail: accountState }));
+  await loadPlans().catch(() => {
+  });
   if (accountState.user) {
     const runStatus = globalThis.status;
     const tasks = [typeof runStatus === "function" ? runStatus() : Promise.resolve(), loadResearch(), loadMyOrders()];
@@ -433,14 +440,8 @@ async function transitionSessionState(targetRoute) {
     $("results")?.replaceChildren();
     $("home-recent")?.replaceChildren();
   }
-  finishBootGate(accountState);
-  window.dispatchEvent(new CustomEvent("brandtracker:session-changed", { detail: accountState }));
-  showPage(targetRoute || (accountState.user ? "dashboard" : "landing"));
 }
 async function startBusiness() {
-  const entryPathname = location.pathname, entryHash = location.hash;
-  const hasExplicitEntry = entryPathname && entryPathname !== "/" && entryPathname !== "/index.html" || entryHash && !entryHash.startsWith("#comment-") && entryHash !== "#main";
-  const entryResolved = hasExplicitEntry ? BrandTrackerRoutes.resolveLocation({ pathname: entryPathname, hash: entryHash }) : null;
   bindForm("login-form", async (data, form) => {
     await api("/api/account/login", "POST", data);
     form.reset();
@@ -467,50 +468,27 @@ async function startBusiness() {
     await refreshAccount();
     await loadMyOrders();
   });
-  const me = await fetch("/api/account/me");
-  if (me.status === 503) {
+  const transition = sessionTransition;
+  const me = await fetch("/api/account/me", { signal: AbortSignal.timeout(1e4) });
+  if (transition !== sessionTransition) return;
+  if (me.status === 503 && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
     accountState = { enabled: false, user: null };
     window.businessSession = accountState;
+    const entry = explicitEntry();
+    if (entry?.threadId) void perform(() => openThread(entry.threadId));
+    else showPage(entry?.path || entry?.route || "explore", false);
     finishBootGate(accountState);
     const runStatus503 = globalThis.status;
     await Promise.allSettled([typeof runStatus503 === "function" ? runStatus503() : Promise.resolve(), search(), refreshRuns(), loadResearch(), loadSchedules()]);
     markBootScopesFresh(true);
-    if (window.businessSession !== accountState) return;
-    const latest503 = location.pathname !== entryPathname || location.hash !== entryHash ? BrandTrackerRoutes.resolveLocation({ pathname: location.pathname, hash: location.hash }) : entryResolved;
-    const target = latest503 ? latest503.path || latest503.route : "explore";
-    if (latest503?.threadId) {
-      if (currentThreadId !== latest503.threadId) await openThread(latest503.threadId);
-    } else if (!(document.body.dataset.studioPage === "thread" && currentThreadId)) showPage(target, false);
     return;
   }
-  await refreshAccount();
-  finishBootGate(accountState);
-  const activeEntryEarly = location.pathname !== entryPathname || location.hash !== entryHash ? BrandTrackerRoutes.resolveLocation({ pathname: location.pathname, hash: location.hash }) : entryResolved;
-  if (activeEntryEarly?.page === "admin" && accountState.user?.role === "Admin") {
-    window.ensureLegacyAdminBridge?.();
-    if (window.__btLegacyAdminBridgePromise) await window.__btLegacyAdminBridgePromise.catch(() => {
-    });
-    showPage(activeEntryEarly.path || activeEntryEarly.route, false);
-  }
-  await loadPlans().catch(() => {
-  });
-  if (accountState.user) {
-    const runStatusBoot = globalThis.status;
-    const bootTasks = [typeof runStatusBoot === "function" ? runStatusBoot() : Promise.resolve(), loadResearch(), loadMyOrders()];
-    if (canBootEvidence(accountState)) bootTasks.push(search());
-    await Promise.allSettled(bootTasks);
-    if (accountState.user.role === "Admin") {
-      const adminBootTasks = [refreshRuns(), loadSchedules()];
-      if (typeof window.loadAdmin === "function") adminBootTasks.push(window.loadAdmin());
-      await Promise.allSettled(adminBootTasks);
-    }
-    markBootScopesFresh(accountState.user.role === "Admin");
-  } else {
-    $("status").textContent = "Đăng nhập để khám phá thư viện nghiên cứu";
-  }
-  businessReady = true;
-  window.BrandTrackerReactive?.syncRealtimeStream();
-  const activeEntry = location.pathname !== entryPathname || location.hash !== entryHash ? BrandTrackerRoutes.resolveLocation({ pathname: location.pathname, hash: location.hash }) : entryResolved;
+  if (!me.ok) throw Error("Chưa kiểm tra được phiên đăng nhập. Hãy thử tải lại.");
+  const session = await me.json();
+  if (transition !== sessionTransition) return;
+  if (typeof session?.enabled !== "boolean") throw Error("Chưa kiểm tra được phiên đăng nhập. Hãy thử tải lại.");
+  await refreshAccount(session);
+  const activeEntry = explicitEntry();
   let preferredHome = "dashboard";
   if (accountState?.activeWorkspace && !accountState.activeWorkspace.isOwner && !(accountState.activeWorkspace.permissions || []).includes("analysis.run")) preferredHome = "crm";
   if (accountState?.user?.id) {
@@ -523,29 +501,50 @@ async function startBusiness() {
   const hasInviteParam = new URLSearchParams(location.search).has("invite");
   const requested = hasInviteParam ? "account" : activeEntry ? activeEntry.route : accountState.enabled ? accountState.user ? preferredHome : "landing" : "explore";
   const resolvedTarget = hasInviteParam ? "account" : accountState.enabled && accountState.user && (requested === "landing" || activeEntry?.authView) ? preferredHome : accountState.enabled && !accountState.user && !["pricing", "account", "landing"].includes(requested) ? "account" : requested.startsWith("admin") && accountState.user?.role !== "Admin" ? "account" : activeEntry?.path || requested;
-  if (activeEntry?.threadId && accountState.user) {
-    if (currentThreadId !== activeEntry.threadId) await openThread(activeEntry.threadId);
-  } else if (activeEntry?.route === "billing" && accountState.user) {
-    showPage(resolvedTarget, false);
-  } else if (activeEntry?.orderId && accountState.user) {
-    showPage(resolvedTarget, false);
-    try {
-      renderCheckout(await api("/api/billing/orders/" + activeEntry.orderId));
-    } catch {
+  let initialThread;
+  if (activeEntry?.threadId && (accountState.user || !accountState.enabled)) initialThread = perform(() => openThread(activeEntry.threadId));
+  else showPage(resolvedTarget, false);
+  finishBootGate(accountState);
+  businessReady = true;
+  window.BrandTrackerReactive?.syncRealtimeStream();
+  const tasks = [loadPlans(), initialThread];
+  if (accountState.user) {
+    const runStatusBoot = globalThis.status;
+    tasks.push(typeof runStatusBoot === "function" ? runStatusBoot() : Promise.resolve(), loadResearch(), loadMyOrders());
+    if (accountState.user.role !== "Admin") tasks.push(refreshSubscription(accountState.user.id));
+    if (canBootEvidence(accountState)) tasks.push(search());
+    if (accountState.user.role === "Admin") {
+      tasks.push(refreshRuns(), loadSchedules());
+      if (window.__btLegacyAdminBridgePromise) await window.__btLegacyAdminBridgePromise.catch(() => {
+      });
+      if (typeof window.loadAdmin === "function") tasks.push(window.loadAdmin());
     }
-  } else if (!(document.body.dataset.studioPage === "thread" && currentThreadId)) {
-    showPage(resolvedTarget, false);
-  }
+    if (activeEntry?.route === "pricing" && activeEntry.orderId) tasks.push(api("/api/billing/orders/" + activeEntry.orderId).then((order) => {
+      if (window.businessSession?.user?.id === session.user?.id && activePage === "pricing") renderCheckout(order);
+    }));
+  } else $("status").textContent = "Đăng nhập để khám phá thư viện nghiên cứu";
+  await Promise.allSettled(tasks);
+  if (accountState === session) markBootScopesFresh(session.user?.role === "Admin");
+}
+function explicitEntry() {
+  const path = location.pathname, hash = location.hash;
+  if (path === "/" || path === "/index.html")
+    return hash && hash !== "#main" && !hash.startsWith("#comment-") ? BrandTrackerRoutes.resolveLocation(location) : null;
+  return BrandTrackerRoutes.resolveLocation(location);
 }
 if (typeof window !== "undefined" && typeof document?.getElementById === "function") {
   Object.assign(window, { refreshAccount, loadPlans, loadMyOrders });
   perform(async () => {
     try {
       await startBusiness();
-    } finally {
-      document.documentElement?.removeAttribute?.("data-bt-boot-pending");
-      const staysAdmin = accountState?.user?.role === "Admin" && String(document.body?.dataset?.workspaceRoute || "").startsWith("admin");
-      if (!staysAdmin) document.documentElement?.removeAttribute?.("data-bt-boot-surface");
+    } catch (error) {
+      if (!window.btSessionReady) {
+        accountState = { enabled: true, user: null };
+        window.businessSession = accountState;
+        showPage(explicitEntry()?.path || "landing", false);
+        finishBootGate(accountState);
+      }
+      throw error;
     }
   });
 }

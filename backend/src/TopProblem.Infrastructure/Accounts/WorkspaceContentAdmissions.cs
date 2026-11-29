@@ -18,7 +18,11 @@ public static class WorkspaceContentAdmissions
         var resource = "workspace-content:" + workspace.Value.ToString("N");
         await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={resource},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000; IF @r<0 THROW 51001,'Content access busy',1;", ct);
         var crawl = await db.CrawlRuns.AsNoTracking().SingleAsync(r => r.Id == crawlId, ct);
-        if (!crawl.InitialFetched || crawl.IdempotencyKey != $"live:{liveId}:{crawl.Source}:{crawl.PostExternalId}") return false;
+        var receiptPrefix = $"live:{liveId}:{crawl.Source}:";
+        // The Facebook collector resolves the original URL receipt to a numeric post ID.
+        var resolvedFacebook = crawl.Source == "facebook" && crawl.IdempotencyKey.StartsWith(receiptPrefix, StringComparison.Ordinal) &&
+            System.Text.RegularExpressions.Regex.IsMatch(crawl.IdempotencyKey[receiptPrefix.Length..], @"^url_[0-9a-f]{28}$");
+        if (!crawl.InitialFetched || (crawl.IdempotencyKey != receiptPrefix + crawl.PostExternalId && !resolvedFacebook)) return false;
         var key = SourceIds.PostKey(crawl.Source, crawl.PostExternalId);
         var post = await db.Contents.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(c => c.Id == key && c.Kind == "Post" && c.Source == crawl.Source, ct);
         if (post == null || !Intelligence.Available(post, DateTime.UtcNow)) return false;

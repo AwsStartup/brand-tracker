@@ -44,24 +44,39 @@ public class CrawlGatewayTests
         new(1, r.Source, r.Operation, Page: new([Post()], cursor), Complete: complete);
 
     [Fact]
+    public async Task ConfiguredYoutubeDataApiFetchesBeforePublicWatchPageAndOwnsItsCursor()
+    {
+        var provider = Provider("youtube-data-api");
+        provider.Endpoint = CrawlApiVault.ManagedScheme + provider.Id;
+        var transport = new Transport((_, request) => Page(request, request.Cursor == null ? "api-next" : null));
+        var native = new Native();
+        var source = new GatewayConversationSource(native, new(new() { Enabled = true, Providers = [provider] }, transport), new());
+        var page = await source.FetchAsync(Video, null, new(2), default);
+        await source.FetchAsync(Video, page.NextCursor, new(2), default);
+        Assert.Empty(native.Cursors);
+        Assert.Equal(new string?[] { null, "api-next" }, transport.Calls.Select(c => c.Request.Cursor));
+    }
+
+    [Fact]
     public async Task OptionalYoutubeStatisticsOnlyEnrichFoundLinksAndRetainSearchMetadata()
     {
         var transport = new Transport((_, request) =>
         {
             Assert.Equal(new[] { Video }, request.StatisticsVideoIds);
-            return new(1, "youtube", "search", Search: new([Url], Hits: [new(Url, 1, ReportedComments: 0) { ViewCount = 8100 }]));
+            return new(1, "youtube", "search", Search: new([Url], Hits: [new(Url, 1, ReportedComments: 0, PublishedUtc: DateTime.UnixEpoch.AddDays(1)) { ViewCount = 8100 }]));
         });
         var provider = Provider("youtube-data-api");
         provider.Endpoint = CrawlApiVault.ManagedScheme + provider.Id;
         var search = new GatewaySocialSearch(new Search(null), new(new() { Enabled = true, Providers = [provider] }, transport));
         var sourceUrl = Url + "&feature=search";
-        var result = await search.EnrichEngagementAsync("youtube",
-            new([sourceUrl], Hits: [new(sourceUrl, 1, "Título") { NativePosition = 3 }]), "comments", default);
+        var result = await search.EnrichSearchMetadataAsync("youtube",
+            new([sourceUrl], Hits: [new(sourceUrl, 1, "Título") { NativePosition = 3 }]), "comments", true, default);
         var hit = Assert.Single(result.Hits!);
         Assert.Equal(sourceUrl, hit.Url);
         Assert.Equal(3, hit.NativePosition);
         Assert.Equal(0, hit.ReportedComments);
         Assert.Equal(8100, hit.ViewCount);
+        Assert.Equal(DateTime.UnixEpoch.AddDays(1), hit.PublishedUtc);
         Assert.Single(transport.Calls);
     }
 

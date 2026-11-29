@@ -1,7 +1,7 @@
 /* Direct topic watch configuration — saves directly without draft ceremony. */
 (()=>{
  const names={facebook:'Facebook',threads:'Threads',tiktok:'TikTok',youtube:'YouTube',reddit:'Reddit'};
- const setups={Disabled:'Chưa bật',ScriptMissing:'Thiếu công cụ',SessionMissing:'Chưa có kết nối',SessionPresentUnverified:'Sẵn sàng',AnonymousUnverified:'Công khai',ApiConfiguredUnverified:'Có API'};
+ const setups={Disabled:'Chưa bật',ScriptMissing:'Thiếu công cụ',SessionMissing:'Chưa có kết nối',SessionPresentUnverified:'Có phiên kết nối',AnonymousUnverified:'Công khai',PublicSearchUnverified:'Công khai · có thể cần đăng nhập',ApiConfiguredUnverified:'Có API',GatewayConfiguredUnverified:'Có nguồn bổ sung'};
  const button=(label,action,cls='secondary')=>{const b=el('button',label,cls);b.type='button';b.onclick=action;return b;},num=v=>Number(v).toLocaleString('vi-VN');
  window.renderTopicWatch=async(panel,topic)=>{
   if(!topic){panel.replaceChildren(el('p','Tạo hoặc chọn chủ đề trước khi cài đặt lịch thu thập.','topic-empty'));panel.dataset.watchKey='';return;}
@@ -37,7 +37,19 @@
    const form=el('form',null,'topic-watch-form bt-watch-form-compact'),fields=el('fieldset'),grid=el('div',null,'topic-watch-grid bt-watch-grid-4');
    const label=el('label','Từ khóa tìm trên nền tảng'),query=el('input');query.name='query';query.className='form-control form-control-sm form-control-solid';query.maxLength=250;query.minLength=2;query.required=true;query.placeholder='Ví dụ: FPT Internet mất kết nối, lỗi CSKH';query.value=plan?.query||topic.focus||'';label.append(query);fields.append(label);
    const sources=el('fieldset',null,'topic-watch-sources bt-watch-sources-pills');sources.append(el('legend','Kênh quét tự động'));const choices=[];
-   for(const p of data.platforms||[]){const l=el('label',null,'topic-watch-source bt-watch-pill'),check=el('input'),text=el('span');check.type='checkbox';check.value=p.id;check.checked=plan?plan.platforms.includes(p.id):(p.id==='youtube'||p.id==='facebook');check.setAttribute('aria-label',names[p.id]||p.id);text.append(el('strong',names[p.id]||p.id),el('small',setups[p.setup]||'Chưa xác minh'));l.append(check,text);choices.push(check);sources.append(l);}fields.append(sources);
+   for(const p of data.platforms||[]){
+    const l=el('label',null,'topic-watch-source bt-watch-pill'),check=el('input'),text=el('span');
+    check.type='checkbox';check.value=p.id;check.checked=plan?plan.platforms.includes(p.id):p.enabled&&(p.id==='youtube'||p.id==='facebook');
+    check.setAttribute('aria-label',names[p.id]||p.id);
+    l.title=setups[p.setup]||'Chưa xác minh';
+    text.append(el('strong',names[p.id]||p.id),el('small',l.title));l.append(check,text);choices.push(check);sources.append(l);
+   }
+   const publicChannels=(data.platforms||[]).filter(p=>p.setup==='PublicSearchUnverified').map(p=>names[p.id]).join(', ');
+   if(publicChannels){
+    const hint=el('p',publicChannels+' sẽ thử tìm công khai. Khi nguồn yêu cầu đăng nhập, xem lý do trong lịch chạy.','hint mb-0');
+    hint.id='topic-watch-public-sources';sources.setAttribute('aria-describedby',hint.id);
+    fields.append(sources,hint);
+   }else fields.append(sources);
    function select(label,options,value,name){const l=el('label',label),s=el('select');s.name=name;s.className='form-select form-select-sm form-select-solid';for(const [v,t]of options)s.append(new Option(t,String(v)));s.value=String(value);l.append(s);grid.append(l);return s;}
    const interval=select('Chu kỳ quét',[[1,'Mỗi giờ'],[6,'Mỗi 6 giờ'],[24,'Mỗi ngày (24h)']],plan?.intervalHours||24,'intervalHours');
    const posts=select('Bài mỗi kênh / chu kỳ',CollectionSearchOptions.postChoices(),plan?.postsPerPlatform||1,'postsPerPlatform');
