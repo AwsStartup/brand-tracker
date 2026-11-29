@@ -92,12 +92,12 @@ public sealed class TopicFollowService(ProblemDbContext db, BusinessService busi
                 throw new BusinessException(409, "Phạm vi hoặc bản nháp đã thay đổi. Tải lại và kiểm tra trước khi theo dõi.");
             var plan = TopicWatchService.Validate(new(JsonSerializer.Deserialize<TopicWatchPlan>(draft.PlanJson, Intelligence.Json)!, topic.Revision));
             if (!SourcesReady(plan)) throw new BusinessException(409, "Nguồn chưa đủ cấu hình hoặc thiếu phiên truy cập. Chọn nguồn khả dụng rồi lưu nháp.");
-            if (input.EmailEnabled && (!email.Ready || !await EmailReady(user, ct))) throw new BusinessException(409, "Xác minh email và bật thông báo nghiên cứu trong Tài khoản trước. Máy chủ cần cấu hình email.");
+            var enableDigest = input.EmailEnabled && email.Ready && await EmailReady(user, ct);
             if (row != null && await db.Set<TopicFollowCycle>().AnyAsync(c => c.TopicId == id && c.CompletedUtc == null, ct)) throw new BusinessException(409, "Chờ lượt đang chạy kết thúc trước khi áp dụng cấu hình.");
             if (row == null) { row = new() { TopicId = id }; db.Add(row); }
             else row.Revision++;
-            if (input.EmailEnabled && !row.EmailEnabled) row.EmailEnabledUtc = DateTime.UtcNow;
-            row.EmailEnabled = input.EmailEnabled; row.Enabled = true; row.Status = "Active";
+            if (enableDigest && !row.EmailEnabled) row.EmailEnabledUtc = DateTime.UtcNow;
+            row.EmailEnabled = enableDigest; row.Enabled = true; row.Status = "Active";
             row.PlanJson = draft.PlanJson; row.TopicRevision = topic.Revision; row.DraftRevision = draft.Revision;
             // Resuming does not reset the rolling budget or accelerate an existing cadence.
             row.NextRunUtc = row.NextRunUtc > DateTime.UtcNow ? row.NextRunUtc : DateTime.UtcNow;

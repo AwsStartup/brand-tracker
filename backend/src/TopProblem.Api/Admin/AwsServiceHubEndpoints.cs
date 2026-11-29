@@ -463,23 +463,7 @@ public sealed class AwsServiceHubRuntime :
         _semanticOptions.Enabled = cfg.LocalNlpEnabled && cfg.SemanticSidecarEnabled && semToken.Length >= 32;
         if (semToken.Length >= 32) _semanticOptions.Token = semToken;
 
-        // 5. Email Options Live Sync (so /api/account/notifications & /api/admin/notifications see Ready immediately)
-        var resolvedEmail = BuildEffectiveEmailOptions(cfg);
-        _baseEmail.Enabled = resolvedEmail.Enabled;
-        _baseEmail.Provider = resolvedEmail.Provider;
-        _baseEmail.SesRegion = resolvedEmail.SesRegion;
-        _baseEmail.SesCredentials = resolvedEmail.SesCredentials;
-        _baseEmail.SesConfigurationSet = resolvedEmail.SesConfigurationSet;
-        _baseEmail.FromAddress = resolvedEmail.FromAddress;
-        _baseEmail.FromName = resolvedEmail.FromName;
-        _baseEmail.PublicBaseUrl = resolvedEmail.PublicBaseUrl;
-        _baseEmail.Host = resolvedEmail.Host;
-        _baseEmail.Port = resolvedEmail.Port;
-        _baseEmail.Security = resolvedEmail.Security;
-        _baseEmail.Username = resolvedEmail.Username;
-        _baseEmail.Password = resolvedEmail.Password;
-
-        // 6. Hangfire Recurring Job Per-Job Switches
+        // 5. Hangfire Recurring Job Per-Job Switches
         if (recurring != null && cron != null)
         {
             var disabled = BuildDisabledJobSet(cfg);
@@ -532,12 +516,13 @@ public sealed class AwsServiceHubRuntime :
 
     EmailOptions IRuntimeEmailOptionsProvider.Resolve()
     {
-        var (cfg, _) = GetSnapshot();
-        return BuildEffectiveEmailOptions(cfg);
+        var (cfg, revision) = GetSnapshot();
+        return BuildEffectiveEmailOptions(cfg, revision);
     }
 
-    public EmailOptions BuildEffectiveEmailOptions(AwsServiceHubStoredConfig cfg)
+    public EmailOptions BuildEffectiveEmailOptions(AwsServiceHubStoredConfig cfg, int revision)
     {
+        if (revision == 0) return CloneEmail(_baseEmail);
         var secret = UnprotectOrEmpty(cfg.EncryptedEmailSecret);
         var isSes = string.Equals(cfg.EmailProvider, "SES", StringComparison.OrdinalIgnoreCase);
         var sesCreds = cfg.SesAuthMode == "keys" && !string.IsNullOrWhiteSpace(secret)
@@ -753,7 +738,7 @@ public sealed class AwsServiceHubService(
         var sem = await semanticHealth.ReadAsync(ct);
         var sent = await sentimentHealth.ReadAsync(ct);
         var effArtifact = runtime.BuildEffectiveArtifactOptions(cfg);
-        var effEmail = runtime.BuildEffectiveEmailOptions(cfg);
+        var effEmail = runtime.BuildEffectiveEmailOptions(cfg, rev);
         var (dailyVnd, monthlyVnd) = AwsServiceHubRuntime.ComputeSpendSync(db, DateTime.UtcNow);
         var artifactCount = await db.StoredArtifacts.AsNoTracking().CountAsync(a => a.PurgedUtc == null, ct);
         var pendingEmails = await db.Set<EmailNotification>().AsNoTracking().CountAsync(n => n.State == "Pending", ct);
@@ -1407,7 +1392,7 @@ public sealed class AwsServiceHubService(
     public async Task<object> ProbeServiceAsync(Guid actorId, string serviceId, AwsServiceProbeInput? probeInput, HttpContext httpContext, CancellationToken ct)
     {
         var adminUser = await RequireAdminUserAsync(actorId, ct);
-        var (cfg, _) = runtime.GetSnapshot(db);
+        var (cfg, rev) = runtime.GetSnapshot(db);
         var sw = Stopwatch.StartNew();
 
         try
@@ -1620,7 +1605,7 @@ public sealed class AwsServiceHubService(
 
                 case "aws-ses-email":
                 {
-                    var eff = runtime.BuildEffectiveEmailOptions(cfg);
+                    var eff = runtime.BuildEffectiveEmailOptions(cfg, rev);
                     if (!eff.Ready)
                         return new { ok = false, serviceId, latencyMs = sw.ElapsedMilliseconds, message = $"Dịch vụ Email ({eff.Provider}) chưa sẵn sàng. Hãy bật công tắc và điền đủ địa chỉ gửi, Base URL và thông tin xác thực." };
 

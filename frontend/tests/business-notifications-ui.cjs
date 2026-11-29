@@ -35,6 +35,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   assert.equal(await email.getByRole('button',{name:'Gửi mã xác minh',exact:true}).isDisabled(),true);
   assert.equal(await email.getByRole('checkbox',{name:/Thanh toán, sắp hết gói/}).isDisabled(),true);
   available=true;await email.locator('summary').click();await email.locator('summary').click();
+  fs.mkdirSync('artifacts/ui-check/business-email',{recursive:true});
+  for(const [width,height] of [[1440,1000],[390,844]]){
+   await page.setViewportSize({width,height});
+   for(const theme of ['light','dark']){
+    await page.evaluate(t=>{document.documentElement.dataset.theme=t;document.documentElement.dataset.bsTheme=t;},theme);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await email.screenshot({path:`artifacts/ui-check/business-email/settings-${width}-${theme}.png`,animations:'disabled'});
+   }
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await page.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.dataset.bsTheme='light';});
   await email.getByRole('button',{name:'Gửi mã xác minh',exact:true}).click();await email.getByText('Đã xếp email vào hàng đợi.',{exact:false}).waitFor();assert.equal(requested,1);
   await email.getByLabel('Mã xác minh',{exact:true}).fill('123456');await email.getByRole('button',{name:'Xác minh',exact:true}).click();await email.getByText('✓ Email đã xác minh',{exact:true}).waitFor();
   for(const name of [/Thanh toán, sắp hết gói/,/Kết quả nghiên cứu/,/Bản tin thu thập/])await email.getByRole('checkbox',{name}).check();
@@ -42,10 +53,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await email.getByRole('button',{name:'Lịch sử email',exact:true}).click();await email.getByText(mail.subject,{exact:true}).waitFor();assert.equal(await email.locator('script').count(),0);
   fs.mkdirSync('artifacts/ui-check/business-email',{recursive:true});await email.screenshot({path:'artifacts/ui-check/business-email/account-light.png'});
   await page.goto('http://127.0.0.1:5188/admin/operations');
-  const ops=page.locator('#business-operations');await ops.getByText('Hiệu quả 30 ngày gần nhất',{exact:true}).waitFor();
-  await ops.getByRole('button',{name:'Tính kịch bản',exact:true}).click();await ops.getByText('64.45% biên đóng góp · chưa đạt mục tiêu',{exact:true}).waitFor();assert.equal(calculated,1);
+  const ops=page.locator('#business-operations');await ops.getByRole('heading',{name:/Hiệu quả 30 ngày gần nhất/}).waitFor();
+  await ops.getByRole('button',{name:'Tính kịch bản',exact:true}).click();await ops.getByText('64.45% biên đóng góp · Chưa đạt mục tiêu',{exact:true}).waitFor();assert.equal(calculated,1);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');await ops.screenshot({path:'artifacts/ui-check/business-email/operations-dark.png'});
-  await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>document.querySelector('#studio-sidebar').getBoundingClientRect().right<=1);
+  await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>document.querySelector('#bt-admin-sidebar').getBoundingClientRect().right<=1);
   await ops.scrollIntoViewIfNeeded();await page.screenshot({path:'artifacts/ui-check/business-email/operations-mobile.png'});
   await page.goto('http://127.0.0.1:5188/admin/email');
   const outbox=page.locator('#admin-email-outbox');await outbox.getByText(mail.subject,{exact:true}).waitFor();assert.equal(await outbox.locator('script').count(),0);

@@ -52,9 +52,12 @@ public class TopicFollowTests
         Assert.Equal(404, (await Assert.ThrowsAsync<BusinessException>(() => s.Read(t.Id, Guid.NewGuid(), default))).Status);
         Assert.Equal(503, (await Assert.ThrowsAsync<BusinessException>(() => Service(f.Db, jobs: false).Set(t.Id, u.Id, Start(), default))).Status);
         Assert.Equal(409, (await Assert.ThrowsAsync<BusinessException>(() => Service(f.Db, live: false).Set(t.Id, u.Id, Start(), default))).Status);
-        Assert.Equal(409, (await Assert.ThrowsAsync<BusinessException>(() => s.Set(t.Id, u.Id, Start(email: true), default))).Status);
         Assert.Empty(await f.Db.Set<TopicFollow>().ToArrayAsync()); Assert.Empty(await f.Db.BusinessUsage.ToArrayAsync());
-        await s.Set(t.Id, u.Id, Start(), default); Assert.Empty(await f.Db.BusinessUsage.ToArrayAsync()); Assert.Empty(await f.Db.LiveResearchRuns.ToArrayAsync());
+        await s.Set(t.Id, u.Id, Start(email: true), default);
+        var active = await f.Db.Set<TopicFollow>().AsNoTracking().SingleAsync();
+        Assert.True(active.Enabled);
+        Assert.False(active.EmailEnabled);
+        Assert.Empty(await f.Db.BusinessUsage.ToArrayAsync()); Assert.Empty(await f.Db.LiveResearchRuns.ToArrayAsync());
         Assert.Equal(409, (await Assert.ThrowsAsync<BusinessException>(() => s.Set(t.Id, u.Id, Start(), default))).Status);
         f.Db.ChangeTracker.Clear(); await f.Db.Set<ResearchTopic>().Where(x => x.Id == t.Id).ExecuteUpdateAsync(p => p.SetProperty(x => x.Revision, 2));
         Assert.Null(await s.Tick(t.Id, default)); var follow = await f.Db.Set<TopicFollow>().AsNoTracking().SingleAsync(); Assert.False(follow.Enabled); Assert.Equal("ScopeChanged", follow.Status);

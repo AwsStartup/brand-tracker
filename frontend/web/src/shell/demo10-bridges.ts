@@ -2420,27 +2420,17 @@
 
           <!-- 3. Email Notifications & OTP Verification (Visible on Overview collapsed & Settings expanded) -->
           <div class="col-xl-7" data-acct-pane="overview,settings" id="bt-email-col">
-            <div class="card card-flush h-100" id="bt-email-preferences-card" hidden>
-              <div class="card-header py-4 px-6 border-bottom d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                <div class="d-flex align-items-center gap-3">
+            <div class="card card-flush" id="bt-email-preferences-card" hidden>
+              <details id="email-preferences">
+                <summary class="card-header py-3 px-5 d-flex align-items-center gap-3 cursor-pointer">
                   <span class="symbol symbol-35px flex-shrink-0" aria-hidden="true">
-                    <span class="symbol-label bg-light-info text-info">${kiHtml('sms', 'fs-3 text-info', 2)}</span>
+                    <span class="symbol-label bg-light-info">${kiHtml('sms', 'fs-3 text-info', 2)}</span>
                   </span>
-                  <div>
-                    <h3 class="fs-5 fw-bold mb-0">Thông báo Email &amp; Bản tin định kỳ</h3>
-                  </div>
-                </div>
-                <span class="badge badge-light-primary fw-bold">08:00 hằng ngày</span>
-              </div>
-              <div class="card-body p-6">
-                <details id="email-preferences">
-                  <summary class="fw-bold fs-6 cursor-pointer py-2 px-4 rounded border border-dashed d-flex align-items-center justify-content-between">
-                    <span>Cấu hình kênh nhận thông báo &amp; xác minh địa chỉ email</span>
-                    <span class="badge badge-light fw-semibold">Mở cài đặt</span>
-                  </summary>
-                  <div id="bt-email-preferences-mount" class="pt-4"></div>
-                </details>
-              </div>
+                  <h3 class="fs-5 fw-bold mb-0 flex-grow-1">Thông báo qua email</h3>
+                  ${kiHtml('down', 'bt-email-chevron fs-4', 2)}
+                </summary>
+                <div id="bt-email-preferences-mount" class="card-body p-5"></div>
+              </details>
             </div>
           </div>
 
@@ -2724,19 +2714,17 @@
 
   function renderEmailPrefsView(mount, owner, client, prefs, noticeMsg, errorMsg, historyRows = null) {
     mount.replaceChildren();
-    const wrap = el('div', 'd-grid gap-3');
-    const info = el('div', 'd-grid gap-1');
-    info.append(
-      el('strong', 'text-break', prefs.email),
-      el('span', 'text-muted', prefs.available ? 'Dịch vụ email đã cấu hình.' : 'Server chưa cấu hình gửi email. Email chỉ được gửi khi dịch vụ sẵn sàng.')
-    );
-    if (prefs.verified) info.appendChild(el('span', 'badge badge-light-success w-fit', '✓ Email đã xác minh'));
-    wrap.appendChild(info);
+    const wrap = el('div', 'd-grid gap-4');
+    const info = el('div', 'd-flex flex-wrap align-items-center gap-2');
+    info.append(el('strong', 'text-break', prefs.email));
+    if (prefs.verified) info.append(el('span', 'badge badge-light-success', '✓ Email đã xác minh'));
+    wrap.append(info);
+    if (!prefs.available) wrap.append(el('p', 'text-muted mb-0', 'Dịch vụ gửi email hiện chưa sẵn sàng.'));
 
     if (!prefs.verified) {
-      const verifyBox = el('div', 'p-4 rounded border d-grid gap-3');
+      const verifyBox = el('div', 'bt-email-verification rounded p-4');
       verifyBox.appendChild(el('p', 'mb-0', 'Xác minh địa chỉ để chọn thông báo bạn muốn nhận.'));
-      const sendBtn = el('button', 'secondary', 'Gửi mã xác minh');
+      const sendBtn = el('button', 'btn btn-light-primary', 'Gửi mã xác minh');
       sendBtn.type = 'button';
       sendBtn.disabled = !prefs.available;
       sendBtn.onclick = async () => {
@@ -2750,10 +2738,11 @@
           if (window.businessSession?.user?.id === owner) renderEmailPrefsView(mount, owner, client, prefs, '', e?.message || 'Lỗi gửi mã', historyRows);
         }
       };
-      const vForm = el('form', 'd-flex flex-wrap align-items-end gap-2');
+      const vForm = el('form', 'bt-email-code-form');
       const codeLbl = el('label', 'fw-semibold', 'Mã xác minh');
       const codeInput = el('input', 'form-control form-control-solid mt-1');
       codeInput.name = 'code';
+      codeInput.autocomplete = 'one-time-code';
       codeInput.inputMode = 'numeric';
       codeInput.pattern = '[0-9]{6}';
       codeInput.maxLength = 6;
@@ -2773,11 +2762,13 @@
           if (window.businessSession?.user?.id === owner) renderEmailPrefsView(mount, owner, client, prefs, '', e?.message || 'Mã chưa hợp lệ.', historyRows);
         }
       };
-      verifyBox.append(sendBtn, vForm);
+      vForm.prepend(sendBtn);
+      verifyBox.append(vForm);
       wrap.appendChild(verifyBox);
     }
 
     const prefForm = el('form', 'd-grid gap-2');
+    prefForm.id = 'bt-email-choices';
     const choices = [
       ['billing', 'Thanh toán, sắp hết gói và hạn mức'],
       ['research', 'Kết quả nghiên cứu và tìm trực tiếp'],
@@ -2785,8 +2776,8 @@
     ];
     const checks: Record<string, any> = {};
     for (const [name, label] of choices) {
-      const lbl = el('label', 'd-flex align-items-center gap-2 py-1');
-      const cb = el('input');
+      const lbl = el('label', 'form-check form-check-custom form-check-solid gap-3 m-0');
+      const cb = el('input', 'form-check-input');
       cb.type = 'checkbox';
       cb.checked = !!prefs[name];
       cb.disabled = !prefs.verified;
@@ -2797,8 +2788,7 @@
     const saveBtn = el('button', 'btn btn-primary', 'Lưu tùy chọn');
     saveBtn.type = 'submit';
     saveBtn.disabled = !prefs.verified;
-    saveBtn.style.width = 'fit-content';
-    prefForm.appendChild(saveBtn);
+    saveBtn.setAttribute('form', prefForm.id);
     prefForm.onsubmit = async (ev) => {
       ev.preventDefault();
       if (!prefs.verified) return;
@@ -2818,9 +2808,8 @@
     };
     wrap.appendChild(prefForm);
 
-    const histBtn = el('button', 'secondary', 'Lịch sử email');
+    const histBtn = el('button', 'btn btn-light', 'Lịch sử email');
     histBtn.type = 'button';
-    histBtn.style.width = 'fit-content';
     histBtn.onclick = async () => {
       histBtn.disabled = true;
       try {
@@ -2830,7 +2819,9 @@
         if (window.businessSession?.user?.id === owner) renderEmailPrefsView(mount, owner, client, prefs, '', e?.message || 'Chưa tải được lịch sử email.', historyRows);
       }
     };
-    wrap.appendChild(histBtn);
+    const actions = el('div', 'd-flex flex-wrap align-items-center gap-2');
+    actions.append(saveBtn, histBtn);
+    wrap.append(actions);
 
     if (historyRows) {
       if (!historyRows.length) wrap.appendChild(el('p', 'text-muted mb-0', 'Chưa có email.'));

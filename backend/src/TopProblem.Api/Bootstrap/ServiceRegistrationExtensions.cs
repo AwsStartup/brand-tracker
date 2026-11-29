@@ -90,7 +90,7 @@ internal static class ServiceRegistrationExtensions
 
         // Email Notifications & AI Cost Ledger
         var emailOptions = builder.Configuration.GetSection("Email").Get<EmailOptions>() ?? new();
-        builder.Services.AddSingleton(emailOptions);
+        builder.Services.AddScoped(sp => sp.GetRequiredService<IRuntimeEmailOptionsProvider>().Resolve());
         builder.Services.AddScoped<NotificationService>();
         builder.Services.AddScoped<NotificationPlanner>();
         builder.Services.AddScoped<EmailDispatcher>();

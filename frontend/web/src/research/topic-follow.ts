@@ -112,17 +112,15 @@
    emailSw.disabled=busy||!data.emailReady||!isOn;
    emailSw.setAttribute('aria-label','Nhận email hằng ngày');
    emailSw.onchange=()=>{if(isOn)void toggleFollow(true,emailSw.checked);};
-   emailWrap.append(emailSw,el('span',data.emailReady?'Nhận email hằng ngày':'Email chưa bật ở Tài khoản','fs-8 text-muted fw-semibold'));
+   emailWrap.append(emailSw,el('span','Nhận email hằng ngày (tùy chọn)','fs-8 text-muted fw-semibold'));
 
    const rightActs=el('div',null,'d-flex align-items-center gap-2');
-   if(!data.emailReady){
-    rightActs.append(btn('Cài đặt email',()=>showPage('account'),'secondary bt-btn-xs'));
-   }
    const refreshBtn=btn(null,()=>load(),'secondary bt-icon-action-btn');
    refreshBtn.setAttribute('aria-label','Cập nhật thông báo');refreshBtn.title='Cập nhật thông báo';
    refreshBtn.innerHTML='<i class="ki-duotone ki-arrows-circle fs-4" aria-hidden="true"><span class="path1"></span><span class="path2"></span></i>';
    rightActs.append(refreshBtn);
-   footRow.append(emailWrap,rightActs);
+   if(data.emailReady)footRow.append(emailWrap);
+   footRow.append(rightActs);
    card.append(footRow);
 
    const history=el('article',null,'topic-card topic-follow-events bt-follow-compact-card mb-0');

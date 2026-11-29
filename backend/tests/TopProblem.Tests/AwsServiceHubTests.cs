@@ -19,6 +19,8 @@ public sealed class AwsServiceHubTests
         await using var factory = new ApiTestFactory(f.Db.Database.GetConnectionString()!).WithWebHostBuilder(b =>
             b.ConfigureServices(s =>
             {
+                s.RemoveAll<IEmailTransport>();
+                s.AddSingleton<IEmailTransport>(new TestEmailTransport());
                 s.RemoveAll<BusinessOptions>();
                 s.AddSingleton(new BusinessOptions { Enabled = true, RegistrationEnabled = true, FreeSearchLimit = 5 });
             }));
@@ -72,6 +74,29 @@ public sealed class AwsServiceHubTests
         Assert.True(yt.GetProperty("enabled").GetBoolean());
         Assert.False(tt.GetProperty("enabled").GetBoolean());
 
+        // Account requests and background jobs must use the published SMTP snapshot.
+        (await client.PutAsJsonAsync("/api/admin/aws-services/aws-ses-email", new
+        {
+            enabled = true,
+            values = new { emailProvider = "SMTP", emailFromAddress = "sender@example.test",
+                emailPublicBaseUrl = "https://example.test", smtpHost = "smtp.example.test", smtpUsername = "sender" },
+            secrets = new { emailSecret = "test-smtp-password" }
+        })).EnsureSuccessStatusCode();
+        var prefs = await client.GetFromJsonAsync<JsonElement>("/api/account/notifications");
+        Assert.True(prefs.GetProperty("available").GetBoolean());
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/account/notifications/verify/request", new { })).StatusCode);
+        var pending = await f.Db.Set<EmailNotification>().AsNoTracking().SingleAsync(n => n.Category == "Verification");
+        Assert.Equal("Pending", pending.State);
+        await using (var jobScope = factory.Services.CreateAsyncScope())
+        {
+            var job = ActivatorUtilities.CreateInstance<EmailNotificationJob>(jobScope.ServiceProvider);
+            await job.RunAsync(default);
+        }
+        Assert.True(await f.Db.Set<EmailNotification>().AnyAsync(n => n.Id == pending.Id && n.State == "Sent"));
+        (await client.PostAsJsonAsync("/api/admin/aws-services/aws-ses-email/toggle", new { enabled = false })).EnsureSuccessStatusCode();
+        prefs = await client.GetFromJsonAsync<JsonElement>("/api/account/notifications");
+        Assert.False(prefs.GetProperty("available").GetBoolean());
+
         // 3. Configure CloudFront Origin Verify Secret & verify encrypted storage hint (never echoes raw secret!)
         const string originSecret = "cf-origin-super-secret-token-2026";
         var cfRes = await client.PutAsJsonAsync("/api/admin/aws-services/aws-cloudfront-waf", new
@@ -115,6 +140,16 @@ public sealed class AwsServiceHubTests
 
         var delRes = await client.DeleteAsync($"/api/admin/artifacts/{artifactId}");
         Assert.Equal(HttpStatusCode.NoContent, delRes.StatusCode);
+    }
+
+    private sealed class TestEmailTransport : IEmailTransport
+    {
+        public Task SendAsync(Guid id, string subject, EmailPayload payload, CancellationToken ct)
+        {
+            Assert.Equal("aws-hub-admin@example.test", payload.To);
+            Assert.Contains("https://example.test", payload.Text);
+            return Task.CompletedTask;
+        }
     }
 
     private static async Task SetCsrf(HttpClient client)

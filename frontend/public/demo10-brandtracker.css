@@ -1549,3 +1549,32 @@ html:not([data-metronic-mode="advanced"]) .bt-case-reference {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Account notification settings · Demo 10 account/settings */
+#email-preferences > summary {
+  list-style: none;
+  background: var(--bt-d10-card-head);
+}
+#email-preferences > summary::-webkit-details-marker { display: none; }
+#email-preferences[open] > summary { border-bottom: 1px solid var(--bt-d10-border); }
+#email-preferences[open] .bt-email-chevron { transform: rotate(180deg); }
+#email-preferences .bt-email-verification { background: var(--bt-d10-subtle); }
+#email-preferences .bt-email-code-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: end;
+  margin-top: .75rem;
+}
+#email-preferences .bt-email-code-form label { width: 9rem; max-width: 100%; }
+#email-preferences .form-check { min-height: 32px; }
+@media (max-width: 640px) {
+  #email-preferences :is(summary, .btn, .form-control, .form-check) { min-height: 44px; }
+  #email-preferences .bt-email-code-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: start;
+  }
+  #email-preferences .bt-email-code-form > button[type="button"] { grid-column: 1 / -1; }
+  #email-preferences .bt-email-code-form label { width: 100%; }
+}
