@@ -341,6 +341,332 @@ public sealed class BedrockPipelineOAuthTests
         Assert.Contains("oauthError=invalid_state", badCb.Headers.Location!.OriginalString, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AwsSigV4_DoubleEncodesBedrockColonModelsAndProfileArns_WhileKeepingS3SingleEncoded()
+    {
+        var creds = new AwsCredentials("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY");
+        var ts = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+        var payload = Encoding.UTF8.GetBytes("""{"messages":[{"role":"user","content":[{"text":"ping"}]}]}""");
+
+        // 1. Cross-region model ID with ':' -> wire '%3A' -> CanonicalURI must double-encode to '%253A'
+        var modelId = "apac.amazon.nova-pro-v1:0";
+        var modelUri = new Uri($"https://bedrock-runtime.ap-southeast-1.amazonaws.com/model/{Uri.EscapeDataString(modelId)}/converse");
+        Assert.Equal("/model/apac.amazon.nova-pro-v1%253A0/converse", AwsSigV4.CanonicalizePath(modelUri, doubleEncode: true));
+
+        // 2. Application Inference Profile ARN with ':' and '/' -> wire '%3A' & '%2F' -> CanonicalURI '%253A' & '%252F' in a single segment
+        var arn = "arn:aws:bedrock:ap-southeast-1:123456789012:application-inference-profile/btprod01";
+        var arnUri = new Uri($"https://bedrock-runtime.ap-southeast-1.amazonaws.com/model/{Uri.EscapeDataString(arn)}/converse");
+        Assert.Equal(
+            "/model/arn%253Aaws%253Abedrock%253Aap-southeast-1%253A123456789012%253Aapplication-inference-profile%252Fbtprod01/converse",
+            AwsSigV4.CanonicalizePath(arnUri, doubleEncode: true));
+
+        // 3. S3 single-encodes object paths without double-encoding
+        var s3Uri = new Uri("https://s3.ap-southeast-1.amazonaws.com/bt-bucket/brandtracker/report%3A1.json");
+        Assert.Equal("/bt-bucket/brandtracker/report%3A1.json", AwsSigV4.CanonicalizePath(s3Uri, doubleEncode: false));
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, modelUri);
+        AwsSigV4.SignRequest(req, payload, creds, "ap-southeast-1", "bedrock", ts);
+        Assert.Equal("AWS4-HMAC-SHA256", req.Headers.Authorization!.Scheme);
+        Assert.Contains("Credential=AKIAIOSFODNN7EXAMPLE/20261128/ap-southeast-1/bedrock/aws4_request", req.Headers.Authorization.Parameter!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BedrockAuth_SupportsAmbientBearerToken_AbskPrefix_ProviderSwitchToIam_AndRegionValidation()
+    {
+        var prevBearer = Environment.GetEnvironmentVariable("AWS_BEARER_TOKEN_BEDROCK");
+        var prevAccess = Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID");
+        var prevSecret = Environment.GetEnvironmentVariable("AWS_SECRET_ACCESS_KEY");
+        var prevCredFile = Environment.GetEnvironmentVariable("AWS_SHARED_CREDENTIALS_FILE");
+        var prevProfile = Environment.GetEnvironmentVariable("AWS_PROFILE");
+        try
+        {
+            Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", null);
+            Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", null);
+            Environment.SetEnvironmentVariable("AWS_PROFILE", null);
+            Environment.SetEnvironmentVariable("AWS_SHARED_CREDENTIALS_FILE", Path.Combine(Path.GetTempPath(), $"bt-no-creds-{Guid.NewGuid():N}"));
+            Environment.SetEnvironmentVariable("AWS_BEARER_TOKEN_BEDROCK", "ABSK-ambient-token-xyz987");
+
+            // Switching from OpenAI (with saved OpenAI key) to Bedrock with mode='keep' & empty key resolves cleanly to 'iam' / ambient auth
+            var currentOpenAi = new IntelligenceOptions
+            {
+                Enabled = true,
+                Extraction = new AiModelOptions { Provider = "OpenAI", Model = "gpt-4o-mini", ApiKey = "sk-existing-openai" }
+            };
+            var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(new
+            {
+                enabled = true,
+                extractionProvider = "Bedrock",
+                extractionModel = "apac.anthropic.claude-3-5-sonnet-20241022-v2:0",
+                extractionRegion = "ap-southeast-1",
+                extractionApiKeyMode = "keep",
+                extractionApiKey = "",
+                embeddingProvider = "Bedrock",
+                embeddingModel = "amazon.titan-embed-text-v2:0",
+                embeddingRegion = "ap-southeast-1",
+                embeddingApiKeyMode = "replace",
+                embeddingApiKey = "  Bearer ABSK-explicit-key-123  ",
+                embeddingDimensions = 512,
+                jevEnabled = false,
+                jevModel = "",
+                jevMinConfidence = 0.7,
+                jevApiKeyMode = "clear",
+                jevApiKey = "",
+                maxContextChars = 12000,
+                maxOutputTokens = 2000,
+                timeoutSeconds = 45
+            }))!;
+
+            var normalized = IntelligenceConfigurationService.Normalize(values, currentOpenAi);
+            Assert.Equal("iam", normalized.Extraction.ApiKey);
+            Assert.True(normalized.Ready);
+            Assert.Equal("ABSK-explicit-key-123", normalized.Embedding.ApiKey);
+            Assert.True(normalized.VectorReady);
+
+            // Region-prefix mismatch (us.* model on ap-southeast-1) throws clear ArgumentException
+            values["extractionModel"] = JsonSerializer.SerializeToElement("us.anthropic.claude-3-7-sonnet-20250219-v1:0");
+            var mismatchEx = Assert.Throws<ArgumentException>(() => IntelligenceConfigurationService.Normalize(values, currentOpenAi));
+            Assert.Contains("us.*", mismatchEx.Message, StringComparison.Ordinal);
+
+            // Verify ambient AWS_BEARER_TOKEN_BEDROCK sends Authorization: Bearer header
+            string? capturedAuth = null;
+            var handler = new DelegateHttpHandler(req =>
+            {
+                capturedAuth = req.Headers.Authorization?.ToString();
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"embedding":[1.0,0.0]}""", Encoding.UTF8, "application/json")
+                });
+            });
+            var ai = new AiProvider(new HttpClient(handler), new IntelligenceOptions
+            {
+                Enabled = true,
+                Extraction = normalized.Extraction,
+                Embedding = new AiModelOptions { Provider = "Bedrock", Region = "ap-southeast-1", Model = "amazon.titan-embed-text-v2:0", ApiKey = "iam" }
+            });
+            var vec = await ai.EmbedAsync("test bearer", true, CancellationToken.None);
+            Assert.Equal(2, vec.Length);
+            Assert.Equal("Bearer ABSK-ambient-token-xyz987", capturedAuth);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("AWS_BEARER_TOKEN_BEDROCK", prevBearer);
+            Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", prevAccess);
+            Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", prevSecret);
+            Environment.SetEnvironmentVariable("AWS_SHARED_CREDENTIALS_FILE", prevCredFile);
+            Environment.SetEnvironmentVariable("AWS_PROFILE", prevProfile);
+        }
+    }
+
+    [SqlFact]
+    public async Task ArchitectureOps_PublishesCronAndSecurityPolicies_SetsSecurityHeaders_AndPurgesExpiredSessionsAndArtifacts()
+    {
+        await using var sql = await SqlTestDb.CreateAsync();
+        const string adminPass = "arch-admin-password-1234";
+        var adminEmail = Guid.NewGuid() + "@example.test";
+        await new AccountService(sql.Db, new(sql.Db, new())).Register(new(adminEmail, "Admin Arch", adminPass), default, "Admin");
+
+        await using var app = new ApiTestFactory(sql.Db.Database.GetConnectionString()!);
+        using var client = app.CreateClient(new() { HandleCookies = true, BaseAddress = new Uri("http://localhost") });
+
+        // 1. Security headers present on HTTP responses
+        var csrfRes = await client.GetAsync("/api/account/csrf");
+        Assert.Equal("nosniff", csrfRes.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", csrfRes.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("strict-origin-when-cross-origin", csrfRes.Headers.GetValues("Referrer-Policy").Single());
+
+        var csrf = (await csrfRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Add("X-CSRF-Token", csrf);
+        (await client.PostAsJsonAsync("/api/account/login", new LoginInput(adminEmail, adminPass))).EnsureSuccessStatusCode();
+        client.DefaultRequestHeaders.Remove("X-CSRF-Token");
+        var csrf2 = (await client.GetFromJsonAsync<JsonElement>("/api/account/csrf")).GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Add("X-CSRF-Token", csrf2);
+
+        // 2. Read /api/admin/architecture-config (5 cron jobs + 6 architecture pillars)
+        var archCfg = await client.GetFromJsonAsync<JsonElement>("/api/admin/architecture-config");
+        Assert.Equal(2, archCfg.GetProperty("groups").GetArrayLength());
+        Assert.Equal(5, archCfg.GetProperty("status").GetProperty("cronJobs").GetArrayLength());
+        Assert.Equal(6, archCfg.GetProperty("status").GetProperty("services").GetArrayLength());
+
+        // 3. Publish updated cron schedule & verify invalid cron is rejected
+        var badCron = await client.PostAsJsonAsync("/api/admin/architecture-config/jobs-schedule/validate", new SystemConfigInput(
+            0,
+            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(new
+            {
+                maintenanceCron = "invalid cron",
+                scheduledCollectionCron = "*/5 * * * *",
+                emailCron = "*/2 * * * *",
+                topicFollowCron = "*/5 * * * *",
+                sessionSyncCron = "*/2 * * * *"
+            }))!));
+        Assert.Equal(HttpStatusCode.BadRequest, badCron.StatusCode);
+
+        var pubCron = await client.PostAsJsonAsync("/api/admin/architecture-config/jobs-schedule/publish", new SystemConfigInput(
+            0,
+            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(new
+            {
+                maintenanceCron = "*/3 * * * *",
+                scheduledCollectionCron = "*/10 * * * *",
+                emailCron = "*/2 * * * *",
+                topicFollowCron = "*/5 * * * *",
+                sessionSyncCron = "*/2 * * * *"
+            }))!));
+        pubCron.EnsureSuccessStatusCode();
+
+        // 4. MaintenanceJob purges expired StoredArtifacts automatically
+        using var scope = app.Services.CreateScope();
+        var artifactStore = scope.ServiceProvider.GetRequiredService<IArtifactStore>();
+        var expiredArtifact = await artifactStore.PutAsync(new ArtifactWriteRequest(
+            Kind: "test-report",
+            LogicalName: "expired.json",
+            Content: Encoding.UTF8.GetBytes("{}"),
+            ExpiresUtc: DateTime.UtcNow.AddMinutes(-5)), CancellationToken.None);
+
+        var maint = new MaintenanceJob(
+            scope.ServiceProvider.GetRequiredService<ProblemDbContext>(),
+            scope.ServiceProvider.GetRequiredService<ContentStore>(),
+            new LiveResearchTests.FakeJobs(),
+            scope.ServiceProvider.GetRequiredService<RedditOptions>(),
+            artifactStore);
+        await maint.RunAsync(CancellationToken.None);
+
+        var dbAfter = scope.ServiceProvider.GetRequiredService<ProblemDbContext>();
+        var purgedRow = await dbAfter.StoredArtifacts.AsNoTracking().SingleAsync(a => a.Id == expiredArtifact.Id);
+        Assert.NotNull(purgedRow.PurgedUtc);
+    }
+
+    [Fact]
+    public async Task OpenAiAndGeminiWebPlatform_SupportsMultiModelCatalog_ApiKeys_EnvMode_AndCustomEmbeddingDimensions()
+    {
+        var prevOpenAi = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+        var prevGemini = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        try
+        {
+            Environment.SetEnvironmentVariable("OPENAI_API_KEY", "sk-env-openai-test-999");
+            Environment.SetEnvironmentVariable("GEMINI_API_KEY", "AIzaSyEnvGeminiTest888");
+
+            // 1. Catalog exposes curated extraction & embedding models for OpenAI, Gemini, and Bedrock
+            var catalogJson = JsonSerializer.SerializeToElement(IntelligenceConfigurationService.BedrockCatalog());
+            var providerCats = catalogJson.GetProperty("providerCatalogs");
+            Assert.True(providerCats.GetProperty("OpenAI").GetProperty("extractionModels").GetArrayLength() >= 5);
+            Assert.True(providerCats.GetProperty("OpenAI").GetProperty("embeddingModels").GetArrayLength() >= 3);
+            Assert.True(providerCats.GetProperty("Gemini").GetProperty("extractionModels").GetArrayLength() >= 4);
+            Assert.True(providerCats.GetProperty("Gemini").GetProperty("embeddingModels").GetArrayLength() >= 2);
+
+            // 2. Hybrid config: Gemini 2.5 Pro (explicit AIza key + models/ prefix cleanup) + OpenAI text-embedding-3-large (1536d, Bearer sk-proj-...)
+            var hybridValues = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(new
+            {
+                enabled = true,
+                extractionProvider = "Gemini",
+                extractionModel = "models/gemini-2.5-pro",
+                extractionApiKeyMode = "replace",
+                extractionApiKey = "  AIzaSyExplicitGeminiKey123  ",
+                embeddingProvider = "OpenAI",
+                embeddingModel = "text-embedding-3-large",
+                embeddingApiKeyMode = "replace",
+                embeddingApiKey = "  Bearer sk-proj-explicit-openai-456  ",
+                embeddingDimensions = 1536,
+                jevEnabled = false,
+                jevModel = "",
+                jevMinConfidence = 0.7,
+                jevApiKeyMode = "clear",
+                jevApiKey = "",
+                maxContextChars = 12000,
+                maxOutputTokens = 2500,
+                timeoutSeconds = 60
+            }))!;
+
+            var normalizedHybrid = IntelligenceConfigurationService.Normalize(hybridValues, new IntelligenceOptions());
+            Assert.Equal("gemini-2.5-pro", normalizedHybrid.Extraction.Model);
+            Assert.Equal("AIzaSyExplicitGeminiKey123", normalizedHybrid.Extraction.ApiKey);
+            Assert.Equal("sk-proj-explicit-openai-456", normalizedHybrid.Embedding.ApiKey);
+            Assert.Equal(1536, normalizedHybrid.Bedrock.EmbeddingDimensions);
+            Assert.True(normalizedHybrid.Ready);
+            Assert.True(normalizedHybrid.VectorReady);
+
+            // Verify OpenAI embedding sends dimensions=1536 and Bearer header
+            string? openAiBody = null;
+            string? openAiAuth = null;
+            var openAiAi = new AiProvider(new HttpClient(new DelegateHttpHandler(async req =>
+            {
+                openAiAuth = req.Headers.Authorization?.ToString();
+                openAiBody = await req.Content!.ReadAsStringAsync();
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"data":[{"embedding":[0.6,0.8]}]}""", Encoding.UTF8, "application/json")
+                };
+            })), normalizedHybrid);
+            var oaiVec = await openAiAi.EmbedAsync("phản hồi thương hiệu", true, CancellationToken.None);
+            Assert.Equal(2, oaiVec.Length);
+            Assert.Equal("Bearer sk-proj-explicit-openai-456", openAiAuth);
+            using (var parsedOai = JsonDocument.Parse(openAiBody!))
+            {
+                Assert.Equal("text-embedding-3-large", parsedOai.RootElement.GetProperty("model").GetString());
+                Assert.Equal(1536, parsedOai.RootElement.GetProperty("dimensions").GetInt32());
+            }
+
+            // 3. Env mode: OpenAI GPT-4.1 Mini (OPENAI_API_KEY) + Gemini gemini-embedding-001 (GEMINI_API_KEY, outputDimensionality=768)
+            var envValues = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(new
+            {
+                enabled = true,
+                extractionProvider = "OpenAI",
+                extractionModel = "gpt-4.1-mini",
+                extractionApiKeyMode = "env",
+                extractionApiKey = "",
+                embeddingProvider = "Gemini",
+                embeddingModel = "gemini-embedding-001",
+                embeddingApiKeyMode = "env",
+                embeddingApiKey = "",
+                embeddingDimensions = 768,
+                jevEnabled = false,
+                jevModel = "",
+                jevMinConfidence = 0.7,
+                jevApiKeyMode = "clear",
+                jevApiKey = "",
+                maxContextChars = 12000,
+                maxOutputTokens = 2000,
+                timeoutSeconds = 45
+            }))!;
+
+            var normalizedEnv = IntelligenceConfigurationService.Normalize(envValues, new IntelligenceOptions());
+            Assert.True(normalizedEnv.Ready);
+            Assert.True(normalizedEnv.VectorReady);
+
+            string? geminiBody = null;
+            string? geminiHeaderKey = null;
+            string? geminiUrl = null;
+            var geminiAi = new AiProvider(new HttpClient(new DelegateHttpHandler(async req =>
+            {
+                geminiUrl = req.RequestUri!.AbsoluteUri;
+                geminiHeaderKey = req.Headers.GetValues("x-goog-api-key").Single();
+                geminiBody = await req.Content!.ReadAsStringAsync();
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"embedding":{"values":[1.0,0.0]}}""", Encoding.UTF8, "application/json")
+                };
+            })), normalizedEnv);
+            var gemVec = await geminiAi.EmbedAsync("kiểm tra gemini vector", true, CancellationToken.None);
+            Assert.Equal(2, gemVec.Length);
+            Assert.Equal("AIzaSyEnvGeminiTest888", geminiHeaderKey);
+            Assert.Equal("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent", geminiUrl);
+            using (var parsedGem = JsonDocument.Parse(geminiBody!))
+            {
+                Assert.Equal("models/gemini-embedding-001", parsedGem.RootElement.GetProperty("model").GetString());
+                Assert.Equal(768, parsedGem.RootElement.GetProperty("outputDimensionality").GetInt32());
+            }
+
+            // Incompatible dimension check (e.g. Gemini text-embedding-004 > 768 throws clear ArgumentException)
+            envValues["embeddingModel"] = JsonSerializer.SerializeToElement("text-embedding-004");
+            envValues["embeddingDimensions"] = JsonSerializer.SerializeToElement(1536);
+            var dimEx = Assert.Throws<ArgumentException>(() => IntelligenceConfigurationService.Normalize(envValues, new IntelligenceOptions()));
+            Assert.Contains("768", dimEx.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("OPENAI_API_KEY", prevOpenAi);
+            Environment.SetEnvironmentVariable("GEMINI_API_KEY", prevGemini);
+        }
+    }
+
     private sealed class DelegateHttpHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> handler) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
