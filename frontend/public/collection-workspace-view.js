@@ -1,34 +1,27 @@
-/**
- * BrandTracker UI — Collection Workspace & Result Views
- * Owns collection forms, result controls, and their contract with Metronic status widgets.
- */
-(function(window) {
-  'use strict';
-
-  // Allowlisted social domains for validated secure links
+(function(window2) {
+  "use strict";
   var ALLOWED_DOMAINS = [
-    'youtube.com',
-    'youtu.be',
-    'facebook.com',
-    'threads.com',
-    'threads.net',
-    'tiktok.com',
-    'reddit.com'
+    "youtube.com",
+    "youtu.be",
+    "facebook.com",
+    "threads.com",
+    "threads.net",
+    "tiktok.com",
+    "reddit.com"
   ];
-
   function isAllowedSocialUrl(urlStr) {
-    if (!urlStr || typeof urlStr !== 'string') return false;
+    if (!urlStr || typeof urlStr !== "string") return false;
     var trimmed = urlStr.trim();
-    if (!trimmed.toLowerCase().startsWith('https://')) return false;
+    if (!trimmed.toLowerCase().startsWith("https://")) return false;
     try {
       var parsed = new URL(trimmed);
-      if (parsed.protocol !== 'https:') return false;
+      if (parsed.protocol !== "https:") return false;
       if (parsed.username || parsed.password) return false;
-      if (parsed.port !== '') return false;
+      if (parsed.port !== "") return false;
       var hostname = parsed.hostname.toLowerCase();
       for (var i = 0; i < ALLOWED_DOMAINS.length; i++) {
         var domain = ALLOWED_DOMAINS[i];
-        if (hostname === domain || hostname.endsWith('.' + domain)) {
+        if (hostname === domain || hostname.endsWith("." + domain)) {
           return true;
         }
       }
@@ -37,161 +30,129 @@
       return false;
     }
   }
-
   function createSafeLinkOrText(url, labelText) {
-    var text = (labelText !== undefined && labelText !== null && labelText !== '') ? String(labelText) : (url || '');
+    var text = labelText !== void 0 && labelText !== null && labelText !== "" ? String(labelText) : url || "";
     if (isAllowedSocialUrl(url)) {
-      var a = document.createElement('a');
-      a.className = 'bt-safe-link';
+      var a = document.createElement("a");
+      a.className = "bt-safe-link";
       a.href = url.trim();
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
       a.textContent = text;
       return a;
     }
-    var span = document.createElement('span');
-    span.className = 'bt-plain-text-link';
+    var span = document.createElement("span");
+    span.className = "bt-plain-text-link";
     span.textContent = text;
     return span;
   }
-
   function isRunningState(state) {
     if (!state) return false;
     var s = String(state).toLowerCase().trim();
-    return s === 'running' || s === 'queued' || s === 'dang_chay' || s === 'dang_cho' || s === 'đang chạy' || s === 'đang chờ' || s === 'cho';
+    return s === "running" || s === "queued" || s === "dang_chay" || s === "dang_cho" || s === "đang chạy" || s === "đang chờ" || s === "cho";
   }
-
   function matchesSearch(text, query) {
     if (!query) return true;
     if (!text) return false;
-    return String(text).toLocaleLowerCase('vi-VN').indexOf(query.toLocaleLowerCase('vi-VN')) !== -1;
+    return String(text).toLocaleLowerCase("vi-VN").indexOf(query.toLocaleLowerCase("vi-VN")) !== -1;
   }
-
-  // =========================================================================
-  // C01, C02: WorkspaceView
-  // =========================================================================
   var CollectionWorkspaceView = {
     create: function() {
-      var root = document.createElement('div');
-      root.className = 'bt-collection-workspace';
-
-      var header = document.createElement('header');
-      header.className = 'bt-workspace-header';
-
-      var title = document.createElement('h2');
-      title.className = 'bt-workspace-title';
-      title.textContent = 'Tìm kiếm theo thương hiệu';
-
-      var subtext = document.createElement('p');
-      subtext.className = 'bt-workspace-subtext';
-      subtext.textContent = 'Theo dõi bài viết và phản hồi từ các nền tảng đã chọn';
-
+      var root = document.createElement("div");
+      root.className = "bt-collection-workspace";
+      var header = document.createElement("header");
+      header.className = "bt-workspace-header";
+      var title = document.createElement("h2");
+      title.className = "bt-workspace-title";
+      title.textContent = "Tìm kiếm theo thương hiệu";
+      var subtext = document.createElement("p");
+      subtext.className = "bt-workspace-subtext";
+      subtext.textContent = "Theo dõi bài viết và phản hồi từ các nền tảng đã chọn";
       header.appendChild(title);
       header.appendChild(subtext);
       root.appendChild(header);
-
-      var actionsSlotEl = document.createElement('div');
-      actionsSlotEl.className = 'bt-collection-actions';
+      var actionsSlotEl = document.createElement("div");
+      actionsSlotEl.className = "bt-collection-actions";
       root.appendChild(actionsSlotEl);
-
-      var layout = document.createElement('div');
-      layout.className = 'bt-workspace-layout';
-
-      var mainCol = document.createElement('div');
-      mainCol.className = 'bt-workspace-main';
-
+      var layout = document.createElement("div");
+      layout.className = "bt-workspace-layout";
+      var mainCol = document.createElement("div");
+      mainCol.className = "bt-workspace-main";
       function makeKiSymbol(iconName, paths, tone) {
-        var sym = document.createElement('span');
-        sym.className = 'symbol symbol-30px flex-shrink-0';
-        sym.setAttribute('aria-hidden', 'true');
-        var lbl = document.createElement('span');
-        lbl.className = 'symbol-label bg-light-' + tone + ' text-' + tone;
-        var ic = document.createElement('i');
-        ic.className = 'ki-duotone ki-' + iconName + ' fs-4 text-' + tone;
+        var sym = document.createElement("span");
+        sym.className = "symbol symbol-30px flex-shrink-0";
+        sym.setAttribute("aria-hidden", "true");
+        var lbl = document.createElement("span");
+        lbl.className = "symbol-label bg-light-" + tone + " text-" + tone;
+        var ic = document.createElement("i");
+        ic.className = "ki-duotone ki-" + iconName + " fs-4 text-" + tone;
         for (var p = 1; p <= paths; p++) {
-          var sp = document.createElement('span');
-          sp.className = 'path' + p;
+          var sp = document.createElement("span");
+          sp.className = "path" + p;
           ic.appendChild(sp);
         }
         lbl.appendChild(ic);
         sym.appendChild(lbl);
         return sym;
       }
-
       function createSlotSection(slotKey, headingText, sectionClass, iconSpec, tipText) {
-        var section = document.createElement('section');
-        section.className = 'bt-workspace-section ' + (sectionClass || '');
-        section.setAttribute('data-slot', slotKey);
-
-        var secHeader = document.createElement('div');
-        secHeader.className = 'bt-section-header d-flex align-items-center gap-2';
-
+        var section = document.createElement("section");
+        section.className = "bt-workspace-section " + (sectionClass || "");
+        section.setAttribute("data-slot", slotKey);
+        var secHeader = document.createElement("div");
+        secHeader.className = "bt-section-header d-flex align-items-center gap-2";
         if (iconSpec) {
           secHeader.appendChild(makeKiSymbol(iconSpec.name, iconSpec.paths, iconSpec.tone));
         }
-
-        var heading = document.createElement('h2');
-        heading.className = 'bt-section-heading d-inline-flex align-items-center';
+        var heading = document.createElement("h2");
+        heading.className = "bt-section-heading d-inline-flex align-items-center";
         heading.textContent = headingText;
-        if (tipText && window.btMetronicPopover) {
-          heading.appendChild(window.btMetronicPopover(tipText));
+        if (tipText && window2.btMetronicPopover) {
+          heading.appendChild(window2.btMetronicPopover(tipText));
         }
-
         secHeader.appendChild(heading);
         section.appendChild(secHeader);
-
-        var slotEl = document.createElement('div');
-        slotEl.className = 'bt-slot-container bt-slot-' + slotKey;
+        var slotEl = document.createElement("div");
+        slotEl.className = "bt-slot-container bt-slot-" + slotKey;
         section.appendChild(slotEl);
-
-        return { section: section, slot: slotEl };
+        return { section, slot: slotEl };
       }
-
-      var scopeSlotDef = createSlotSection('scope', 'Hồ sơ nhận diện', 'bt-section-scope', { name: 'shield-tick', paths: 2, tone: 'primary' });
-      var querySlotDef = createSlotSection('query', 'Truy vấn', 'bt-section-query', { name: 'magnifier', paths: 2, tone: 'info' });
-      var sourcesSlotDef = createSlotSection('sources', 'Nền tảng', 'bt-section-sources', { name: 'abstract-26', paths: 2, tone: 'success' });
-      var limitsSlotDef = createSlotSection('limits', 'Giới hạn', 'bt-section-limits', { name: 'slider-horizontal-2', paths: 3, tone: 'warning' }, 'Mỗi lượt tính 1 lượt tìm trực tiếp (tối đa 50 bình luận/bài; tự hoàn lượt nếu không tìm được bài khả dụng). Bật Tổng hợp AI dùng thêm tối đa 1 lượt nghiên cứu.');
-      var advancedSlotDef = createSlotSection('advanced', 'URL bổ sung', 'bt-section-advanced', { name: 'fasten', paths: 2, tone: 'primary' });
-      advancedSlotDef.section.id = 'collect-advanced-watch';
-      advancedSlotDef.section.setAttribute('data-bt-feature', 'collect.scheduledWatchAndBatch');
-      if (window.BrandTrackerFeatures && window.BrandTrackerFeatures.isLoaded && window.BrandTrackerFeatures.isLoaded() && !window.BrandTrackerFeatures.isVisible('collect.scheduledWatchAndBatch')) {
+      var scopeSlotDef = createSlotSection("scope", "Hồ sơ nhận diện", "bt-section-scope", { name: "shield-tick", paths: 2, tone: "primary" });
+      var querySlotDef = createSlotSection("query", "Truy vấn", "bt-section-query", { name: "magnifier", paths: 2, tone: "info" });
+      var sourcesSlotDef = createSlotSection("sources", "Nền tảng", "bt-section-sources", { name: "abstract-26", paths: 2, tone: "success" });
+      var limitsSlotDef = createSlotSection("limits", "Giới hạn", "bt-section-limits", { name: "slider-horizontal-2", paths: 3, tone: "warning" }, "Mỗi lượt tính 1 lượt tìm trực tiếp (tối đa 50 bình luận/bài; tự hoàn lượt nếu không tìm được bài khả dụng). Bật Tổng hợp AI dùng thêm tối đa 1 lượt nghiên cứu.");
+      var advancedSlotDef = createSlotSection("advanced", "URL bổ sung", "bt-section-advanced", { name: "fasten", paths: 2, tone: "primary" });
+      advancedSlotDef.section.id = "collect-advanced-watch";
+      advancedSlotDef.section.setAttribute("data-bt-feature", "collect.scheduledWatchAndBatch");
+      if (window2.BrandTrackerFeatures && window2.BrandTrackerFeatures.isLoaded && window2.BrandTrackerFeatures.isLoaded() && !window2.BrandTrackerFeatures.isVisible("collect.scheduledWatchAndBatch")) {
         advancedSlotDef.section.hidden = true;
       }
-
-      var topPairGrid = document.createElement('div');
-      topPairGrid.className = 'bt-collect-pair-grid bt-collect-top-pair';
+      var topPairGrid = document.createElement("div");
+      topPairGrid.className = "bt-collect-pair-grid bt-collect-top-pair";
       topPairGrid.appendChild(scopeSlotDef.section);
       topPairGrid.appendChild(querySlotDef.section);
-
-      var bottomPairGrid = document.createElement('div');
-      bottomPairGrid.className = 'bt-collect-pair-grid bt-collect-bottom-pair';
+      var bottomPairGrid = document.createElement("div");
+      bottomPairGrid.className = "bt-collect-pair-grid bt-collect-bottom-pair";
       bottomPairGrid.appendChild(limitsSlotDef.section);
       bottomPairGrid.appendChild(advancedSlotDef.section);
-
-      var footerSec = document.createElement('div');
-      footerSec.className = 'bt-workspace-footer';
-      var footerSlotEl = document.createElement('div');
-      footerSlotEl.className = 'bt-slot-container bt-slot-footer';
+      var footerSec = document.createElement("div");
+      footerSec.className = "bt-workspace-footer";
+      var footerSlotEl = document.createElement("div");
+      footerSlotEl.className = "bt-slot-container bt-slot-footer";
       footerSec.appendChild(footerSlotEl);
-
       mainCol.appendChild(topPairGrid);
       mainCol.appendChild(sourcesSlotDef.section);
       mainCol.appendChild(bottomPairGrid);
-
-      var sidebarCol = document.createElement('aside');
-      sidebarCol.className = 'bt-workspace-sidebar';
-
-      var scopeSummaryHost = document.createElement('div');
-      scopeSummaryHost.className = 'bt-sidebar-scope-host';
-      scopeSummaryHost.appendChild(window.BrandTrackerMetronic.collectionScope({}));
-
+      var sidebarCol = document.createElement("aside");
+      sidebarCol.className = "bt-workspace-sidebar";
+      var scopeSummaryHost = document.createElement("div");
+      scopeSummaryHost.className = "bt-sidebar-scope-host";
+      scopeSummaryHost.appendChild(window2.BrandTrackerMetronic.collectionScope({}));
       sidebarCol.appendChild(scopeSummaryHost);
       sidebarCol.appendChild(footerSec);
-
       layout.appendChild(mainCol);
       layout.appendChild(sidebarCol);
       root.appendChild(layout);
-
       var slots = {
         actions: actionsSlotEl,
         scope: scopeSlotDef.slot,
@@ -201,206 +162,164 @@
         advanced: advancedSlotDef.slot,
         footer: footerSlotEl
       };
-
       function update(model) {
-        scopeSummaryHost.replaceChildren(window.BrandTrackerMetronic.collectionScope(model || {}));
+        scopeSummaryHost.replaceChildren(window2.BrandTrackerMetronic.collectionScope(model || {}));
       }
-
       function dispose() {
         if (root.parentNode) {
           root.parentNode.removeChild(root);
         }
       }
-
       return {
         element: root,
-        slots: slots,
-        update: update,
-        dispose: dispose
+        slots,
+        update,
+        dispose
       };
     }
   };
-
-  // =========================================================================
-  // C03 - C09: ResultView
-  // =========================================================================
   var CollectionResultView = {
     create: function(callbacks) {
       callbacks = callbacks || {};
       var onCancel = callbacks.onCancel;
       var onOpenThread = callbacks.onOpenThread;
       var onOpenComment = callbacks.onOpenComment;
-
       var currentModel = null;
-      var currentFilterPlatform = '';
-      var currentSearchQuery = '';
-      var lastRenderSignature = '';
+      var currentFilterPlatform = "";
+      var currentSearchQuery = "";
+      var lastRenderSignature = "";
       var disposed = false;
       var platformOpenStates = {};
       var lastAnnouncedState = null;
       var isCancelling = false;
-
-      var root = document.createElement('div');
-      root.className = 'bt-collection-result';
-      root.setAttribute('data-state', 'idle');
-
-      var srStatus = document.createElement('div');
-      srStatus.className = 'bt-sr-only';
-      srStatus.setAttribute('role', 'status');
-      srStatus.setAttribute('aria-live', 'polite');
+      var root = document.createElement("div");
+      root.className = "bt-collection-result";
+      root.setAttribute("data-state", "idle");
+      var srStatus = document.createElement("div");
+      srStatus.className = "bt-sr-only";
+      srStatus.setAttribute("role", "status");
+      srStatus.setAttribute("aria-live", "polite");
       root.appendChild(srStatus);
-
-      var errorAlert = document.createElement('div');
+      var errorAlert = document.createElement("div");
       errorAlert.hidden = true;
       root.appendChild(errorAlert);
-
-      var header = document.createElement('div');
-      header.className = 'bt-result-header';
-
-      var headerLeft = document.createElement('div');
-      headerLeft.className = 'bt-header-left';
-
-      var resultTitle = document.createElement('h2');
-      resultTitle.className = 'bt-result-title';
+      var header = document.createElement("div");
+      header.className = "bt-result-header";
+      var headerLeft = document.createElement("div");
+      headerLeft.className = "bt-header-left";
+      var resultTitle = document.createElement("h2");
+      resultTitle.className = "bt-result-title";
       headerLeft.appendChild(resultTitle);
-      var stateBadge = document.createElement('span');
-      stateBadge.appendChild(window.BrandTrackerMetronic.collectionStatus({state:'idle',label:'Khởi tạo'}));
+      var stateBadge = document.createElement("span");
+      stateBadge.appendChild(window2.BrandTrackerMetronic.collectionStatus({ state: "idle", label: "Khởi tạo" }));
       headerLeft.appendChild(stateBadge);
-
-      var contextMeta = document.createElement('div');
-      contextMeta.className = 'bt-header-meta';
+      var contextMeta = document.createElement("div");
+      contextMeta.className = "bt-header-meta";
       headerLeft.appendChild(contextMeta);
       header.appendChild(headerLeft);
-
-      var headerRight = document.createElement('div');
-      headerRight.className = 'bt-header-right';
-
-      var cancelBtn = document.createElement('button');
-      cancelBtn.type = 'button';
-      cancelBtn.className = 'bt-btn bt-cancel-btn';
-      cancelBtn.textContent = 'Dừng tìm kiếm';
+      var headerRight = document.createElement("div");
+      headerRight.className = "bt-header-right";
+      var cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "bt-btn bt-cancel-btn";
+      cancelBtn.textContent = "Dừng tìm kiếm";
       cancelBtn.hidden = true;
       headerRight.appendChild(cancelBtn);
       header.appendChild(headerRight);
       root.appendChild(header);
-
-      var progressWrapper = document.createElement('div');
-      progressWrapper.className = 'live-progress';
-      progressWrapper.setAttribute('role', 'progressbar');
-      progressWrapper.setAttribute('aria-label', 'Tiến độ thu thập dữ liệu');
-      progressWrapper.setAttribute('aria-valuemin', '0');
-      progressWrapper.setAttribute('aria-valuemax', '100');
-
-      var progressFill = document.createElement('div');
-      progressFill.className = 'live-progress-fill';
+      var progressWrapper = document.createElement("div");
+      progressWrapper.className = "live-progress";
+      progressWrapper.setAttribute("role", "progressbar");
+      progressWrapper.setAttribute("aria-label", "Tiến độ thu thập dữ liệu");
+      progressWrapper.setAttribute("aria-valuemin", "0");
+      progressWrapper.setAttribute("aria-valuemax", "100");
+      var progressFill = document.createElement("div");
+      progressFill.className = "live-progress-fill";
       progressWrapper.appendChild(progressFill);
       root.appendChild(progressWrapper);
-
-      var metricsBar = document.createElement('div');
-      metricsBar.className = 'bt-metrics-bar';
-
+      var metricsBar = document.createElement("div");
+      metricsBar.className = "bt-metrics-bar";
       root.appendChild(metricsBar);
-
-      var controlsBar = document.createElement('div');
-      controlsBar.className = 'bt-result-controls';
-
-      var filterGroup = document.createElement('div');
-      filterGroup.className = 'bt-control-group bt-filter-group';
-
-      var filterLabel = document.createElement('label');
-      filterLabel.htmlFor = 'bt-source-filter-select';
-      filterLabel.className = 'bt-control-label';
-      filterLabel.textContent = 'Lọc kết quả theo nền tảng';
-
-      var filterSelect = document.createElement('select');
-      filterSelect.id = 'bt-source-filter-select';
-      filterSelect.className = 'bt-select bt-filter-select';
-
-      var allOption = document.createElement('option');
-      allOption.value = '';
-      allOption.textContent = 'Tất cả nền tảng';
+      var controlsBar = document.createElement("div");
+      controlsBar.className = "bt-result-controls";
+      var filterGroup = document.createElement("div");
+      filterGroup.className = "bt-control-group bt-filter-group";
+      var filterLabel = document.createElement("label");
+      filterLabel.htmlFor = "bt-source-filter-select";
+      filterLabel.className = "bt-control-label";
+      filterLabel.textContent = "Lọc kết quả theo nền tảng";
+      var filterSelect = document.createElement("select");
+      filterSelect.id = "bt-source-filter-select";
+      filterSelect.className = "bt-select bt-filter-select";
+      var allOption = document.createElement("option");
+      allOption.value = "";
+      allOption.textContent = "Tất cả nền tảng";
       filterSelect.appendChild(allOption);
-
       filterGroup.appendChild(filterLabel);
       filterGroup.appendChild(filterSelect);
       controlsBar.appendChild(filterGroup);
-
-      var searchGroup = document.createElement('div');
-      searchGroup.className = 'bt-control-group bt-search-group';
-
-      var searchLabel = document.createElement('label');
-      searchLabel.htmlFor = 'bt-source-search-input';
-      searchLabel.className = 'bt-control-label';
-      searchLabel.textContent = 'Tìm trong kết quả đã tải';
-
-      var searchInput = document.createElement('input');
-      searchInput.type = 'search';
-      searchInput.id = 'bt-source-search-input';
-      searchInput.className = 'bt-input bt-search-input';
-      searchInput.placeholder = 'Nhập từ khóa tìm kiếm';
-
+      var searchGroup = document.createElement("div");
+      searchGroup.className = "bt-control-group bt-search-group";
+      var searchLabel = document.createElement("label");
+      searchLabel.htmlFor = "bt-source-search-input";
+      searchLabel.className = "bt-control-label";
+      searchLabel.textContent = "Tìm trong kết quả đã tải";
+      var searchInput = document.createElement("input");
+      searchInput.type = "search";
+      searchInput.id = "bt-source-search-input";
+      searchInput.className = "bt-input bt-search-input";
+      searchInput.placeholder = "Nhập từ khóa tìm kiếm";
       searchGroup.appendChild(searchLabel);
       searchGroup.appendChild(searchInput);
       controlsBar.appendChild(searchGroup);
       root.appendChild(controlsBar);
-
-      var dynamicContainer = document.createElement('div');
-      dynamicContainer.className = 'bt-dynamic-container';
+      var dynamicContainer = document.createElement("div");
+      dynamicContainer.className = "bt-dynamic-container";
       root.appendChild(dynamicContainer);
-
-      filterSelect.addEventListener('change', function() {
+      filterSelect.addEventListener("change", function() {
         currentFilterPlatform = filterSelect.value;
         renderDynamic();
       });
-
-      searchInput.addEventListener('input', function() {
+      searchInput.addEventListener("input", function() {
         currentSearchQuery = searchInput.value;
         renderDynamic();
       });
-
-      cancelBtn.addEventListener('click', function(e) {
+      cancelBtn.addEventListener("click", function(e) {
         e.preventDefault();
         if (isCancelling) return;
-        if (typeof onCancel !== 'function') return;
+        if (typeof onCancel !== "function") return;
         isCancelling = true;
         cancelBtn.disabled = true;
         var prevText = cancelBtn.textContent;
-        cancelBtn.textContent = 'Đang gửi yêu cầu dừng';
-
-        Promise.resolve()
-          .then(function() {
-            return onCancel(currentModel.id);
-          })
-          .then(function() {
-            isCancelling = false;
-          })
-          .catch(function() {
-            isCancelling = false;
-            cancelBtn.disabled = false;
-            cancelBtn.textContent = prevText;
-          });
+        cancelBtn.textContent = "Đang gửi yêu cầu dừng";
+        Promise.resolve().then(function() {
+          return onCancel(currentModel.id);
+        }).then(function() {
+          isCancelling = false;
+        }).catch(function() {
+          isCancelling = false;
+          cancelBtn.disabled = false;
+          cancelBtn.textContent = prevText;
+        });
       });
-
-      dynamicContainer.addEventListener('click', function(e) {
-        var threadBtn = e.target.closest('.bt-thread-trigger');
+      dynamicContainer.addEventListener("click", function(e) {
+        var threadBtn = e.target.closest(".bt-thread-trigger");
         if (threadBtn) {
-          var postId = threadBtn.getAttribute('data-post-id');
-          if (postId && typeof onOpenThread === 'function') {
+          var postId = threadBtn.getAttribute("data-post-id");
+          if (postId && typeof onOpenThread === "function") {
             onOpenThread(postId);
           }
           return;
         }
-
-        var commentBtn = e.target.closest('.bt-comment-trigger');
+        var commentBtn = e.target.closest(".bt-comment-trigger");
         if (commentBtn) {
-          var cPostId = commentBtn.getAttribute('data-post-id');
-          var commentId = commentBtn.getAttribute('data-comment-id');
-          if (cPostId && commentId && typeof onOpenComment === 'function') {
+          var cPostId = commentBtn.getAttribute("data-post-id");
+          var commentId = commentBtn.getAttribute("data-comment-id");
+          if (cPostId && commentId && typeof onOpenComment === "function") {
             onOpenComment(cPostId, commentId);
           }
         }
       });
-
       function renderDynamic() {
         if (disposed) return;
         var signature = JSON.stringify([currentModel && currentModel.platforms, currentModel && currentModel.evidence, currentFilterPlatform, currentSearchQuery]);
@@ -409,253 +328,189 @@
         while (dynamicContainer.firstChild) {
           dynamicContainer.removeChild(dynamicContainer.firstChild);
         }
-
         if (!currentModel) return;
-
         var platforms = Array.isArray(currentModel.platforms) ? currentModel.platforms : [];
         var evidence = Array.isArray(currentModel.evidence) ? currentModel.evidence : [];
-
-        var platformsContainer = document.createElement('div');
-        platformsContainer.className = 'bt-platforms-list';
-
+        var platformsContainer = document.createElement("div");
+        platformsContainer.className = "bt-platforms-list";
         var visibleHitsCount = 0;
         var renderedPlatformsCount = 0;
-
         for (var pIdx = 0; pIdx < platforms.length; pIdx++) {
+          let addDiagTag = function(labelTxt, valTxt) {
+            if (!valTxt) return;
+            var item = document.createElement("div");
+            item.className = "bt-diag-item";
+            var dl = document.createElement("span");
+            dl.className = "bt-diag-lbl";
+            dl.textContent = labelTxt;
+            var dv = document.createElement("span");
+            dv.className = "bt-diag-val";
+            dv.textContent = valTxt;
+            item.appendChild(dl);
+            item.appendChild(dv);
+            diagList.appendChild(item);
+          };
           var plat = platforms[pIdx];
-          if (currentFilterPlatform !== '' && plat.id !== currentFilterPlatform) {
+          if (currentFilterPlatform !== "" && plat.id !== currentFilterPlatform) {
             continue;
           }
-
           var searchObj = plat.search || {};
           var hits = Array.isArray(searchObj.hits) ? searchObj.hits : [];
-
           var filteredHits = [];
           for (var hIdx = 0; hIdx < hits.length; hIdx++) {
             var hit = hits[hIdx];
-            if (!currentSearchQuery ||
-                matchesSearch(hit.title, currentSearchQuery) ||
-                matchesSearch(hit.snippet, currentSearchQuery) ||
-                matchesSearch(hit.url, currentSearchQuery) ||
-                matchesSearch(hit.positionLabel, currentSearchQuery) ||
-                matchesSearch(hit.methodLabel, currentSearchQuery)) {
+            if (!currentSearchQuery || matchesSearch(hit.title, currentSearchQuery) || matchesSearch(hit.snippet, currentSearchQuery) || matchesSearch(hit.url, currentSearchQuery) || matchesSearch(hit.positionLabel, currentSearchQuery) || matchesSearch(hit.methodLabel, currentSearchQuery)) {
               filteredHits.push(hit);
             }
           }
-
           if (currentSearchQuery && filteredHits.length === 0) {
             continue;
           }
-
           renderedPlatformsCount++;
           visibleHitsCount += filteredHits.length;
-
-          var detailsEl = document.createElement('details');
-          detailsEl.className = hits.length ? 'live-native-results' : 'bt-source-status';
-          detailsEl.setAttribute('data-platform-id', plat.id || '');
-
-          if (platformOpenStates[plat.id] !== undefined) {
+          var detailsEl = document.createElement("details");
+          detailsEl.className = hits.length ? "live-native-results" : "bt-source-status";
+          detailsEl.setAttribute("data-platform-id", plat.id || "");
+          if (platformOpenStates[plat.id] !== void 0) {
             detailsEl.open = platformOpenStates[plat.id];
           } else {
             detailsEl.open = true;
           }
-
           (function(pId, dEl) {
-            dEl.addEventListener('toggle', function() {
+            dEl.addEventListener("toggle", function() {
               platformOpenStates[pId] = dEl.open;
             });
           })(plat.id, detailsEl);
-
-          var summaryEl = document.createElement('summary');
-          summaryEl.className = 'live-native-summary';
-
-          var summaryMain = document.createElement('div');
-          summaryMain.className = 'bt-summary-main';
-
-          var platName = document.createElement('span');
-          platName.className = 'bt-platform-title';
-          platName.textContent = plat.name || plat.id || 'Nền tảng';
+          var summaryEl = document.createElement("summary");
+          summaryEl.className = "live-native-summary";
+          var summaryMain = document.createElement("div");
+          summaryMain.className = "bt-summary-main";
+          var platName = document.createElement("span");
+          platName.className = "bt-platform-title";
+          platName.textContent = plat.name || plat.id || "Nền tảng";
           summaryMain.appendChild(platName);
-
-          var platBadge = document.createElement('span');
-          platBadge.className = 'bt-badge bt-badge-state';
-          platBadge.textContent = plat.stateLabel || plat.state || 'Sẵn sàng';
+          var platBadge = document.createElement("span");
+          platBadge.className = "bt-badge bt-badge-state";
+          platBadge.textContent = plat.stateLabel || plat.state || "Sẵn sàng";
           summaryMain.appendChild(platBadge);
-
           if (plat.detail) {
-            var platDetail = document.createElement('span');
-            platDetail.className = 'bt-platform-detail';
+            var platDetail = document.createElement("span");
+            platDetail.className = "bt-platform-detail";
             platDetail.textContent = plat.detail;
             summaryMain.appendChild(platDetail);
           }
           summaryEl.appendChild(summaryMain);
-
-          var summaryBadges = document.createElement('div');
-          summaryBadges.className = 'bt-summary-counts';
-
-          var foundBadge = document.createElement('span');
-          foundBadge.className = 'bt-count-tag bt-tag-found';
-          foundBadge.textContent = 'Tìm thấy ' + (plat.found != null ? plat.found : '0');
+          var summaryBadges = document.createElement("div");
+          summaryBadges.className = "bt-summary-counts";
+          var foundBadge = document.createElement("span");
+          foundBadge.className = "bt-count-tag bt-tag-found";
+          foundBadge.textContent = "Tìm thấy " + (plat.found != null ? plat.found : "0");
           summaryBadges.appendChild(foundBadge);
-
-          var collectedBadge = document.createElement('span');
-          collectedBadge.className = 'bt-count-tag bt-tag-collected';
-          collectedBadge.textContent = 'Đã thu thập ' + (plat.collected != null ? plat.collected : '0');
+          var collectedBadge = document.createElement("span");
+          collectedBadge.className = "bt-count-tag bt-tag-collected";
+          collectedBadge.textContent = "Đã thu thập " + (plat.collected != null ? plat.collected : "0");
           summaryBadges.appendChild(collectedBadge);
-
           summaryEl.appendChild(summaryBadges);
           detailsEl.appendChild(summaryEl);
-
-          var detailsBody = document.createElement('div');
-          detailsBody.className = 'bt-native-body';
-
-          var diagList = document.createElement('div');
-          diagList.className = 'bt-diagnostics-grid';
-
-          function addDiagTag(labelTxt, valTxt) {
-            if (!valTxt) return;
-            var item = document.createElement('div');
-            item.className = 'bt-diag-item';
-
-            var dl = document.createElement('span');
-            dl.className = 'bt-diag-lbl';
-            dl.textContent = labelTxt;
-
-            var dv = document.createElement('span');
-            dv.className = 'bt-diag-val';
-            dv.textContent = valTxt;
-
-            item.appendChild(dl);
-            item.appendChild(dv);
-            diagList.appendChild(item);
-          }
-
-          addDiagTag('Từ khóa', searchObj.query);
-          addDiagTag('Xếp hạng', searchObj.rankingLabel);
-          addDiagTag('Thời gian', searchObj.timeLabel);
-          addDiagTag('Đã tìm lúc', searchObj.observedLabel);
-          addDiagTag('Ngữ cảnh phiên', searchObj.authLabel);
-          addDiagTag('Kết quả một phần', searchObj.limitation);
-
+          var detailsBody = document.createElement("div");
+          detailsBody.className = "bt-native-body";
+          var diagList = document.createElement("div");
+          diagList.className = "bt-diagnostics-grid";
+          addDiagTag("Từ khóa", searchObj.query);
+          addDiagTag("Xếp hạng", searchObj.rankingLabel);
+          addDiagTag("Thời gian", searchObj.timeLabel);
+          addDiagTag("Đã tìm lúc", searchObj.observedLabel);
+          addDiagTag("Ngữ cảnh phiên", searchObj.authLabel);
+          addDiagTag("Kết quả một phần", searchObj.limitation);
           if (searchObj.searchUrl) {
-            var searchUrlItem = document.createElement('div');
-            searchUrlItem.className = 'bt-diag-item';
-
-            var sul = document.createElement('span');
-            sul.className = 'bt-diag-lbl';
-            sul.textContent = 'Trang tìm kiếm';
-
-            var suv = document.createElement('span');
-            suv.className = 'bt-diag-val';
-            suv.appendChild(createSafeLinkOrText(searchObj.searchUrl, 'Xem trang tìm kiếm'));
-
+            var searchUrlItem = document.createElement("div");
+            searchUrlItem.className = "bt-diag-item";
+            var sul = document.createElement("span");
+            sul.className = "bt-diag-lbl";
+            sul.textContent = "Trang tìm kiếm";
+            var suv = document.createElement("span");
+            suv.className = "bt-diag-val";
+            suv.appendChild(createSafeLinkOrText(searchObj.searchUrl, "Xem trang tìm kiếm"));
             searchUrlItem.appendChild(sul);
             searchUrlItem.appendChild(suv);
             diagList.appendChild(searchUrlItem);
           }
-
           if (diagList.childNodes.length > 0) {
             detailsBody.appendChild(diagList);
           }
-
-          var hitsList = document.createElement('ol');
-          hitsList.className = 'bt-hits-list';
-
+          var hitsList = document.createElement("ol");
+          hitsList.className = "bt-hits-list";
           for (var h = 0; h < filteredHits.length; h++) {
+            let addHitMeta = function(metaClass, metaVal) {
+              if (!metaVal) return;
+              var mt = document.createElement("span");
+              mt.className = "bt-hit-tag " + metaClass;
+              mt.textContent = metaVal;
+              cardFooter.appendChild(mt);
+            };
             var hitItem = filteredHits[h];
-            var card = document.createElement('li');
-            card.className = 'bt-hit-card';
-
-            var cardHeader = document.createElement('div');
-            cardHeader.className = 'bt-hit-header';
-
-            var rankBlock = document.createElement('div');
-            rankBlock.className = 'bt-hit-rank-block';
-
-            var posTag = document.createElement('span');
-            posTag.className = 'bt-hit-tag bt-tag-position';
-            posTag.textContent = hitItem.positionLabel || ('Vị trí ' + (hitItem.rank != null ? hitItem.rank : '—'));
+            var card = document.createElement("li");
+            card.className = "bt-hit-card";
+            var cardHeader = document.createElement("div");
+            cardHeader.className = "bt-hit-header";
+            var rankBlock = document.createElement("div");
+            rankBlock.className = "bt-hit-rank-block";
+            var posTag = document.createElement("span");
+            posTag.className = "bt-hit-tag bt-tag-position";
+            posTag.textContent = hitItem.positionLabel || "Vị trí " + (hitItem.rank != null ? hitItem.rank : "—");
             rankBlock.appendChild(posTag);
-
             if (hitItem.rank != null) {
-              var rankTag = document.createElement('span');
-              rankTag.className = 'bt-hit-tag bt-tag-rank';
-              rankTag.textContent = 'Trong tập đã nhận ' + hitItem.rank;
+              var rankTag = document.createElement("span");
+              rankTag.className = "bt-hit-tag bt-tag-rank";
+              rankTag.textContent = "Trong tập đã nhận " + hitItem.rank;
               rankBlock.appendChild(rankTag);
             }
             cardHeader.appendChild(rankBlock);
-
-            var loadedTag = document.createElement('span');
-            loadedTag.className = 'bt-loaded-badge ' + (hitItem.loaded ? 'bt-loaded-true' : 'bt-loaded-false');
-            loadedTag.textContent = hitItem.loaded ? 'Đã tải bài trong lượt tìm này' : 'Kết quả tìm kiếm · chưa xác minh nội dung';
+            var loadedTag = document.createElement("span");
+            loadedTag.className = "bt-loaded-badge " + (hitItem.loaded ? "bt-loaded-true" : "bt-loaded-false");
+            loadedTag.textContent = hitItem.loaded ? "Đã tải bài trong lượt tìm này" : "Kết quả tìm kiếm · chưa xác minh nội dung";
             cardHeader.appendChild(loadedTag);
             card.appendChild(cardHeader);
-
-            var cardTitle = document.createElement('h3');
-            cardTitle.className = 'bt-hit-title';
-            cardTitle.appendChild(createSafeLinkOrText(hitItem.url, hitItem.title || hitItem.url || 'Kết quả không có tiêu đề'));
+            var cardTitle = document.createElement("h3");
+            cardTitle.className = "bt-hit-title";
+            cardTitle.appendChild(createSafeLinkOrText(hitItem.url, hitItem.title || hitItem.url || "Kết quả không có tiêu đề"));
             card.appendChild(cardTitle);
-
             if (hitItem.snippet) {
-              var snippetP = document.createElement('p');
-              snippetP.className = 'bt-hit-snippet';
+              var snippetP = document.createElement("p");
+              snippetP.className = "bt-hit-snippet";
               snippetP.textContent = hitItem.snippet;
               card.appendChild(snippetP);
             }
-
-            var cardFooter = document.createElement('div');
-            cardFooter.className = 'bt-hit-footer';
-
-            function addHitMeta(metaClass, metaVal) {
-              if (!metaVal) return;
-              var mt = document.createElement('span');
-              mt.className = 'bt-hit-tag ' + metaClass;
-              mt.textContent = metaVal;
-              cardFooter.appendChild(mt);
-            }
-
-            addHitMeta('bt-tag-method', hitItem.methodLabel);
-            addHitMeta('bt-tag-score', hitItem.scoreLabel ? ('Điểm ' + hitItem.scoreLabel) : '');
-            addHitMeta('bt-tag-comments', hitItem.commentsLabel);
-            addHitMeta('bt-tag-date', hitItem.dateLabel);
-
+            var cardFooter = document.createElement("div");
+            cardFooter.className = "bt-hit-footer";
+            addHitMeta("bt-tag-method", hitItem.methodLabel);
+            addHitMeta("bt-tag-score", hitItem.scoreLabel ? "Điểm " + hitItem.scoreLabel : "");
+            addHitMeta("bt-tag-comments", hitItem.commentsLabel);
+            addHitMeta("bt-tag-date", hitItem.dateLabel);
             if (cardFooter.childNodes.length > 0) {
               card.appendChild(cardFooter);
             }
-
             hitsList.appendChild(card);
           }
-
           detailsBody.appendChild(hitsList);
           detailsEl.appendChild(detailsBody);
           platformsContainer.appendChild(detailsEl);
         }
-
         dynamicContainer.appendChild(platformsContainer);
-
-        var evidenceSec = document.createElement('section');
-        evidenceSec.className = evidence.length ? 'live-evidence' : 'bt-empty-evidence';
-
-        var evidenceHeading = document.createElement('h2');
-        evidenceHeading.className = 'bt-evidence-heading';
-        evidenceHeading.textContent = 'Bằng chứng và trích dẫn';
+        var evidenceSec = document.createElement("section");
+        evidenceSec.className = evidence.length ? "live-evidence" : "bt-empty-evidence";
+        var evidenceHeading = document.createElement("h2");
+        evidenceHeading.className = "bt-evidence-heading";
+        evidenceHeading.textContent = "Bằng chứng và trích dẫn";
         evidenceSec.appendChild(evidenceHeading);
-
-        var evidenceList = document.createElement('div');
-        evidenceList.className = 'bt-evidence-list';
-
+        var evidenceList = document.createElement("div");
+        evidenceList.className = "bt-evidence-list";
         var renderedEvidenceCount = 0;
-
         for (var eIdx = 0; eIdx < evidence.length; eIdx++) {
           var evItem = evidence[eIdx];
           var post = evItem.post || {};
           var comments = Array.isArray(evItem.comments) ? evItem.comments : [];
-
-          var matchesEv = !currentSearchQuery ||
-            matchesSearch(post.title, currentSearchQuery) ||
-            matchesSearch(post.body, currentSearchQuery) ||
-            matchesSearch(post.source, currentSearchQuery);
-
+          var matchesEv = !currentSearchQuery || matchesSearch(post.title, currentSearchQuery) || matchesSearch(post.body, currentSearchQuery) || matchesSearch(post.source, currentSearchQuery);
           if (!matchesEv) {
             for (var cIdx = 0; cIdx < comments.length; cIdx++) {
               if (matchesSearch(comments[cIdx].body, currentSearchQuery)) {
@@ -664,245 +519,200 @@
               }
             }
           }
-
           if (!matchesEv) continue;
           renderedEvidenceCount++;
-
-          var evCard = document.createElement('article');
-          evCard.className = 'bt-evidence-card';
-          evCard.setAttribute('data-ordinal', String(eIdx + 1));
-
-          var evCardHeader = document.createElement('div');
-          evCardHeader.className = 'bt-evidence-header';
-
-          var evMetaLeft = document.createElement('div');
-          evMetaLeft.className = 'bt-ev-meta-left';
-
-          var sourceTag = document.createElement('span');
-          sourceTag.className = 'bt-evidence-source-tag';
-          sourceTag.textContent = post.source || 'Nguồn dữ liệu';
+          var evCard = document.createElement("article");
+          evCard.className = "bt-evidence-card";
+          evCard.setAttribute("data-ordinal", String(eIdx + 1));
+          var evCardHeader = document.createElement("div");
+          evCardHeader.className = "bt-evidence-header";
+          var evMetaLeft = document.createElement("div");
+          evMetaLeft.className = "bt-ev-meta-left";
+          var sourceTag = document.createElement("span");
+          sourceTag.className = "bt-evidence-source-tag";
+          sourceTag.textContent = post.source || "Nguồn dữ liệu";
           evMetaLeft.appendChild(sourceTag);
-
           if (post.permalink) {
-            var linkEl = createSafeLinkOrText(post.permalink, 'Xem liên kết gốc');
+            var linkEl = createSafeLinkOrText(post.permalink, "Xem liên kết gốc");
             evMetaLeft.appendChild(linkEl);
           }
           evCardHeader.appendChild(evMetaLeft);
-
           if (post.id) {
-            var openThreadBtn = document.createElement('button');
-            openThreadBtn.type = 'button';
-            openThreadBtn.className = 'bt-btn bt-btn-outline bt-thread-trigger';
-            openThreadBtn.setAttribute('data-post-id', post.id);
-            openThreadBtn.textContent = 'Xem bài viết';
+            var openThreadBtn = document.createElement("button");
+            openThreadBtn.type = "button";
+            openThreadBtn.className = "bt-btn bt-btn-outline bt-thread-trigger";
+            openThreadBtn.setAttribute("data-post-id", post.id);
+            openThreadBtn.textContent = "Xem bài viết";
             evCardHeader.appendChild(openThreadBtn);
           }
           evCard.appendChild(evCardHeader);
-
           if (post.title) {
-            var evTitle = document.createElement('h3');
-            evTitle.className = 'bt-evidence-title';
+            var evTitle = document.createElement("h3");
+            evTitle.className = "bt-evidence-title";
             evTitle.textContent = post.title;
             evCard.appendChild(evTitle);
           }
-
           if (post.body) {
             var bodyText = String(post.body);
             if (bodyText.length > 220) {
-              var excerptContainer = document.createElement('div');
-              excerptContainer.className = 'bt-body-bounded';
-
-              var previewP = document.createElement('p');
-              previewP.className = 'bt-evidence-excerpt';
-              previewP.textContent = bodyText.slice(0, 200) + '...';
+              var excerptContainer = document.createElement("div");
+              excerptContainer.className = "bt-body-bounded";
+              var previewP = document.createElement("p");
+              previewP.className = "bt-evidence-excerpt";
+              previewP.textContent = bodyText.slice(0, 200) + "...";
               excerptContainer.appendChild(previewP);
-
-              var expDetails = document.createElement('details');
-              expDetails.className = 'bt-excerpt-details';
-
-              var expSummary = document.createElement('summary');
-              expSummary.className = 'bt-excerpt-summary';
-              expSummary.textContent = 'Xem toàn bộ nội dung';
+              var expDetails = document.createElement("details");
+              expDetails.className = "bt-excerpt-details";
+              var expSummary = document.createElement("summary");
+              expSummary.className = "bt-excerpt-summary";
+              expSummary.textContent = "Xem toàn bộ nội dung";
               expDetails.appendChild(expSummary);
-
-              var fullP = document.createElement('p');
-              fullP.className = 'bt-evidence-full';
+              var fullP = document.createElement("p");
+              fullP.className = "bt-evidence-full";
               fullP.textContent = bodyText;
               expDetails.appendChild(fullP);
-
               excerptContainer.appendChild(expDetails);
               evCard.appendChild(excerptContainer);
             } else {
-              var simpleBody = document.createElement('p');
-              simpleBody.className = 'bt-evidence-body';
+              var simpleBody = document.createElement("p");
+              simpleBody.className = "bt-evidence-body";
               simpleBody.textContent = bodyText;
               evCard.appendChild(simpleBody);
             }
           }
-
           if (comments.length > 0) {
-            var commentsWrapper = document.createElement('div');
-            commentsWrapper.className = 'bt-comments-wrapper';
-
+            var commentsWrapper = document.createElement("div");
+            commentsWrapper.className = "bt-comments-wrapper";
             for (var cm = 0; cm < comments.length; cm++) {
               var commentObj = comments[cm];
-              var quoteEl = document.createElement('blockquote');
-              quoteEl.className = 'bt-comment-quote';
-
-              var commentBody = document.createElement('p');
-              commentBody.className = 'bt-comment-body';
-              commentBody.textContent = commentObj.body || '';
+              var quoteEl = document.createElement("blockquote");
+              quoteEl.className = "bt-comment-quote";
+              var commentBody = document.createElement("p");
+              commentBody.className = "bt-comment-body";
+              commentBody.textContent = commentObj.body || "";
               quoteEl.appendChild(commentBody);
-
               if (post.id && commentObj.id) {
-                var quoteFooter = document.createElement('div');
-                quoteFooter.className = 'bt-comment-footer';
-
-                var contextBtn = document.createElement('button');
-                contextBtn.type = 'button';
-                contextBtn.className = 'bt-btn bt-btn-subtle bt-comment-trigger';
-                contextBtn.setAttribute('data-post-id', post.id);
-                contextBtn.setAttribute('data-comment-id', commentObj.id);
-                contextBtn.textContent = 'Xem ngữ cảnh';
-
+                var quoteFooter = document.createElement("div");
+                quoteFooter.className = "bt-comment-footer";
+                var contextBtn = document.createElement("button");
+                contextBtn.type = "button";
+                contextBtn.className = "bt-btn bt-btn-subtle bt-comment-trigger";
+                contextBtn.setAttribute("data-post-id", post.id);
+                contextBtn.setAttribute("data-comment-id", commentObj.id);
+                contextBtn.textContent = "Xem ngữ cảnh";
                 quoteFooter.appendChild(contextBtn);
                 quoteEl.appendChild(quoteFooter);
               }
-
               commentsWrapper.appendChild(quoteEl);
             }
             evCard.appendChild(commentsWrapper);
           }
-
           evidenceList.appendChild(evCard);
         }
-
         evidenceSec.appendChild(evidenceList);
         dynamicContainer.appendChild(evidenceSec);
-
         if (renderedPlatformsCount === 0 && renderedEvidenceCount === 0) {
-          var emptyBox = document.createElement('div');
-          emptyBox.className = 'bt-empty-state';
-          emptyBox.setAttribute('role', 'status');
-
-          var emptyIcon = document.createElement('div');
-          emptyIcon.className = 'bt-empty-shape';
+          var emptyBox = document.createElement("div");
+          emptyBox.className = "bt-empty-state";
+          emptyBox.setAttribute("role", "status");
+          var emptyIcon = document.createElement("div");
+          emptyIcon.className = "bt-empty-shape";
           emptyBox.appendChild(emptyIcon);
-
-          var emptyP = document.createElement('p');
-          emptyP.className = 'bt-empty-text';
-          emptyP.textContent = 'Không tìm thấy kết quả phù hợp';
+          var emptyP = document.createElement("p");
+          emptyP.className = "bt-empty-text";
+          emptyP.textContent = "Không tìm thấy kết quả phù hợp";
           emptyBox.appendChild(emptyP);
-
           dynamicContainer.appendChild(emptyBox);
         }
       }
-
       function update(model) {
         if (disposed) return;
         currentModel = model || {};
-
-        var isSearchActive = (document.activeElement === searchInput);
+        var isSearchActive = document.activeElement === searchInput;
         var caretStart = isSearchActive ? searchInput.selectionStart : null;
         var caretEnd = isSearchActive ? searchInput.selectionEnd : null;
-
-        var stateKey = currentModel.state || 'idle';
-        root.setAttribute('data-state', String(stateKey).toLowerCase());
-        resultTitle.textContent = 'Tìm trực tiếp · ' + (currentModel.stateLabel || stateKey);
-
-        stateBadge.replaceChildren(window.BrandTrackerMetronic.collectionStatus({
+        var stateKey = currentModel.state || "idle";
+        root.setAttribute("data-state", String(stateKey).toLowerCase());
+        resultTitle.textContent = "Tìm trực tiếp · " + (currentModel.stateLabel || stateKey);
+        stateBadge.replaceChildren(window2.BrandTrackerMetronic.collectionStatus({
           state: String(stateKey),
-          label: currentModel.stateLabel || currentModel.state || 'Khởi tạo'
+          label: currentModel.stateLabel || currentModel.state || "Khởi tạo"
         }));
-
         if (stateKey !== lastAnnouncedState) {
           lastAnnouncedState = stateKey;
-          srStatus.textContent = 'Trạng thái ' + (currentModel.stateLabel || currentModel.state || 'Khởi tạo');
+          srStatus.textContent = "Trạng thái " + (currentModel.stateLabel || currentModel.state || "Khởi tạo");
         }
-
         while (contextMeta.firstChild) {
           contextMeta.removeChild(contextMeta.firstChild);
         }
-
         if (currentModel.coverage) {
-          var covTag = document.createElement('span');
-          covTag.className = 'bt-meta-tag';
+          var covTag = document.createElement("span");
+          covTag.className = "bt-meta-tag";
           covTag.textContent = currentModel.coverage;
           contextMeta.appendChild(covTag);
         }
-
         errorAlert.hidden = !currentModel.error;
         if (currentModel.error) {
-          errorAlert.replaceChildren(window.BrandTrackerMetronic.collectionAlert(String(currentModel.error)));
+          errorAlert.replaceChildren(window2.BrandTrackerMetronic.collectionAlert(String(currentModel.error)));
         } else {
           errorAlert.replaceChildren();
         }
-
         if (isRunningState(stateKey)) {
           cancelBtn.hidden = false;
           if (!isCancelling) {
             cancelBtn.disabled = false;
-            cancelBtn.textContent = 'Dừng tìm kiếm';
+            cancelBtn.textContent = "Dừng tìm kiếm";
           }
         } else {
           cancelBtn.hidden = true;
         }
-
         var platforms = Array.isArray(currentModel.platforms) ? currentModel.platforms : [];
         var evidence = Array.isArray(currentModel.evidence) ? currentModel.evidence : [];
-
         var totalFound = 0;
         var totalCollected = 0;
         for (var i = 0; i < platforms.length; i++) {
           if (platforms[i].found != null) totalFound += Number(platforms[i].found) || 0;
           if (platforms[i].collected != null) totalCollected += Number(platforms[i].collected) || 0;
         }
-
-        var metricsWidget = window.BrandTrackerMetronic.collectionMetrics([
-          { label: 'Nền tảng', value: String(platforms.length) },
-          { label: 'Tìm thấy', value: String(totalFound) },
-          { label: 'Đã thu thập', value: String(totalCollected) },
-          { label: 'Bằng chứng', value: String(evidence.length) }
+        var metricsWidget = window2.BrandTrackerMetronic.collectionMetrics([
+          { label: "Nền tảng", value: String(platforms.length) },
+          { label: "Tìm thấy", value: String(totalFound) },
+          { label: "Đã thu thập", value: String(totalCollected) },
+          { label: "Bằng chứng", value: String(evidence.length) }
         ]);
-        metricsWidget.style.display = 'contents';
+        metricsWidget.style.display = "contents";
         metricsBar.replaceChildren(metricsWidget);
-
         var savedFilter = currentFilterPlatform;
         while (filterSelect.firstChild) {
           filterSelect.removeChild(filterSelect.firstChild);
         }
-
-        var optAll = document.createElement('option');
-        optAll.value = '';
-        optAll.textContent = 'Tất cả nền tảng';
+        var optAll = document.createElement("option");
+        optAll.value = "";
+        optAll.textContent = "Tất cả nền tảng";
         filterSelect.appendChild(optAll);
-
-        var hasSaved = (savedFilter === '');
+        var hasSaved = savedFilter === "";
         for (var p = 0; p < platforms.length; p++) {
           var pl = platforms[p];
           if (!pl.id) continue;
-          var opt = document.createElement('option');
+          var opt = document.createElement("option");
           opt.value = pl.id;
           opt.textContent = pl.name || pl.id;
           if (pl.id === savedFilter) hasSaved = true;
           filterSelect.appendChild(opt);
         }
-
-        currentFilterPlatform = hasSaved ? savedFilter : '';
+        currentFilterPlatform = hasSaved ? savedFilter : "";
         filterSelect.value = currentFilterPlatform;
-
         renderDynamic();
-
         if (isSearchActive) {
           searchInput.focus();
           if (caretStart !== null && caretEnd !== null) {
             try {
               searchInput.setSelectionRange(caretStart, caretEnd);
-            } catch (err) {}
+            } catch (err) {
+            }
           }
         }
       }
-
       function dispose() {
         disposed = true;
         currentModel = null;
@@ -910,16 +720,13 @@
           root.parentNode.removeChild(root);
         }
       }
-
       return {
         element: root,
-        update: update,
-        dispose: dispose
+        update,
+        dispose
       };
     }
   };
-
-  window.CollectionWorkspaceView = CollectionWorkspaceView;
-  window.CollectionResultView = CollectionResultView;
-
-})(typeof window !== 'undefined' ? window : this);
+  window2.CollectionWorkspaceView = CollectionWorkspaceView;
+  window2.CollectionResultView = CollectionResultView;
+})(typeof window !== "undefined" ? window : this);

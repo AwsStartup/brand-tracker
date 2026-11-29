@@ -351,31 +351,28 @@ function buildDefaultCatalog(revision = 1, overrides = {}) {
     await fcPanel.locator('tr[data-feature-key="nav.evidenceGraph"] select').selectOption('core');
     await fcPanel.locator('tr[data-feature-key="nav.launcher"] input.kt-switch').uncheck();
     await fcPanel.locator('input[id$="-allow-switch"]').uncheck();
-    await fcPanel.getByRole('button', { name: 'Lưu & Xuất bản', exact: true }).first().click();
+    await fcPanel.getByRole('button', { name: 'Lưu cài đặt', exact: true }).first().click();
     await fcPanel.getByRole('alert').waitFor();
-    assert.equal(await fcPanel.locator('tr[data-feature-key="nav.evidenceGraph"] select').inputValue(), 'core', 'Draft preserved after 409 conflict');
+    assert.equal(await fcPanel.locator('tr[data-feature-key="nav.evidenceGraph"] select').inputValue(), 'core', 'Edits preserved after 409 conflict');
 
-    // Now publish cleanly
-    await fcPanel.getByRole('button', { name: 'Lưu & Xuất bản', exact: true }).first().click();
-    await fcPanel.getByRole('status').getByText(/Đã xuất bản Danh mục Tính năng phiên bản #2/).waitFor();
+    // Now save cleanly
+    await fcPanel.getByRole('button', { name: 'Lưu cài đặt', exact: true }).first().click();
+    await fcPanel.getByRole('status').getByText(/Đã lưu Danh mục Tính năng/).waitFor();
+    assert.equal(await fcPanel.getByRole('tab', { name: /Lịch sử xuất bản/ }).count(), 0, 'No version history tab');
     await page.screenshot({ path: path.join(out, 'admin-feature-catalog-desktop-light.png') });
 
-    // Verify Admin publish immediately applied to Web Product (allowUserModeSwitch === false hides header switch & promotes graph to core!)
+    // Verify Admin save immediately applied to Web Product (allowUserModeSwitch === false hides header switch & promotes graph to core!)
     await page.evaluate(() => showPage('explore'));
     await page.waitForFunction(() => document.querySelector('#kt_header .bt-header-mode-switch')?.hidden === true);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.metronicMode), 'basic', 'Mode locked to defaultMode basic');
     assert.equal(await page.locator('#workspace-context-nav [data-route="graph"]').count(), 1, 'Promoted nav.evidenceGraph now visible in basic mode!');
 
-    // Go back to Admin -> Test Rollback & Reset
+    // Go back to Admin -> Test Reset
     await page.evaluate(() => {
       window.__btAdminConfigKind = 'ui-feature-catalog';
       showPage('admin/system-config');
     });
     await fcPanel.waitFor({ state: 'visible' });
-    await fcPanel.getByRole('tab', { name: /Lịch sử xuất bản/ }).click();
-    await fcPanel.getByRole('button', { name: 'Hoàn tác', exact: true }).first().click();
-    await fcPanel.locator('dialog[open]').getByRole('button', { name: 'Xác nhận hoàn tác', exact: true }).click();
-    await fcPanel.getByRole('status').getByText(/Đã hoàn tác về cấu hình phiên bản #1/).waitFor();
 
     await fcPanel.getByRole('button', { name: 'Khôi phục mặc định', exact: true }).first().click();
     await fcPanel.locator('dialog[open]').getByRole('button', { name: 'Xác nhận khôi phục mặc định', exact: true }).click();

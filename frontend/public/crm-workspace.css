@@ -922,6 +922,7 @@
 }
 
 #crm-workspace .crm-inspector-header {
+  flex-shrink: 0;
   padding: 14px 16px;
   border-bottom: 1px solid var(--bt-surface-border);
   display: flex;
@@ -958,6 +959,7 @@
 }
 
 #crm-workspace .crm-inspector-feedback {
+  flex-shrink: 0;
   padding: 8px 12px;
   font-size: 12px;
   line-height: 1.4;
@@ -969,6 +971,7 @@
 }
 
 #crm-workspace .crm-inspector-props {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px 12px;
@@ -976,6 +979,10 @@
   background-color: var(--bt-surface-panel);
   border-bottom: 1px solid var(--bt-surface-border-subtle);
   font-size: 12px;
+}
+
+#crm-workspace .crm-inspector-props.is-modal-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 #crm-workspace .crm-prop-item {
@@ -1027,28 +1034,67 @@
   overflow-wrap: anywhere;
 }
 
-/* Inspector Tabs */
-#crm-workspace .crm-inspector-tabs {
+/* Inspector Tabs — Non-shrinking, Zero Native Scrollbar Clipping, Right Fade + "..." Modal Trigger */
+#crm-workspace .crm-inspector-tabs-wrap {
+  position: relative;
+  flex-shrink: 0;
   display: flex;
+  align-items: stretch;
   border-bottom: 1px solid var(--bt-surface-border);
   background-color: var(--bt-surface-panel);
+  min-height: 42px;
+}
+
+#crm-workspace .crm-inspector-tabs-wrap.is-overflowing::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 36px;
+  width: 34px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--bt-surface-panel) 88%);
+}
+
+#crm-workspace .crm-inspector-tabs {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
   padding: 0 8px;
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+#crm-workspace .crm-inspector-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+#crm-workspace .crm-inspector-tabs-wrap.is-overflowing .crm-inspector-tabs {
+  padding-right: 26px;
 }
 
 #crm-workspace .crm-inspector-tab {
   flex: 0 0 auto;
-  padding: 10px 12px;
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 8px;
+  min-height: 41px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
+  line-height: 1.25;
   color: var(--bt-text-secondary);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
   cursor: pointer;
   white-space: nowrap;
-  transition: color var(--bt-duration-fast) ease;
+  transition: color var(--bt-duration-fast) ease, border-color var(--bt-duration-fast) ease;
 }
 
 #crm-workspace .crm-inspector-tab:hover {
@@ -1057,7 +1103,38 @@
 
 #crm-workspace .crm-inspector-tab.is-active {
   color: var(--bt-accent-text);
+  font-weight: 600;
   border-bottom-color: var(--bt-accent);
+}
+
+#crm-workspace .crm-inspector-tabs-more {
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-left: 1px solid var(--bt-surface-border-subtle);
+  background-color: var(--bt-surface-panel);
+  color: var(--bt-text-secondary);
+  cursor: pointer;
+  padding: 0;
+  z-index: 1;
+  transition: background-color var(--bt-duration-fast) ease, color var(--bt-duration-fast) ease;
+}
+
+#crm-workspace .crm-inspector-tabs-more[hidden] {
+  display: none !important;
+}
+
+#crm-workspace .crm-inspector-tabs-more:hover,
+#crm-workspace .crm-inspector-tabs-more:focus-visible {
+  background-color: var(--bt-surface-subtle);
+  color: var(--bt-accent-text);
+  outline: none;
+}
+
+#crm-workspace .crm-inspector-tabs-more:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--bt-accent);
 }
 
 #crm-workspace .crm-inspector-body {
@@ -1067,6 +1144,158 @@
   flex-direction: column;
   gap: 16px;
   flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Dense Data Fade/Blur Preview ("... làm mờ") + "Xem thêm" Modal Trigger */
+#crm-workspace .crm-fade-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#crm-workspace .crm-fade-preview-clip {
+  position: relative;
+  max-height: 108px;
+  overflow: hidden;
+}
+
+#crm-workspace .crm-fade-preview-clip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, var(--bt-surface-panel) 92%);
+}
+
+#crm-workspace .crm-fade-preview-foot {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: -4px;
+  position: relative;
+  z-index: 1;
+}
+
+#crm-workspace .crm-fade-list-tail {
+  position: relative;
+  margin-top: -2px;
+  border-radius: var(--bt-radius-md);
+  overflow: hidden;
+  min-height: 68px;
+}
+
+#crm-workspace .crm-fade-list-peek {
+  max-height: 76px;
+  overflow: hidden;
+  filter: blur(1.8px);
+  opacity: 0.45;
+  pointer-events: none;
+  user-select: none;
+}
+
+#crm-workspace .crm-fade-list-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+  background: linear-gradient(180deg, transparent 0%, var(--bt-surface-panel) 78%);
+}
+
+#crm-workspace .crm-fade-more-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--bt-surface-border-strong, var(--bt-surface-border));
+  background-color: var(--bt-surface-panel);
+  color: var(--bt-accent-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: var(--bt-shadow-sm);
+  transition: border-color var(--bt-duration-fast) ease, background-color var(--bt-duration-fast) ease, transform var(--bt-duration-fast) ease;
+}
+
+#crm-workspace .crm-fade-more-btn:hover,
+#crm-workspace .crm-fade-more-btn:focus-visible {
+  border-color: var(--bt-accent);
+  background-color: var(--bt-surface-subtle);
+  outline: none;
+}
+
+#crm-workspace .crm-fade-more-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--bt-accent);
+}
+
+/* Full-View Case Detail <dialog> Modal (inherits #crm-workspace tokens & components) */
+#crm-workspace dialog.crm-case-detail-modal {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  width: min(860px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: min(90vh, 880px);
+  overflow: visible;
+  margin: auto;
+}
+
+#crm-workspace dialog.crm-case-detail-modal::backdrop {
+  background: rgba(7, 20, 55, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+#crm-workspace .crm-case-detail-modal-shell {
+  background-color: var(--bt-surface-panel);
+  color: var(--bt-text-primary);
+  border: 1px solid var(--bt-surface-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(7, 20, 55, 0.28);
+  display: flex;
+  flex-direction: column;
+  max-height: min(90vh, 880px);
+  overflow: hidden;
+}
+
+#crm-workspace dialog.crm-case-detail-modal .crm-inspector-tabs {
+  padding: 0 16px;
+  gap: 8px;
+}
+
+#crm-workspace dialog.crm-case-detail-modal .crm-inspector-tab {
+  padding: 12px 14px;
+  font-size: 13.5px;
+}
+
+#crm-workspace dialog.crm-case-detail-modal .crm-inspector-body {
+  padding: 20px 22px;
+}
+
+@media (max-width: 720px) {
+  #crm-workspace .crm-inspector-props.is-modal-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  #crm-workspace .crm-inspector-tabs-more {
+    flex: 0 0 44px;
+    min-height: 44px;
+  }
+  #crm-workspace .crm-fade-more-btn {
+    min-height: 44px;
+    padding: 8px 16px;
+  }
 }
 
 #crm-workspace .crm-inspector-section {

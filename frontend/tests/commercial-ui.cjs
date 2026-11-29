@@ -29,7 +29,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    await r.fulfill({json});
   });
   await page.goto('http://127.0.0.1:5188/#pricing');
-  await page.getByRole('button',{name:'Chọn gói này',exact:true}).click();
+  await page.getByRole('button',{name:'Chọn gói',exact:true}).click();
   const confirm=page.getByRole('button',{name:'Tạo đơn chuyển khoản',exact:true}),code=page.locator('input[name=discountCode]'),apply=page.getByRole('button',{name:'Áp dụng',exact:true});
   await confirm.waitFor();await page.waitForFunction(()=>document.querySelector('.commercial-totals')?.textContent.includes('399.000'));
   await code.fill('INVALID');assert.equal(await confirm.isDisabled(),true);await apply.click();await page.getByText('Mã ưu đãi không khả dụng.',{exact:true}).waitFor();assert.equal(await confirm.isDisabled(),true);assert.equal(orders.length,0);

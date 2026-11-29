@@ -156,18 +156,51 @@ body:not([data-workspace-route="explore"]) section.hero[data-page="explore"] {
   gap: 16px !important;
 }
 
-/* Flatten redundant outer box on .crm-header while keeping action buttons & KPI strip crisp */
+/* Flatten redundant outer box on .crm-header while keeping KPI strip & inline meta/action row crisp */
 #crm-workspace .crm-header {
   background-color: var(--bt-d10-canvas) !important;
   border: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
-  gap: 14px !important;
+  gap: 10px !important;
+}
+#crm-workspace .crm-summary-strip {
+  padding-top: 0 !important;
+  border-top: 0 !important;
 }
 
-/* Hide redundant inner duplicate title block on /crm & /brands since #kt_toolbar owns H1 */
+/* Hide redundant inner duplicate title block on /crm & /brands since #kt_toolbar owns H1; pair timestamp left + compact actions right */
 #crm-workspace .crm-header-main {
-  justify-content: flex-end !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 10px 16px !important;
+}
+#crm-workspace .crm-header-actions {
+  gap: 8px !important;
+  margin-left: auto;
+}
+#crm-workspace .crm-header-actions .crm-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+}
+#crm-workspace .crm-header-actions #crm-refresh-btn {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  #crm-workspace .crm-header-actions {
+    margin-left: 0;
+  }
+  #crm-workspace .crm-header-actions #crm-refresh-btn {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
 }
 #crm-workspace .crm-title-area {
   display: none !important;
@@ -212,14 +245,14 @@ body[data-workspace-route="collected"] #discovery > .card-body {
 }
 
 /* Cloudscape / Fluent 2 Tinted Card Header & Dashed Table DNA across all Workspace views */
-#main > :is(.page-view, #discovery):not(#admin-page) .card > .card-header:not(.bg-danger):not(.bg-primary):not(.bt-focal-card-head) {
+#main > :is(.page-view, #discovery):not(#admin-page) .card:not(.bt-dash-navy-card):not(.bt-dash-purple-card):not(.bt-dash-kpi-card) > .card-header:not(.bg-danger):not(.bg-primary):not(.bt-focal-card-head) {
   background-color: var(--bt-d10-card-head) !important;
   border-bottom: 1px solid var(--bt-d10-border) !important;
   border-radius: 12px 12px 0 0 !important;
   padding: 13px 20px !important;
   min-height: 46px !important;
 }
-#main > :is(.page-view, #discovery):not(#admin-page) .card-body {
+#main > :is(.page-view, #discovery):not(#admin-page) .card:not(.bt-dash-mixed-card):not(.bt-dash-navy-card):not(.bt-dash-purple-card):not(.bt-dash-kpi-card) > .card-body:not(.p-0) {
   padding: 18px 20px !important;
 }
 #main table th,
@@ -874,11 +907,101 @@ html.dark .bt-oauth-github-icon {
 
 /* Metronic Demo 10 Pricing Table (pages/pricing/table.html #kt_pricing) */
 .bt-pricing-cycle-pill,
-.bt-pricing-feature-corner,
-.bt-pricing-faq-item {
+.bt-pricing-feature-corner {
   background-color: var(--bt-d10-subtle) !important;
   border-color: var(--bt-d10-border) !important;
   color: var(--bt-d10-text) !important;
+}
+
+/* Metronic Demo 10 Support Center FAQ (apps/support-center/faq.html) */
+#demo10-pricing-page .bt-support-faq-card > .card-body {
+  padding: 28px 32px !important;
+}
+#demo10-pricing-page .bt-support-faq-group-title {
+  color: var(--bt-d10-text) !important;
+  letter-spacing: -0.015em;
+}
+#demo10-pricing-page .bt-support-faq-list {
+  display: flex;
+  flex-direction: column;
+}
+#demo10-pricing-page .bt-support-faq-item {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px dashed var(--bt-d10-border) !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+#demo10-pricing-page .bt-support-faq-item:last-child {
+  border-bottom: 0 !important;
+}
+#demo10-pricing-page .bt-support-faq-summary {
+  list-style: none !important;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  min-height: 48px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--bt-d10-text-secondary) !important;
+}
+#demo10-pricing-page .bt-support-faq-summary::-webkit-details-marker {
+  display: none !important;
+}
+#demo10-pricing-page .bt-support-faq-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: #94a3b8;
+  transition: color 0.15s ease;
+}
+#demo10-pricing-page .bt-support-faq-summary:hover .bt-support-faq-icon {
+  color: var(--bt-d10-primary);
+}
+#demo10-pricing-page .bt-support-faq-item:not([open]) .bt-faq-ic-open {
+  display: none !important;
+}
+#demo10-pricing-page .bt-support-faq-item[open] .bt-faq-ic-closed {
+  display: none !important;
+}
+#demo10-pricing-page .bt-support-faq-item[open] .bt-faq-ic-open {
+  color: #009ef7 !important;
+}
+:root[data-theme="dark"] #demo10-pricing-page .bt-support-faq-item[open] .bt-faq-ic-open,
+[data-bs-theme="dark"] #demo10-pricing-page .bt-support-faq-item[open] .bt-faq-ic-open {
+  color: #38bdf8 !important;
+}
+#demo10-pricing-page .bt-support-faq-q {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--bt-d10-text) !important;
+  transition: color 0.15s ease;
+}
+#demo10-pricing-page .bt-support-faq-summary:hover .bt-support-faq-q {
+  color: var(--bt-d10-primary) !important;
+}
+#demo10-pricing-page .bt-support-faq-body {
+  padding: 0 0 18px 44px;
+}
+#demo10-pricing-page .bt-support-faq-a {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+  color: var(--bt-d10-muted) !important;
+}
+@media (max-width: 768px) {
+  #demo10-pricing-page .bt-support-faq-card > .card-body {
+    padding: 20px 18px !important;
+  }
+  #demo10-pricing-page .bt-support-faq-body {
+    padding-left: 38px;
+  }
 }
 .bt-pricing-cycle-pill .badge-primary {
   background-color: #0b5ed7 !important;
@@ -1122,32 +1245,261 @@ html.dark .bt-oauth-github-icon {
 }
 
 /* Projects & Social High-Contrast Accent Cards (projects.html #080655 & social.html #4318a3) */
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-navy-card,
 html body #kt_page_root #main .card.bt-dash-navy-card,
-#main .card.bt-dash-navy-card,
 .bt-dash-navy-card {
-  background: linear-gradient(145deg, #10146b 0%, #080655 100%) !important;
   background-color: #080655 !important;
+  background-image: linear-gradient(145deg, #161c7e 0%, #0b0e5e 54%, #070547 100%) !important;
+  border: 1px solid rgba(99, 102, 241, 0.32) !important;
   color: #ffffff !important;
+  overflow: hidden;
 }
-html body #kt_page_root #main .card.bt-dash-navy-card > .card-header,
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-navy-card > .card-header,
+html body #kt_page_root #main .card.bt-dash-navy-card > .card-header {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-bottom: 0 !important;
+  padding: 20px 22px 6px !important;
+  min-height: auto !important;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-navy-card > .card-body,
 html body #kt_page_root #main .card.bt-dash-navy-card > .card-body {
   background: transparent !important;
   background-color: transparent !important;
+  padding: 10px 22px 20px !important;
 }
-html body #kt_page_root #main .card.bt-dash-purple-card,
-#main .card.bt-dash-purple-card,
-.bt-dash-purple-card {
-  background: linear-gradient(145deg, #5b21b6 0%, #3b0764 100%) !important;
-  background-color: #4318a3 !important;
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-navy-card .bt-dash-navy-metric {
+  color: #ffffff !important;
+  font-size: 2.35rem !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.025em !important;
+  font-variant-numeric: tabular-nums !important;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-navy-card .bt-dash-navy-icon {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
   color: #ffffff !important;
 }
-#main .card.bt-dash-purple-card > .card-body {
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-purple-card,
+html body #kt_page_root #main .card.bt-dash-purple-card,
+.bt-dash-purple-card {
+  background-color: #4318a3 !important;
+  background-image: linear-gradient(145deg, #5b21b6 0%, #3b0764 100%) !important;
+  border: 1px solid rgba(167, 139, 250, 0.34) !important;
+  color: #ffffff !important;
+  overflow: hidden;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-purple-card > .card-header,
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-purple-card > .card-body {
   background: transparent !important;
   background-color: transparent !important;
+  border-bottom: 0 !important;
+  padding: 18px 20px !important;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-purple-card h3 {
+  color: #ffffff !important;
 }
 .bt-dash-navy-sub {
   color: #dbeafe !important;
 }
+
+/* Flush Hero KPI Cards (Card Widget 7, Card Widget 17, List Widget 25) */
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-kpi-card > .card-header {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-bottom: 0 !important;
+  padding: 18px 20px 6px !important;
+  min-height: auto !important;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-kpi-card > .card-body {
+  padding: 6px 20px 18px !important;
+}
+
+/* WCAG-AA Brand Avatar Chips inside Hero KPI Row */
+.bt-dash-avatar-primary { background-color: #005fb8 !important; color: #ffffff !important; }
+.bt-dash-avatar-success { background-color: #15803d !important; color: #ffffff !important; }
+.bt-dash-avatar-warning { background-color: #fef3c7 !important; color: #854d0e !important; border: 1px solid #fde68a; }
+.bt-dash-avatar-info { background-color: #5b21b6 !important; color: #ffffff !important; }
+.bt-dash-avatar-danger { background-color: #be123c !important; color: #ffffff !important; }
+
+/* Mixed Widget 12 Seamless Crimson Banner + Overlapping 2x2 Stat Tiles */
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-mixed-card {
+  overflow: hidden;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-mixed-card > .card-header.bg-danger {
+  background-color: #c81e45 !important;
+  background-image: linear-gradient(135deg, #d9214e 0%, #c81e45 100%) !important;
+  border-bottom: 0 !important;
+  border-radius: 11px 11px 0 0 !important;
+  padding: 18px 20px 10px !important;
+  color: #ffffff !important;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-mixed-card > .card-header.bg-danger .card-title,
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-mixed-card > .card-header.bg-danger h2 {
+  color: #ffffff !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+#main > :is(.page-view, #discovery):not(#admin-page) .card.bt-dash-mixed-card > .card-body {
+  padding: 0 !important;
+  background: transparent !important;
+}
+#demo10-dashboard-page .bt-mixed12-chart-band {
+  background-color: #c81e45 !important;
+  background-image: linear-gradient(180deg, #c81e45 0%, #b0173b 100%) !important;
+  padding: 2px 10px 26px 8px !important;
+  border-radius: 0 0 18px 18px;
+}
+#demo10-dashboard-page .bt-mixed12-stats-shell {
+  margin: -18px 14px 16px !important;
+  padding: 12px !important;
+  border-radius: 12px !important;
+  background-color: var(--bt-d10-surface) !important;
+  border: 1px solid var(--bt-d10-border) !important;
+  box-shadow: 0 6px 18px rgba(7, 20, 55, 0.08);
+  position: relative;
+  z-index: 2;
+}
+:root[data-theme="dark"] #demo10-dashboard-page .bt-mixed12-stats-shell,
+[data-bs-theme="dark"] #demo10-dashboard-page .bt-mixed12-stats-shell {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+}
+#demo10-dashboard-page .bt-mixed12-stat-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  height: 100%;
+  padding: 11px 12px;
+  border-radius: 10px;
+  text-decoration: none !important;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+#demo10-dashboard-page .bt-mixed12-stat-tile:hover {
+  transform: translateY(-1px);
+}
+#demo10-dashboard-page .bt-mixed12-stat-tile.is-primary {
+  background-color: #eff6ff;
+  border: 1px solid #dbeafe;
+}
+#demo10-dashboard-page .bt-mixed12-stat-tile.is-danger {
+  background-color: #fff1f2;
+  border: 1px solid #ffe4e6;
+}
+#demo10-dashboard-page .bt-mixed12-stat-tile.is-warning {
+  background-color: #fffbeb;
+  border: 1px solid #fef3c7;
+}
+#demo10-dashboard-page .bt-mixed12-stat-tile.is-success {
+  background-color: #f0fdf4;
+  border: 1px solid #dcfce7;
+}
+:root[data-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-primary,
+[data-bs-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-primary {
+  background-color: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.28);
+}
+:root[data-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-danger,
+[data-bs-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-danger {
+  background-color: rgba(244, 63, 94, 0.14);
+  border-color: rgba(251, 113, 133, 0.28);
+}
+:root[data-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-warning,
+[data-bs-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-warning {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.28);
+}
+:root[data-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-success,
+[data-bs-theme="dark"] #demo10-dashboard-page .bt-mixed12-stat-tile.is-success {
+  background-color: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.28);
+}
+#demo10-dashboard-page .bt-mixed12-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bt-d10-muted) !important;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#demo10-dashboard-page .bt-mixed12-stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--bt-d10-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+#demo10-dashboard-page .bt-mixed12-stat-value.is-overdue {
+  color: var(--bt-d10-danger) !important;
+}
+#demo10-dashboard-page .bt-dash-brands-table th,
+#demo10-dashboard-page .bt-dash-brands-table td {
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+#demo10-dashboard-page .bt-dash-brands-table th:first-child,
+#demo10-dashboard-page .bt-dash-brands-table td:first-child {
+  padding-left: 0 !important;
+}
+#demo10-dashboard-page .bt-dash-brands-table th:last-child,
+#demo10-dashboard-page .bt-dash-brands-table td:last-child {
+  padding-right: 0 !important;
+}
+
+/* FullCalendar WCAG AA Controls & Event Contrast on Dashboard */
+#kt_calendar_widget_1 .fc-button-primary {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+  font-weight: 600 !important;
+}
+#kt_calendar_widget_1 .fc-button-primary:hover,
+#kt_calendar_widget_1 .fc-button-primary.fc-button-active {
+  background-color: #005fb8 !important;
+  border-color: #005fb8 !important;
+  color: #ffffff !important;
+}
+#kt_calendar_widget_1 .fc-button-primary:disabled {
+  opacity: 0.72 !important;
+  color: #334155 !important;
+}
+:root[data-theme="dark"] #kt_calendar_widget_1 .fc-button-primary,
+[data-bs-theme="dark"] #kt_calendar_widget_1 .fc-button-primary {
+  background-color: #26293e !important;
+  border-color: #3a3f5c !important;
+  color: #e2e8f0 !important;
+}
+:root[data-theme="dark"] #kt_calendar_widget_1 .fc-button-primary:hover,
+:root[data-theme="dark"] #kt_calendar_widget_1 .fc-button-primary.fc-button-active,
+[data-bs-theme="dark"] #kt_calendar_widget_1 .fc-button-primary:hover,
+[data-bs-theme="dark"] #kt_calendar_widget_1 .fc-button-primary.fc-button-active {
+  background-color: #0b6bcb !important;
+  border-color: #0b6bcb !important;
+  color: #ffffff !important;
+}
+:root[data-theme="dark"] #kt_calendar_widget_1 .fc-button-primary:disabled,
+[data-bs-theme="dark"] #kt_calendar_widget_1 .fc-button-primary:disabled {
+  opacity: 0.75 !important;
+  color: #cbd5e1 !important;
+}
+#kt_calendar_widget_1 .fc-event.bg-primary {
+  background-color: #005fb8 !important;
+  border-color: #005fb8 !important;
+  color: #ffffff !important;
+}
+#kt_calendar_widget_1 .fc-event.bg-success {
+  background-color: #15803d !important;
+  border-color: #15803d !important;
+  color: #ffffff !important;
+}
+#kt_calendar_widget_1 .fc-event.bg-danger {
+  background-color: #be123c !important;
+  border-color: #be123c !important;
+  color: #ffffff !important;
+}
+
 #demo10-dashboard-page .bg-danger {
   background-color: #c81e45 !important;
 }
@@ -2099,11 +2451,59 @@ body:not([data-workspace-mode="collect"]) .bt-collect-query-col {
   display: contents !important;
 }
 /* Native Metronic Bootstrap Popover Dark/Light Polish (ki-duotone ki-information-5) */
+.bt-info-popover-trigger {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  vertical-align: middle;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.bt-info-popover-trigger:hover,
+.bt-info-popover-trigger:focus-visible {
+  background-color: rgba(37, 99, 235, 0.1);
+  outline: none;
+}
+.bt-info-popover-trigger:focus-visible {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45);
+}
+.bt-info-popover-trigger:hover i,
+.bt-info-popover-trigger:focus-visible i {
+  color: #2563eb !important;
+}
+.bt-info-popover-trigger--inverse:hover,
+.bt-info-popover-trigger--inverse:focus-visible {
+  background-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+.bt-info-popover-trigger--inverse:hover i,
+.bt-info-popover-trigger--inverse:focus-visible i {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .bt-info-popover-trigger:hover,
+html[data-bs-theme="dark"] .bt-info-popover-trigger:hover,
+html[data-theme="dark"] .bt-info-popover-trigger:focus-visible,
+html[data-bs-theme="dark"] .bt-info-popover-trigger:focus-visible {
+  background-color: rgba(96, 165, 250, 0.18);
+}
+html[data-theme="dark"] .bt-info-popover-trigger:hover i,
+html[data-theme="dark"] .bt-info-popover-trigger:focus-visible i,
+html[data-bs-theme="dark"] .bt-info-popover-trigger:hover i,
+html[data-bs-theme="dark"] .bt-info-popover-trigger:focus-visible i {
+  color: #60a5fa !important;
+}
+.bt-pricing-feature-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+}
 .popover {
   --bs-popover-max-width: 280px;
   border-radius: 10px !important;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14) !important;
   border: 1px solid #e2e8f0 !important;
+  z-index: 1090 !important;
 }
 .popover .popover-body {
   font-size: 12.5px !important;
@@ -2113,6 +2513,8 @@ body:not([data-workspace-mode="collect"]) .bt-collect-query-col {
 }
 html[data-theme="dark"] .popover,
 html[data-bs-theme="dark"] .popover {
+  --bs-popover-bg: #1e1e2d;
+  --bs-popover-border-color: #2b2b40;
   background-color: #1e1e2d !important;
   border-color: #2b2b40 !important;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48) !important;
@@ -3160,7 +3562,7 @@ body[data-workspace-route="explore"] #main #discovery .bt-discovery-card-head h2
 }
 
 /* --- 10C. Tier 3 Workhorse Widget & Card Headers (15.5px–16px Bold + Left Accent Indicator) --- */
-#main > :is(.page-view, #discovery):not(#admin-page) .card-header :is(h2, h3, .card-title, .card-label) {
+#main > :is(.page-view, #discovery):not(#admin-page) .card:not(.bt-dash-navy-card):not(.bt-dash-purple-card) > .card-header:not(.bg-danger):not(.bg-primary) :is(h2, h3, .card-title, .card-label) {
   font-size: 16px !important;
   font-weight: 700 !important;
   letter-spacing: -0.014em !important;
@@ -3539,11 +3941,28 @@ body[data-workspace-route="explore"] .bt-explore-recent-scroll {
 }
 #bt-explore-history-slot #research-history {
   background-color: var(--bt-d10-surface) !important;
+  color: var(--bt-d10-text) !important;
   border: 1px solid var(--bt-d10-border) !important;
   border-radius: 12px !important;
   padding: 14px 18px !important;
   box-shadow: var(--bt-d10-shadow-card) !important;
   margin: 0 !important;
+}
+#bt-explore-history-slot #research-history > summary,
+#bt-explore-history-slot #research-history > summary span:not(.badge):not(.symbol):not(.symbol-label),
+#bt-explore-history-slot #research-history .research-history-body strong {
+  color: var(--bt-d10-text) !important;
+}
+#bt-explore-history-slot #research-history > p,
+#bt-explore-history-slot #research-history .research-history-body .hint {
+  color: var(--bt-d10-muted) !important;
+}
+@media (max-width: 640px) {
+  #research-history > summary,
+  #research-history .research-history-controls select,
+  #research-history button {
+    min-height: 44px !important;
+  }
 }
 #bt-explore-history-slot #research-history .research-history-list {
   max-height: 310px !important;
@@ -4754,12 +5173,491 @@ body:not([data-workspace-route="explore"]) #bt-explore-history-slot {
   color: var(--bt-d10-text) !important;
   border: 1px solid var(--bt-d10-border-strong) !important;
 }
+#research-history > summary,
+#research-history select,
+#research-history button {
+  height: auto !important;
+  min-height: 44px !important;
+}
+
+/* Compact square icon-only utility buttons (Refresh / Edit / Add) */
+.bt-icon-action-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  flex-shrink: 0;
+}
+
+.bt-icon-action-btn.bt-icon-action-btn--xs {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+}
+
+.bt-icon-action-btn i,
+.bt-icon-action-btn svg {
+  margin: 0 !important;
+  pointer-events: none;
+}
+
+/* Crisp Toggle Switches across Web Product (Light & Dark modes, normal & compact) */
+.form-check.form-switch .form-check-input {
+  width: 2.65rem !important;
+  height: 1.45rem !important;
+  min-width: 2.65rem !important;
+  min-height: 1.45rem !important;
+  margin-left: 0 !important;
+  margin-top: 0 !important;
+  border-radius: 999px !important;
+  background-color: #cbd5e1 !important;
+  border: 1px solid #94a3b8 !important;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, background-position 0.16s ease;
+}
+
+.form-check.form-switch.form-check-sm .form-check-input {
+  width: 2.3rem !important;
+  height: 1.25rem !important;
+  min-width: 2.3rem !important;
+  min-height: 1.25rem !important;
+}
+
+.form-check.form-switch .form-check-input:checked {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+.form-check.form-switch .form-check-input:disabled {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+}
+
+html[data-theme="dark"] .form-check.form-switch .form-check-input {
+  background-color: #334155 !important;
+  border-color: #475569 !important;
+}
+
+html[data-theme="dark"] .form-check.form-switch .form-check-input:checked {
+  background-color: #3b82f6 !important;
+  border-color: #3b82f6 !important;
+}
+
 @media (max-width: 640px) {
   #kt_header .bt-header-ws-select,
   #crm-workspace .bt-card-assign-select,
   .bt-team-dialog button,
   .bt-team-dialog select,
-  .bt-team-dialog input:not([type="checkbox"]) {
+  .bt-team-dialog input:not([type="checkbox"]),
+  .bt-icon-action-btn {
+    height: auto !important;
     min-height: 44px !important;
+    min-width: 44px !important;
+  }
+}
+
+
+/* ==========================================================================
+   Metronic Demo 10 Unified Upgrade Plan & Checkout Modal (upgrade-plan.html)
+   ========================================================================== */
+dialog.bt-upgrade-modal {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  width: min(1040px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: min(92vh, 900px);
+  overflow: visible;
+  margin: auto;
+}
+
+dialog.bt-upgrade-modal::backdrop {
+  background: rgba(7, 20, 55, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.bt-upgrade-modal-box {
+  background-color: var(--bt-d10-surface, #ffffff) !important;
+  color: var(--bt-d10-text, #071437) !important;
+  border: 1px solid var(--bt-d10-border, #dce3ee) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 64px rgba(7, 20, 55, 0.3) !important;
+  display: flex;
+  flex-direction: column;
+  max-height: min(92vh, 900px);
+  overflow: hidden;
+}
+
+.bt-upgrade-modal-body {
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.bt-upgrade-steps {
+  font-size: 12px;
+}
+
+.bt-upgrade-step {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--bt-d10-muted, #64748b);
+  background: var(--bt-d10-subtle, #f6f8fc);
+}
+
+.bt-upgrade-step.is-active {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.bt-upgrade-step.is-done {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.bt-upgrade-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px !important;
+  background: var(--bt-d10-subtle, #f6f8fc) !important;
+  color: var(--bt-d10-muted, #475569) !important;
+  border: 1px solid var(--bt-d10-border, #dce3ee) !important;
+}
+
+.bt-upgrade-close-btn:hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+}
+
+.bt-upgrade-plan-card {
+  width: 100%;
+  border-radius: 12px !important;
+  border: 1.5px dashed var(--bt-d10-border, #cbd5e1) !important;
+  background-color: var(--bt-d10-surface, #ffffff) !important;
+  color: var(--bt-d10-text, #071437) !important;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bt-upgrade-plan-card:hover:not(.is-disabled) {
+  border-color: #2563eb !important;
+  border-style: solid !important;
+  background-color: #f8fbff !important;
+}
+
+.bt-upgrade-plan-card.is-selected {
+  border: 2px solid #2563eb !important;
+  background: linear-gradient(180deg, #eff6ff 0%, #f8fbff 100%) !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12) !important;
+}
+
+.bt-upgrade-plan-card.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bt-upgrade-plan-price {
+  color: #1d4ed8;
+}
+
+.bt-upgrade-summary-pane {
+  background-color: var(--bt-d10-subtle, #f6f8fc) !important;
+  border: 1px solid var(--bt-d10-border, #dce3ee) !important;
+}
+
+.bt-upgrade-divider-top {
+  border-top: 1px dashed var(--bt-d10-border, #cbd5e1);
+}
+
+.bt-upgrade-totals {
+  background-color: var(--bt-d10-surface, #ffffff) !important;
+  border-color: var(--bt-d10-border, #dce3ee) !important;
+}
+
+.bt-upgrade-apply-btn {
+  min-height: 42px;
+  padding: 0 16px;
+}
+
+.bt-pay-method-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+#kt_modal_upgrade_plan .bt-pay-method-card {
+  background-color: var(--bt-d10-surface, #ffffff) !important;
+  border: 1.5px solid var(--bt-d10-border, #dce3ee) !important;
+  color: var(--bt-d10-text, #071437) !important;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#kt_modal_upgrade_plan .bt-pay-method-card:hover:not(.is-unavailable) {
+  border-color: #2563eb !important;
+  background-color: #f8fbff !important;
+}
+
+#kt_modal_upgrade_plan .bt-pay-method-card.is-selected {
+  border: 2px solid #2563eb !important;
+  background-color: #eff6ff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+}
+
+#kt_modal_upgrade_plan .bt-pay-method-card.is-unavailable {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#kt_modal_upgrade_plan button.secondary {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#kt_modal_upgrade_plan button.secondary:hover:not(:disabled) {
+  border-color: #2563eb;
+  background-color: #f8fafc;
+  color: #1d4ed8;
+}
+
+#kt_modal_upgrade_plan button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+}
+
+/* Dark Mode for Unified Upgrade Plan Modal (ID-qualified to beat #main rules cleanly) */
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-modal-box,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-modal-box {
+  background-color: #1b1d2b !important;
+  color: #f8fafc !important;
+  border-color: #2c3047 !important;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-modal-body,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-modal-body {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan h2,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan h2,
+html[data-theme="dark"] #kt_modal_upgrade_plan h3,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan h3,
+html[data-theme="dark"] #kt_modal_upgrade_plan h4,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan h4,
+html[data-theme="dark"] #kt_modal_upgrade_plan label,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan label,
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-name,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-name,
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-perk-on,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-perk-on {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .form-check-input:not(:checked),
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .form-check-input:not(:checked) {
+  background-color: #23273b !important;
+  border: 1.5px solid #475569 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .alert-info,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .alert-info {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+  border-color: rgba(96, 165, 250, 0.4) !important;
+  color: #dbeafe !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .alert-success,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .alert-success {
+  background-color: rgba(34, 197, 94, 0.16) !important;
+  border-color: rgba(74, 222, 128, 0.4) !important;
+  color: #dcfce7 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .notice.bg-light-warning,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .notice.bg-light-warning {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #fde68a !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .text-muted,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .text-muted {
+  color: #b4bcd0 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-step,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-step {
+  background: #23273b !important;
+  color: #b4bcd0 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-step.is-active,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-step.is-active {
+  background: rgba(59, 130, 246, 0.24) !important;
+  color: #93c5fd !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-step.is-done,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-step.is-done {
+  background: rgba(34, 197, 94, 0.22) !important;
+  color: #86efac !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-close-btn,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-close-btn,
+html[data-theme="dark"] #kt_modal_upgrade_plan .btn-light,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .btn-light {
+  background: #23273b !important;
+  border-color: #363b54 !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-card,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-card {
+  background-color: #1f2233 !important;
+  border-color: #333952 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-card:hover:not(.is-disabled),
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-card:hover:not(.is-disabled) {
+  border-color: #60a5fa !important;
+  background-color: #242b44 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-card.is-selected,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-card.is-selected {
+  border-color: #3b82f6 !important;
+  background: linear-gradient(180deg, #172744 0%, #1b2236 100%) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-price,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-plan-price {
+  color: #60a5fa !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-summary-pane,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-summary-pane {
+  background-color: #151724 !important;
+  border-color: #2c3047 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-divider-top,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-divider-top {
+  border-top-color: #2c3047 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .form-control,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .form-control {
+  background-color: #23273b !important;
+  border-color: #363b54 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .form-control::placeholder,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .form-control::placeholder {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-totals,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-upgrade-totals,
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-pay-method-card,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-pay-method-card {
+  background-color: #1b1d2b !important;
+  border-color: #2c3047 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .bt-pay-method-card.is-selected,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .bt-pay-method-card.is-selected {
+  border-color: #3b82f6 !important;
+  background-color: #172744 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan button.secondary,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan button.secondary {
+  background-color: #23273b !important;
+  border-color: #363b54 !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan button.secondary:hover:not(:disabled),
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan button.secondary:hover:not(:disabled) {
+  border-color: #60a5fa !important;
+  background-color: #2b314b !important;
+  color: #93c5fd !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .badge-light-success,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .badge-light-success {
+  background-color: rgba(34, 197, 94, 0.2) !important;
+  color: #86efac !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .badge-light-primary,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .badge-light-primary {
+  background-color: rgba(59, 130, 246, 0.22) !important;
+  color: #93c5fd !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .badge-light,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .badge-light {
+  background-color: #26293e !important;
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .border-top,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .border-top,
+html[data-theme="dark"] #kt_modal_upgrade_plan .border,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .border {
+  border-color: #2c3047 !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .symbol-label.bg-light-primary,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .symbol-label.bg-light-primary {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+  color: #60a5fa !important;
+}
+
+html[data-theme="dark"] #kt_modal_upgrade_plan .text-primary,
+html[data-bs-theme="dark"] #kt_modal_upgrade_plan .text-primary {
+  color: #60a5fa !important;
+}
+
+@media (max-width: 767px) {
+  .bt-pay-method-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  dialog.bt-upgrade-modal button,
+  dialog.bt-upgrade-modal input:not([type="radio"]) {
+    min-height: 44px !important;
+  }
+  .bt-upgrade-close-btn {
+    min-width: 44px !important;
   }
 }

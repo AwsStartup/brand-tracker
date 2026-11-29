@@ -222,29 +222,36 @@ body[data-workspace-mode="analysis-results"] .live-research-options {
   display: none !important;
 }
 
-/* Collected Mode (Tiến độ và kết quả thu thập) */
-body[data-workspace-mode="collected"] .insight-summary,
-body[data-workspace-mode="collected"] #discovery-results,
-body[data-workspace-mode="collected"] #discovery-overview,
-body[data-workspace-mode="collected"] #research-brief,
-body[data-workspace-mode="collected"] #open-discovery-network,
-body[data-workspace-mode="collected"] .search-scope-details,
-body[data-workspace-mode="collected"] #evidence-selection {
+/* Inline Collection Output on /collect (isolates live output from corpus insight chrome) */
+body[data-workspace-mode="collect"] [data-page="problems"] .result-tabs,
+body[data-workspace-mode="collect"] .insight-summary,
+body[data-workspace-mode="collect"] #discovery-results:not(.has-live-inline-answer),
+body[data-workspace-mode="collect"] #discovery-overview,
+body[data-workspace-mode="collect"] #research-brief,
+body[data-workspace-mode="collect"] #open-discovery-network,
+body[data-workspace-mode="collect"] .search-scope-details,
+body[data-workspace-mode="collect"] #evidence-selection,
+body[data-workspace-mode="collect"] .live-search-more {
   display: none !important;
 }
 
-body[data-workspace-mode="collected"] .live-research-output:not([hidden]) {
+body[data-workspace-mode="collect"] .live-research-output:not([hidden]) {
   display: block;
 }
 
-/* Analysis Results Mode (Vấn đề và phát hiện) */
-body[data-workspace-mode="analysis-results"] .live-research-output,
-body[data-workspace-mode="analysis-results"] .live-processing-host,
-body[data-workspace-mode="analysis-results"] .live-search-more {
+body[data-workspace-mode="collect"] #discovery-results.has-live-inline-answer {
+  display: block !important;
+  margin-top: 16px;
+}
+
+/* Inline Analysis Output on /explore (isolates corpus analysis from live collection output) */
+body[data-workspace-mode="analysis"] .live-research-output,
+body[data-workspace-mode="analysis"] .live-processing-host,
+body[data-workspace-mode="analysis"] .live-search-more {
   display: none !important;
 }
 
-body[data-workspace-mode="analysis-results"] #discovery-results:not([hidden]) {
+body[data-workspace-mode="analysis"] #discovery-results:not([hidden]) {
   display: block !important;
 }
 

@@ -1,110 +1,226 @@
-async function reviewPurchase(plan){
+async function reviewPurchase(initialPlan, catalog) {
   clearTimeout(checkoutTimer);
-  const selection=++checkoutRequest,owner=accountState?.user?.id;
-  checkoutOrder=null;
-  let code='',quote=null,version=0,checking=false,submitting=false;
-  let message='';
-  const isActive=()=>selection===checkoutRequest&&owner===accountState?.user?.id;
-  function renderDraft(){
-    if(!isActive())return;
-    window.BrandTrackerAccountUi.publish({checkout:null,quote:{
-      title:'Kiểm tra gói '+plan.name,
-      description:`${plan.searchLimit} lượt / ${plan.durationDays} ngày. Mã ưu đãi không làm giảm hạn mức.`,
-      code,message,checking,submitting,
-      totals:quote?{
-        list:'Giá gốc: '+money(quote.listPriceVnd),
-        discount:quote.discountCode?`Ưu đãi ${quote.discountCode}: −${money(quote.discountVnd)}`:'Chưa áp dụng ưu đãi.',
-        amount:'Cần thanh toán: '+money(quote.amountVnd)
-      }:null,
-      change(next){
-        code=next;
-        version++;
-        quote=null;
-        checking=false;
-        message='Bấm Áp dụng để kiểm tra mã mới. Để trống nếu không dùng ưu đãi.';
-        renderDraft();
-      },
-      refresh:refreshQuote,
-      confirm:{title:'Tạo đơn chuyển khoản',disabled:!quote||submitting,run:()=>perform(confirmOrder)}
-    }});
+  const selection = ++checkoutRequest, owner = accountState?.user?.id || null;
+  checkoutOrder = null;
+  const rawList = Array.isArray(catalog?.plans) && catalog.plans.length ? catalog.plans : [initialPlan];
+  const paidPlans = rawList.filter((x) => x && x.id && x.id !== "free");
+  const reservedPlanId = catalog?.reservedPlanId || subscriptionState?.reservedPlanId || null;
+  const checkoutEnabled = catalog ? Boolean(catalog.checkoutEnabled) : true;
+  const sepayReady = catalog ? Boolean(catalog.sepayEnabled) : true;
+  const vnpayReady = catalog ? Boolean(catalog.vnpayEnabled) : false;
+  let selectedPlan = paidPlans.find((x) => x.id === initialPlan?.id) || initialPlan;
+  let paymentMethod = sepayReady ? "sepay" : vnpayReady ? "vnpay" : "sepay";
+  let code = "", quote = null, version = 0, checking = false, submitting = false;
+  let message = "";
+  const isSignedIn = () => Boolean(accountState?.user);
+  const isActive = () => selection === checkoutRequest && (accountState?.user?.id || null) === owner;
+  function closeModal() {
+    if (!isActive()) return;
+    checkoutRequest++;
+    window.BrandTrackerAccountUi.publish({ quote: null, checkout: null });
   }
-  async function refreshQuote(){
-    if(!isActive())return;
-    const request=++version;
-    quote=null;
-    checking=true;
-    message='Đang kiểm tra giá…';
+  function buildPlanChoices() {
+    return paidPlans.map((p) => {
+      const isBiz = p.planTier === "Business" || (p.includedSeats || 1) > 1;
+      const incSeats = p.includedSeats || 1;
+      const lockedByOther = Boolean(reservedPlanId && reservedPlanId !== p.id);
+      return {
+        id: p.id,
+        name: p.name,
+        priceText: money(p.priceVnd),
+        priceVnd: p.priceVnd,
+        durationDays: p.durationDays,
+        searchLimit: p.searchLimit,
+        isBusiness: isBiz,
+        includedSeats: incSeats,
+        maxSeats: p.maxSeats || incSeats,
+        extraSeatPriceVnd: p.extraSeatPriceVnd || 0,
+        recommended: Boolean(p.recommended),
+        description: p.description || "",
+        selected: p.id === selectedPlan.id,
+        disabled: lockedByOther,
+        badge: isBiz ? "Đội ngũ" : p.recommended ? "Phổ biến" : `${p.durationDays} ngày`,
+        subtitle: `${p.searchLimit} lượt / ${p.durationDays} ngày · ${isBiz ? `${incSeats} thành viên` : "1 thành viên"}`
+      };
+    });
+  }
+  function buildTotals() {
+    if (!isSignedIn()) {
+      return {
+        list: "Giá gốc: " + money(selectedPlan.priceVnd),
+        discount: "Đăng nhập để áp dụng mã giảm giá / coupon.",
+        amount: "Cần thanh toán: " + money(selectedPlan.priceVnd),
+        listValue: money(selectedPlan.priceVnd),
+        discountLabel: "Mã ưu đãi",
+        discountValue: "—",
+        amountValue: money(selectedPlan.priceVnd)
+      };
+    }
+    if (!quote) return null;
+    return {
+      list: "Giá gốc: " + money(quote.listPriceVnd),
+      discount: quote.discountCode ? `Ưu đãi ${quote.discountCode}: −${money(quote.discountVnd)}` : "Chưa áp dụng ưu đãi.",
+      amount: "Cần thanh toán: " + money(quote.amountVnd),
+      listValue: money(quote.listPriceVnd),
+      discountLabel: quote.discountCode ? `Ưu đãi (${quote.discountCode})` : "Ưu đãi",
+      discountValue: quote.discountCode ? `−${money(quote.discountVnd)}` : "0 đ",
+      amountValue: money(quote.amountVnd)
+    };
+  }
+  function buildConfirmAction() {
+    if (!isSignedIn()) {
+      return {
+        title: "Đăng nhập để thanh toán",
+        disabled: false,
+        run: () => {
+          closeModal();
+          showPage("sign-in");
+        }
+      };
+    }
+    if (!checkoutEnabled) {
+      return {
+        title: "Cổng thanh toán chưa kích hoạt",
+        disabled: true,
+        run: () => {
+        }
+      };
+    }
+    const useVnPay = paymentMethod === "vnpay" && vnpayReady;
+    return {
+      title: useVnPay ? "Thanh toán qua VNPay →" : "Tạo đơn chuyển khoản",
+      disabled: !quote || submitting || checking,
+      run: () => perform(confirmOrder)
+    };
+  }
+  function renderDraft() {
+    if (!isActive()) return;
+    const isBiz = selectedPlan.planTier === "Business" || (selectedPlan.includedSeats || 1) > 1;
+    const incSeats = selectedPlan.includedSeats || 1;
+    const maxSeats = selectedPlan.maxSeats || incSeats;
+    const extraPrice = selectedPlan.extraSeatPriceVnd || 0;
+    window.BrandTrackerAccountUi.publish({
+      checkout: null,
+      quote: {
+        planId: selectedPlan.id,
+        planName: selectedPlan.name,
+        title: "Nâng cấp gói dịch vụ",
+        subtitle: `${selectedPlan.name} · ${selectedPlan.searchLimit} lượt / ${selectedPlan.durationDays} ngày`,
+        description: `${selectedPlan.searchLimit} lượt / ${selectedPlan.durationDays} ngày. Mã ưu đãi không làm giảm hạn mức.`,
+        perks: [
+          { label: `${selectedPlan.searchLimit} lượt phân tích / ${selectedPlan.durationDays} ngày`, included: true },
+          {
+            label: isBiz ? `${incSeats} thành viên${maxSeats > incSeats ? ` (mở rộng tối đa ${maxSeats} ghế${extraPrice > 0 ? ` · +${money(extraPrice)}/ghế` : ""})` : ""}` : "1 tài khoản cá nhân",
+            included: true
+          },
+          { label: "Bảng công việc & Lọc thương hiệu", included: true },
+          { label: "Phân quyền nhóm (RBAC) theo khu vực", included: isBiz }
+        ],
+        plans: buildPlanChoices(),
+        isSignedIn: isSignedIn(),
+        checkoutEnabled,
+        sepayReady,
+        vnpayReady,
+        paymentMethod,
+        code,
+        message,
+        checking,
+        submitting,
+        totals: buildTotals(),
+        selectPlan(nextPlanId) {
+          if (submitting || nextPlanId === selectedPlan.id) return;
+          const found = paidPlans.find((x) => x.id === nextPlanId);
+          if (!found) return;
+          if (reservedPlanId && reservedPlanId !== found.id) return;
+          selectedPlan = found;
+          version++;
+          quote = null;
+          message = "";
+          if (isSignedIn()) void refreshQuote();
+          else renderDraft();
+        },
+        selectPaymentMethod(nextMethod) {
+          if (submitting) return;
+          if (nextMethod === "vnpay" && !vnpayReady) return;
+          if (nextMethod === "sepay" && !sepayReady && vnpayReady) return;
+          paymentMethod = nextMethod;
+          renderDraft();
+        },
+        change(next) {
+          code = next;
+          version++;
+          quote = null;
+          checking = false;
+          message = "Bấm Áp dụng để kiểm tra mã mới. Để trống nếu không dùng ưu đãi.";
+          renderDraft();
+        },
+        refresh: refreshQuote,
+        close: closeModal,
+        confirm: buildConfirmAction()
+      }
+    });
+  }
+  async function refreshQuote() {
+    if (!isActive()) return;
+    if (!isSignedIn()) {
+      renderDraft();
+      return;
+    }
+    const request = ++version;
+    const planId = selectedPlan.id;
+    quote = null;
+    checking = true;
+    message = "Đang kiểm tra giá…";
     renderDraft();
-    try{
-      const result=await api('/api/billing/quote','POST',{planId:plan.id,discountCode:code});
-      if(request===version&&isActive())quote=result;
-    }catch(error){
-      if(request===version&&isActive())message=error.message;
-    }finally{
-      if(request===version&&isActive()){
-        checking=false;
+    try {
+      const result = await api("/api/billing/quote", "POST", { planId, discountCode: code });
+      if (request === version && isActive()) {
+        quote = result;
+        message = result?.discountCode ? `Đã áp dụng mã ${result.discountCode} (−${money(result.discountVnd)}).` : "";
+      }
+    } catch (error) {
+      if (request === version && isActive()) message = error.message;
+    } finally {
+      if (request === version && isActive()) {
+        checking = false;
         renderDraft();
       }
     }
   }
-  async function confirmOrder(){
-    if(!isActive()||submitting)return;
-    if(!quote)throw Error('Hãy kiểm tra lại giá trước khi tạo đơn.');
-    submitting=true;
+  async function confirmOrder() {
+    if (!isActive() || submitting) return;
+    if (!isSignedIn()) {
+      closeModal();
+      showPage("sign-in");
+      return;
+    }
+    if (!checkoutEnabled) throw Error("Cổng thanh toán chưa được quản trị viên kích hoạt.");
+    if (!quote) throw Error("Hãy kiểm tra lại giá trước khi tạo đơn.");
+    submitting = true;
     renderDraft();
-    try{
-      const data=await api('/api/billing/orders','POST',{planId:plan.id,discountCode:quote.discountCode});
-      if(isActive())renderCheckout(data);
+    try {
+      const data = await api("/api/billing/orders", "POST", { planId: selectedPlan.id, discountCode: quote.discountCode });
+      if (!isActive()) return;
+      if (paymentMethod === "vnpay" && vnpayReady && data?.order?.id) {
+        try {
+          const vp = await api("/api/billing/orders/" + data.order.id + "/vnpay", "POST", {});
+          if (vp?.paymentUrl) {
+            location.assign(vp.paymentUrl);
+            return;
+          }
+        } catch {
+        }
+      }
+      renderCheckout(data);
       await refreshAccount();
-    }finally{
-      submitting=false;
+    } finally {
+      submitting = false;
       renderDraft();
     }
   }
-  const loading=refreshQuote();
-  requestAnimationFrame(()=>{
-    if(isActive())$('checkout-detail').scrollIntoView({
-      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
-      block:'start'
-    });
-  });
-  await loading;
-}
-async function loadDiscounts(){
-  const root=$('admin-discounts');if(!root)return;
-  const items=await api('/api/admin/discounts');root.replaceChildren();
-  if(!items.length){
-    root.append(el('div','Chưa có mã ưu đãi. Tạo bản nháp rồi bật khi chiến dịch sẵn sàng.','rounded-xl border border-dashed border-input p-4 text-center text-xs text-secondary-foreground'));
-    return;
+  if (isSignedIn()) {
+    await refreshQuote();
+  } else {
+    renderDraft();
   }
-  for(const d of items){
-    const row=el('article',null,'rounded-xl border border-border bg-muted/20 p-3.5 flex flex-wrap items-center justify-between gap-3');
-    const info=el('div',null,'grid gap-1 min-w-0');
-    const top=el('div',null,'flex items-center flex-wrap gap-2');
-    top.append(
-      el('strong',d.code,'font-mono text-sm font-bold text-mono'),
-      el('span',`−${d.percent}%`,'kt-badge kt-badge-xs kt-badge-outline kt-badge-primary'),
-      el('span',d.enabled?'Đã bật':'Đang tắt',`kt-badge kt-badge-xs kt-badge-outline ${d.enabled?'kt-badge-success':'kt-badge-secondary'}`)
-    );
-    info.append(
-      top,
-      el('p',`${d.name} · ${d.paid} đã thanh toán · ${d.reserved} giữ chỗ / ${d.maxRedemptions} lượt`,'text-xs text-foreground'),
-      el('small',`${businessDate(d.startsUtc)} → ${businessDate(d.endsUtc)} · ${d.firstPurchaseOnly?'Chỉ lần mua đầu':'Cho phép khách đã mua'}${d.eligibleEmail?' · '+d.eligibleEmail:''}`,'text-xs text-muted-foreground tabular-nums')
-    );
-    row.append(info,businessButton(d.enabled?'Tạm tắt mã':'Bật mã',async()=>{await api('/api/admin/discounts/'+d.id+'/state','POST',{enabled:!d.enabled});await loadDiscounts();},`kt-btn kt-btn-sm ${d.enabled?'kt-btn-outline':'kt-btn-primary'}`));
-    root.append(row);
-  }
-}
-
-function setupCommercial(){
-  $('install-plan-templates').onclick=()=>perform(async()=>{const button=$('install-plan-templates');button.disabled=true;try{const r=await api('/api/admin/plan-templates','POST',{});$('message').textContent=`Đã tạo ${r.created} gói nháp. Gói hiện có giữ nguyên.`;await loadAdminPlans();}finally{button.disabled=false;}});
-  $('discount-launch-preset').onclick=()=>{
-    const f=$('discount-form');f.elements.code.value='LAUNCH20';f.elements.name.value='Ưu đãi ra mắt · lần mua đầu';f.elements.percent.value=20;f.elements.maxRedemptions.value=100;f.elements.firstPurchaseOnly.checked=true;
-    const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16),now=new Date();f.elements.starts.value=local(now);f.elements.ends.value=local(new Date(now.getTime()+30*86400000));
-  };
-  bindForm('discount-form',async(data,form)=>{
-    const starts=new Date(data.starts),ends=new Date(data.ends);if(!Number.isFinite(starts.getTime())||!Number.isFinite(ends.getTime()))throw Error('Chọn thời gian bắt đầu và kết thúc.');
-    await api('/api/admin/discounts','POST',{code:data.code,name:data.name,percent:Number(data.percent),maxRedemptions:Number(data.maxRedemptions),startsUtc:starts.toISOString(),endsUtc:ends.toISOString(),firstPurchaseOnly:form.elements.firstPurchaseOnly.checked,eligibleEmail:data.eligibleEmail||null,planId:data.planId||null});
-    form.reset();$('message').textContent='Đã lưu ưu đãi ở trạng thái tắt. Kiểm tra điều kiện trước khi bật.';await loadDiscounts();
-  });
 }
