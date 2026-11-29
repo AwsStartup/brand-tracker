@@ -51,6 +51,43 @@ export interface BedrockExtractionModel {
   label: string;
   supportsCaching: boolean;
   structuredMode: string;
+  recommendedRegion?: string | null;
+}
+
+export interface ArchitectureServiceItem {
+  id: string;
+  category: string;
+  title: string;
+  ready: boolean;
+  state: string;
+  summary: string;
+}
+
+export interface ArchitectureCronJobItem {
+  id: string;
+  label: string;
+  queue: string;
+  purpose: string;
+  cron: string;
+  registered: boolean;
+  lastExecutionUtc?: string | null;
+  nextExecutionUtc?: string | null;
+  lastJobState?: string | null;
+}
+
+export interface ArchitectureStatusSnapshot {
+  asOfUtc: string;
+  jobsEnabled: boolean;
+  workerStats: {
+    activeServers: number;
+    enqueued: number;
+    processing: number;
+    scheduled: number;
+    succeeded: number;
+    failed: number;
+  };
+  services: ArchitectureServiceItem[];
+  cronJobs: ArchitectureCronJobItem[];
 }
 
 export interface BedrockEmbeddingModel {
@@ -59,12 +96,37 @@ export interface BedrockEmbeddingModel {
   dimensions: number[];
 }
 
+export interface ProviderExtractionModelOption {
+  id: string;
+  family?: string;
+  label: string;
+  supportsCaching?: boolean;
+  structuredMode?: string;
+  recommendedRegion?: string | null;
+}
+
+export interface ProviderCatalogEntry {
+  provider: 'OpenAI' | 'Gemini' | 'Bedrock';
+  portalLabel: string;
+  keyPlaceholder: string;
+  envVarHint: string;
+  defaultExtractionModel: string;
+  defaultEmbeddingModel: string;
+  extractionModels: ProviderExtractionModelOption[];
+  embeddingModels: BedrockEmbeddingModel[];
+}
+
 export interface BedrockCatalog {
   defaultRegion: string;
   regions: BedrockRegionOption[];
   authModes: BedrockAuthModeOption[];
   extractionModels: BedrockExtractionModel[];
   embeddingModels: BedrockEmbeddingModel[];
+  providerCatalogs?: {
+    OpenAI?: ProviderCatalogEntry;
+    Gemini?: ProviderCatalogEntry;
+    Bedrock?: ProviderCatalogEntry;
+  } | null;
 }
 
 export interface IntelligenceProbeInput {
@@ -238,6 +300,76 @@ export interface FeatureCatalogUpdateInput {
   }>;
 }
 
+export interface AwsServiceFieldSpec {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'boolean' | 'select' | 'secret';
+  value: unknown;
+  help?: string;
+  min?: number | null;
+  max?: number | null;
+  options?: Array<{ value: string | number; label: string }> | null;
+  hasSecret?: boolean;
+  secretHint?: string | null;
+}
+
+export interface AwsServiceCardDto {
+  id: string;
+  category: string;
+  categoryLabel: string;
+  awsNode: string;
+  title: string;
+  subtitle: string;
+  iconClass: string;
+  enabled: boolean;
+  ready: boolean;
+  state: 'Ready' | 'Warning' | 'Misconfigured' | 'Disabled' | string;
+  summary: string;
+  metrics: string[];
+  fields: AwsServiceFieldSpec[];
+  canonicalJumpKind?: string | null;
+  canonicalJumpRoute?: string | null;
+  canonicalJumpLabel?: string | null;
+  supportsProbe: boolean;
+}
+
+export interface AwsArchitectureRecommendationDto {
+  id: string;
+  serviceName: string;
+  category: string;
+  priority: string;
+  status: string;
+  currentGap: string;
+  proposedBenefit: string;
+  cloudFormationRef: string;
+}
+
+export interface AwsServiceHubSummary {
+  totalServices: number;
+  enabledServices: number;
+  readyServices: number;
+  attentionServices: number;
+  dailyAiSpendVnd: number;
+  monthlyAiSpendVnd: number;
+  monthlyAiBudgetVnd: number;
+  storedArtifacts: number;
+}
+
+export interface AwsServiceHubPayload {
+  asOfUtc: string;
+  revision: number;
+  summary: AwsServiceHubSummary;
+  services: AwsServiceCardDto[];
+  recommendations: AwsArchitectureRecommendationDto[];
+}
+
+export interface AwsServiceProbeResponse {
+  ok: boolean;
+  serviceId: string;
+  latencyMs?: number;
+  message: string;
+}
+
 export interface ConfigurationCenterProps {
   groups: ConfigGroup[];
   selectedKind?: string;
@@ -269,4 +401,23 @@ export interface ConfigurationCenterProps {
     expectedRevision: number,
     targetRevision: number,
   ) => Promise<AdminFeatureCatalogPayload>;
+  architectureStatus?: ArchitectureStatusSnapshot | null;
+  onTriggerCronJob?: (jobId: string) => Promise<ArchitectureStatusSnapshot>;
+  awsServiceHub?: AwsServiceHubPayload | null;
+  onToggleAwsService?: (serviceId: string, enabled: boolean) => Promise<AwsServiceHubPayload>;
+  onSaveAwsService?: (
+    serviceId: string,
+    input: {
+      enabled: boolean;
+      values: Record<string, unknown>;
+      secrets: Record<string, string>;
+      clearSecrets: string[];
+    },
+  ) => Promise<AwsServiceHubPayload>;
+  onProbeAwsService?: (
+    serviceId: string,
+    input?: { testEmailRecipient?: string },
+  ) => Promise<AwsServiceProbeResponse>;
+  onCreateArchitectureSnapshot?: () => Promise<{ id: string; storageBackend: string; objectKey: string }>;
+  onNavigateAdminRoute?: (routeId: string) => void;
 }

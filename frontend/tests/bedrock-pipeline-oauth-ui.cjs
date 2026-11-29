@@ -185,14 +185,17 @@ const mime = {
             { key: 'embeddingApiKey', label: 'Khóa API / AWS Credentials vector', type: 'secret', value: false },
             {
               key: 'embeddingDimensions',
-              label: 'Số chiều vector (Titan Text Embeddings v2)',
+              label: 'Số chiều vector (Embedding Dimensions)',
               type: 'select',
               value: 0,
               options: [
                 { value: 0, label: 'Mặc định của mô hình' },
-                { value: 1024, label: '1024 chiều (Titan v2 chuẩn)' },
-                { value: 512, label: '512 chiều (Titan v2 cân bằng)' },
-                { value: 256, label: '256 chiều (Titan v2 tiết kiệm bộ nhớ)' },
+                { value: 3072, label: '3072 chiều (OpenAI 3-Large / Gemini Embedding 001 tối đa)' },
+                { value: 1536, label: '1536 chiều (OpenAI 3-Small chuẩn / Gemini rút gọn)' },
+                { value: 1024, label: '1024 chiều (Bedrock Titan v2 / Cohere v3 / OpenAI)' },
+                { value: 768, label: '768 chiều (Google Gemini chuẩn / OpenAI rút gọn)' },
+                { value: 512, label: '512 chiều (Titan v2 / OpenAI / Gemini cân bằng)' },
+                { value: 256, label: '256 chiều (Tiết kiệm bộ nhớ tối đa)' },
               ],
             },
             {
@@ -438,26 +441,27 @@ const mime = {
       }
       if (p === '/api/admin/intelligence-config/probe' && req.method() === 'POST') {
         const body = req.postDataJSON();
-        assert.equal(body.values.extractionProvider, 'Bedrock');
-        assert.equal(body.values.extractionApiKeyMode, 'iam');
-        assert.equal(body.values.embeddingDimensions, 512, 'embeddingDimensions must be serialized as number');
+        const extProv = body.values.extractionProvider;
+        const embProv = body.values.embeddingProvider;
+        const dims = Number(body.values.embeddingDimensions) || 1024;
         return route.fulfill({
           json: {
             extraction: {
               ok: true,
-              provider: 'Bedrock',
+              provider: extProv,
               model: body.values.extractionModel,
-              region: body.values.extractionRegion || 'ap-southeast-1',
-              authMode: 'iam-or-ambient',
+              region: extProv === 'Bedrock' ? (body.values.extractionRegion || 'ap-southeast-1') : null,
+              authMode: extProv === 'Bedrock' ? 'iam-or-ambient' : extProv === 'Gemini' ? 'gemini-api-key' : 'openai-api-key',
               latencyMs: 520,
               selectedCount: 1,
             },
             embedding: {
               ok: true,
-              provider: 'Bedrock',
+              provider: embProv,
               model: body.values.embeddingModel,
-              region: body.values.embeddingRegion || 'ap-southeast-1',
-              dimensions: 512,
+              region: embProv === 'Bedrock' ? (body.values.embeddingRegion || 'ap-southeast-1') : null,
+              authMode: embProv === 'Bedrock' ? 'iam-or-ambient' : embProv === 'Gemini' ? 'gemini-api-key' : 'openai-api-key',
+              dimensions: dims,
               latencyMs: 185,
             },
           },
@@ -534,14 +538,51 @@ const mime = {
     await cfg.locator('#bt-tab-providers').waitFor({ state: 'visible' });
     assert.equal(await cfg.locator('details').count(), 0, 'ConfigurationCenter must keep zero <details> elements');
 
-    // 2A. Amazon Bedrock 1-click Extraction + Vector + Live Probe
-    await cfg.getByRole('button', { name: /Claude 3\.5 Sonnet v2/ }).click();
+    // 2A-1. OpenAI & Google Gemini Web Platform Multi-Model Catalog + Direct API Key + 1-Click Shared Key Copy
+    await cfg.getByLabel('Nhà cung cấp phân tích', { exact: true }).selectOption('Gemini');
+    await cfg.getByLabel('Mô hình / Inference Profile phân tích', { exact: true }).selectOption('gemini-2.5-pro');
+    const extKeyInput = cfg.locator('input[type="password"]');
+    assert.equal(await extKeyInput.isDisabled(), false, 'Unconfigured Gemini Web Platform API key input must be unlocked immediately');
+    await extKeyInput.fill('AIzaSySyntheticGeminiKey12345');
+
+    await cfg.getByRole('tab', { name: 'Vector', exact: true }).click();
+    await cfg.getByLabel('Nhà cung cấp vector', { exact: true }).selectOption('Gemini');
+    await cfg.getByLabel('Mô hình vector', { exact: true }).selectOption('gemini-embedding-001');
+    await cfg.getByLabel('Số chiều vector (Embedding Dimensions)', { exact: true }).selectOption('768');
+    await cfg.getByRole('button', { name: 'Dùng chung khóa vừa nhập ở tab Phân tích', exact: true }).click();
+    await cfg.getByRole('button', { name: 'Kiểm tra kết nối trực tiếp', exact: true }).click();
+    await cfg.getByText('Google AI Studio API Key').first().waitFor({ state: 'visible' });
+    await cfg.getByText('768d').first().waitFor({ state: 'visible' });
+    const geminiProbe = writes.findLast((w) => w.path === '/api/admin/intelligence-config/probe');
+    assert.equal(geminiProbe.body.values.extractionProvider, 'Gemini');
+    assert.equal(geminiProbe.body.values.extractionModel, 'gemini-2.5-pro');
+    assert.equal(geminiProbe.body.values.extractionApiKey, 'AIzaSySyntheticGeminiKey12345');
+    assert.equal(geminiProbe.body.values.embeddingProvider, 'Gemini');
+    assert.equal(geminiProbe.body.values.embeddingModel, 'gemini-embedding-001');
+    assert.equal(geminiProbe.body.values.embeddingApiKey, 'AIzaSySyntheticGeminiKey12345');
+    assert.equal(geminiProbe.body.values.embeddingDimensions, 768);
+
+    // Also verify OpenAI Web Platform model catalog selection (preserves stored key until 'Thay khóa' is chosen)
+    await cfg.getByRole('tab', { name: 'Phân tích', exact: true }).click();
+    await cfg.getByLabel('Nhà cung cấp phân tích', { exact: true }).selectOption('OpenAI');
+    await cfg.getByLabel('Mô hình / Inference Profile phân tích', { exact: true }).selectOption('gpt-4.1');
+    await cfg.getByLabel('Thay khóa', { exact: true }).check();
+    await cfg.locator('input[type="password"]').fill('sk-proj-synthetic-openai-key-999');
+
+    // 2A-2. Amazon Bedrock Single-Form Integrated Selection + Vector + Live Probe (zero duplicate catalog strip)
+    await cfg.getByLabel('Nhà cung cấp phân tích', { exact: true }).selectOption('Bedrock');
+    await cfg.getByLabel('Mô hình / Inference Profile phân tích', { exact: true }).selectOption('apac.anthropic.claude-3-5-sonnet-20241022-v2:0');
     await cfg.getByLabel('IAM Role / AWS Profile', { exact: true }).waitFor({ state: 'visible' });
     await cfg.getByRole('tab', { name: 'Vector', exact: true }).click();
-    await cfg.getByRole('button', { name: '512d', exact: true }).click();
+    await cfg.getByLabel('Nhà cung cấp vector', { exact: true }).selectOption('Bedrock');
+    await cfg.getByLabel('Số chiều vector (Embedding Dimensions)', { exact: true }).selectOption('512');
     await cfg.getByRole('button', { name: 'Kiểm tra kết nối trực tiếp', exact: true }).click();
     await cfg.getByText('520 ms').waitFor({ state: 'visible' });
     await cfg.getByText('512d').first().waitFor({ state: 'visible' });
+    const bedrockProbe = writes.findLast((w) => w.path === '/api/admin/intelligence-config/probe');
+    assert.equal(bedrockProbe.body.values.extractionProvider, 'Bedrock');
+    assert.equal(bedrockProbe.body.values.extractionApiKeyMode, 'iam');
+    assert.equal(bedrockProbe.body.values.embeddingDimensions, 512, 'embeddingDimensions must be serialized as number');
     await adminPage.screenshot({ path: path.join(out, '04-admin-bedrock-probe-light.png') });
 
     // 2B. 5-Layer Pre-AI Pipeline Config + Live Simulator
@@ -556,9 +597,8 @@ const mime = {
     await adminPage.screenshot({ path: path.join(out, '05-admin-pipeline-simulator-light.png') });
 
     await cfg.getByRole('tab', { name: 'Tầng 1 · Nhiễu MXH', exact: true }).click();
-    await cfg.getByRole('button', { name: 'Xuất bản', exact: true }).click();
-    await cfg.getByRole('dialog').getByRole('button', { name: 'Xác nhận xuất bản', exact: true }).click();
-    await cfg.getByText('Đã xuất bản. Áp dụng cho tác vụ mới.').waitFor({ state: 'visible' });
+    await cfg.getByRole('button', { name: 'Lưu cấu hình', exact: true }).click();
+    await cfg.getByText('Đã lưu cấu hình. Áp dụng cho tác vụ mới.').waitFor({ state: 'visible' });
     assert.ok(writes.some((w) => w.path === '/api/admin/pipeline-config/publish'), 'Pipeline publish endpoint must be called');
 
     // 2C. OAuth Gateways Config (Copy Callback URL + Save Google & GitHub)
@@ -568,7 +608,7 @@ const mime = {
     await cfg.getByLabel('Google Client Secret').fill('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');
     await cfg.locator('section[aria-label="Cấu hình Google OAuth 2.0"] input[type="checkbox"].kt-switch').check();
     await cfg.getByRole('button', { name: 'Lưu cấu hình OAuth', exact: true }).click();
-    await cfg.getByText(/Đã lưu cấu hình OAuth \(Phiên bản #2\)/).waitFor({ state: 'visible' });
+    await cfg.getByText(/Đã lưu cấu hình OAuth\./).waitFor({ state: 'visible' });
     const oauthWrite = writes.find((w) => w.path === '/api/admin/oauth-gateways' && w.method === 'PUT');
     assert.ok(oauthWrite && oauthWrite.body.googleEnabled === true);
     await adminPage.screenshot({ path: path.join(out, '06-admin-oauth-gateways-light.png') });

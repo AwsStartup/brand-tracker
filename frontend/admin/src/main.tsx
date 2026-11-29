@@ -1,16 +1,17 @@
 import React, { Component, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import './v95-demo10-scoped.css';
-import './metronic-admin-shell.css';
-import { AdminShell } from './AdminShell';
-import { RecordTable } from './RecordTable';
-import { ConfigurationCenter } from './ConfigurationCenter';
-import type { ConfigurationCenterProps } from './configuration-contracts';
-import { RecoveryOperations } from './RecoveryOperations';
-import type { RecoveryOperationsProps } from './recovery-contracts';
-import { CrawlVaultCenter, type CrawlVaultCenterProps } from './CrawlVaultCenter';
-import type { AdminShellProps, RecordTableProps } from './contracts';
+import './shell/v95-demo10-scoped.css';
+import './shell/admin-tailwind-utilities.css';
+import './shell/metronic-admin-shell.css';
+import { AdminShell } from './shell/AdminShell';
+import { RecordTable } from './records/RecordTable';
+import { ConfigurationCenter } from './configuration/ConfigurationCenter';
+import type { ConfigurationCenterProps } from './configuration/configuration-contracts';
+import { RecoveryOperations } from './collection/RecoveryOperations';
+import type { RecoveryOperationsProps } from './collection/recovery-contracts';
+import { CrawlVaultCenter, type CrawlVaultCenterProps } from './collection/CrawlVaultCenter';
+import type { AdminShellProps, RecordTableProps } from './records/contracts';
 
 function ensureKeenicons(): void {
   if (typeof document === 'undefined') return;

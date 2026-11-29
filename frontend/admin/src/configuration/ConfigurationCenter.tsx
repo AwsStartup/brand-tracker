@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity as IconActivity,
+  Clock as IconClock,
   Cpu as IconCpu,
   Database as IconDatabase,
   FileText as IconFileText,
@@ -22,7 +23,6 @@ import {
 import type {
   AdminFeatureCatalogPayload,
   BedrockEmbeddingModel,
-  BedrockExtractionModel,
   ConfigAction,
   ConfigField,
   ConfigGroup,
@@ -31,14 +31,95 @@ import type {
   FeatureCatalogUpdateInput,
   IntelligenceProbeResult,
   OAuthGatewayUpdateInput,
+  ProviderCatalogEntry,
+  ProviderExtractionModelOption,
 } from './configuration-contracts';
-import { BedrockCatalogStrip, LiveProbeCard } from './BedrockAssistantPanel';
+import { ArchitectureRuntimePanel, LiveProbeCard } from './BedrockAssistantPanel';
+import { AwsServiceHubPanel } from './AwsServiceHubPanel';
 import { FeatureCatalogPanel } from './FeatureCatalogPanel';
 import { OAuthGatewaysPanel } from './OAuthGatewaysPanel';
 import { PipelineSimulator } from './PipelineSimulator';
 import { QualityComparison } from './QualityComparison';
+import { SettingsSplitSkeleton } from '../shell/SkeletonUI';
 
-type SecretMode = 'keep' | 'replace' | 'clear' | 'iam';
+type SecretMode = 'keep' | 'replace' | 'clear' | 'iam' | 'env';
+
+const FALLBACK_PROVIDER_CATALOGS: Record<'OpenAI' | 'Gemini' | 'Bedrock', ProviderCatalogEntry> = {
+  OpenAI: {
+    provider: 'OpenAI',
+    portalLabel: 'OpenAI Web Platform (platform.openai.com/api-keys)',
+    keyPlaceholder: 'Nhập OpenAI API Key từ platform.openai.com/api-keys (sk-proj-... hoặc sk-...)...',
+    envVarHint: 'OPENAI_API_KEY',
+    defaultExtractionModel: 'gpt-4.1-mini',
+    defaultEmbeddingModel: 'text-embedding-3-small',
+    extractionModels: [
+      { id: 'gpt-4.1-mini', family: 'GPT-4.1', label: 'GPT-4.1 Mini (Khuyến nghị — Cân bằng tốc độ, tiếng Việt & chi phí)' },
+      { id: 'gpt-4.1', family: 'GPT-4.1', label: 'GPT-4.1 (Flagship — Phân tích chuyên sâu & trích dẫn chuẩn xác nhất)' },
+      { id: 'gpt-4.1-nano', family: 'GPT-4.1', label: 'GPT-4.1 Nano (Siêu nhanh & tiết kiệm chi phí tối đa)' },
+      { id: 'gpt-4o', family: 'GPT-4o', label: 'GPT-4o (Đa phương thức chuẩn doanh nghiệp, ổn định cao)' },
+      { id: 'gpt-4o-mini', family: 'GPT-4o', label: 'GPT-4o Mini (Nhẹ, độ trễ thấp, tiết kiệm ngân sách)' },
+      { id: 'o4-mini', family: 'Reasoning', label: 'o4-mini (Suy luận chuỗi sâu cho hội thoại đa chiều phức tạp)' },
+    ],
+    embeddingModels: [
+      { id: 'text-embedding-3-small', label: 'text-embedding-3-small (Khuyến nghị — 1536 / 1024 / 768 / 512 / 256 chiều)', dimensions: [1536, 1024, 768, 512, 256] },
+      { id: 'text-embedding-3-large', label: 'text-embedding-3-large (Độ chính xác cao nhất — 3072 / 1536 / 1024 / 768 / 512 / 256 chiều)', dimensions: [3072, 1536, 1024, 768, 512, 256] },
+      { id: 'text-embedding-ada-002', label: 'text-embedding-ada-002 (Legacy — Cố định 1536 chiều)', dimensions: [1536] },
+    ],
+  },
+  Gemini: {
+    provider: 'Gemini',
+    portalLabel: 'Google AI Studio / Gemini Web Platform (aistudio.google.com/apikey)',
+    keyPlaceholder: 'Nhập Google Gemini API Key từ aistudio.google.com/apikey (AIzaSy...)...',
+    envVarHint: 'GEMINI_API_KEY hoặc GOOGLE_API_KEY',
+    defaultExtractionModel: 'gemini-2.5-flash',
+    defaultEmbeddingModel: 'gemini-embedding-001',
+    extractionModels: [
+      { id: 'gemini-2.5-flash', family: 'Gemini 2.5', label: 'Gemini 2.5 Flash (Khuyến nghị — Nhanh, tiếng Việt tự nhiên, tối ưu chi phí)' },
+      { id: 'gemini-2.5-pro', family: 'Gemini 2.5', label: 'Gemini 2.5 Pro (Suy luận chuyên sâu, tổng hợp đa nhánh hội thoại lớn)' },
+      { id: 'gemini-2.5-flash-lite', family: 'Gemini 2.5', label: 'Gemini 2.5 Flash-Lite (Tốc độ phản hồi cực nhanh, chi phí siêu thấp)' },
+      { id: 'gemini-2.0-flash', family: 'Gemini 2.0', label: 'Gemini 2.0 Flash (Ổn định, ép JSON Schema tốc độ cao)' },
+    ],
+    embeddingModels: [
+      { id: 'gemini-embedding-001', label: 'gemini-embedding-001 (Khuyến nghị — Đa ngôn ngữ thế hệ mới, 3072 / 1536 / 768 / 512 / 256 chiều)', dimensions: [3072, 1536, 768, 512, 256] },
+      { id: 'text-embedding-004', label: 'text-embedding-004 (Tiêu chuẩn 768 / 512 / 256 chiều, gọn nhẹ)', dimensions: [768, 512, 256] },
+    ],
+  },
+  Bedrock: {
+    provider: 'Bedrock',
+    portalLabel: 'Amazon Bedrock Console',
+    keyPlaceholder: 'Nhập AKIA...:Secret[:SessionToken] hoặc Bedrock API Key (ABSK...)...',
+    envVarHint: 'IAM Role / AWS_PROFILE / AWS_BEARER_TOKEN_BEDROCK',
+    defaultExtractionModel: 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0',
+    defaultEmbeddingModel: 'amazon.titan-embed-text-v2:0',
+    extractionModels: [
+      { id: 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0', family: 'Anthropic Claude', label: 'Claude 3.5 Sonnet v2 (APAC Cross-Region — Chính xác cao nhất)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'ap-southeast-1' },
+      { id: 'apac.amazon.nova-pro-v1:0', family: 'Amazon Nova', label: 'Amazon Nova Pro (APAC — Đa ngôn ngữ Việt/Anh tối ưu chi phí)', supportsCaching: true, structuredMode: 'tool-any', recommendedRegion: 'ap-southeast-1' },
+      { id: 'apac.amazon.nova-lite-v1:0', family: 'Amazon Nova', label: 'Amazon Nova Lite (APAC — Tốc độ nhanh & siêu tiết kiệm)', supportsCaching: true, structuredMode: 'tool-any', recommendedRegion: 'ap-southeast-1' },
+      { id: 'apac.anthropic.claude-3-haiku-20240307-v1:0', family: 'Anthropic Claude', label: 'Claude 3 Haiku (APAC — Phản hồi tức thì, chi phí thấp)', supportsCaching: false, structuredMode: 'tool-strict', recommendedRegion: 'ap-southeast-1' },
+      { id: 'us.anthropic.claude-3-7-sonnet-20250219-v1:0', family: 'Anthropic Claude', label: 'Claude 3.7 Sonnet (US Cross-Region — Yêu cầu us-east-1 / us-west-2)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'us-east-1' },
+      { id: 'us.meta.llama3-3-70b-instruct-v1:0', family: 'Meta Llama', label: 'Llama 3.3 70B Instruct (US — Yêu cầu us-east-1 / us-west-2)', supportsCaching: false, structuredMode: 'json-schema', recommendedRegion: 'us-east-1' },
+    ],
+    embeddingModels: [
+      { id: 'amazon.titan-embed-text-v2:0', label: 'Amazon Titan Text Embeddings V2 (1024 / 512 / 256 chiều)', dimensions: [1024, 512, 256] },
+      { id: 'cohere.embed-multilingual-v3', label: 'Cohere Embed Multilingual v3 (1024 chiều — Hỗ trợ tiếng Việt rất mạnh)', dimensions: [1024] },
+    ],
+  },
+};
+
+function isModelNativeToProvider(provider: string, modelId: string): boolean {
+  const m = modelId.trim();
+  if (!m) return false;
+  if (provider === 'Bedrock') {
+    return /^(apac\.|us\.|eu\.|global\.|anthropic\.|amazon\.|meta\.|cohere\.|mistral\.|deepseek\.|ai21\.|arn:aws)/i.test(m);
+  }
+  if (provider === 'OpenAI') {
+    return /^(gpt-|o[134]-|chatgpt-|ft:|text-embedding-)/i.test(m);
+  }
+  if (provider === 'Gemini') {
+    return /^(models\/)?(gemini-|text-embedding-004|embedding-001)/i.test(m);
+  }
+  return false;
+}
 type SubTab =
   | 'params'
   | 'embedding'
@@ -112,10 +193,13 @@ const SECRET_MODE_LABELS: Record<SecretMode, string> = {
   replace: 'Thay khóa',
   clear: 'Xóa khóa',
   iam: 'IAM Role / AWS Profile',
+  env: 'Biến môi trường máy chủ',
 };
 
 function groupVisualIcon(kind: string): React.ReactNode {
   switch (kind) {
+    case 'aws-service-hub':
+      return <IconActivity size={15} aria-hidden />;
     case 'site-identity':
       return <IconGlobe size={15} aria-hidden />;
     case 'landing-content':
@@ -132,6 +216,10 @@ function groupVisualIcon(kind: string): React.ReactNode {
       return <IconFilter size={15} aria-hidden />;
     case 'oauth-gateways':
       return <IconKeyRound size={15} aria-hidden />;
+    case 'jobs-schedule':
+      return <IconClock size={15} aria-hidden />;
+    case 'security-policy':
+      return <IconShieldCheck size={15} aria-hidden />;
     case 'ui-feature-catalog':
       return <IconSliders size={15} aria-hidden />;
     case 'collection':
@@ -254,6 +342,14 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
     onSaveFeatureCatalog,
     onResetFeatureCatalog,
     onRollbackFeatureCatalog,
+    architectureStatus,
+    onTriggerCronJob,
+    awsServiceHub,
+    onToggleAwsService,
+    onSaveAwsService,
+    onProbeAwsService,
+    onCreateArchitectureSnapshot,
+    onNavigateAdminRoute,
   } = props;
   const baseId = useId();
 
@@ -302,6 +398,10 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
   const [probeEmbedding, setProbeEmbedding] = useState<boolean>(true);
   const [probeResult, setProbeResult] = useState<IntelligenceProbeResult | null>(null);
   const [probeError, setProbeError] = useState<string>('');
+  const [customModelInput, setCustomModelInput] = useState<{ extraction: boolean; embedding: boolean }>({
+    extraction: false,
+    embedding: false,
+  });
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
@@ -411,17 +511,126 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
     });
   };
 
-  const handleFieldChange = (groupKind: string, field: ConfigField, nextVal: unknown) => {
-    setDraftsByGroup((prev) => ({ ...prev, [groupKind]: { ...(prev[groupKind] ?? {}), [field.key]: nextVal } }));
-    setDirtyByGroup((prev) => ({ ...prev, [groupKind]: { ...(prev[groupKind] ?? {}), [field.key]: true } }));
-    if (groupKind === 'providers') {
-      if (field.key === 'extractionProvider' && String(nextVal) !== 'Bedrock' && secretModes.extractionApiKey === 'iam') {
-        handleSecretModeChange('extractionApiKey', 'keep');
+  const alignRegionForModel = (modelId: string, currentRegion: string, recommended?: string | null): string => {
+    const lower = modelId.trim().toLowerCase();
+    const reg = currentRegion.trim().toLowerCase();
+    if (lower.startsWith('apac.') && !reg.startsWith('ap-')) return recommended || bedrockCatalog?.defaultRegion || 'ap-southeast-1';
+    if (lower.startsWith('us.') && !reg.startsWith('us-')) return recommended || 'us-east-1';
+    if (lower.startsWith('eu.') && !reg.startsWith('eu-')) return recommended || 'eu-central-1';
+    return currentRegion || recommended || bedrockCatalog?.defaultRegion || 'ap-southeast-1';
+  };
+
+  const getProviderCatalog = (provider: string): ProviderCatalogEntry | null => {
+    if (provider === 'OpenAI') {
+      return bedrockCatalog?.providerCatalogs?.OpenAI ?? FALLBACK_PROVIDER_CATALOGS.OpenAI;
+    }
+    if (provider === 'Gemini') {
+      return bedrockCatalog?.providerCatalogs?.Gemini ?? FALLBACK_PROVIDER_CATALOGS.Gemini;
+    }
+    if (provider === 'Bedrock') {
+      if (bedrockCatalog?.providerCatalogs?.Bedrock) return bedrockCatalog.providerCatalogs.Bedrock;
+      if (bedrockCatalog?.extractionModels?.length) {
+        return {
+          ...FALLBACK_PROVIDER_CATALOGS.Bedrock,
+          extractionModels: bedrockCatalog.extractionModels,
+          embeddingModels: bedrockCatalog.embeddingModels ?? FALLBACK_PROVIDER_CATALOGS.Bedrock.embeddingModels,
+        };
       }
-      if (field.key === 'embeddingProvider' && String(nextVal) !== 'Bedrock' && secretModes.embeddingApiKey === 'iam') {
-        handleSecretModeChange('embeddingApiKey', 'keep');
+      return FALLBACK_PROVIDER_CATALOGS.Bedrock;
+    }
+    return null;
+  };
+
+  const handleFieldChange = (groupKind: string, field: ConfigField, nextVal: unknown) => {
+    if (groupKind === 'providers' && activeGroup) {
+      if (field.key === 'extractionProvider') {
+        const targetProv = String(nextVal);
+        const savedProv = String(field.value ?? '');
+        const cat = getProviderCatalog(targetProv);
+        const modelField = activeGroup.fields.find((f) => f.key === 'extractionModel');
+        const regionField = activeGroup.fields.find((f) => f.key === 'extractionRegion');
+        const secretField = activeGroup.fields.find((f) => f.key === 'extractionApiKey');
+        const curModel = modelField ? String(getFieldDraftValue('providers', modelField) ?? '').trim() : '';
+        const curRegion = regionField ? String(getFieldDraftValue('providers', regionField) ?? '').trim() : '';
+        const patch: Record<string, unknown> = { extractionProvider: targetProv };
+
+        if (cat && (!curModel || !isModelNativeToProvider(targetProv, curModel))) {
+          const firstPreset = cat.extractionModels[0];
+          if (firstPreset) {
+            patch.extractionModel = firstPreset.id;
+            if (targetProv === 'Bedrock') {
+              patch.extractionRegion = alignRegionForModel(firstPreset.id, curRegion, firstPreset.recommendedRegion);
+              if (firstPreset.structuredMode) patch.bedrockStructuredMode = firstPreset.structuredMode;
+              if (typeof firstPreset.supportsCaching === 'boolean') patch.bedrockPromptCaching = firstPreset.supportsCaching;
+            }
+          }
+        } else if (targetProv === 'Bedrock' && !curRegion) {
+          patch.extractionRegion = alignRegionForModel(curModel, curRegion, bedrockCatalog?.defaultRegion);
+        }
+        setCustomModelInput((prev) => ({ ...prev, extraction: false }));
+
+        const prevDraftProv = String(getFieldDraftValue('providers', field) ?? savedProv);
+        if (prevDraftProv !== targetProv) {
+          if (targetProv === 'Bedrock') {
+            handleSecretModeChange('extractionApiKey', savedProv === 'Bedrock' && Boolean(secretField?.value) ? 'keep' : 'iam');
+          } else {
+            const sameConfigured = targetProv === savedProv && Boolean(secretField?.value);
+            handleSecretModeChange('extractionApiKey', sameConfigured ? 'keep' : 'replace');
+          }
+        }
+        patchGroupFields('providers', patch);
+        return;
+      }
+
+      if (field.key === 'embeddingProvider') {
+        const targetProv = String(nextVal);
+        const savedProv = String(field.value ?? '');
+        const prevDraftEmbProv = String(getFieldDraftValue('providers', field) ?? savedProv);
+        const cat = getProviderCatalog(targetProv);
+        const modelField = activeGroup.fields.find((f) => f.key === 'embeddingModel');
+        const regionField = activeGroup.fields.find((f) => f.key === 'embeddingRegion');
+        const dimsField = activeGroup.fields.find((f) => f.key === 'embeddingDimensions');
+        const secretField = activeGroup.fields.find((f) => f.key === 'embeddingApiKey');
+        const curModel = modelField ? String(getFieldDraftValue('providers', modelField) ?? '').trim() : '';
+        const curRegion = regionField ? String(getFieldDraftValue('providers', regionField) ?? '').trim() : '';
+        const curDims = dimsField ? Number(getFieldDraftValue('providers', dimsField) ?? 0) : 0;
+        const patch: Record<string, unknown> = { embeddingProvider: targetProv };
+
+        let nextEmbedModel: BedrockEmbeddingModel | undefined;
+        if (cat && (!curModel || !isModelNativeToProvider(targetProv, curModel))) {
+          nextEmbedModel = cat.embeddingModels[0];
+          if (nextEmbedModel) {
+            patch.embeddingModel = nextEmbedModel.id;
+            if (targetProv === 'Bedrock') {
+              patch.embeddingRegion = curRegion || bedrockCatalog?.defaultRegion || 'ap-southeast-1';
+            }
+          }
+        } else if (cat) {
+          nextEmbedModel = cat.embeddingModels.find((m) => m.id === curModel);
+          if (targetProv === 'Bedrock' && !curRegion) {
+            patch.embeddingRegion = bedrockCatalog?.defaultRegion || 'ap-southeast-1';
+          }
+        }
+        if (nextEmbedModel && curDims > 0 && !nextEmbedModel.dimensions.includes(curDims)) {
+          patch.embeddingDimensions = 0;
+        }
+        setCustomModelInput((prev) => ({ ...prev, embedding: false }));
+
+        if (prevDraftEmbProv !== targetProv) {
+          if (targetProv === 'Bedrock') {
+            handleSecretModeChange('embeddingApiKey', savedProv === 'Bedrock' && Boolean(secretField?.value) ? 'keep' : 'iam');
+          } else {
+            const sameConfigured = targetProv === savedProv && Boolean(secretField?.value);
+            handleSecretModeChange('embeddingApiKey', sameConfigured ? 'keep' : 'replace');
+          }
+        }
+        patchGroupFields('providers', patch);
+        return;
       }
     }
+
+    setDraftsByGroup((prev) => ({ ...prev, [groupKind]: { ...(prev[groupKind] ?? {}), [field.key]: nextVal } }));
+    setDirtyByGroup((prev) => ({ ...prev, [groupKind]: { ...(prev[groupKind] ?? {}), [field.key]: true } }));
     if (field.type === 'number') {
       const err = validateNumberField(field, nextVal);
       setFieldErrors((prev) => {
@@ -454,11 +663,19 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
     return field ? String(getFieldDraftValue(group.kind, field) ?? '') : '';
   };
 
-  const isBedrockSecretField = (group: ConfigGroup, fieldKey: string): boolean => {
-    if (group.kind !== 'providers') return false;
-    if (fieldKey === 'extractionApiKey') return getProviderDraftValue(group, 'extractionProvider') === 'Bedrock';
-    if (fieldKey === 'embeddingApiKey') return getProviderDraftValue(group, 'embeddingProvider') === 'Bedrock';
-    return false;
+  const getSecretProvider = (group: ConfigGroup, fieldKey: string): string => {
+    if (group.kind !== 'providers') return '';
+    if (fieldKey === 'extractionApiKey') return getProviderDraftValue(group, 'extractionProvider');
+    if (fieldKey === 'embeddingApiKey') return getProviderDraftValue(group, 'embeddingProvider');
+    return '';
+  };
+
+  const isBedrockSecretField = (group: ConfigGroup, fieldKey: string): boolean =>
+    getSecretProvider(group, fieldKey) === 'Bedrock';
+
+  const isWebPlatformSecretField = (group: ConfigGroup, fieldKey: string): boolean => {
+    const prov = getSecretProvider(group, fieldKey);
+    return prov === 'OpenAI' || prov === 'Gemini';
   };
 
   const validateAllGroupFields = (group: ConfigGroup): boolean => {
@@ -481,8 +698,17 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
     const values: Record<string, unknown> = {};
     for (const field of group.fields) {
       if (field.type === 'secret') {
-        let mode: SecretMode = secretModes[field.key] ?? 'keep';
-        if (mode === 'iam' && !isBedrockSecretField(group, field.key)) mode = 'keep';
+        const configured = Boolean(field.value);
+        const allowIam = isBedrockSecretField(group, field.key);
+        const allowEnv = isWebPlatformSecretField(group, field.key);
+        const defaultSecretMode: SecretMode = allowIam
+          ? (configured ? 'keep' : 'iam')
+          : allowEnv && !configured
+            ? 'replace'
+            : 'keep';
+        let mode: SecretMode = secretModes[field.key] ?? defaultSecretMode;
+        if (mode === 'iam' && !allowIam) mode = allowEnv && !configured ? 'replace' : 'keep';
+        if (mode === 'env' && !allowEnv) mode = allowIam && !configured ? 'iam' : 'keep';
         values[`${field.key}Mode`] = mode;
         values[field.key] = mode === 'replace' ? (secretBuffersRef.current[field.key] ?? '') : '';
       } else if (field.type === 'number') {
@@ -528,37 +754,70 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
     }
   };
 
-  const applyBedrockExtractionPreset = (model: BedrockExtractionModel, regionId: string) => {
+  const isProviderSpecificFieldVisible = (group: ConfigGroup, fieldKey: string): boolean => {
+    if (group.kind !== 'providers') return true;
+    const extBedrock = getProviderDraftValue(group, 'extractionProvider') === 'Bedrock';
+    const embBedrock = getProviderDraftValue(group, 'embeddingProvider') === 'Bedrock';
+    if (
+      ['extractionRegion', 'bedrockStructuredMode', 'bedrockPromptCaching', 'bedrockGuardrailId', 'bedrockGuardrailVersion'].includes(
+        fieldKey,
+      )
+    ) {
+      return extBedrock;
+    }
+    if (fieldKey === 'embeddingRegion') {
+      return embBedrock;
+    }
+    if (fieldKey === 'embeddingDimensions') {
+      const embModelField = group.fields.find((f) => f.key === 'embeddingModel');
+      const embModel = embModelField ? String(getFieldDraftValue(group.kind, embModelField) ?? '').trim().toLowerCase() : '';
+      if (!embModel || embModel.includes('ada-002')) return false;
+      return true;
+    }
+    return true;
+  };
+
+  const applyExtractionPreset = (provider: string, model: ProviderExtractionModelOption, currentRegion: string) => {
     if (!activeGroup || activeGroup.kind !== 'providers' || isBusy) return;
     const prevProvider = getProviderDraftValue(activeGroup, 'extractionProvider');
     const patch: Record<string, unknown> = {
-      extractionProvider: 'Bedrock',
+      extractionProvider: provider,
       extractionModel: model.id,
-      extractionRegion: regionId,
-      bedrockStructuredMode: model.structuredMode,
-      bedrockPromptCaching: model.supportsCaching,
     };
-    patchGroupFields('providers', patch);
-    if (prevProvider !== 'Bedrock' && (!secretModes.extractionApiKey || secretModes.extractionApiKey === 'keep')) {
-      handleSecretModeChange('extractionApiKey', 'iam');
+    if (provider === 'Bedrock') {
+      patch.extractionRegion = alignRegionForModel(model.id, currentRegion, model.recommendedRegion);
+      if (model.structuredMode) patch.bedrockStructuredMode = model.structuredMode;
+      if (typeof model.supportsCaching === 'boolean') patch.bedrockPromptCaching = model.supportsCaching;
+      if (prevProvider !== 'Bedrock' && (!secretModes.extractionApiKey || secretModes.extractionApiKey === 'keep' || secretModes.extractionApiKey === 'env')) {
+        handleSecretModeChange('extractionApiKey', 'iam');
+      }
     }
+    patchGroupFields('providers', patch);
+    setCustomModelInput((prev) => ({ ...prev, extraction: false }));
   };
 
-  const applyBedrockEmbeddingPreset = (model: BedrockEmbeddingModel, regionId: string) => {
+  const applyEmbeddingPreset = (provider: string, model: BedrockEmbeddingModel, currentRegion: string) => {
     if (!activeGroup || activeGroup.kind !== 'providers' || isBusy) return;
     const prevProvider = getProviderDraftValue(activeGroup, 'embeddingProvider');
+    const dimsField = activeGroup.fields.find((f) => f.key === 'embeddingDimensions');
+    const curDims = dimsField ? Number(getFieldDraftValue('providers', dimsField) ?? 0) : 0;
     const patch: Record<string, unknown> = {
-      embeddingProvider: 'Bedrock',
+      embeddingProvider: provider,
       embeddingModel: model.id,
-      embeddingRegion: regionId,
     };
-    if (model.dimensions?.length) {
-      patch.embeddingDimensions = model.dimensions[0];
+    if (provider === 'Bedrock') {
+      patch.embeddingRegion = currentRegion || bedrockCatalog?.defaultRegion || 'ap-southeast-1';
+      if (model.dimensions?.length && (curDims === 0 || !model.dimensions.includes(curDims))) {
+        patch.embeddingDimensions = model.dimensions[0];
+      }
+      if (prevProvider !== 'Bedrock' && (!secretModes.embeddingApiKey || secretModes.embeddingApiKey === 'keep' || secretModes.embeddingApiKey === 'env')) {
+        handleSecretModeChange('embeddingApiKey', 'iam');
+      }
+    } else if (curDims > 0 && model.dimensions?.length && !model.dimensions.includes(curDims)) {
+      patch.embeddingDimensions = 0;
     }
     patchGroupFields('providers', patch);
-    if (prevProvider !== 'Bedrock' && (!secretModes.embeddingApiKey || secretModes.embeddingApiKey === 'keep')) {
-      handleSecretModeChange('embeddingApiKey', 'iam');
-    }
+    setCustomModelInput((prev) => ({ ...prev, embedding: false }));
   };
 
   const closeDialog = () => {
@@ -617,11 +876,6 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
   const handleFormActionClick = (action: 'validate' | 'draft' | 'publish') => {
     if (!activeGroup || !isAvailable || isBusy) return;
     if (!validateAllGroupFields(activeGroup)) return;
-    if (action === 'publish') {
-      lastFocusedRef.current = document.activeElement as HTMLElement | null;
-      setDialogState({ type: 'publish' });
-      return;
-    }
     void runAction(activeGroup, action, {
       expectedRevision: activeGroup.revision,
       values: buildPayloadValues(activeGroup),
@@ -706,27 +960,22 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                 <h2 className="text-base font-bold text-mono">
                   Trung tâm Thông số Hệ thống, AI &amp; Quản trị Nội dung (CMS)
                 </h2>
-                <span
-                  data-slot="badge"
-                  className="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary"
-                >
-                  SHA-256 Revisioned
-                </span>
               </div>
               <p className="text-xs text-secondary-foreground leading-relaxed">
-                Quản trị tập trung nội dung Trang chủ/Bảng giá/Thông báo, hạn mức thương mại, mô hình AI, bộ điều phối thu thập và lịch sử hoàn tác phiên bản.
+                Quản trị tập trung nội dung Trang chủ/Bảng giá/Thông báo, hạn mức thương mại, mô hình AI và bộ điều phối thu thập. Thay đổi được lưu và áp dụng trực tiếp.
               </p>
             </div>
           </div>
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              className="kt-btn kt-btn-outline bg-background"
+              className="kt-btn kt-btn-icon kt-btn-outline bg-background"
+              aria-label="Làm mới"
+              title="Làm mới cấu hình"
               disabled={isBusy}
               onClick={handleRefreshClick}
             >
-              <IconRefresh size={14} className={pendingAction === 'refresh' ? 'bt-admin-icon-spin' : undefined} />
-              <span>Làm mới</span>
+              <IconRefresh size={15} aria-hidden="true" className={pendingAction === 'refresh' ? 'bt-admin-icon-spin' : undefined} />
             </button>
           </div>
         </div>
@@ -755,42 +1004,59 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
       )}
 
       {displayGroups.length === 0 ? (
-        <div className="kt-card" role={isBusy ? 'status' : undefined}>
-          <div className="kt-card-content py-8 text-center text-sm text-secondary-foreground">
-            {isBusy
-              ? 'Đang tải dữ liệu cấu hình hệ thống...'
-              : visibleError
+        isBusy ? (
+          <SettingsSplitSkeleton />
+        ) : (
+          <div className="kt-card">
+            <div className="kt-card-content py-8 text-center text-sm text-secondary-foreground">
+              {visibleError
                 ? 'Không thể hiển thị nhóm cấu hình do lỗi tải dữ liệu. Vui lòng nhấn Làm mới để thử lại.'
                 : 'Chưa có nhóm cấu hình nào được cung cấp từ máy chủ.'}
+            </div>
           </div>
-        </div>
+        )
       ) : (
         /* Metronic v9.5.0 Demo 10 Sidebar Settings Split (account/home/settings-sidebar.html:3060) */
-        <div className="flex flex-col lg:flex-row items-start grow gap-5 lg:gap-7.5 min-w-0">
+        <div className="flex flex-col lg:flex-row items-start grow gap-5 lg:gap-7.5 min-w-0 bt-v95-fade-in">
           <aside
             className="w-full lg:w-[270px] shrink-0 kt-card p-3.5"
             aria-label="Điều hướng nhóm cấu hình"
           >
-            <label className="kt-input mb-3 w-full">
-              <IconSearch size={14} aria-hidden="true" className="text-muted-foreground shrink-0" />
-              <input
-                type="search"
-                aria-label="Tìm kiếm nhóm cấu hình theo tên"
-                placeholder="Tìm nhóm cấu hình..."
-                disabled={isBusy}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <button
-                type="button"
-                className="kt-btn kt-btn-xs kt-btn-icon kt-btn-ghost -me-1.5"
-                aria-label="Xóa tìm kiếm"
-                disabled={isBusy || !searchQuery}
-                onClick={() => setSearchQuery('')}
-              >
-                <IconX size={13} aria-hidden />
-              </button>
-            </label>
+            <form
+              role="search"
+              autoComplete="off"
+              onSubmit={(e) => e.preventDefault()}
+              className="mb-3"
+            >
+              <label className="kt-input w-full">
+                <IconSearch size={14} aria-hidden="true" className="text-muted-foreground shrink-0" />
+                <input
+                  id={`${baseId}-group-search`}
+                  name="bt_cfg_group_search"
+                  type="search"
+                  autoComplete="off"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
+                  aria-label="Tìm kiếm nhóm cấu hình theo tên"
+                  placeholder="Tìm nhóm cấu hình..."
+                  disabled={isBusy}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="kt-btn kt-btn-xs kt-btn-icon kt-btn-ghost -me-1.5"
+                  aria-label="Xóa tìm kiếm"
+                  disabled={isBusy || !searchQuery}
+                  onClick={() => setSearchQuery('')}
+                >
+                  <IconX size={13} aria-hidden />
+                </button>
+              </label>
+            </form>
 
             <div
               role="tablist"
@@ -887,15 +1153,28 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                 </div>
                 <div className="flex items-center flex-wrap gap-2">
                   <span className="border border-dashed border-input rounded-md px-2.5 py-1 text-xs font-medium text-secondary-foreground bg-background">
-                    Phiên bản #{activeGroup.revision}
-                  </span>
-                  <span className="border border-dashed border-input rounded-md px-2.5 py-1 text-xs font-medium text-secondary-foreground bg-background">
                     {formatApplyMode(activeGroup.applyMode)}
                   </span>
                 </div>
               </div>
 
-              {activeGroup.kind === 'ui-feature-catalog' &&
+              {activeGroup.kind === 'aws-service-hub' &&
+              awsServiceHub &&
+              onToggleAwsService &&
+              onSaveAwsService &&
+              onProbeAwsService ? (
+                <AwsServiceHubPanel
+                  hub={awsServiceHub}
+                  theme={theme}
+                  busy={isBusy}
+                  onToggleService={onToggleAwsService}
+                  onSaveService={onSaveAwsService}
+                  onProbeService={onProbeAwsService}
+                  onCreateSnapshot={onCreateArchitectureSnapshot}
+                  onSelectConfigGroup={handleSelectGroup}
+                  onNavigateAdminRoute={onNavigateAdminRoute}
+                />
+              ) : activeGroup.kind === 'ui-feature-catalog' &&
               featureCatalog &&
               onSaveFeatureCatalog &&
               onResetFeatureCatalog &&
@@ -920,11 +1199,32 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                 />
               ) : !isAvailable ? (
                 <div className="kt-card-content grid gap-4">
-                  <div className="rounded-lg border border-dashed border-input bg-muted/50 p-4">
-                    <p className="text-sm font-semibold text-mono mb-1">
-                      Trạng thái nhóm: {formatStatus(activeGroup.status)}
-                    </p>
-                    <p className="text-xs text-secondary-foreground">{activeGroup.description}</p>
+                  <div className="rounded-lg border border-dashed border-input bg-muted/50 p-4 flex items-center justify-between flex-wrap gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-mono mb-1">
+                        Trạng thái nhóm: {formatStatus(activeGroup.status)}
+                      </p>
+                      <p className="text-xs text-secondary-foreground">{activeGroup.description}</p>
+                    </div>
+                    {awsServiceHub &&
+                      (activeGroup.kind === 'sources' || activeGroup.kind === 'delivery') && (
+                        <button
+                          type="button"
+                          className="kt-btn kt-btn-sm kt-btn-primary shrink-0"
+                          onClick={() => handleSelectGroup('aws-service-hub')}
+                        >
+                          Mở Trung tâm Dịch vụ AWS &amp; Hệ thống →
+                        </button>
+                      )}
+                    {activeGroup.kind === 'products' && onNavigateAdminRoute && (
+                      <button
+                        type="button"
+                        className="kt-btn kt-btn-sm kt-btn-primary shrink-0"
+                        onClick={() => onNavigateAdminRoute('plans')}
+                      >
+                        Mở Quản lý Gói &amp; Cổng thanh toán →
+                      </button>
+                    )}
                   </div>
                   <div className="grid gap-4">
                     {activeGroup.fields.map((field) => {
@@ -1005,7 +1305,18 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                     </div>
                   )}
 
-                  {/* Metronic v9.5 kt-tabs kt-tabs-line */}
+                  {(activeGroup.kind === 'jobs-schedule' || activeGroup.kind === 'security-policy') &&
+                    architectureStatus && (
+                      <ArchitectureRuntimePanel
+                        mode={activeGroup.kind === 'jobs-schedule' ? 'jobs' : 'security'}
+                        status={architectureStatus}
+                        busy={isBusy}
+                        onTriggerJob={onTriggerCronJob}
+                      />
+                    )}
+
+                  {/* Metronic v9.5 kt-tabs kt-tabs-line (only shown for multi-section groups) */}
+                  {['providers', 'quality', 'pipeline'].includes(activeGroup.kind) && (
                   <div
                     role="tablist"
                     aria-label="Chế độ xem chi tiết"
@@ -1033,29 +1344,21 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                           ['embedding', 'Vector'],
                           ['budgets', 'Ngân sách'],
                           ['triage', 'Phân loại'],
-                          ['history', 'Lịch sử'],
                         ]
                       : activeGroup.kind === 'quality'
                         ? [
                             ['params', 'Chấm điểm'],
                             ['diversity', 'Đa dạng mẫu'],
                             ['preview', 'So sánh mẫu'],
-                            ['history', 'Lịch sử'],
                           ]
-                        : activeGroup.kind === 'pipeline'
-                          ? [
-                              ['layer1', 'Tầng 1 · Nhiễu MXH'],
-                              ['layer2', 'Tầng 2 · Thực thể'],
-                              ['layer3', 'Tầng 3 · Gom trùng'],
-                              ['layer4', 'Tầng 4 · ONNX & LLM'],
-                              ['layer5', 'Tầng 5 · Tổng hợp'],
-                              ...(onPipelinePreview ? [['simulator', 'Mô phỏng 5 tầng']] : []),
-                              ['history', 'Lịch sử'],
-                            ]
-                          : [
-                              ['params', 'Thông số'],
-                              ['history', 'Lịch sử'],
-                            ]
+                        : [
+                            ['layer1', 'Tầng 1 · Nhiễu MXH'],
+                            ['layer2', 'Tầng 2 · Thực thể'],
+                            ['layer3', 'Tầng 3 · Gom trùng'],
+                            ['layer4', 'Tầng 4 · ONNX & LLM'],
+                            ['layer5', 'Tầng 5 · Tổng hợp'],
+                            ...(onPipelinePreview ? [['simulator', 'Mô phỏng 5 tầng']] : []),
+                          ]
                     ).map(([key, label]) => (
                       <button
                         key={key}
@@ -1075,6 +1378,7 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                       </button>
                     ))}
                   </div>
+                  )}
 
                   {activeGroup.kind === 'quality' && onQualityPreview && (
                     <div hidden={subTab !== 'preview'}>
@@ -1100,84 +1404,20 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
 
                   {subTab === 'preview' || subTab === 'simulator' ? null : subTab !== 'history' ? (
                     <>
-                      <div
+                      <form
+                        autoComplete="off"
+                        onSubmit={(e) => e.preventDefault()}
                         className="kt-card-content grid grid-cols-1 md:grid-cols-2 gap-5"
                         id={`${baseId}-settings-panel`}
                         role="tabpanel"
                         aria-labelledby={`${baseId}-tab-${subTab}`}
                       >
-                        {activeGroup.kind === 'providers' &&
-                          bedrockCatalog &&
-                          (subTab === 'params' || subTab === 'embedding') && (
-                            <BedrockCatalogStrip
-                              mode={subTab === 'embedding' ? 'embedding' : 'extraction'}
-                              catalog={bedrockCatalog}
-                              currentProvider={getProviderDraftValue(
-                                activeGroup,
-                                subTab === 'embedding' ? 'embeddingProvider' : 'extractionProvider',
-                              )}
-                              currentModel={String(
-                                getFieldDraftValue(
-                                  'providers',
-                                  activeGroup.fields.find(
-                                    (f) =>
-                                      f.key ===
-                                      (subTab === 'embedding' ? 'embeddingModel' : 'extractionModel'),
-                                  ) ?? { key: '', label: '', type: 'text', value: '' },
-                                ) ?? '',
-                              )}
-                              currentRegion={String(
-                                getFieldDraftValue(
-                                  'providers',
-                                  activeGroup.fields.find(
-                                    (f) =>
-                                      f.key ===
-                                      (subTab === 'embedding' ? 'embeddingRegion' : 'extractionRegion'),
-                                  ) ?? { key: '', label: '', type: 'text', value: '' },
-                                ) ?? '',
-                              )}
-                              currentDimensions={Number(
-                                getFieldDraftValue(
-                                  'providers',
-                                  activeGroup.fields.find((f) => f.key === 'embeddingDimensions') ?? {
-                                    key: 'embeddingDimensions',
-                                    label: '',
-                                    type: 'select',
-                                    value: 0,
-                                  },
-                                ) ?? 0,
-                              )}
-                              busy={isBusy}
-                              onSelectExtractionModel={applyBedrockExtractionPreset}
-                              onSelectEmbeddingModel={applyBedrockEmbeddingPreset}
-                              onSelectRegion={(regionId) =>
-                                patchGroupFields(
-                                  'providers',
-                                  subTab === 'embedding'
-                                    ? { embeddingProvider: 'Bedrock', embeddingRegion: regionId }
-                                    : { extractionProvider: 'Bedrock', extractionRegion: regionId },
-                                )
-                              }
-                              onSelectDimensions={(dim) =>
-                                patchGroupFields('providers', { embeddingDimensions: dim })
-                              }
-                              onSelectIamAuth={() => {
-                                if (subTab === 'embedding') {
-                                  patchGroupFields('providers', { embeddingProvider: 'Bedrock' });
-                                  handleSecretModeChange('embeddingApiKey', 'iam');
-                                } else {
-                                  patchGroupFields('providers', { extractionProvider: 'Bedrock' });
-                                  handleSecretModeChange('extractionApiKey', 'iam');
-                                }
-                              }}
-                            />
-                          )}
-
                         {activeGroup.fields
                           .filter(
                             (field) =>
-                              !['providers', 'quality', 'pipeline'].includes(activeGroup.kind) ||
-                              fieldTab(activeGroup.kind, field.key) === subTab,
+                              (!['providers', 'quality', 'pipeline'].includes(activeGroup.kind) ||
+                                fieldTab(activeGroup.kind, field.key) === subTab) &&
+                              isProviderSpecificFieldVisible(activeGroup, field.key),
                           )
                           .map((field) => {
                             const inputId = `${baseId}-${activeGroup.kind}-${field.key}`;
@@ -1189,16 +1429,41 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
 
                             if (field.type === 'secret') {
                               const configured = Boolean(field.value);
-                              const allowIam = isBedrockSecretField(activeGroup, field.key);
+                              const secretProv = getSecretProvider(activeGroup, field.key);
+                              const secretCat = getProviderCatalog(secretProv);
+                              const allowIam = secretProv === 'Bedrock';
+                              const allowEnv = secretProv === 'OpenAI' || secretProv === 'Gemini';
                               const availableModes: readonly SecretMode[] = allowIam
-                                ? (['keep', 'replace', 'clear', 'iam'] as const)
-                                : (['keep', 'replace', 'clear'] as const);
-                              const mode: SecretMode =
-                                secretModes[field.key] && (secretModes[field.key] !== 'iam' || allowIam)
-                                  ? secretModes[field.key]
+                                ? (['iam', 'replace', 'keep', 'clear'] as const)
+                                : allowEnv
+                                  ? (['replace', 'env', 'keep', 'clear'] as const)
+                                  : (['keep', 'replace', 'clear'] as const);
+                              const defaultSecretMode: SecretMode = allowIam
+                                ? (configured ? 'keep' : 'iam')
+                                : allowEnv && !configured
+                                  ? 'replace'
                                   : 'keep';
+                              const rawMode = secretModes[field.key];
+                              const mode: SecretMode =
+                                rawMode &&
+                                (rawMode !== 'iam' || allowIam) &&
+                                (rawMode !== 'env' || allowEnv)
+                                  ? rawMode
+                                  : defaultSecretMode;
                               const secretVal =
                                 mode === 'replace' ? (secretBuffers[field.key] ?? '') : '';
+                              const canCopyExtractionKey =
+                                field.key === 'embeddingApiKey' &&
+                                allowEnv &&
+                                secretProv === getProviderDraftValue(activeGroup, 'extractionProvider') &&
+                                Boolean(secretBuffers.extractionApiKey) &&
+                                secretBuffers.embeddingApiKey !== secretBuffers.extractionApiKey;
+                              const dynamicSecretHelp = secretCat
+                                ? allowIam
+                                  ? 'Với Bedrock: chọn IAM Role tự động (hoặc AWS_BEARER_TOKEN_BEDROCK), hoặc nhập AKIA...:Secret[:SessionToken], hoặc Bedrock API Key (ABSK...).'
+                                  : `Lấy khóa trực tiếp từ ${secretCat.portalLabel}, hoặc chọn "Biến môi trường máy chủ" (${secretCat.envVarHint}).`
+                                : field.help;
+
                               return (
                                 <div
                                   key={field.key}
@@ -1212,26 +1477,48 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                       <IconLock size={14} aria-hidden className="text-primary" />
                                       <span>{field.label}</span>
                                     </label>
-                                    <span
-                                      data-slot="badge"
-                                      className={`kt-badge kt-badge-sm kt-badge-outline ${
-                                        mode === 'iam'
-                                          ? 'kt-badge-primary'
-                                          : configured
-                                            ? 'kt-badge-success'
-                                            : 'kt-badge-secondary'
-                                      }`}
-                                    >
-                                      {mode === 'iam'
-                                        ? 'Chế độ IAM Role'
-                                        : configured
-                                          ? 'Đã cấu hình'
-                                          : 'Chưa cấu hình'}
-                                    </span>
+                                    <div className="flex items-center flex-wrap gap-2">
+                                      {canCopyExtractionKey && (
+                                        <button
+                                          type="button"
+                                          className="kt-btn kt-btn-xs kt-btn-outline"
+                                          disabled={isBusy}
+                                          onClick={() => {
+                                            handleSecretModeChange('embeddingApiKey', 'replace');
+                                            handleSecretInputChange(
+                                              'embeddingApiKey',
+                                              secretBuffersRef.current.extractionApiKey ?? '',
+                                            );
+                                          }}
+                                        >
+                                          Dùng chung khóa vừa nhập ở tab Phân tích
+                                        </button>
+                                      )}
+                                      <span
+                                        data-slot="badge"
+                                        className={`kt-badge kt-badge-sm kt-badge-outline ${
+                                          mode === 'iam' || mode === 'env'
+                                            ? 'kt-badge-primary'
+                                            : configured || secretVal.length > 0
+                                              ? 'kt-badge-success'
+                                              : 'kt-badge-secondary'
+                                        }`}
+                                      >
+                                        {mode === 'iam'
+                                          ? 'Chế độ IAM Role'
+                                          : mode === 'env'
+                                            ? `Biến ${secretCat?.envVarHint ?? 'ENV'}`
+                                            : secretVal.length > 0
+                                              ? 'Sẵn sàng lưu khóa mới'
+                                              : configured
+                                                ? 'Đã cấu hình'
+                                                : 'Chưa cấu hình'}
+                                      </span>
+                                    </div>
                                   </div>
-                                  {field.help && (
+                                  {dynamicSecretHelp && (
                                     <p id={helpId} className="text-xs text-secondary-foreground">
-                                      {field.help}
+                                      {dynamicSecretHelp}
                                     </p>
                                   )}
                                   <div
@@ -1260,23 +1547,28 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                   </div>
                                   <input
                                     id={inputId}
+                                    name={`bt_cfg_secret_${activeGroup.kind}_${field.key}`}
                                     type="password"
                                     className="kt-input"
                                     autoComplete="new-password"
                                     spellCheck={false}
+                                    data-lpignore="true"
+                                    data-1p-ignore="true"
+                                    data-bwignore="true"
+                                    data-form-type="other"
                                     disabled={isBusy || mode !== 'replace'}
                                     aria-describedby={describedBy}
                                     value={secretVal}
                                     placeholder={
                                       mode === 'replace'
-                                        ? allowIam
-                                          ? 'Nhập AKIA...:Secret[:SessionToken] hoặc Bedrock Bearer API Key...'
-                                          : 'Nhập khóa bảo mật mới...'
+                                        ? (secretCat?.keyPlaceholder ?? 'Nhập khóa bảo mật mới...')
                                         : mode === 'iam'
-                                          ? 'Dùng IAM Task Role / Instance Profile / ~/.aws/credentials của máy chủ'
-                                          : configured
-                                            ? '•••••••• (Đang giữ nguyên khóa)'
-                                            : 'Chọn "Thay khóa" để nhập khóa mới'
+                                          ? 'Tự động dùng IAM Task Role / ~/.aws/credentials / AWS_BEARER_TOKEN_BEDROCK'
+                                          : mode === 'env'
+                                            ? `Tự động đọc biến môi trường máy chủ: ${secretCat?.envVarHint ?? 'OPENAI_API_KEY / GEMINI_API_KEY'}`
+                                            : configured
+                                              ? '•••••••• (Đang giữ nguyên khóa)'
+                                              : 'Chọn "Thay khóa" để nhập khóa mới'
                                     }
                                     onChange={(e) =>
                                       handleSecretInputChange(field.key, e.target.value)
@@ -1289,7 +1581,59 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                             }
 
                             const currentVal = getFieldDraftValue(activeGroup.kind, field);
+                            const currentStr = String(currentVal ?? '');
+                            const extProvider =
+                              activeGroup.kind === 'providers'
+                                ? getProviderDraftValue(activeGroup, 'extractionProvider')
+                                : '';
+                            const embProvider =
+                              activeGroup.kind === 'providers'
+                                ? getProviderDraftValue(activeGroup, 'embeddingProvider')
+                                : '';
+                            const extCatalog =
+                              activeGroup.kind === 'providers' && field.key === 'extractionModel'
+                                ? getProviderCatalog(extProvider)
+                                : null;
+                            const embCatalog =
+                              activeGroup.kind === 'providers' && field.key === 'embeddingModel'
+                                ? getProviderCatalog(embProvider)
+                                : null;
+                            const isBedrockRegionField =
+                              activeGroup.kind === 'providers' &&
+                              (field.key === 'extractionRegion' || field.key === 'embeddingRegion') &&
+                              Boolean(bedrockCatalog?.regions?.length);
                             const isWideField = field.type === 'textarea';
+                            const effectiveFieldOptions = (() => {
+                              if (
+                                activeGroup.kind === 'providers' &&
+                                field.key === 'embeddingDimensions' &&
+                                Array.isArray(field.options)
+                              ) {
+                                const embModelField = activeGroup.fields.find((f) => f.key === 'embeddingModel');
+                                const embModelId = embModelField
+                                  ? String(getFieldDraftValue('providers', embModelField) ?? '').trim()
+                                  : '';
+                                const pCat = getProviderCatalog(embProvider);
+                                const matchedModel = pCat?.embeddingModels.find((m) => m.id === embModelId);
+                                if (matchedModel?.dimensions?.length) {
+                                  const allowed = new Set<number>([0, ...matchedModel.dimensions]);
+                                  return field.options.filter((o) => allowed.has(Number(o.value)));
+                                }
+                              }
+                              return field.options;
+                            })();
+                            const effectiveHelp = (() => {
+                              if (activeGroup.kind === 'providers' && field.key === 'extractionModel' && extCatalog) {
+                                return extProvider === 'Bedrock'
+                                  ? 'Chọn mô hình / Cross-Region Inference Profile trên AWS Bedrock hoặc nhập ARN tùy chỉnh.'
+                                  : `Chọn mô hình xử lý từ ${extCatalog.portalLabel} hoặc chọn tùy chỉnh để nhập mã model mới.`;
+                              }
+                              if (activeGroup.kind === 'providers' && field.key === 'embeddingModel' && embCatalog) {
+                                return `Chọn mô hình Vector Embedding của ${embProvider} (hỗ trợ kết hợp độc lập với nhà cung cấp phân tích).`;
+                              }
+                              return field.help;
+                            })();
+
                             return (
                               <div
                                 key={field.key}
@@ -1316,12 +1660,226 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                       </span>
                                     )}
                                 </div>
-                                {field.help && (
+                                {effectiveHelp && (
                                   <p id={helpId} className="text-xs text-secondary-foreground">
-                                    {field.help}
+                                    {effectiveHelp}
                                   </p>
                                 )}
-                                {field.type === 'boolean' ? (
+                                {extCatalog && extCatalog.extractionModels.length > 0 ? (
+                                  (() => {
+                                    const inPreset = extCatalog.extractionModels.some(
+                                      (m) => m.id === currentStr,
+                                    );
+                                    const showCustom =
+                                      customModelInput.extraction || (!inPreset && currentStr.length > 0);
+                                    const regionField = activeGroup.fields.find(
+                                      (f) => f.key === 'extractionRegion',
+                                    );
+                                    const curRegion = regionField
+                                      ? String(getFieldDraftValue('providers', regionField) ?? '')
+                                      : '';
+                                    const customLabel =
+                                      extProvider === 'Bedrock'
+                                        ? 'Tùy chỉnh mã Model / Application Inference Profile ARN...'
+                                        : `Tùy chỉnh mã Model ${extProvider} khác...`;
+                                    const customPlaceholder =
+                                      extProvider === 'Bedrock'
+                                        ? 'arn:aws:bedrock:ap-southeast-1:123456789012:application-inference-profile/...'
+                                        : extProvider === 'Gemini'
+                                          ? 'VD: gemini-2.5-pro-preview-05-06'
+                                          : 'VD: gpt-4.1-2025-04-14 hoặc o3';
+                                    return (
+                                      <div className="grid gap-2">
+                                        <select
+                                          id={inputId}
+                                          className="kt-select"
+                                          value={
+                                            showCustom
+                                              ? '__custom__'
+                                              : inPreset
+                                                ? currentStr
+                                                : ''
+                                          }
+                                          disabled={isBusy}
+                                          aria-describedby={describedBy}
+                                          onChange={(e) => {
+                                            const picked = e.target.value;
+                                            if (picked === '__custom__') {
+                                              setCustomModelInput((prev) => ({
+                                                ...prev,
+                                                extraction: true,
+                                              }));
+                                              return;
+                                            }
+                                            if (picked === '') {
+                                              setCustomModelInput((prev) => ({
+                                                ...prev,
+                                                extraction: false,
+                                              }));
+                                              handleFieldChange(activeGroup.kind, field, '');
+                                              return;
+                                            }
+                                            const preset = extCatalog.extractionModels.find(
+                                              (m) => m.id === picked,
+                                            );
+                                            if (preset) {
+                                              applyExtractionPreset(extProvider, preset, curRegion);
+                                            }
+                                          }}
+                                        >
+                                          {!inPreset && !showCustom && (
+                                            <option value="">{`— Chọn mô hình ${extProvider} —`}</option>
+                                          )}
+                                          {extCatalog.extractionModels.map((m) => (
+                                            <option key={m.id} value={m.id}>
+                                              {`${m.label} — ${m.id}`}
+                                            </option>
+                                          ))}
+                                          <option value="__custom__">{customLabel}</option>
+                                        </select>
+                                        {showCustom && (
+                                          <input
+                                            name={`bt_cfg_custom_ext_${field.key}`}
+                                            type="text"
+                                            autoComplete="off"
+                                            data-lpignore="true"
+                                            data-1p-ignore="true"
+                                            data-form-type="other"
+                                            className="kt-input font-mono text-xs"
+                                            aria-label={`Mã Model ${extProvider} phân tích tùy chỉnh`}
+                                            placeholder={customPlaceholder}
+                                            value={currentStr}
+                                            disabled={isBusy}
+                                            onChange={(e) =>
+                                              handleFieldChange(
+                                                activeGroup.kind,
+                                                field,
+                                                e.target.value,
+                                              )
+                                            }
+                                          />
+                                        )}
+                                      </div>
+                                    );
+                                  })()
+                                ) : embCatalog && embCatalog.embeddingModels.length > 0 ? (
+                                  (() => {
+                                    const inPreset = embCatalog.embeddingModels.some(
+                                      (m) => m.id === currentStr,
+                                    );
+                                    const showCustom =
+                                      customModelInput.embedding || (!inPreset && currentStr.length > 0);
+                                    const regionField = activeGroup.fields.find(
+                                      (f) => f.key === 'embeddingRegion',
+                                    );
+                                    const curRegion = regionField
+                                      ? String(getFieldDraftValue('providers', regionField) ?? '')
+                                      : '';
+                                    const customPlaceholder =
+                                      embProvider === 'Bedrock'
+                                        ? 'amazon.titan-embed-text-v2:0'
+                                        : embProvider === 'Gemini'
+                                          ? 'gemini-embedding-001'
+                                          : 'text-embedding-3-small';
+                                    return (
+                                      <div className="grid gap-2">
+                                        <select
+                                          id={inputId}
+                                          className="kt-select"
+                                          value={
+                                            showCustom
+                                              ? '__custom__'
+                                              : inPreset
+                                                ? currentStr
+                                                : ''
+                                          }
+                                          disabled={isBusy}
+                                          aria-describedby={describedBy}
+                                          onChange={(e) => {
+                                            const picked = e.target.value;
+                                            if (picked === '__custom__') {
+                                              setCustomModelInput((prev) => ({
+                                                ...prev,
+                                                embedding: true,
+                                              }));
+                                              return;
+                                            }
+                                            if (picked === '') {
+                                              setCustomModelInput((prev) => ({
+                                                ...prev,
+                                                embedding: false,
+                                              }));
+                                              handleFieldChange(activeGroup.kind, field, '');
+                                              return;
+                                            }
+                                            const preset = embCatalog.embeddingModels.find(
+                                              (m) => m.id === picked,
+                                            );
+                                            if (preset) {
+                                              applyEmbeddingPreset(embProvider, preset, curRegion);
+                                            }
+                                          }}
+                                        >
+                                          <option value="">{`Không dùng Vector ${embProvider} riêng`}</option>
+                                          {embCatalog.embeddingModels.map((m) => (
+                                            <option key={m.id} value={m.id}>
+                                              {`${m.label} — ${m.id}`}
+                                            </option>
+                                          ))}
+                                          <option value="__custom__">
+                                            {`Tùy chỉnh mã Model Vector ${embProvider} khác...`}
+                                          </option>
+                                        </select>
+                                        {showCustom && (
+                                          <input
+                                            name={`bt_cfg_custom_emb_${field.key}`}
+                                            type="text"
+                                            autoComplete="off"
+                                            data-lpignore="true"
+                                            data-1p-ignore="true"
+                                            data-form-type="other"
+                                            className="kt-input font-mono text-xs"
+                                            aria-label={`Mã Model Vector ${embProvider} tùy chỉnh`}
+                                            placeholder={customPlaceholder}
+                                            value={currentStr}
+                                            disabled={isBusy}
+                                            onChange={(e) =>
+                                              handleFieldChange(
+                                                activeGroup.kind,
+                                                field,
+                                                e.target.value,
+                                              )
+                                            }
+                                          />
+                                        )}
+                                      </div>
+                                    );
+                                  })()
+                                ) : isBedrockRegionField && bedrockCatalog ? (
+                                  <select
+                                    id={inputId}
+                                    className="kt-select"
+                                    value={currentStr}
+                                    disabled={isBusy}
+                                    aria-describedby={describedBy}
+                                    onChange={(e) =>
+                                      handleFieldChange(activeGroup.kind, field, e.target.value)
+                                    }
+                                  >
+                                    <option value="">
+                                      {`Theo máy chủ (${bedrockCatalog.defaultRegion} / AWS_REGION)`}
+                                    </option>
+                                    {bedrockCatalog.regions.map((r) => (
+                                      <option key={r.id} value={r.id}>
+                                        {`${r.id} — ${r.label}`}
+                                      </option>
+                                    ))}
+                                    {currentStr &&
+                                      !bedrockCatalog.regions.some((r) => r.id === currentStr) && (
+                                        <option value={currentStr}>{currentStr}</option>
+                                      )}
+                                  </select>
+                                ) : field.type === 'boolean' ? (
                                   <div className="flex items-center gap-2.5 min-h-[38px] px-3 rounded-lg border border-border bg-muted/30">
                                     <input
                                       id={inputId}
@@ -1343,7 +1901,7 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                     </span>
                                   </div>
                                 ) : field.type === 'select' ||
-                                  (field.options && field.options.length > 0) ? (
+                                  (effectiveFieldOptions && effectiveFieldOptions.length > 0) ? (
                                   <select
                                     id={inputId}
                                     className="kt-select"
@@ -1358,7 +1916,7 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                       )
                                     }
                                   >
-                                    {(field.options ?? []).map((opt) => (
+                                    {(effectiveFieldOptions ?? []).map((opt) => (
                                       <option key={opt.value} value={opt.value}>
                                         {opt.label}
                                       </option>
@@ -1414,7 +1972,13 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                 ) : (
                                   <input
                                     id={inputId}
+                                    name={`bt_cfg_${activeGroup.kind}_${field.key}`}
                                     type="text"
+                                    autoComplete="off"
+                                    data-lpignore="true"
+                                    data-1p-ignore="true"
+                                    data-bwignore="true"
+                                    data-form-type="other"
                                     className="kt-input"
                                     value={String(currentVal ?? '')}
                                     disabled={isBusy}
@@ -1440,7 +2004,7 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                               </div>
                             );
                           })}
-                      </div>
+                      </form>
 
                       {activeGroup.kind === 'providers' && onProbeIntelligence && (
                         <LiveProbeCard
@@ -1491,19 +2055,11 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                           </button>
                           <button
                             type="button"
-                            className="kt-btn kt-btn-secondary"
-                            disabled={isBusy}
-                            onClick={() => handleFormActionClick('draft')}
-                          >
-                            Lưu nháp
-                          </button>
-                          <button
-                            type="button"
                             className="kt-btn kt-btn-primary"
                             disabled={isBusy}
                             onClick={() => handleFormActionClick('publish')}
                           >
-                            Xuất bản
+                            {pendingAction === 'publish' ? 'Đang lưu...' : 'Lưu cấu hình'}
                           </button>
                         </div>
                       </div>
@@ -1664,11 +2220,15 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                       </tr>
                     </thead>
                     <tbody>
-                      {activeGroup.fields.map((field) => {
+                      {activeGroup.fields
+                        .filter((field) => isProviderSpecificFieldVisible(activeGroup, field.key))
+                        .map((field) => {
                         if (field.type === 'secret') {
                           const configured = Boolean(field.value);
                           const allowIam = isBedrockSecretField(activeGroup, field.key);
-                          const rawMode: SecretMode = secretModes[field.key] ?? 'keep';
+                          const defaultSecretMode: SecretMode =
+                            allowIam && !configured ? 'iam' : 'keep';
+                          const rawMode: SecretMode = secretModes[field.key] ?? defaultSecretMode;
                           const mode: SecretMode = rawMode === 'iam' && !allowIam ? 'keep' : rawMode;
                           return (
                             <tr key={field.key}>

@@ -228,6 +228,9 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   width: var(--bt-sidebar-width);
   background-color: #13141c !important;
   color: #e2e8f0;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
   border: 0 !important;
   margin: 0 !important;
   top: 0 !important;
@@ -239,6 +242,35 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   position: sticky;
   z-index: 35;
   overflow: hidden;
+}
+
+.bt-v95-demo10 .bt-v95-sidebar::-webkit-scrollbar,
+.bt-v95-demo10 .bt-admin-nav::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.bt-v95-demo10 .bt-v95-sidebar::-webkit-scrollbar-track,
+.bt-v95-demo10 .bt-admin-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bt-v95-demo10 .bt-v95-sidebar::-webkit-scrollbar-thumb,
+.bt-v95-demo10 .bt-admin-nav::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.26);
+  border-radius: 999px;
+}
+
+.bt-v95-demo10 .bt-v95-sidebar::-webkit-scrollbar-thumb:hover,
+.bt-v95-demo10 .bt-admin-nav::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.48);
+}
+
+.bt-v95-demo10 .bt-v95-sidebar::-webkit-scrollbar-button,
+.bt-v95-demo10 .bt-admin-nav::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .bt-v95-demo10.bt-admin-shell--collapsed .bt-v95-sidebar {
@@ -435,7 +467,10 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 14px 12px 20px !important;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+  padding: 14px 12px 24px !important;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -707,18 +742,106 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   display: flex;
   flex-direction: column;
   overflow-x: clip;
+  scrollbar-width: thin;
 }
 
 .bt-v95-demo10 .bt-admin-main {
   flex: 1 1 auto;
   width: 100%;
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 20px 26px 20px !important;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 20px 28px 24px !important;
   display: flex;
   flex-direction: column;
   gap: 20px;
   min-width: 0;
+}
+
+/* Prevent programmatic route-change focus on H1 from painting a raw browser focus box */
+#bt-admin-page-heading:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Guard dark sidebar search against browser :-webkit-autofill light-blue background flash */
+#bt-admin-sidebar input.bt-admin-nav-search-input:-webkit-autofill,
+#bt-admin-sidebar input.bt-admin-nav-search-input:-webkit-autofill:hover,
+#bt-admin-sidebar input.bt-admin-nav-search-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #1b1d28 inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #f8fafc !important;
+  transition: background-color 99999s ease-out 0s;
+}
+
+/* Astryx Gate 3: Strict disabled control inertness (cursor + zero :hover shift) */
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell :is(button, input, select, textarea, .kt-btn):is(:disabled, [aria-disabled="true"]),
+.bt-admin-portal:not(#_v95u) :is(button, input, select, textarea, .kt-btn):is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed !important;
+  pointer-events: auto;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-outline:is(:disabled, [aria-disabled="true"]):hover,
+.bt-admin-portal:not(#_v95u) .kt-btn-outline:is(:disabled, [aria-disabled="true"]):hover {
+  background-color: var(--background) !important;
+  color: var(--secondary-foreground) !important;
+  border-color: var(--input) !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-ghost:is(:disabled, [aria-disabled="true"]),
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-ghost:is(:disabled, [aria-disabled="true"]):hover,
+.bt-admin-portal:not(#_v95u) .kt-btn-ghost:is(:disabled, [aria-disabled="true"]),
+.bt-admin-portal:not(#_v95u) .kt-btn-ghost:is(:disabled, [aria-disabled="true"]):hover {
+  background-color: transparent !important;
+  color: var(--muted-foreground) !important;
+  border-color: transparent !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-primary:is(:disabled, [aria-disabled="true"]):hover,
+.bt-admin-portal:not(#_v95u) .kt-btn-primary:is(:disabled, [aria-disabled="true"]):hover {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-secondary:is(:disabled, [aria-disabled="true"]):hover,
+.bt-admin-portal:not(#_v95u) .kt-btn-secondary:is(:disabled, [aria-disabled="true"]):hover {
+  background-color: var(--secondary) !important;
+  color: var(--secondary-foreground) !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-destructive:is(:disabled, [aria-disabled="true"]):hover,
+.bt-admin-portal:not(#_v95u) .kt-btn-destructive:is(:disabled, [aria-disabled="true"]):hover {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+/* Astryx Gate 2: WCAG AA >= 4.5:1 Contrast in Dark Mode & Destructive Solid Buttons */
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-destructive:not(.kt-btn-outline):not(.kt-btn-ghost),
+.bt-admin-portal:not(#_v95u) .kt-btn-destructive:not(.kt-btn-outline):not(.kt-btn-ghost) {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell .kt-btn-destructive:not(.kt-btn-outline):not(.kt-btn-ghost):not(:disabled):not([aria-disabled="true"]):hover,
+.bt-admin-portal:not(#_v95u) .kt-btn-destructive:not(.kt-btn-outline):not(.kt-btn-ghost):not(:disabled):not([aria-disabled="true"]):hover {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell:is(.dark, [data-theme="dark"]) :is(.text-primary, .kt-tab-toggle.active, a.hover\:text-primary:hover),
+.bt-admin-portal:is(.dark, [data-theme="dark"]):not(#_v95u) :is(.text-primary, .kt-tab-toggle.active, a.hover\:text-primary:hover) {
+  color: #60a5fa !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell:is(.dark, [data-theme="dark"]) .kt-tab-toggle.active {
+  border-color: #60a5fa !important;
+}
+
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell:is(.dark, [data-theme="dark"]) .bt-v95-inset-frame,
+:is(#main, body):not(#_v95c):not(#_v95u) .bt-admin-shell:is(.dark, [data-theme="dark"]) .kt-scrollable-x-auto {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
 }
 
 /* Radix Dropdown Portal Styling (Metronic v9.5 kt-dropdown) */
@@ -835,6 +958,18 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   }
 }
 
+/* Compact square icon-only utility buttons inside Admin shared panels */
+:is(#main, body) .bt-admin-shell .bt-icon-action-btn {
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
 @media (max-width: 640px) {
   .bt-admin-mobile-trigger-label {
     display: none;
@@ -844,8 +979,13 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   #bt-admin-sidebar .bt-v95-outline-link,
   #bt-admin-sidebar .bt-v95-quick-cta,
   #bt-admin-sidebar .bt-v95-user-btn,
-  #bt-admin-sidebar .bt-v95-rail-icon-btn {
+  #bt-admin-sidebar .bt-v95-rail-icon-btn,
+  :is(#main, body) .bt-admin-shell .kt-btn-icon,
+  :is(#main, body) .bt-admin-shell .bt-icon-action-btn {
     min-height: 44px !important;
+    min-width: 44px !important;
+    width: 44px !important;
+    height: 44px !important;
   }
 }
 
@@ -1014,3 +1154,66 @@ html[data-v95-icons="ready"] .bt-v95-demo10 .bt-v95-fallback-svg {
   gap: 8px;
 }
 
+
+
+/* Skeleton + Shimmer + 240ms Smooth Fade-In inside Admin React Island */
+@keyframes bt-v95-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes bt-v95-fade-in {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.bt-admin-shell .bt-skel-block,
+.bt-configuration-center .bt-skel-block,
+.bt-recovery-operations .bt-skel-block {
+  position: relative;
+  overflow: hidden;
+  background-color: #e6ecf5;
+}
+
+.bt-admin-shell.dark .bt-skel-block,
+.bt-admin-shell[data-theme="dark"] .bt-skel-block,
+.bt-configuration-center.dark .bt-skel-block,
+.bt-configuration-center[data-theme="dark"] .bt-skel-block,
+.bt-recovery-operations.dark .bt-skel-block,
+.bt-recovery-operations[data-theme="dark"] .bt-skel-block {
+  background-color: #24283b;
+}
+
+.bt-admin-shell .bt-skel-block::after,
+.bt-configuration-center .bt-skel-block::after,
+.bt-recovery-operations .bt-skel-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%);
+  animation: bt-v95-shimmer 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+.bt-admin-shell.dark .bt-skel-block::after,
+.bt-admin-shell[data-theme="dark"] .bt-skel-block::after,
+.bt-configuration-center.dark .bt-skel-block::after,
+.bt-configuration-center[data-theme="dark"] .bt-skel-block::after,
+.bt-recovery-operations.dark .bt-skel-block::after,
+.bt-recovery-operations[data-theme="dark"] .bt-skel-block::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.085) 50%, transparent 100%);
+}
+
+.bt-v95-fade-in {
+  animation: bt-v95-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-admin-shell .bt-skel-block::after,
+  .bt-configuration-center .bt-skel-block::after,
+  .bt-recovery-operations .bt-skel-block::after,
+  .bt-v95-fade-in {
+    animation: none !important;
+  }
+}

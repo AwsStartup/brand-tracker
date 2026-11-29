@@ -11,6 +11,7 @@ import type {
   RecoveryCounts,
   RecoveryOperationsProps,
 } from './recovery-contracts';
+import { RecoveryBodySkeleton } from '../shell/SkeletonUI';
 
 type CountKey = keyof RecoveryCounts;
 
@@ -349,14 +350,15 @@ export function RecoveryOperations(
           <button
             ref={refreshButtonRef}
             type="button"
-            className="kt-btn kt-btn-outline bg-background"
+            className="kt-btn kt-btn-icon kt-btn-outline bg-background"
+            aria-label="Làm mới số liệu"
+            title="Làm mới số liệu"
             disabled={isBusy}
             onClick={() => {
               void triggerRefresh('refresh');
             }}
           >
-            <IconRefresh size={14} className={isBusy ? 'bt-admin-icon-spin' : undefined} />
-            <span>Làm mới số liệu</span>
+            <IconRefresh size={15} aria-hidden="true" className={isBusy ? 'bt-admin-icon-spin' : undefined} />
           </button>
           <button
             type="button"
@@ -425,14 +427,7 @@ export function RecoveryOperations(
 
         {snapshot === null ? (
           isBusy ? (
-            <div aria-hidden="true" data-testid="recovery-loading-skeleton" className="grid gap-4">
-              <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-                {SUMMARY_CARDS.map((card) => (
-                  <div key={card.key} className="h-24 rounded-xl bg-muted animate-pulse" />
-                ))}
-              </div>
-              <div className="h-28 rounded-xl bg-muted animate-pulse" />
-            </div>
+            <RecoveryBodySkeleton />
           ) : (
             <div className="rounded-xl border border-dashed border-input p-6 text-center text-sm text-secondary-foreground">
               Chưa có bản ghi trạng thái khôi phục nào được nạp. Nhấn{' '}
@@ -440,7 +435,7 @@ export function RecoveryOperations(
             </div>
           )
         ) : (
-          <>
+          <div className="grid gap-6 bt-v95-fade-in">
             {/* R01: Six Summary Cards (account/billing/enterprise.html dashed stat tiles) */}
             <section aria-label="Tổng quan sáu chỉ số khôi phục chính" className="grid gap-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
@@ -674,7 +669,7 @@ export function RecoveryOperations(
                 <li>Trạng thái Lưu một phần nghĩa là đã lưu được một phần bình luận trước khi nguồn chặn hoặc chạm giới hạn.</li>
               </ul>
             </details>
-          </>
+          </div>
         )}
       </div>
     </section>

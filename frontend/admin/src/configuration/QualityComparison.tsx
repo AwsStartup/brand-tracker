@@ -461,12 +461,6 @@ export function QualityComparison(props: QualityComparisonProps) {
             </p>
           </div>
         </div>
-        <span
-          data-slot="badge"
-          className="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary"
-        >
-          Phiên bản cấu hình #{revision}
-        </span>
       </header>
 
       <div
@@ -651,7 +645,7 @@ export function QualityComparison(props: QualityComparisonProps) {
             </div>
 
             <p className="text-xs text-secondary-foreground">
-              Phiên bản #{activeResult.revision} · Quy tắc chưa được kiểm định · Mã hiện tại:{' '}
+              Quy tắc chưa được kiểm định · Mã hiện tại:{' '}
               {activeResult.currentHash || '—'} · Mã thử nghiệm: {activeResult.candidateHash || '—'}
             </p>
 

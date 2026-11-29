@@ -155,8 +155,11 @@ const withStaticUI = require('./static-ui-server.cjs');
 
       await page.waitForFunction(() => location.pathname === '/admin/system-config');
       assert.equal(await page.evaluate(() => location.hash), '');
+      assert.equal(await page.locator('#crawl-vault-center').count(), 0, 'CrawlVaultCenter is NOT duplicated on /admin/system-config');
 
-      // 3. Metronic Crawl Vault renders free-tier quota meters and frozen-session status.
+      // 3. Metronic Crawl Vault lives exclusively on /admin/collection; Billing Gateways live exclusively on /admin/plans.
+      await page.evaluate(() => BrandTrackerAdmin.navigate('collection'));
+      await page.waitForFunction(() => location.pathname === '/admin/collection');
       await page.getByText('Cổng API Free Trial & Kho Phiên Playwright/Cookie', { exact: true }).waitFor();
       await page.getByText('YouTube Data API v3', { exact: true }).waitFor();
       await page.getByText('Serper.dev Google Search API', { exact: true }).waitFor();
@@ -164,9 +167,10 @@ const withStaticUI = require('./static-ui-server.cjs');
       await page.getByRole('tab', { name: /Kho Cookie & Playwright/ }).click();
       await page.getByText('Đã đóng băng an toàn', { exact: true }).waitFor();
       await page.getByText('NativeSearchChallenge', { exact: false }).waitFor();
-      await page.getByRole('tab', { name: /Thanh toán SePay & VNPay/ }).click();
-      await page.getByText('Chuyển khoản tự động SePay + VietQR', { exact: true }).waitFor();
-      await page.getByText('Cổng Thanh toán VNPay (Sandbox / Production)', { exact: true }).waitFor();
+
+      await page.evaluate(() => BrandTrackerAdmin.navigate('plans'));
+      await page.waitForFunction(() => location.pathname === '/admin/plans');
+      await page.locator('#admin-billing-gateways-panel').waitFor({ state: 'visible' });
 
       assert.deepEqual(errors, []);
       console.log('PASS Clean URLs (/checkout/:id, /admin/system-config), Ctrl+K Command Palette, Dual SePay VietQR + VNPay Sandbox, and React 19 Crawl Vault UI');

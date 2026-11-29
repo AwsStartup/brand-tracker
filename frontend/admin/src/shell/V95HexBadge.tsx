@@ -44,6 +44,7 @@ export function V95HexBadge({
   const palette = TONE_CLASSES[tone];
   const sizeCls = size === 'md' ? 'size-[44px]' : 'size-[50px]';
   const iconSizeCls = size === 'md' ? 'text-lg' : 'text-xl';
+  const normalizedIcon = iconClass.replace(/^ki-(?:filled|duotone|outline|solid)\s+/, '').trim();
 
   return (
     <div className={`relative ${sizeCls} shrink-0`} aria-hidden="true">
@@ -64,7 +65,7 @@ export function V95HexBadge({
         />
       </svg>
       <div className={`absolute inset-0 flex items-center justify-center ${palette.icon}`}>
-        <i className={`ki-filled ${iconClass} ${iconSizeCls}`} />
+        <i className={`ki-filled ${normalizedIcon} ${iconSizeCls}`} />
       </div>
     </div>
   );

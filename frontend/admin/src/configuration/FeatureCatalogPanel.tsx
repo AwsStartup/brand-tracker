@@ -20,7 +20,7 @@ import type {
   FeatureCatalogUpdateInput,
   FeatureModePolicy,
 } from './configuration-contracts';
-import { V95HexBadge } from './V95HexBadge';
+import { V95HexBadge } from '../shell/V95HexBadge';
 
 export interface FeatureCatalogPanelProps {
   catalog: AdminFeatureCatalogPayload;
@@ -205,10 +205,10 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
       });
       syncFromServer(updated);
       setLocalNotice(
-        `Đã xuất bản Danh mục Tính năng phiên bản #${updated.revision} (Chính: ${updated.summary.coreCount} · Nâng cao: ${updated.summary.advancedCount} · Đang tắt: ${updated.summary.disabledCount}). Áp dụng tức thì cho Web Product.`,
+        `Đã lưu Danh mục Tính năng (Chính: ${updated.summary.coreCount} · Nâng cao: ${updated.summary.advancedCount} · Đang tắt: ${updated.summary.disabledCount}). Áp dụng tức thì cho Web Product.`,
       );
     } catch (err) {
-      const msg = err instanceof Error && err.message ? err.message : 'Chưa thể xuất bản danh mục tính năng.';
+      const msg = err instanceof Error && err.message ? err.message : 'Chưa thể lưu danh mục tính năng.';
       setLocalError(msg);
       if (msg.includes('409') || msg.toLowerCase().includes('thay đổi ở phiên khác')) {
         setIsConflict(true);
@@ -238,7 +238,7 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
         const updated = await onReset(catalog.revision);
         syncFromServer(updated);
         setLocalNotice(
-          `Đã khôi phục mặc định 23 tính năng & chính sách Cơ bản (Phiên bản #${updated.revision}).`,
+          'Đã khôi phục mặc định 23 tính năng & chính sách Cơ bản.',
         );
       } else {
         const updated = await onRollback(catalog.revision, currentDialog.row.revision);
@@ -290,12 +290,6 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
                   <h3 className="text-sm font-bold text-mono">
                     Quản trị Phân tầng Cơ bản / Nâng cao &amp; Ẩn/Hiện Tính năng
                   </h3>
-                  <span
-                    data-slot="badge"
-                    className="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary tabular-nums"
-                  >
-                    Phiên bản #{catalog.revision}
-                  </span>
                   {totalDirtyChanges > 0 && (
                     <span
                       data-slot="badge"
@@ -306,7 +300,7 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
                   )}
                 </div>
                 <p className="text-xs text-secondary-foreground">
-                  Điều chỉnh tức thì những tính năng nào hiển thị ở chế độ Cơ bản (Core), Nâng cao (Advanced) hoặc tắt hoàn toàn trên toàn Web Product.
+                  Gạt công tắc bật/tắt hoặc chọn chế độ hiển thị Cơ bản / Nâng cao rồi bấm Lưu cài đặt để áp dụng ngay cho Web Product.
                 </p>
               </div>
             </div>
@@ -330,7 +324,7 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
                 onClick={() => void handleSave()}
               >
                 <IconSave size={14} aria-hidden />
-                <span>{pendingOp === 'save' ? 'Đang xuất bản...' : 'Lưu & Xuất bản'}</span>
+                <span>{pendingOp === 'save' ? 'Đang lưu...' : 'Lưu cài đặt'}</span>
               </button>
             </div>
           </div>
@@ -504,61 +498,45 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
           </div>
         </section>
 
-        {/* 5. Metronic v9.5 Sub-tabs (Danh mục tính năng vs Lịch sử phiên bản) */}
-        <div
-          role="tablist"
-          aria-label="Phân mục quản trị danh mục tính năng"
-          className="kt-tabs kt-tabs-line border-b border-border gap-5"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'catalog'}
-            className={`kt-tab-toggle py-3 text-sm font-semibold cursor-pointer ${
-              activeTab === 'catalog' ? 'active text-primary' : 'text-secondary-foreground'
-            }`}
-            onClick={() => setActiveTab('catalog')}
-          >
-            Danh mục {liveSummary.total} tính năng ({sectionsOrdered.length} nhóm)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'history'}
-            className={`kt-tab-toggle py-3 text-sm font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
-              activeTab === 'history' ? 'active text-primary' : 'text-secondary-foreground'
-            }`}
-            onClick={() => setActiveTab('history')}
-          >
-            <IconHistory size={14} aria-hidden />
-            <span>Lịch sử xuất bản &amp; Hoàn tác ({catalog.history?.length || 0})</span>
-          </button>
-        </div>
-
-        {activeTab === 'catalog' ? (
+        {/* 5. Feature Catalog Grid */}
+        {true ? (
           <div className="grid gap-4">
             {/* Search & Filter Toolbar */}
             <div className="flex items-center justify-between flex-wrap gap-3">
-              <label className="kt-input w-full sm:w-72">
-                <IconSearch size={14} aria-hidden className="text-muted-foreground shrink-0" />
-                <input
-                  type="search"
-                  aria-label="Tìm tính năng theo tên hoặc mã"
-                  placeholder="Tìm tên tính năng, mã key, route..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    className="kt-btn kt-btn-xs kt-btn-icon kt-btn-ghost -me-1"
-                    aria-label="Xóa từ khóa lọc"
-                    onClick={() => setSearchQuery('')}
-                  >
-                    <IconX size={13} aria-hidden />
-                  </button>
-                )}
-              </label>
+              <form
+                role="search"
+                autoComplete="off"
+                onSubmit={(e) => e.preventDefault()}
+                className="w-full sm:w-72"
+              >
+                <label className="kt-input w-full">
+                  <IconSearch size={14} aria-hidden className="text-muted-foreground shrink-0" />
+                  <input
+                    name="bt_feature_catalog_search"
+                    type="search"
+                    autoComplete="off"
+                    spellCheck={false}
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
+                    aria-label="Tìm tính năng theo tên hoặc mã"
+                    placeholder="Tìm tên tính năng, mã key, route..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="kt-btn kt-btn-xs kt-btn-icon kt-btn-ghost -me-1"
+                      aria-label="Xóa từ khóa lọc"
+                      onClick={() => setSearchQuery('')}
+                    >
+                      <IconX size={13} aria-hidden />
+                    </button>
+                  )}
+                </label>
+              </form>
 
               <div className="flex items-center flex-wrap gap-1.5" role="group" aria-label="Lọc theo phân tầng">
                 {([
@@ -871,8 +849,8 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
       <div className="kt-card-footer justify-between flex-wrap gap-3">
         <div className="text-xs text-secondary-foreground tabular-nums">
           {totalDirtyChanges > 0
-            ? `Đang có ${totalDirtyChanges} thay đổi chưa xuất bản (Cơ sở kiểm soát xung đột: expectedRevision = ${catalog.revision}).`
-            : `Đã đồng bộ phiên bản #${catalog.revision} · Cơ bản hiển thị ${liveSummary.visibleInBasicCount}/${liveSummary.total} tính năng.`}
+            ? `Đang có ${totalDirtyChanges} thay đổi chưa lưu.`
+            : `Đã đồng bộ · Cơ bản hiển thị ${liveSummary.visibleInBasicCount}/${liveSummary.total} tính năng.`}
         </div>
         <div className="flex items-center flex-wrap gap-2">
           {totalDirtyChanges > 0 && (
@@ -882,7 +860,7 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
               disabled={isBusy}
               onClick={() => syncFromServer(catalog)}
             >
-              Hủy thay đổi nháp
+              Đặt lại thay đổi
             </button>
           )}
           <button
@@ -904,7 +882,7 @@ export function FeatureCatalogPanel(props: FeatureCatalogPanelProps): React.Reac
             onClick={() => void handleSave()}
           >
             <IconSave size={14} aria-hidden />
-            <span>{pendingOp === 'save' ? 'Đang xuất bản...' : 'Lưu & Xuất bản'}</span>
+            <span>{pendingOp === 'save' ? 'Đang lưu...' : 'Lưu cài đặt'}</span>
           </button>
         </div>
       </div>
