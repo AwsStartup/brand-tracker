@@ -44,6 +44,7 @@ public static class BusinessEndpoints
         app.MapPost("/api/account/reset",async(ResetInput input,AccountService accounts,CancellationToken ct)=>{await accounts.Reset(input,ct);return Results.NoContent();}).RequireRateLimiting("accounts");
         app.MapGet("/api/billing/plans",async(ProblemDbContext db,BillingGatewayConfiguration billingCfg,CancellationToken ct)=>{var (o,vnpay)=billingCfg.Resolve();return new
         {plans=await db.BusinessPlans.AsNoTracking().Where(x=>x.Published).OrderBy(x=>x.PriceVnd).ToListAsync(ct),freeSearchLimit=o.FreeSearchLimit,checkoutEnabled=o.CheckoutEnabled&&(o.PaymentReady||vnpay.Ready),
+            freeCouponCheckoutEnabled=o.CheckoutEnabled,
             sepayEnabled=o.PaymentReady,vnpayEnabled=vnpay.Ready,
             billingMode=vnpay.Ready&&o.PaymentReady?"sepay-vietqr-and-vnpay":vnpay.Ready?"vnpay-gateway":"prepaid-bank-transfer",
             renewal="manual-purchase-auto-activation",proposals=CommercialService.Proposals,businessProposal=CommercialService.BusinessTeamProposal};});

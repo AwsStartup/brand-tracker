@@ -82,7 +82,7 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
     }
     public async Task<BusinessOrder> CreateOrder(Guid userId,Guid planId,CancellationToken ct,string? discountCode=null)
     {
-        if(!CheckoutReady)throw new BusinessException(503,"Thanh toán chưa mở. Vui lòng quay lại sau.");
+        if(!options.CheckoutEnabled)throw new BusinessException(503,"Thanh toán chưa mở. Vui lòng quay lại sau.");
         await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);await Lock("business-billing",ct);
         var user=await db.BusinessUsers.SingleAsync(x=>x.Id==userId,ct);
         if(user.Disabled)throw new BusinessException(403,"Tài khoản đã bị khóa.");
@@ -95,13 +95,24 @@ public sealed class BusinessService(ProblemDbContext db, BusinessOptions options
             throw new BusinessException(409,"Hãy chờ gói hiện tại hết hạn trước khi đổi sang gói khác.");
         var pending=await db.BusinessOrders.SingleOrDefaultAsync(x=>x.UserId==userId&&x.State=="Pending"&&x.ExpiresUtc>now,ct);
         discountCode=CommercialService.NormalizeCode(discountCode);
-        if(pending!=null) {if(pending.OrderKind!="Subscription"||pending.PlanId!=planId||pending.DiscountCode!=discountCode)throw new BusinessException(409,"Bạn đang có đơn chờ thanh toán. Hãy tiếp tục đơn đó hoặc hủy trước khi đổi gói / mã ưu đãi.");await tx.CommitAsync(ct);return pending;}
+        if(pending!=null) {if(pending.OrderKind!="Subscription"||pending.PlanId!=planId||pending.DiscountCode!=discountCode)throw new BusinessException(409,"Bạn đang có đơn chờ thanh toán. Hãy tiếp tục đơn đó hoặc hủy trước khi đổi gói / mã ưu đãi.");if(pending.AmountVnd>0&&!CheckoutReady)throw new BusinessException(503,"Thanh toán chưa mở. Vui lòng quay lại sau.");await tx.CommitAsync(ct);return pending;}
         var price=await new CommercialService(db).Quote(userId,planId,discountCode,ct);
+        if(price.AmountVnd>0&&!CheckoutReady)throw new BusinessException(503,"Thanh toán chưa mở. Vui lòng quay lại sau.");
         var order=new BusinessOrder{UserId=userId,WorkspaceId=ownedWs?.Id,PlanId=plan.Id,OrderKind="Subscription",SeatsCount=Math.Max(1,plan.IncludedSeats),
             PlanName=plan.Name,AmountVnd=price.AmountVnd,ListPriceVnd=price.ListPriceVnd,DiscountVnd=price.DiscountVnd,DiscountId=price.DiscountId,DiscountCode=price.DiscountCode,DurationDays=plan.DurationDays,SearchLimit=plan.SearchLimit,
             ExpiresUtc=now.AddHours(Math.Clamp(options.OrderExpiryHours>0?options.OrderExpiryHours:24,1,168)),
             Code="PR"+Convert.ToHexString(RandomNumberGenerator.GetBytes(5))};
         if(price.DiscountEndsUtc is {} end&&end<order.ExpiresUtc)order.ExpiresUtc=end;
+        if(price.AmountVnd==0)
+        {
+            var existingSubs=await db.BusinessOrders.Where(x=>x.UserId==userId&&x.OrderKind=="Subscription"&&x.State=="Paid"&&x.EndsUtc>now).ToListAsync(ct);
+            ActivateOrderWindow(order,existingSubs,now);
+            order.ResolutionNote=$"Kích hoạt miễn phí 100% qua mã ưu đãi {order.DiscountCode}";
+            db.BusinessOrders.Add(order);Audit(userId,"OrderActivatedByDiscount",order.Code,$"100% discount {order.DiscountCode}");
+            await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
+            events?.Publish(order.UserId,"account","plans","orders","team");
+            return order;
+        }
         db.BusinessOrders.Add(order);Audit(userId,"OrderCreated",order.Code);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return order;
     }
     public async Task<SeatQuote> QuoteSeats(Guid userId, int seatsToAdd, CancellationToken ct)

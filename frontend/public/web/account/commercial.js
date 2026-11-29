@@ -6,6 +6,7 @@ async function reviewPurchase(initialPlan, catalog) {
   const paidPlans = rawList.filter((x) => x && x.id && x.id !== "free");
   const reservedPlanId = catalog?.reservedPlanId || subscriptionState?.reservedPlanId || null;
   const checkoutEnabled = catalog ? Boolean(catalog.checkoutEnabled) : true;
+  const freeCouponCheckoutEnabled = catalog ? Boolean(catalog.freeCouponCheckoutEnabled ?? catalog.checkoutEnabled) : true;
   const sepayReady = catalog ? Boolean(catalog.sepayEnabled) : true;
   const vnpayReady = catalog ? Boolean(catalog.vnpayEnabled) : false;
   let selectedPlan = paidPlans.find((x) => x.id === initialPlan?.id) || initialPlan;
@@ -78,7 +79,9 @@ async function reviewPurchase(initialPlan, catalog) {
         }
       };
     }
-    if (!checkoutEnabled) {
+    const isFreeOrder = Boolean(quote && quote.amountVnd === 0);
+    const canConfirm = isFreeOrder ? freeCouponCheckoutEnabled : checkoutEnabled;
+    if (!canConfirm) {
       return {
         title: "Cổng thanh toán chưa kích hoạt",
         disabled: true,
@@ -86,9 +89,9 @@ async function reviewPurchase(initialPlan, catalog) {
         }
       };
     }
-    const useVnPay = paymentMethod === "vnpay" && vnpayReady;
+    const useVnPay = !isFreeOrder && paymentMethod === "vnpay" && vnpayReady;
     return {
-      title: useVnPay ? "Thanh toán qua VNPay →" : "Tạo đơn chuyển khoản",
+      title: isFreeOrder ? "Kích hoạt gói miễn phí (0 đ)" : useVnPay ? "Thanh toán qua VNPay →" : "Tạo đơn chuyển khoản",
       disabled: !quote || submitting || checking,
       run: () => perform(confirmOrder)
     };
@@ -119,6 +122,7 @@ async function reviewPurchase(initialPlan, catalog) {
         plans: buildPlanChoices(),
         isSignedIn: isSignedIn(),
         checkoutEnabled,
+        isFreeOrder: Boolean(quote && quote.amountVnd === 0),
         sepayReady,
         vnpayReady,
         paymentMethod,
@@ -194,14 +198,16 @@ async function reviewPurchase(initialPlan, catalog) {
       showPage("sign-in");
       return;
     }
-    if (!checkoutEnabled) throw Error("Cổng thanh toán chưa được quản trị viên kích hoạt.");
+    const isFreeOrder = Boolean(quote && quote.amountVnd === 0);
+    const canConfirm = isFreeOrder ? freeCouponCheckoutEnabled : checkoutEnabled;
+    if (!canConfirm) throw Error("Cổng thanh toán chưa được quản trị viên kích hoạt.");
     if (!quote) throw Error("Hãy kiểm tra lại giá trước khi tạo đơn.");
     submitting = true;
     renderDraft();
     try {
       const data = await api("/api/billing/orders", "POST", { planId: selectedPlan.id, discountCode: quote.discountCode });
       if (!isActive()) return;
-      if (paymentMethod === "vnpay" && vnpayReady && data?.order?.id) {
+      if (data?.order?.state !== "Paid" && paymentMethod === "vnpay" && vnpayReady && data?.order?.id) {
         try {
           const vp = await api("/api/billing/orders/" + data.order.id + "/vnpay", "POST", {});
           if (vp?.paymentUrl) {
@@ -213,6 +219,9 @@ async function reviewPurchase(initialPlan, catalog) {
       }
       renderCheckout(data);
       await refreshAccount();
+      if (data?.order?.state === "Paid") {
+        await Promise.allSettled([loadPlans(), loadMyOrders()]);
+      }
     } finally {
       submitting = false;
       renderDraft();

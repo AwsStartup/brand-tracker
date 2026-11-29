@@ -103,6 +103,8 @@ public sealed class VnPayService(ProblemDbContext db, VnPayOptions options, AppE
         var nowUtc = DateTime.UtcNow;
         if (order.State != "Pending" || order.ExpiresUtc <= nowUtc)
             throw new BusinessException(409, "Đơn hàng không còn trong trạng thái chờ thanh toán.");
+        if (order.AmountVnd <= 0)
+            throw new BusinessException(409, "Đơn hàng miễn phí 0đ không cần thanh toán qua cổng VNPay.");
 
         var suffix = Convert.ToHexString(RandomNumberGenerator.GetBytes(3));
         var txnRef = $"{order.Code}-{suffix}";

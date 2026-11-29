@@ -3861,72 +3861,92 @@
       couponBlock.appendChild(totals);
       summaryPane.appendChild(couponBlock);
 
-      // 3. Payment Method Selection (SePay VietQR & VNPay)
+      // 3. Payment Method Selection (SePay VietQR & VNPay) or 100%-Discount Instant Free Activation
       const payBlock = el('div', 'bt-upgrade-divider-top pt-4 d-grid gap-3');
-      payBlock.appendChild(el('div', 'fw-bold fs-7', 'Phương thức thanh toán'));
-      const payGrid = el('div', 'bt-pay-method-grid');
-      const methods = [
-        {
-          id: 'sepay',
-          title: 'Chuyển khoản VietQR',
-          sub: 'SePay xác nhận tự động trong vài giây',
-          icon: 'scan-barcode',
-          paths: 8,
-          ready: Boolean(quote.sepayReady),
-          badge: quote.sepayReady ? 'Tự động' : 'Chưa bật'
-        },
-        {
-          id: 'vnpay',
-          title: 'Cổng thanh toán VNPay',
-          sub: 'Thẻ ATM, QR Pay hoặc ví trực tuyến',
-          icon: 'wallet',
-          paths: 4,
-          ready: Boolean(quote.vnpayReady),
-          badge: quote.vnpayReady ? 'Trực tuyến' : 'Chưa bật'
+      if (quote.isFreeOrder) {
+        payBlock.appendChild(el('div', 'fw-bold fs-7', 'Kích hoạt miễn phí'));
+        const okFree = !quote.confirm?.disabled;
+        const notice = el(
+          'div',
+          `notice d-flex ${okFree ? 'bg-light-success border-success' : 'bg-light-warning border-warning'} rounded border border-dashed p-3 align-items-start gap-3`
+        );
+        const icWrap = el('span', 'flex-shrink-0 d-inline-flex mt-1');
+        icWrap.setAttribute('aria-hidden', 'true');
+        icWrap.innerHTML = okFree
+          ? kiHtml('check-circle', 'fs-2 text-success', 2)
+          : kiHtml('information-5', 'fs-2 text-warning', 3);
+        const body = el('div', 'fs-8 fw-semibold');
+        body.textContent = okFree
+          ? 'Ưu đãi giảm 100% — Gói dịch vụ sẽ được kích hoạt ngay với chi phí 0 đ mà không cần chuyển khoản hay qua cổng thanh toán.'
+          : 'Checkout đang được quản trị viên tạm đóng.';
+        notice.append(icWrap, body);
+        payBlock.appendChild(notice);
+      } else {
+        payBlock.appendChild(el('div', 'fw-bold fs-7', 'Phương thức thanh toán'));
+        const payGrid = el('div', 'bt-pay-method-grid');
+        const methods = [
+          {
+            id: 'sepay',
+            title: 'Chuyển khoản VietQR',
+            sub: 'SePay xác nhận tự động trong vài giây',
+            icon: 'scan-barcode',
+            paths: 8,
+            ready: Boolean(quote.sepayReady),
+            badge: quote.sepayReady ? 'Tự động' : 'Chưa bật'
+          },
+          {
+            id: 'vnpay',
+            title: 'Cổng thanh toán VNPay',
+            sub: 'Thẻ ATM, QR Pay hoặc ví trực tuyến',
+            icon: 'wallet',
+            paths: 4,
+            ready: Boolean(quote.vnpayReady),
+            badge: quote.vnpayReady ? 'Trực tuyến' : 'Chưa bật'
+          }
+        ];
+        for (const m of methods) {
+          const selected = quote.paymentMethod === m.id && (m.ready || (!quote.sepayReady && !quote.vnpayReady && m.id === 'sepay'));
+          const mCard = el(
+            'label',
+            `bt-pay-method-card d-flex align-items-start gap-3 p-3 rounded border${selected ? ' is-selected' : ''}${!m.ready ? ' is-unavailable' : ''}`
+          );
+          const rWrap = el('div', 'form-check form-check-custom form-check-solid form-check-sm mt-1 flex-shrink-0');
+          const rInp = el('input', 'form-check-input') as HTMLInputElement;
+          rInp.type = 'radio';
+          rInp.name = 'bt_upgrade_payment_method';
+          rInp.value = m.id;
+          rInp.checked = selected;
+          rInp.disabled = Boolean(!m.ready || quote.submitting);
+          rInp.onchange = () => {
+            if (rInp.checked) quote.selectPaymentMethod?.(m.id);
+          };
+          rWrap.appendChild(rInp);
+
+          const icSpan = el('span', 'symbol symbol-35px flex-shrink-0');
+          icSpan.setAttribute('aria-hidden', 'true');
+          icSpan.innerHTML = `<span class="symbol-label ${m.ready ? 'bg-light-primary text-primary' : 'bg-light text-muted'}">${kiHtml(m.icon, `fs-3 ${m.ready ? 'text-primary' : 'text-muted'}`, m.paths)}</span>`;
+
+          const mCopy = el('div', 'min-w-0 flex-grow-1');
+          const mTop = el('div', 'd-flex align-items-center justify-content-between gap-2 flex-wrap');
+          mTop.append(
+            el('span', 'fw-bold fs-7', m.title),
+            el('span', `badge ${m.ready ? 'badge-light-success' : 'badge-light'} fs-8 fw-bold`, m.badge)
+          );
+          mCopy.append(mTop, el('div', 'text-muted fs-8 mt-1', m.sub));
+          mCard.append(rWrap, icSpan, mCopy);
+          payGrid.appendChild(mCard);
         }
-      ];
-      for (const m of methods) {
-        const selected = quote.paymentMethod === m.id && (m.ready || (!quote.sepayReady && !quote.vnpayReady && m.id === 'sepay'));
-        const mCard = el(
-          'label',
-          `bt-pay-method-card d-flex align-items-start gap-3 p-3 rounded border${selected ? ' is-selected' : ''}${!m.ready ? ' is-unavailable' : ''}`
-        );
-        const rWrap = el('div', 'form-check form-check-custom form-check-solid form-check-sm mt-1 flex-shrink-0');
-        const rInp = el('input', 'form-check-input') as HTMLInputElement;
-        rInp.type = 'radio';
-        rInp.name = 'bt_upgrade_payment_method';
-        rInp.value = m.id;
-        rInp.checked = selected;
-        rInp.disabled = Boolean(!m.ready || quote.submitting);
-        rInp.onchange = () => {
-          if (rInp.checked) quote.selectPaymentMethod?.(m.id);
-        };
-        rWrap.appendChild(rInp);
+        payBlock.appendChild(payGrid);
 
-        const icSpan = el('span', 'symbol symbol-35px flex-shrink-0');
-        icSpan.setAttribute('aria-hidden', 'true');
-        icSpan.innerHTML = `<span class="symbol-label ${m.ready ? 'bg-light-primary text-primary' : 'bg-light text-muted'}">${kiHtml(m.icon, `fs-3 ${m.ready ? 'text-primary' : 'text-muted'}`, m.paths)}</span>`;
-
-        const mCopy = el('div', 'min-w-0 flex-grow-1');
-        const mTop = el('div', 'd-flex align-items-center justify-content-between gap-2 flex-wrap');
-        mTop.append(
-          el('span', 'fw-bold fs-7', m.title),
-          el('span', `badge ${m.ready ? 'badge-light-success' : 'badge-light'} fs-8 fw-bold`, m.badge)
-        );
-        mCopy.append(mTop, el('div', 'text-muted fs-8 mt-1', m.sub));
-        mCard.append(rWrap, icSpan, mCopy);
-        payGrid.appendChild(mCard);
-      }
-      payBlock.appendChild(payGrid);
-
-      if (!quote.checkoutEnabled) {
-        payBlock.appendChild(
-          el(
-            'div',
-            'notice d-flex bg-light-warning border-warning rounded border border-dashed p-3 fs-8 fw-semibold',
-            'Cổng thanh toán (SePay / VNPay) chưa được kích hoạt. Bạn vẫn có thể xem giá gói và kiểm tra mã ưu đãi.'
-          )
-        );
+        if (!quote.checkoutEnabled) {
+          payBlock.appendChild(
+            el(
+              'div',
+              'notice d-flex bg-light-warning border-warning rounded border border-dashed p-3 fs-8 fw-semibold',
+              'Cổng thanh toán (SePay / VNPay) chưa được kích hoạt. Bạn vẫn có thể xem giá gói và kiểm tra mã ưu đãi.'
+            )
+          );
+        }
       }
       summaryPane.appendChild(payBlock);
 

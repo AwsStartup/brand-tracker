@@ -355,7 +355,7 @@ function renderCheckout(data) {
       status: orderState[o.state] || o.state,
       title: `${o.planName} · ${money(o.amountVnd)}`,
       discount: o.discountVnd > 0 ? `Giá gốc ${money(o.listPriceVnd)} · Ưu đãi ${o.discountCode}: −${money(o.discountVnd)}` : "",
-      gatewayNotice: query.get("gateway") === "vnpay" ? gatewayResult && Object.hasOwn(notices, gatewayResult) ? notices[gatewayResult] : "Giao dịch VNPay chưa hoàn tất. Bạn có thể thử lại hoặc quét mã VietQR." : "",
+      gatewayNotice: query.get("gateway") === "vnpay" ? gatewayResult && Object.hasOwn(notices, gatewayResult) ? notices[gatewayResult] : "Giao dịch VNPay chưa hoàn tất. Bạn có thể thử lại hoặc quét mã VietQR." : o.state === "Paid" && Number(o.amountVnd) === 0 && o.discountCode ? "Ưu đãi 100% đã được áp dụng — gói dịch vụ đã kích hoạt miễn phí ngay lập tức." : "",
       bank,
       vnPay,
       actions,
