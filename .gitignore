@@ -21,5 +21,6 @@ backend/src/TopProblem.Api/appsettings.Local.json
 # Supplied template source. Deployable HTML/assets are versioned separately.
 Minia_Template/
 template-dashboard/
+tools/design/astryx/
 
 .DS_Store

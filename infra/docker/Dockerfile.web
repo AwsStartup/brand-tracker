@@ -5,6 +5,11 @@ RUN npm ci
 COPY frontend/admin/ ./
 RUN npm run check && node build.mjs
 
+FROM admin-build AS web-build
+WORKDIR /frontend/web
+COPY frontend/web/ ./
+RUN ../admin/node_modules/.bin/tsc -p tsconfig.json --noEmit && node build.mjs
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS dotnet-build
 WORKDIR /source
 COPY global.json BrandTracker.slnx Directory.Build.props ./
@@ -14,6 +19,7 @@ COPY backend/src/TopProblem.Api/TopProblem.Api.csproj backend/src/TopProblem.Api
 RUN dotnet restore backend/src/TopProblem.Api/TopProblem.Api.csproj
 COPY backend/src/ backend/src/
 COPY frontend/public/ frontend/public/
+COPY --from=web-build /frontend/public/ frontend/public/
 COPY --from=admin-build /frontend/public/admin/ frontend/public/admin/
 COPY tools/public-crawl/ tools/public-crawl/
 COPY tools/agent-reach/bridge.py tools/agent-reach/bridge.py

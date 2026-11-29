@@ -42,6 +42,13 @@ Qua phân tích các nền tảng dẫn đầu trong lĩnh vực **Customer Feed
 7. **Quy tắc 7 — Cuộn & Lớp phủ Chuẩn Xác (`Sticky Offset & Z-Index Scale`):**
    - `html` luôn có `scroll-padding-top: 92px` để thanh `#kt_header` (`75px`) không bao giờ che khuất tiêu đề khi chuyển trang hoặc nhảy neo.
    - Thang `z-index` khóa cứng: Sidebar Desktop `90` < Sticky Subbar `95` < `#kt_header` `105` < Slide-Over Inspector `115` < Mobile Drawer `120` < Modal Dialog / Command Palette `130`.
+8. **Quy tắc 8 — Một Chức năng Duy nhất Một Widget Chuẩn (Zero Duplicate Controls & Widgets):**
+   - Mỗi thông số cấu hình, chỉ số KPI hoặc phân hệ nghiệp vụ chỉ được có **duy nhất một điều khiển chuẩn trên màn hình và một trang quản trị gốc**.
+   - **Cấm đặt hai biểu mẫu chồng nhau làm chung một việc:** Không bao giờ vẽ một thẻ "chọn nhanh model / vùng AWS / chế độ xác thực" nằm phía trên rồi bên dưới lại hiện thêm một biểu mẫu lặp lại chính các ô chọn model, vùng và khóa đó. Mọi danh mục mẫu chọn nhanh phải tích hợp thẳng vào chính ô `<select>` chuẩn của biểu mẫu (chỉ mở ô nhập tay khi chọn `"Tùy chỉnh..."`) và tự động ẩn các trường riêng của nhà cung cấp khác.
+   - **Cấm gắn trùng một bảng điều khiển lên nhiều trang Admin hoặc lặp lại dải KPI/Readiness:** Kho API & Phiên Cookie thu thập chỉ đặt tại `/admin/collection`; cổng thanh toán SePay/VNPay chỉ đặt tại `/admin/plans`; bảng khôi phục thu thập chỉ hiển thị đúng ngữ cảnh tab `Khôi phục thu thập`; trang Tổng quan `/admin` phân tách rạch ròi nhóm KPI thương mại và nhóm KPI dữ liệu/AI không trùng số liệu.
+9. **Quy tắc 9 — Thực thi & Hiển thị Kết quả Ngay Trên Cùng Trang (Inline Action-to-Result — Không Tách Trang Kết quả Rời):**
+   - Mọi luồng thao tác nơi người dùng nhập phạm vi và bấm chạy (như **Phân tích** `/explore`, **Thu thập thủ công** `/collect`, **Chi tiết hội thoại** `#thread`) phải hiển thị tiến độ xử lý và toàn bộ kết quả đầu ra **ngay trực tiếp bên dưới trên chính màn hình đó**.
+   - **Tuyệt đối không tách rời trang nhập liệu và trang kết quả** thành hai mục điều hướng riêng (`"Kết quả phân tích"` `/problems`, `"Kết quả thu thập"` `/collected`). Các đường dẫn cũ `/problems` và `/collected` chỉ giữ vai trò bí danh tương thích ngược (route alias) tự động mở về màn hình gốc `/explore` hoặc `/collect` kèm vùng kết quả nội tuyến.
 
 ---
 
