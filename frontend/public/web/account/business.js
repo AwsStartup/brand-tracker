@@ -89,6 +89,8 @@ async function refreshAccount() {
   const accLabel = $("account-nav-label") || $("account-nav");
   if (accLabel) accLabel.textContent = u ? "Tài khoản & thông báo" : "Đăng nhập";
   if ($("admin-nav")) $("admin-nav").hidden = !admin;
+  const userGuideButton = $("bt-open-user-guide");
+  if (userGuideButton) userGuideButton.hidden = !u;
   if (previousOwner !== u?.id) {
     subscriptionState = null;
     checkoutOrder = null;
@@ -448,6 +450,7 @@ async function startBusiness() {
     await api("/api/account/register", "POST", data);
     form.reset();
     await transitionSessionState("dashboard");
+    window.BrandTrackerUserGuide?.open({ welcome: true });
   });
   bindForm("password-form", async (data, form) => {
     await api("/api/account/password", "POST", data);

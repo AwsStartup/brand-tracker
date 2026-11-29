@@ -46,6 +46,11 @@
             <kbd class="bt-hide-mobile">Ctrl K</kbd>
           </button>
 
+          <button id="bt-open-user-guide" type="button" class="bt-d10-topbtn" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng" hidden>
+            ${ki('question-2', 'fs-3 text-white', 2)}
+            <span class="bt-hide-mobile">Hướng dẫn</span>
+          </button>
+
           <button id="bt-notifications-trigger" type="button" class="bt-d10-topbtn bt-d10-icon-only position-relative" aria-label="Thông báo email" title="Thông báo email" hidden>
             ${ki('notification-bing', 'fs-2 text-white', 3)}
             <span class="bullet bullet-dot bg-success h-6px w-6px position-absolute top-0 end-0 mt-2 me-2" aria-hidden="true"></span>
