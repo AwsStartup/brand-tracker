@@ -144,11 +144,23 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
         </div>
 
         {canLocalFilter && rows.length > 0 && (
-          <div className="flex flex-wrap gap-2 lg:gap-4">
+          <form
+            role="search"
+            autoComplete="off"
+            onSubmit={(e) => e.preventDefault()}
+            className="flex flex-wrap gap-2 lg:gap-4"
+          >
             <label className="kt-input kt-input-sm w-60">
               <Search size={14} aria-hidden="true" className="text-muted-foreground shrink-0" />
               <input
+                name="bt_admin_table_filter"
                 type="text"
+                autoComplete="off"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                data-form-type="other"
                 value={filterText}
                 onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                   setFilterText(event.target.value)
@@ -167,7 +179,7 @@ export function RecordTable(props: RecordTableProps): React.ReactElement {
                 </button>
               )}
             </label>
-          </div>
+          </form>
         )}
       </div>
 

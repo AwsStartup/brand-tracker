@@ -1,5 +1,5 @@
 import React from 'react';
-import type { AdminPage } from './contracts';
+import type { AdminPage } from '../records/contracts';
 import { V95HexBadge } from './V95HexBadge';
 
 const TEMPLATE_MAP: ReadonlyArray<{
@@ -40,7 +40,7 @@ const TEMPLATE_MAP: ReadonlyArray<{
     templateFile: 'account/home/settings-sidebar.html',
     icon: 'ki-setting-2',
     illustration: '19',
-    summary: 'Thanh danh mục dọc, kt-tabs-line, kt-switch, mã hóa khóa & hoàn tác SHA-256.',
+    summary: 'Thanh danh mục dọc, kt-tabs-line, kt-switch, mã hóa khóa & áp dụng trực tiếp.',
   },
   {
     page: 'email',
@@ -56,7 +56,7 @@ const TEMPLATE_MAP: ReadonlyArray<{
     templateFile: 'account/security/security-log.html',
     icon: 'ki-shield-tick',
     illustration: '10',
-    summary: 'Truy vết lịch sử xuất bản cấu hình, cấp quyền thanh toán và thao tác tài khoản.',
+    summary: 'Truy vết lịch sử cập nhật cấu hình, cấp quyền thanh toán và thao tác tài khoản.',
   },
 ];
 

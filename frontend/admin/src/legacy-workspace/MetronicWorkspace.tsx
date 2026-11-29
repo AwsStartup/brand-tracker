@@ -1,7 +1,7 @@
 import { ChartNoAxesCombined, Database, House, ListChecks, Menu, MessageSquareText, PanelLeftClose, Search, Settings, UserRound, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import '../metronic/theme.css';
+import '../../metronic/theme.css';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import type { ReactNode } from 'react';

@@ -8,6 +8,7 @@ import {
   Settings as IconSettings,
   Shield as IconShield,
 } from 'lucide-react';
+import { CrawlVaultSkeleton } from '../shell/SkeletonUI';
 
 export interface CrawlApiProviderSpecDto {
   id: string;
@@ -180,7 +181,6 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
   const {
     providers,
     sessions,
-    billing,
     theme,
     busy,
     message,
@@ -191,11 +191,9 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
     onProbeApi,
     onSaveSession,
     onDeleteSession,
-    onSaveBilling,
-    onPublishTemplatePlans,
   } = props;
 
-  const [activeTab, setActiveTab] = useState<'apis' | 'cookies' | 'billing'>('apis');
+  const [activeTab, setActiveTab] = useState<'apis' | 'cookies'>('apis');
   const [editingApiId, setEditingApiId] = useState<string | null>(null);
   const [apiEnabled, setApiEnabled] = useState<boolean>(true);
   const [apiDaily, setApiDaily] = useState<number>(1000);
@@ -212,35 +210,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
   const [userAgent, setUserAgent] = useState<string>('');
   const [accountHint, setAccountHint] = useState<string>('');
 
-  const [checkoutEnabled, setCheckoutEnabled] = useState<boolean>(false);
-  const [bankName, setBankName] = useState<string>('');
-  const [bankAccount, setBankAccount] = useState<string>('');
-  const [bankAccountName, setBankAccountName] = useState<string>('');
-  const [sePayKey, setSePayKey] = useState<string>('');
-  const [vnPayEnabled, setVnPayEnabled] = useState<boolean>(false);
-  const [vnPayTmnCode, setVnPayTmnCode] = useState<string>('');
-  const [vnPaySecret, setVnPaySecret] = useState<string>('');
-  const [vnPayPaymentUrl, setVnPayPaymentUrl] = useState<string>(
-    'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
-  );
-  const [vnPayReturnUrl, setVnPayReturnUrl] = useState<string>('');
-  const [syncedBillingRev, setSyncedBillingRev] = useState<number>(-1);
-
-  if (billing && billing.revision !== syncedBillingRev) {
-    setSyncedBillingRev(billing.revision);
-    setCheckoutEnabled(billing.checkoutEnabled);
-    setBankName(billing.bankName ?? '');
-    setBankAccount(billing.bankAccount ?? '');
-    setBankAccountName(billing.bankAccountName ?? '');
-    setVnPayEnabled(billing.vnPayEnabled);
-    setVnPayTmnCode(billing.vnPayTmnCode ?? '');
-    setVnPayPaymentUrl(
-      billing.vnPayPaymentUrl || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
-    );
-    setVnPayReturnUrl(billing.vnPayReturnUrl ?? '');
-  }
-
-  if (providers.length === 0 && sessions.length === 0 && !billing) {
+  if (providers.length === 0 && sessions.length === 0) {
     return null;
   }
 
@@ -299,12 +269,13 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
           </div>
           <button
             type="button"
-            className="kt-btn kt-btn-outline bg-background shrink-0"
+            className="kt-btn kt-btn-icon kt-btn-outline bg-background shrink-0"
+            aria-label="Làm mới trạng thái"
+            title="Làm mới trạng thái"
             disabled={busy}
             onClick={onRefresh}
           >
-            <IconRefresh size={14} className={busy ? 'bt-admin-icon-spin' : undefined} />
-            <span>Làm mới trạng thái</span>
+            <IconRefresh size={15} aria-hidden="true" className={busy ? 'bt-admin-icon-spin' : undefined} />
           </button>
         </div>
 
@@ -341,22 +312,6 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
               2. Kho Cookie &amp; Playwright ({sessions.filter((s) => s.status === 'Active').length}/{sessions.length} hoạt động)
             </span>
           </button>
-          {billing && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'billing'}
-              className={`kt-tab-toggle py-3.5 text-sm font-semibold cursor-pointer flex items-center gap-2 ${
-                activeTab === 'billing' ? 'active text-primary' : 'text-secondary-foreground'
-              }`}
-              onClick={() => setActiveTab('billing')}
-            >
-              <IconLock size={15} />
-              <span>
-                3. Thanh toán SePay &amp; VNPay ({[billing.sepayReady, billing.vnPayReady].filter(Boolean).length}/2 sẵn sàng)
-              </span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -383,7 +338,10 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
       )}
 
       {activeTab === 'apis' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        busy && providers.length === 0 ? (
+          <CrawlVaultSkeleton />
+        ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 bt-v95-fade-in">
           {providers.map((item) => {
             const dailyPct = Math.min(
               100,
@@ -435,16 +393,45 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                       </div>
                     </div>
                   </div>
-                  <a
-                    href={item.spec.docsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="kt-btn kt-btn-sm kt-btn-outline"
-                    title="Mở trang đăng ký API Free Trial"
-                  >
-                    <span>Lấy key</span>
-                    <IconExternalLink size={13} />
-                  </a>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label
+                      className="inline-flex items-center gap-1.5 cursor-pointer"
+                      title={
+                        !item.configured && item.spec.requiresKey
+                          ? 'Nhập API key trước khi bật'
+                          : item.enabled
+                            ? 'Đang bật (gạt để tắt)'
+                            : 'Đang tắt (gạt để bật)'
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        className="kt-switch"
+                        checked={item.enabled}
+                        disabled={busy || (!item.configured && item.spec.requiresKey && !item.enabled)}
+                        aria-label={`${item.enabled ? 'Tắt' : 'Bật'} cổng ${item.spec.name}`}
+                        onChange={(e) => {
+                          void onSaveApi(item.spec.id, {
+                            enabled: e.target.checked,
+                            dailyQuotaLimit: item.dailyLimit,
+                            monthlyQuotaLimit: item.monthlyLimit,
+                            warningPercent: item.warningPercent,
+                            cutoffPercent: item.cutoffPercent,
+                          });
+                        }}
+                      />
+                    </label>
+                    <a
+                      href={item.spec.docsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="kt-btn kt-btn-sm kt-btn-outline"
+                      title="Mở trang đăng ký API Free Trial"
+                    >
+                      <span>Lấy key</span>
+                      <IconExternalLink size={13} />
+                    </a>
+                  </div>
                 </div>
 
                 <div className="kt-card-content grid gap-3.5">
@@ -568,10 +555,14 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
             );
           })}
         </div>
+        )
       )}
 
       {activeTab === 'cookies' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        busy && sessions.length === 0 ? (
+          <CrawlVaultSkeleton />
+        ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 bt-v95-fade-in">
           {sessions.map((s) => {
             const badgeCls =
               s.status === 'Active'
@@ -618,7 +609,30 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-mono text-muted-foreground">Rev #{s.revision}</span>
+                  {s.cookieCount > 0 && (
+                    <label
+                      className="inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      title={s.enabled ? 'Đang bật (gạt để tắt)' : 'Đang tắt (gạt để bật)'}
+                    >
+                      <input
+                        type="checkbox"
+                        className="kt-switch"
+                        checked={s.enabled}
+                        disabled={busy}
+                        aria-label={`${s.enabled ? 'Tắt' : 'Bật'} kết nối ${SOURCE_NAMES[s.source] ?? s.source.toUpperCase()}`}
+                        onChange={(e) => {
+                          void onSaveSession(s.source, {
+                            enabled: e.target.checked,
+                            accountHint: s.accountHint ?? null,
+                            userAgent: s.userAgent ?? null,
+                          });
+                        }}
+                      />
+                      <span className="text-xs font-semibold text-secondary-foreground whitespace-nowrap">
+                        {s.enabled ? 'Bật' : 'Tắt'}
+                      </span>
+                    </label>
+                  )}
                 </div>
 
                 <div className="kt-card-content grid gap-3">
@@ -666,7 +680,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                         void onDeleteSession(s.source);
                       }}
                     >
-                      Xóa phiên
+                      Xóa
                     </button>
                   )}
                 </div>
@@ -674,246 +688,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
             );
           })}
         </div>
-      )}
-
-      {activeTab === 'billing' && billing && onSaveBilling && (
-        <form
-          className="grid grid-cols-1 lg:grid-cols-2 gap-5"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            await onSaveBilling({
-              checkoutEnabled,
-              bankName,
-              bankAccount,
-              bankAccountName,
-              sePayWebhookKey: sePayKey.trim() ? sePayKey.trim() : null,
-              clearSePayWebhookKey: false,
-              vnPayEnabled,
-              vnPayTmnCode,
-              vnPayHashSecret: vnPaySecret.trim() ? vnPaySecret.trim() : null,
-              clearVnPayHashSecret: false,
-              vnPayPaymentUrl,
-              vnPayReturnUrl,
-            });
-            setSePayKey('');
-            setVnPaySecret('');
-          }}
-        >
-          <div className="kt-card">
-            <div className="kt-card-header py-3.5 flex-wrap gap-2">
-              <div className="flex items-center gap-3">
-                <HexagonIcon>
-                  <i className="ki-filled ki-wallet text-lg" />
-                </HexagonIcon>
-                <div>
-                  <h3 className="text-sm font-bold text-mono">
-                    Chuyển khoản tự động SePay + VietQR
-                  </h3>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span
-                      data-slot="badge"
-                      className={`kt-badge kt-badge-xs kt-badge-outline ${
-                        billing.sepayReady ? 'kt-badge-success' : 'kt-badge-secondary'
-                      }`}
-                    >
-                      {billing.sepayReady ? 'SePay & VietQR sẵn sàng' : 'Chưa đủ thông tin SePay'}
-                    </span>
-                    <span className="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary">
-                      VietQR Napas 24/7
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="kt-card-content grid gap-3.5">
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border bg-muted/30 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="kt-switch"
-                  checked={checkoutEnabled}
-                  onChange={(e) => setCheckoutEnabled(e.target.checked)}
-                />
-                <span className="text-sm font-medium text-foreground">
-                  Mở cổng thanh toán Gói dịch vụ cho khách hàng (Checkout Enabled)
-                </span>
-              </label>
-
-              <label className="grid gap-1.5">
-                <span className="kt-form-label font-semibold text-mono">
-                  Ngân hàng nhận (VD: Vietcombank, MBBank, ACB)
-                </span>
-                <input
-                  type="text"
-                  className="kt-input"
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  placeholder="Vietcombank"
-                />
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <label className="grid gap-1.5">
-                  <span className="kt-form-label font-semibold text-mono">Số tài khoản</span>
-                  <input
-                    type="text"
-                    className="kt-input"
-                    value={bankAccount}
-                    onChange={(e) => setBankAccount(e.target.value)}
-                    placeholder="0123456789"
-                  />
-                </label>
-                <label className="grid gap-1.5">
-                  <span className="kt-form-label font-semibold text-mono">Chủ tài khoản</span>
-                  <input
-                    type="text"
-                    className="kt-input"
-                    value={bankAccountName}
-                    onChange={(e) => setBankAccountName(e.target.value)}
-                    placeholder="CONG TY BRANDTRACKER"
-                  />
-                </label>
-              </div>
-
-              <label className="grid gap-1.5">
-                <span className="kt-form-label font-semibold text-mono">
-                  SePay Webhook API Key (≥ 32 ký tự)
-                </span>
-                <input
-                  type="password"
-                  className="kt-input"
-                  autoComplete="off"
-                  value={sePayKey}
-                  onChange={(e) => setSePayKey(e.target.value)}
-                  placeholder={
-                    billing.sePayKeyHint
-                      ? `Đã lưu (${billing.sePayKeyHint}) — nhập để thay thế`
-                      : 'Nhập khóa xác thực SePay Webhook…'
-                  }
-                />
-              </label>
-            </div>
-
-            {billing.publishedPlansCount === 0 && onPublishTemplatePlans && (
-              <div className="kt-card-footer py-3">
-                <button
-                  type="button"
-                  className="kt-btn kt-btn-sm kt-btn-outline"
-                  disabled={busy}
-                  onClick={() => {
-                    void onPublishTemplatePlans();
-                  }}
-                >
-                  Khởi tạo &amp; Mở bán ngay bộ Gói dịch vụ mẫu
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="kt-card">
-            <div className="kt-card-header py-3.5 flex-wrap gap-2">
-              <div className="flex items-center gap-3">
-                <HexagonIcon>
-                  <i className="ki-filled ki-shield-tick text-lg" />
-                </HexagonIcon>
-                <div>
-                  <h3 className="text-sm font-bold text-mono">
-                    Cổng Thanh toán VNPay (Sandbox / Production)
-                  </h3>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span
-                      data-slot="badge"
-                      className={`kt-badge kt-badge-xs kt-badge-outline ${
-                        billing.vnPayReady ? 'kt-badge-success' : 'kt-badge-secondary'
-                      }`}
-                    >
-                      {billing.vnPayReady ? 'VNPay sẵn sàng' : 'Chưa kích hoạt VNPay'}
-                    </span>
-                    <span className="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary">
-                      v2.1.0 HMAC-SHA512
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="kt-card-content grid gap-3.5">
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border bg-muted/30 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="kt-switch"
-                  checked={vnPayEnabled}
-                  onChange={(e) => setVnPayEnabled(e.target.checked)}
-                />
-                <span className="text-sm font-medium text-foreground">
-                  Bật thanh toán qua cổng VNPay (ATM / Visa / MasterCard / VNPay-QR)
-                </span>
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <label className="grid gap-1.5">
-                  <span className="kt-form-label font-semibold text-mono">
-                    Mã Website (vnp_TmnCode)
-                  </span>
-                  <input
-                    type="text"
-                    className="kt-input"
-                    value={vnPayTmnCode}
-                    onChange={(e) => setVnPayTmnCode(e.target.value)}
-                    placeholder="VD: DEMO2026"
-                  />
-                </label>
-                <label className="grid gap-1.5">
-                  <span className="kt-form-label font-semibold text-mono">
-                    HashSecret (≥ 16 ký tự)
-                  </span>
-                  <input
-                    type="password"
-                    className="kt-input"
-                    autoComplete="off"
-                    value={vnPaySecret}
-                    onChange={(e) => setVnPaySecret(e.target.value)}
-                    placeholder={
-                      billing.vnPaySecretHint
-                        ? `Đã lưu (${billing.vnPaySecretHint}) — nhập để thay thế`
-                        : 'Nhập HashSecret…'
-                    }
-                  />
-                </label>
-              </div>
-
-              <label className="grid gap-1.5">
-                <span className="kt-form-label font-semibold text-mono">VNPay Payment URL</span>
-                <input
-                  type="url"
-                  className="kt-input"
-                  value={vnPayPaymentUrl}
-                  onChange={(e) => setVnPayPaymentUrl(e.target.value)}
-                  placeholder="https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
-                />
-              </label>
-
-              <label className="grid gap-1.5">
-                <span className="kt-form-label font-semibold text-mono">
-                  Return URL tùy chỉnh (Tùy chọn)
-                </span>
-                <input
-                  type="text"
-                  className="kt-input"
-                  value={vnPayReturnUrl}
-                  onChange={(e) => setVnPayReturnUrl(e.target.value)}
-                  placeholder="Tự động: https://<domain>/api/billing/vnpay/return"
-                />
-              </label>
-            </div>
-
-            <div className="kt-card-footer justify-end py-3">
-              <button type="submit" className="kt-btn kt-btn-primary" disabled={busy}>
-                Lưu &amp; Áp dụng cấu hình Thanh toán tức thì
-              </button>
-            </div>
-          </div>
-        </form>
+        )
       )}
 
       {editingProvider && (
@@ -924,6 +699,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
           aria-label={`Cấu hình ${editingProvider.spec.name}`}
         >
           <form
+            autoComplete="off"
             className="kt-card max-w-xl w-full shadow-xl"
             onSubmit={async (e) => {
               e.preventDefault();
@@ -973,13 +749,22 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                     {SECRET_FIELD_LABELS[field] ?? field}
                   </span>
                   <input
+                    name={`bt_vault_api_${editingProvider.spec.id}_${field}`}
                     type={
                       field.toLowerCase().includes('actor') || field === 'userAgent'
                         ? 'text'
                         : 'password'
                     }
                     className="kt-input"
-                    autoComplete="off"
+                    autoComplete={
+                      field.toLowerCase().includes('actor') || field === 'userAgent'
+                        ? 'off'
+                        : 'new-password'
+                    }
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
                     placeholder={
                       editingProvider.keyHint
                         ? `Đã lưu (${editingProvider.keyHint}) — nhập để thay thế`
@@ -1077,6 +862,7 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
           aria-label={`Cấu hình phiên ${editingSession.source}`}
         >
           <form
+            autoComplete="off"
             className="kt-card max-w-xl w-full shadow-xl"
             onSubmit={async (e) => {
               e.preventDefault();
@@ -1119,7 +905,13 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                   Nhãn nhận diện tài khoản vận hành (Tùy chọn)
                 </span>
                 <input
+                  name="bt_vault_account_hint"
                   type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
                   className="kt-input"
                   maxLength={120}
                   placeholder="Ví dụ: Tài khoản vận hành #1 (VN)"
@@ -1147,9 +939,14 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                     TikTok msToken (Tùy chọn)
                   </span>
                   <input
+                    name="bt_vault_tiktok_mstoken"
                     type="password"
                     className="kt-input"
-                    autoComplete="off"
+                    autoComplete="new-password"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
                     value={msToken}
                     onChange={(e) => setMsToken(e.target.value)}
                   />
@@ -1162,9 +959,14 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                     Sticky Proxy URL (Tùy chọn)
                   </span>
                   <input
+                    name="bt_vault_sticky_proxy"
                     type="password"
                     className="kt-input"
-                    autoComplete="off"
+                    autoComplete="new-password"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
                     placeholder="http://user:pass@host:port"
                     value={proxyUrl}
                     onChange={(e) => setProxyUrl(e.target.value)}
@@ -1175,7 +977,12 @@ export function CrawlVaultCenter(props: CrawlVaultCenterProps): React.ReactEleme
                     User-Agent cố định (Tùy chọn)
                   </span>
                   <input
+                    name="bt_vault_user_agent"
                     type="text"
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-form-type="other"
                     className="kt-input"
                     placeholder="Mozilla/5.0..."
                     value={userAgent}

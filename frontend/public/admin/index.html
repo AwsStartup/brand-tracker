@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="vi" data-bs-theme="light" data-bt-boot-surface="admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#13141c">
+  <meta name="description" content="Cổng Quản trị Hệ thống BrandTracker · Metronic v9.5.0 Tailwind CSS v4 Demo 10">
+  <title>BrandTracker Admin · Quản trị hệ thống</title>
+  <link rel="icon" href="/brandtracker.svg" type="image/svg+xml">
+  <script src="/admin/runtime/admin-theme.js?v=20261129-modular1"></script>
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/admin-v95/keenicons/keenicons-scoped.css?v=20261129-modular1" data-v95-keenicons="">
+  <link rel="stylesheet" href="/admin/admin.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/skeleton-ui.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/studio-analytics.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/data-recovery.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/crawl-url-import.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/source-health-view.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/crawl-recovery-view.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/system-config-view.css?v=20261129-modular1">
+  <link rel="stylesheet" href="/admin-integration.css?v=20261129-modular1">
+</head>
+<body class="bg-mono" style="margin:0;background-color:#13141c;">
+  <div id="bt-admin-boot-skeleton" aria-hidden="true">
+    <aside class="bt-admin-boot-aside">
+      <div class="bt-skel-row">
+        <span class="bt-skel-block" style="width:38px;height:38px;border-radius:10px;flex-shrink:0;"></span>
+        <div class="bt-skel-stack" style="flex:1;gap:6px;">
+          <span class="bt-skel-block" style="width:68%;height:13px;"></span>
+          <span class="bt-skel-block" style="width:45%;height:10px;"></span>
+        </div>
+      </div>
+      <span class="bt-skel-block" style="width:100%;height:36px;border-radius:8px;"></span>
+      <span class="bt-skel-block" style="width:100%;height:34px;border-radius:8px;"></span>
+      <div class="bt-skel-stack" style="margin-top:8px;gap:10px;">
+        <span class="bt-skel-block" style="width:42%;height:10px;"></span>
+        <span class="bt-skel-block" style="width:92%;height:32px;border-radius:8px;"></span>
+        <span class="bt-skel-block" style="width:86%;height:32px;border-radius:8px;"></span>
+        <span class="bt-skel-block" style="width:90%;height:32px;border-radius:8px;"></span>
+        <span class="bt-skel-block" style="width:78%;height:32px;border-radius:8px;"></span>
+        <span class="bt-skel-block" style="width:84%;height:32px;border-radius:8px;"></span>
+        <span class="bt-skel-block" style="width:88%;height:32px;border-radius:8px;"></span>
+      </div>
+    </aside>
+    <div class="bt-admin-boot-main">
+      <div class="bt-skel-between">
+        <div class="bt-skel-stack" style="width:min(360px,70%);gap:8px;">
+          <span class="bt-skel-block" style="width:65%;height:24px;"></span>
+          <span class="bt-skel-block" style="width:90%;height:13px;"></span>
+        </div>
+        <div class="bt-skel-row">
+          <span class="bt-skel-block" style="width:110px;height:34px;border-radius:8px;"></span>
+          <span class="bt-skel-block" style="width:118px;height:34px;border-radius:8px;"></span>
+        </div>
+      </div>
+      <div class="bt-skel-kpi-grid">
+        <div class="bt-skel-card bt-skel-stack"><span class="bt-skel-block" style="width:55%;height:12px;"></span><span class="bt-skel-block" style="width:42%;height:24px;"></span></div>
+        <div class="bt-skel-card bt-skel-stack"><span class="bt-skel-block" style="width:60%;height:12px;"></span><span class="bt-skel-block" style="width:46%;height:24px;"></span></div>
+        <div class="bt-skel-card bt-skel-stack"><span class="bt-skel-block" style="width:52%;height:12px;"></span><span class="bt-skel-block" style="width:50%;height:24px;"></span></div>
+        <div class="bt-skel-card bt-skel-stack"><span class="bt-skel-block" style="width:58%;height:12px;"></span><span class="bt-skel-block" style="width:40%;height:24px;"></span></div>
+      </div>
+      <div class="bt-skel-card bt-skel-stack" style="gap:14px;">
+        <div class="bt-skel-between">
+          <span class="bt-skel-block" style="width:220px;height:16px;"></span>
+          <span class="bt-skel-block" style="width:120px;height:30px;border-radius:8px;"></span>
+        </div>
+        <span class="bt-skel-block" style="width:100%;height:42px;border-radius:8px;"></span>
+        <span class="bt-skel-block" style="width:100%;height:42px;border-radius:8px;"></span>
+        <span class="bt-skel-block" style="width:100%;height:42px;border-radius:8px;"></span>
+      </div>
+    </div>
+  </div>
+
+  <p id="message" role="status" hidden></p>
+  <p id="status" role="status" hidden></p>
+  <button id="theme-toggle" type="button" hidden></button>
+
+  <main id="main">
+<section class="page-view business-page" data-page="admin" hidden>
+<div class="eyebrow" hidden>VẬN HÀNH BRANDTRACKER</div>
+<div class="business-heading" hidden><div><h1>Quản trị hệ thống</h1><p class="business-lead">Quản lý tài khoản, hạn mức và vận hành dữ liệu phản hồi.</p></div></div>
+
+<!-- ======================================================================
+     1. OVERVIEW HERO + HIGHLIGHTS (demo10/index.html lines 2953-3105)
+     ====================================================================== -->
+<div id="bt-v95-overview-hero" class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+  <!-- Col 1: Metronic v9.5 Entry Callout Card with 32.svg / 32-dark.svg -->
+  <div class="kt-card justify-between">
+    <div class="kt-card-content flex flex-col gap-3.5 p-5 lg:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary mb-2">Metronic v9.5 Demo 10</span>
+          <h2 class="text-base font-bold text-mono leading-snug">
+            Trung tâm Điều hành &amp; Sẵn sàng Hệ thống
+          </h2>
+        </div>
+        <div class="shrink-0" aria-hidden="true">
+          <img src="/admin-v95/media/illustrations/32.svg" class="dark:hidden max-h-[84px] w-auto" alt="">
+          <img src="/admin-v95/media/illustrations/32-dark.svg" class="hidden dark:block max-h-[84px] w-auto" alt="">
+        </div>
+      </div>
+      <div id="bt-v95-readiness-pills" class="flex flex-wrap gap-1.5"></div>
+      <p id="admin-readiness" class="text-xs text-secondary-foreground leading-relaxed" hidden></p>
+    </div>
+    <div class="kt-card-footer justify-between flex-wrap gap-2 py-3">
+      <button type="button" id="bt-overview-open-aws" class="kt-btn kt-btn-sm kt-btn-primary">
+        <i class="ki-filled ki-technology-4"></i>
+        <span>Kiến trúc AWS &amp; Dịch vụ</span>
+      </button>
+      <button type="button" id="bt-overview-open-cms" class="kt-btn kt-btn-sm kt-btn-outline">
+        <i class="ki-filled ki-setting-2"></i>
+        <span>Nội dung &amp; CMS</span>
+      </button>
+      <button type="button" id="bt-overview-open-gateways" class="kt-btn kt-btn-sm kt-btn-outline">
+        <i class="ki-filled ki-wallet"></i>
+        <span>Cổng thanh toán</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Col 2-3: Metronic v9.5 Highlights Card (demo10/index.html lines 2990-3095) -->
+  <div class="lg:col-span-2 kt-card justify-between">
+    <div class="kt-card-header py-3.5 flex-wrap gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+          <i class="ki-filled ki-chart-line-up-2 text-base"></i>
+        </span>
+        <h3 class="kt-card-title text-sm font-bold text-mono">Điểm nhấn Doanh thu &amp; Hoạt động</h3>
+      </div>
+      <button id="admin-refresh" type="button" class="kt-btn kt-btn-sm kt-btn-icon kt-btn-outline" aria-label="Cập nhật quản trị" title="Cập nhật quản trị">
+        <i class="ki-filled ki-arrows-circle text-base" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="kt-card-content flex flex-col justify-between gap-4 p-5 lg:p-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs font-normal text-secondary-foreground">Tổng tiền đơn đã xác nhận</span>
+          <div class="flex items-center gap-2.5">
+            <span id="bt-v95-highlight-total" class="text-2xl lg:text-3xl font-bold text-mono tabular-nums">0 ₫</span>
+            <span id="bt-v95-highlight-month" class="kt-badge kt-badge-sm kt-badge-outline kt-badge-success tabular-nums">Tháng UTC: 0 ₫</span>
+          </div>
+        </div>
+        <span class="text-xs text-muted-foreground">Chưa trừ khoản hoàn tiền xử lý ngoài hệ thống</span>
+      </div>
+
+      <!-- Segmented Activity Bar (demo10/index.html Highlights bar) -->
+      <div class="flex items-center gap-1.5 w-full" aria-hidden="true">
+        <div class="bg-green-500 h-2 w-full max-w-[44%] rounded-xs"></div>
+        <div class="bg-primary h-2 w-full max-w-[28%] rounded-xs"></div>
+        <div class="bg-violet-500 h-2 w-full max-w-[16%] rounded-xs"></div>
+        <div class="bg-yellow-500 h-2 w-full max-w-[12%] rounded-xs"></div>
+      </div>
+
+      <div class="flex items-center flex-wrap gap-4 text-xs text-secondary-foreground">
+        <div class="flex items-center gap-1.5"><span class="kt-badge-dot bg-green-500"></span><span>Gói hiệu lực</span></div>
+        <div class="flex items-center gap-1.5"><span class="kt-badge-dot bg-primary"></span><span>Khách hàng</span></div>
+        <div class="flex items-center gap-1.5"><span class="kt-badge-dot bg-violet-500"></span><span>Nghiên cứu UTC</span></div>
+        <div class="flex items-center gap-1.5"><span class="kt-badge-dot bg-yellow-500"></span><span>Cần đối soát / Crawl</span></div>
+      </div>
+
+      <div class="border-b border-border"></div>
+
+      <div id="bt-v95-highlight-rows" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 8 Business KPIs Grid (preserved #business-kpis > 8 children contract) -->
+<div id="business-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+<div class="admin-tabs" role="group" aria-label="Khu vực quản trị" hidden>
+  <button data-admin-tab="customers">Khách hàng</button>
+  <button data-admin-tab="plans">Gói dịch vụ</button>
+  <button data-admin-tab="orders">Đơn hàng</button>
+  <button data-admin-tab="payments">Đối soát</button>
+  <button data-admin-tab="audit">Nhật ký</button>
+  <button data-nav="sources">Nguồn &amp; lịch crawl ↗</button>
+</div>
+
+<!-- ======================================================================
+     2. CUSTOMERS (demo10/network/user-table/saas-users.html)
+     ====================================================================== -->
+<section class="grid gap-5" data-admin-panel="customers">
+  <div class="kt-card">
+    <div class="flex items-center flex-wrap justify-between gap-4 p-5 [background-position:121%_41%] bg-no-repeat bg-[length:620px_290px] upgrade-bg">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="relative size-[48px] shrink-0" aria-hidden="true">
+          <svg class="w-full h-full stroke-primary/30 fill-primary/10" fill="none" height="48" viewBox="0 0 44 48" width="44">
+            <path d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z" fill=""></path>
+            <path d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z" stroke=""></path>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center text-primary">
+            <i class="ki-filled ki-users text-xl"></i>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <h2 class="text-base font-bold text-mono">Khách hàng &amp; Quyền truy cập</h2>
+          <p class="text-xs text-secondary-foreground mt-0.5">Tra cứu tài khoản, phân quyền vai trò, khóa bảo vệ và cấp mã khôi phục một lần.</p>
+        </div>
+      </div>
+      <form id="admin-user-search" autocomplete="off" class="flex flex-wrap items-center gap-2.5">
+        <label class="kt-input w-64 bg-background">
+          <i class="ki-filled ki-magnifier text-muted-foreground"></i>
+          <input id="bt-admin-user-q" name="q" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="Tìm khách hàng" placeholder="Tên hoặc email..." maxlength="120">
+        </label>
+        <button class="kt-btn kt-btn-primary">Tìm</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-users"></div>
+
+  <div class="kt-card">
+    <div class="kt-card-content py-3 px-5 flex items-center justify-between flex-wrap gap-3">
+      <span id="users-page" class="text-xs font-semibold text-secondary-foreground tabular-nums"></span>
+      <div class="flex items-center gap-2">
+        <button id="users-prev" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Trang trước</button>
+        <button id="users-next" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Trang sau</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     3. PLANS, GATEWAYS & PROMOTIONS (account/billing/plans.html & enterprise.html)
+     ====================================================================== -->
+<section class="kt-card" data-admin-panel="plans" hidden>
+  <div class="kt-card-header py-4 flex-wrap gap-3 upgrade-bg [background-position:121%_41%] bg-no-repeat bg-[length:620px_290px]">
+    <div class="flex items-center gap-3.5 min-w-0">
+      <div class="relative size-[46px] shrink-0" aria-hidden="true">
+        <svg class="w-full h-full stroke-primary/30 fill-primary/10" fill="none" height="48" viewBox="0 0 44 48" width="44">
+          <path d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z" fill=""></path>
+          <path d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z" stroke=""></path>
+        </svg>
+        <div class="absolute inset-0 flex items-center justify-center text-primary">
+          <i class="ki-filled ki-tag text-lg"></i>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <h2 class="text-base font-bold text-mono">Danh mục Gói bán &amp; Mẫu khởi tạo nhanh</h2>
+        <p class="text-xs text-secondary-foreground mt-0.5">Đổi giá hoặc số ghế chỉ áp dụng đơn mới. Đơn cũ giữ nguyên giá và quyền đã mua.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="install-plan-templates" type="button" class="kt-btn kt-btn-sm kt-btn-outline bg-background">
+        Thêm 3 gói đề xuất
+      </button>
+      <button id="install-business-template" type="button" class="kt-btn kt-btn-sm kt-btn-primary">
+        Thêm mẫu gói Business Team (5 ghế)
+      </button>
+    </div>
+  </div>
+  <div class="kt-card-content">
+    <div id="admin-plans" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+  </div>
+</section>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start" data-admin-panel="plans" hidden>
+  <!-- Left Card: Plan Editor Form (settings-sidebar.html) -->
+  <section class="kt-card">
+    <form id="plan-form" autocomplete="off">
+      <div class="kt-card-header py-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+            <i class="ki-filled ki-notepad-edit text-base"></i>
+          </span>
+          <h2 id="plan-form-title" class="kt-card-title text-sm font-bold text-mono">Tạo gói mới</h2>
+        </div>
+      </div>
+      <div class="kt-card-content grid gap-4">
+        <input name="id" type="hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="grid gap-1.5">
+            <label for="bt-plan-name" class="kt-form-label font-semibold text-mono">Tên gói</label>
+            <input id="bt-plan-name" name="name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input" maxlength="80" required>
+          </div>
+          <div class="grid gap-1.5">
+            <label for="plan-tier-select" class="kt-form-label font-semibold text-mono">Loại gói</label>
+            <select name="planTier" id="plan-tier-select" class="kt-select">
+              <option value="Personal">Cá nhân (1 tài khoản)</option>
+              <option value="Business">Business · Đội ngũ (Đa ghế &amp; Quota chung)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid gap-1.5">
+          <label for="bt-plan-desc" class="kt-form-label font-semibold text-mono">Mô tả</label>
+          <textarea id="bt-plan-desc" name="description" class="kt-textarea p-2.5" rows="3" maxlength="1000" required></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="grid gap-1.5">
+            <label for="bt-plan-price" class="kt-form-label font-semibold text-mono">Giá VND</label>
+            <input id="bt-plan-price" name="priceVnd" type="number" class="kt-input tabular-nums" min="1000" max="100000000" step="1000" required>
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-plan-days" class="kt-form-label font-semibold text-mono">Thời hạn (ngày)</label>
+            <input id="bt-plan-days" name="durationDays" type="number" class="kt-input tabular-nums" min="1" max="366" value="30" required>
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-plan-limit" class="kt-form-label font-semibold text-mono">Lượt tìm kiếm / kỳ</label>
+            <input id="bt-plan-limit" name="searchLimit" type="number" class="kt-input tabular-nums" min="1" max="100000" value="100" required>
+          </div>
+        </div>
+        <div id="plan-business-fields" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-3.5 rounded-xl border border-dashed border-primary/40 bg-primary/5" hidden>
+          <div class="grid gap-1.5">
+            <label for="bt-plan-inc-seats" class="kt-form-label font-semibold text-mono">Số ghế mặc định</label>
+            <input id="bt-plan-inc-seats" name="includedSeats" type="number" class="kt-input tabular-nums" min="1" max="1000" value="5">
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-plan-max-seats" class="kt-form-label font-semibold text-mono">Trần ghế tối đa</label>
+            <input id="bt-plan-max-seats" name="maxSeats" type="number" class="kt-input tabular-nums" min="1" max="5000" value="50">
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-plan-extra-seat" class="kt-form-label font-semibold text-mono">Giá +1 ghế / kỳ</label>
+            <input id="bt-plan-extra-seat" name="extraSeatPriceVnd" type="number" class="kt-input tabular-nums" min="0" max="50000000" step="1000" value="99000">
+          </div>
+        </div>
+        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border bg-muted/30 cursor-pointer">
+          <input name="published" type="checkbox" class="kt-switch" checked>
+          <span class="text-sm font-medium text-foreground">Mở bán gói này trên trang Bảng giá</span>
+        </label>
+      </div>
+      <div class="kt-card-footer justify-end gap-2.5 py-3">
+        <button type="button" id="plan-new" class="kt-btn kt-btn-outline">Tạo gói khác</button>
+        <button class="kt-btn kt-btn-primary">Lưu gói</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Right Card: VietQR SePay & VNPay Gateways (billing/enterprise.html) -->
+  <section class="kt-card" id="admin-billing-gateways-panel">
+    <form id="billing-gateways-form" autocomplete="off">
+      <div class="kt-card-header py-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+            <i class="ki-filled ki-wallet text-base"></i>
+          </span>
+          <h2 class="kt-card-title text-sm font-bold text-mono">Cổng Thanh toán VietQR (SePay) &amp; VNPay</h2>
+        </div>
+      </div>
+      <div class="kt-card-content grid gap-3.5">
+        <p class="text-xs text-secondary-foreground" id="billing-gateways-summary">
+          Cấu hình tài khoản nhận chuyển khoản tự động VietQR và cổng thanh toán trực tuyến VNPay (mã hóa DataProtection).
+        </p>
+        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border bg-muted/30 cursor-pointer">
+          <input name="checkoutEnabled" type="checkbox" class="kt-switch">
+          <span class="text-sm font-medium text-foreground">Mở cổng đặt mua gói trả trước (Checkout)</span>
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="grid gap-1.5">
+            <label for="bt-gw-bank" class="kt-form-label font-semibold text-mono">Ngân hàng VietQR</label>
+            <input id="bt-gw-bank" name="bankName" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="kt-input" maxlength="80" placeholder="Ví dụ: MBBank, Vietcombank">
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-gw-acc" class="kt-form-label font-semibold text-mono">Số tài khoản nhận</label>
+            <input id="bt-gw-acc" name="bankAccount" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="kt-input" maxlength="40" placeholder="Số tài khoản ngân hàng">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="grid gap-1.5">
+            <label for="bt-gw-holder" class="kt-form-label font-semibold text-mono">Chủ tài khoản</label>
+            <input id="bt-gw-holder" name="bankAccountName" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="kt-input" maxlength="120" placeholder="Tên chủ tài khoản in hoa">
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-gw-sepay-key" class="kt-form-label font-semibold text-mono">SePay Webhook Key (≥ 32 ký tự)</label>
+            <input id="bt-gw-sepay-key" name="sePayWebhookKey" type="password" class="kt-input" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Để trống nếu giữ nguyên">
+          </div>
+        </div>
+        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border bg-muted/30 cursor-pointer">
+          <input name="vnPayEnabled" type="checkbox" class="kt-switch">
+          <span class="text-sm font-medium text-foreground">Bật cổng thanh toán trực tuyến VNPay</span>
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="grid gap-1.5">
+            <label for="bt-gw-tmn" class="kt-form-label font-semibold text-mono">VNPay TMN Code</label>
+            <input id="bt-gw-tmn" name="vnPayTmnCode" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="kt-input" maxlength="32" placeholder="Mã website TMN">
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-gw-secret" class="kt-form-label font-semibold text-mono">VNPay HashSecret (≥ 16 ký tự)</label>
+            <input id="bt-gw-secret" name="vnPayHashSecret" type="password" class="kt-input" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Để trống nếu giữ nguyên">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="grid gap-1.5">
+            <label for="bt-gw-url" class="kt-form-label font-semibold text-mono">VNPay Payment URL</label>
+            <input id="bt-gw-url" name="vnPayPaymentUrl" type="url" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input" maxlength="240" value="https://sandbox.vnpayment.vn/paymentv2/vpcpay.html">
+          </div>
+          <div class="grid gap-1.5">
+            <label for="bt-gw-ret" class="kt-form-label font-semibold text-mono">VNPay Return URL (tùy chọn)</label>
+            <input id="bt-gw-ret" name="vnPayReturnUrl" type="url" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input" maxlength="240" placeholder="Mặc định tự nhận theo miền">
+          </div>
+        </div>
+      </div>
+      <div class="kt-card-footer justify-end py-3.5 px-5">
+        <button class="kt-btn kt-btn-primary">Lưu cổng thanh toán</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- Controlled Promotions Card -->
+<section class="kt-card" data-admin-panel="plans" hidden>
+  <div class="kt-card-header py-3.5 flex-wrap gap-2">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+        <i class="ki-filled ki-percentage text-base"></i>
+      </span>
+      <div>
+        <h2 class="kt-card-title text-sm font-bold text-mono">Ưu đãi có kiểm soát</h2>
+        <p class="text-xs text-secondary-foreground mt-0.5">Không cộng dồn mã. Mỗi tài khoản dùng mỗi mã một lần; tắt mã không đổi giá đơn đã tạo.</p>
+      </div>
+    </div>
+    <button type="button" id="discount-launch-preset" class="kt-btn kt-btn-sm kt-btn-outline">
+      Điền mẫu ra mắt: giảm 20%
+    </button>
+  </div>
+  <div class="kt-card-content grid gap-5">
+    <div id="admin-discounts" class="grid gap-2.5"></div>
+    <form id="discount-form" autocomplete="off" class="grid gap-4 pt-4 border-t border-border">
+      <h3 class="text-sm font-bold text-mono">Tạo mã ưu đãi mới</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div class="grid gap-1.5">
+          <label for="bt-disc-code" class="kt-form-label font-semibold text-mono">Mã ưu đãi</label>
+          <input id="bt-disc-code" name="code" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input font-mono uppercase" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,31}" placeholder="LAUNCH20">
+        </div>
+        <div class="grid gap-1.5">
+          <label for="bt-disc-name" class="kt-form-label font-semibold text-mono">Tên chiến dịch</label>
+          <input id="bt-disc-name" name="name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input" required maxlength="100">
+        </div>
+        <div class="grid gap-1.5">
+          <label for="bt-disc-pct" class="kt-form-label font-semibold text-mono">Giảm (%)</label>
+          <input id="bt-disc-pct" name="percent" type="number" class="kt-input tabular-nums" required min="1" max="40" value="20">
+        </div>
+        <div class="grid gap-1.5">
+          <label for="bt-disc-max" class="kt-form-label font-semibold text-mono">Tổng lượt tối đa</label>
+          <input id="bt-disc-max" name="maxRedemptions" type="number" class="kt-input tabular-nums" required min="1" max="10000" value="100">
+        </div>
+        <div class="grid gap-1.5">
+          <label for="bt-disc-start" class="kt-form-label font-semibold text-mono">Bắt đầu (giờ máy)</label>
+          <input id="bt-disc-start" name="starts" type="datetime-local" class="kt-input tabular-nums" required>
+        </div>
+        <div class="grid gap-1.5">
+          <label for="bt-disc-end" class="kt-form-label font-semibold text-mono">Kết thúc (giờ máy)</label>
+          <input id="bt-disc-end" name="ends" type="datetime-local" class="kt-input tabular-nums" required>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="grid gap-1.5">
+          <label for="bt-disc-email" class="kt-form-label font-semibold text-mono">Email cấp riêng (tùy chọn)</label>
+          <input id="bt-disc-email" name="eligibleEmail" type="email" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="kt-input" maxlength="254" placeholder="Dành cho đối tác đã xác minh">
+        </div>
+        <div class="grid gap-1.5">
+          <label for="bt-disc-plan" class="kt-form-label font-semibold text-mono">ID gói áp dụng (tùy chọn)</label>
+          <input id="bt-disc-plan" name="planId" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input" placeholder="Để trống để áp dụng mọi gói">
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <label class="inline-flex items-center gap-2.5 cursor-pointer">
+          <input name="firstPurchaseOnly" type="checkbox" class="kt-switch" checked>
+          <span class="text-sm font-medium text-foreground">Chỉ áp dụng lần thanh toán đầu tiên</span>
+        </label>
+        <button class="kt-btn kt-btn-primary">Lưu mã ưu đãi</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ======================================================================
+     4. ORDERS (account/billing/history.html)
+     ====================================================================== -->
+<section class="grid gap-5" data-admin-panel="orders" hidden>
+  <div class="kt-card">
+    <div class="kt-card-header py-3.5 flex-wrap gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+          <i class="ki-filled ki-handcart text-base"></i>
+        </span>
+        <div>
+          <h2 class="kt-card-title text-sm font-bold text-mono">Đơn hàng &amp; Thời hạn sử dụng</h2>
+          <p class="text-xs text-secondary-foreground mt-0.5">Thu hồi quyền không hoàn tiền qua ngân hàng. Mọi xử lý hoàn tiền cần đối soát riêng và ghi chú.</p>
+        </div>
+      </div>
+      <span id="orders-filter-summary" class="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary tabular-nums" role="status"></span>
+    </div>
+    <div class="kt-card-content">
+      <form id="orders-filter" autocomplete="off" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div class="grid gap-1">
+          <label for="bt-ord-q" class="kt-form-label text-xs font-semibold text-mono">Tìm đơn hàng</label>
+          <input id="bt-ord-q" name="q" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input" maxlength="120" placeholder="Mã đơn, email, tên...">
+        </div>
+        <div class="grid gap-1">
+          <label for="bt-ord-state" class="kt-form-label text-xs font-semibold text-mono">Trạng thái đơn</label>
+          <select id="bt-ord-state" name="state" class="kt-select">
+            <option value="">Tất cả</option>
+            <option value="Pending">Chờ thanh toán</option>
+            <option value="Paid">Đã thanh toán</option>
+            <option value="Expired">Hết hạn</option>
+            <option value="Cancelled">Đã hủy</option>
+            <option value="Revoked">Thu hồi quyền</option>
+          </select>
+        </div>
+        <div class="grid gap-1">
+          <label for="bt-ord-from" class="kt-form-label text-xs font-semibold text-mono">Từ ngày tạo (UTC)</label>
+          <input id="bt-ord-from" name="from" type="date" class="kt-input tabular-nums">
+        </div>
+        <div class="grid gap-1">
+          <label for="bt-ord-to" class="kt-form-label text-xs font-semibold text-mono">Trước ngày (UTC)</label>
+          <input id="bt-ord-to" name="to" type="date" class="kt-input tabular-nums">
+        </div>
+        <button class="kt-btn kt-btn-primary w-full">Lọc đơn hàng</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-orders"></div>
+
+  <div class="kt-card">
+    <div class="kt-card-content py-3 px-5 flex items-center justify-between flex-wrap gap-3">
+      <span id="admin-orders-page" class="text-xs font-semibold text-secondary-foreground tabular-nums"></span>
+      <div class="flex items-center gap-2">
+        <button id="admin-orders-prev" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Đơn trước</button>
+        <button id="admin-orders-next" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Đơn sau</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     5. PAYMENTS RECONCILIATION (account/billing/enterprise.html)
+     ====================================================================== -->
+<section class="grid gap-5" data-admin-panel="payments" hidden>
+  <div class="kt-card">
+    <div class="kt-card-header py-3.5 flex-wrap gap-2 upgrade-bg [background-position:121%_41%] bg-no-repeat bg-[length:620px_290px]">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center size-8 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+          <i class="ki-filled ki-wallet text-base"></i>
+        </span>
+        <div>
+          <h2 class="kt-card-title text-sm font-bold text-mono">Đối soát thanh toán &amp; Kích hoạt quyền</h2>
+          <p class="text-xs text-secondary-foreground mt-0.5">Kiểm tra nội dung chuyển khoản và xem trước quyền trước khi khớp vào đơn hàng.</p>
+        </div>
+      </div>
+    </div>
+    <div class="kt-card-content">
+      <form id="payments-filter" autocomplete="off" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div class="grid gap-1">
+          <label for="bt-pay-q" class="kt-form-label text-xs font-semibold text-mono">Tìm giao dịch</label>
+          <input id="bt-pay-q" name="q" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input" maxlength="120" placeholder="Mã SePay, mã đơn, email...">
+        </div>
+        <div class="grid gap-1">
+          <label for="bt-pay-state" class="kt-form-label text-xs font-semibold text-mono">Trạng thái giao dịch</label>
+          <select id="bt-pay-state" name="state" class="kt-select">
+            <option value="">Tất cả</option>
+            <option value="Review">Cần đối soát</option>
+            <option value="Applied">Đã cấp quyền</option>
+            <option value="Reviewed">Đã xử lý bên ngoài</option>
+          </select>
+        </div>
+        <div class="grid gap-1">
+          <label for="bt-pay-from" class="kt-form-label text-xs font-semibold text-mono">Từ ngày nhận (UTC)</label>
+          <input id="bt-pay-from" name="from" type="date" class="kt-input tabular-nums">
+        </div>
+        <div class="grid gap-1">
+          <label for="bt-pay-to" class="kt-form-label text-xs font-semibold text-mono">Trước ngày (UTC)</label>
+          <input id="bt-pay-to" name="to" type="date" class="kt-input tabular-nums">
+        </div>
+        <button class="kt-btn kt-btn-primary w-full">Lọc giao dịch</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-payments"></div>
+
+  <div class="kt-card">
+    <div class="kt-card-content py-3 px-5 flex items-center justify-between flex-wrap gap-3">
+      <span id="payments-page" class="text-xs font-semibold text-secondary-foreground tabular-nums"></span>
+      <div class="flex items-center gap-2">
+        <button id="payments-prev" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Giao dịch trước</button>
+        <button id="payments-next" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Giao dịch sau</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     6. AUDIT LOG (account/security/security-log.html)
+     ====================================================================== -->
+<section class="grid gap-5" data-admin-panel="audit" hidden>
+  <div class="kt-card">
+    <div class="flex items-center flex-wrap justify-between gap-4 p-5 [background-position:121%_41%] bg-no-repeat bg-[length:620px_290px] upgrade-bg">
+      <div class="flex items-center gap-3.5">
+        <div class="relative size-[46px] shrink-0" aria-hidden="true">
+          <svg class="w-full h-full stroke-primary/30 fill-primary/10" fill="none" height="48" viewBox="0 0 44 48" width="44">
+            <path d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z" fill=""></path>
+            <path d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z" stroke=""></path>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center text-primary">
+            <i class="ki-filled ki-shield-tick text-lg"></i>
+          </div>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-mono">Nhật ký Quản trị &amp; Truy vết Bảo mật</h2>
+          <p class="text-xs text-secondary-foreground mt-0.5">Bản ghi bất biến cho mọi thao tác thay đổi cấu hình, quyền hạn khách hàng, gói bán và đối soát thanh toán.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="admin-audit"></div>
+
+  <div class="kt-card">
+    <div class="kt-card-content py-3 px-5 flex items-center justify-between flex-wrap gap-3">
+      <span id="audit-page" class="text-xs font-semibold text-secondary-foreground tabular-nums"></span>
+      <div class="flex items-center gap-2">
+        <button id="audit-prev" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Nhật ký trước</button>
+        <button id="audit-next" type="button" class="kt-btn kt-btn-sm kt-btn-outline">Nhật ký sau</button>
+      </div>
+    </div>
+  </div>
+</section>
+</section>
+
+              <section class="page-view grid gap-5" data-page="sources" hidden>
+                <div class="kt-card card card-flush bt-sources-scope-card mb-2">
+                  <div class="card-body flex items-center flex-wrap justify-between gap-4 p-5 [background-position:121%_41%] bg-no-repeat bg-[length:660px_310px] upgrade-bg d-flex align-items-center justify-content-between">
+                    <div class="flex items-center gap-4 min-w-0 d-flex align-items-center">
+                      <div class="relative shrink-0" style="position:relative;width:50px;height:50px;flex-shrink:0;" aria-hidden="true">
+                        <svg width="44" height="48" viewBox="0 0 44 48" fill="none" style="width:100%;height:100%;display:block;stroke:rgba(0,106,230,0.35);fill:rgba(0,106,230,0.08);">
+                          <path d="M16 2.4641C19.7128 0.320509 24.2872 0.320508 28 2.4641L37.6506 8.0359C41.3634 10.1795 43.6506 14.141 43.6506 18.4282V29.5718C43.6506 33.859 41.3634 37.8205 37.6506 39.9641L28 45.5359C24.2872 47.6795 19.7128 47.6795 16 45.5359L6.34937 39.9641C2.63655 37.8205 0.349365 33.859 0.349365 29.5718V18.4282C0.349365 14.141 2.63655 10.1795 6.34937 8.0359L16 2.4641Z"></path>
+                          <path d="M16.25 2.89711C19.8081 0.842838 24.1919 0.842837 27.75 2.89711L37.4006 8.46891C40.9587 10.5232 43.1506 14.3196 43.1506 18.4282V29.5718C43.1506 33.6804 40.9587 37.4768 37.4006 39.5311L27.75 45.1029C24.1919 47.1572 19.8081 47.1572 16.25 45.1029L6.59937 39.5311C3.04125 37.4768 0.849365 33.6803 0.849365 29.5718V18.4282C0.849365 14.3196 3.04125 10.5232 6.59937 8.46891L16.25 2.89711Z"></path>
+                        </svg>
+                        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;" class="text-primary">
+                          <i class="ki-filled ki-cloud-download text-xl"></i>
+                        </div>
+                      </div>
+                      <div class="grid gap-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 d-flex">
+                          <strong class="text-base font-bold text-mono fs-6">Vận hành Thu thập Kỹ thuật, Nguồn &amp; Lịch Quét Nền</strong>
+                          <span class="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary badge badge-light fw-semibold">0 Token AI · Tối đa 50 URL/lô</span>
+                        </div>
+                        <span class="text-xs text-secondary-foreground text-muted">Nhập URL đơn lẻ / lô TXT-XLSX, điều tiết sức khỏe nguồn, đặt lịch quét nền và khôi phục snapshot lịch sử.</span>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0 d-flex align-items-center">
+                      <button type="button" id="bt-open-sources-tools-modal" class="kt-btn kt-btn-sm kt-btn-outline bg-background secondary bt-compact-btn">Công cụ dữ liệu &amp; API Key</button>
+                      <a href="/admin/system-config" data-nav="admin/system-config" class="kt-btn kt-btn-sm kt-btn-outline bg-background secondary bt-compact-btn">Chính sách &amp; Thông số →</a>
+                      <a href="/research" data-nav="research" class="kt-btn kt-btn-sm kt-btn-primary btn btn-sm btn-primary fw-bold bt-compact-btn">
+                        <span>Thu thập tự động →</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 row g-4 mb-3 align-items-stretch bt-sources-primary-grid">
+                  <div class="col-lg-6 min-w-0">
+                    <section class="panel kt-card h-full bt-sources-intake-card bt-focal-primary-card">
+                      <div class="kt-card-header py-3.5 px-5 border-b border-border flex flex-wrap items-center justify-between gap-2 bt-focal-card-head">
+                        <div class="flex items-center gap-2.5">
+                          <span class="inline-flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary shrink-0" aria-hidden="true">
+                            <i class="ki-filled ki-cloud-add text-base"></i>
+                          </span>
+                          <h2 class="kt-card-title text-base font-bold text-mono mb-0">Nhập URL &amp; Lô Thu Thập</h2>
+                        </div>
+                      </div>
+                      <div class="kt-card-content p-5 grid gap-4">
+                        <form id="crawl-form" autocomplete="off" class="grid gap-3 pb-4 border-b border-border">
+                          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground"><span class="whitespace-nowrap">Nguồn</span>
+                              <select id="crawl-source" class="kt-select mt-1">
+                                <option value="auto" selected>Tự nhận diện</option>
+                                <option value="reddit-archive">Reddit · Arctic Shift archive</option>
+                                <option value="hackernews">Hacker News</option>
+                                <option value="youtube">YouTube · Comment công khai</option>
+                                <option value="tiktok">TikTok · Comment công khai</option>
+                                <option value="threads">Threads · Bài viết và reply</option>
+                                <option value="facebook">Facebook · Bài viết, bình luận và reply</option>
+                                <option value="reddit">Reddit · Live</option>
+                              </select>
+                            </label>
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground"><span class="whitespace-nowrap">Chủ đề</span>
+                              <input id="topic" name="bt_admin_crawl_topic" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" maxlength="250" class="kt-input mt-1" placeholder="Tùy chọn" />
+                            </label>
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground"><span class="whitespace-nowrap">Bình luận</span>
+                              <input id="max-comments" type="number" min="1" max="5000" value="500" class="kt-input mt-1" />
+                            </label>
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground"><span class="whitespace-nowrap">Request</span>
+                              <input id="max-requests" type="number" min="1" max="500" value="40" class="kt-input mt-1" title="Ngân sách số lượt gọi HTTP tối đa crawler thực hiện trên mỗi bài viết (từ 1 đến 500 request)." />
+                            </label>
+                          </div>
+                          <div class="flex flex-wrap items-end gap-2.5">
+                            <label class="flex-1 min-w-[200px] grid gap-1 text-xs font-semibold text-secondary-foreground">URL đơn lẻ
+                              <input id="url" name="bt_admin_crawl_url" type="url" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input mt-1" placeholder="https://…" required />
+                            </label>
+                            <button id="crawl-button" type="submit" class="kt-btn kt-btn-primary bt-compact-btn">Thu thập hội thoại</button>
+                          </div>
+                          <p id="crawl-help" class="hint text-xs text-muted-foreground mb-0" hidden></p>
+                          <div id="run" class="text-xs text-secondary-foreground"></div>
+                        </form>
+
+                        <div class="grid gap-3 d-grid">
+                          <div class="flex flex-wrap items-center justify-between gap-2 d-flex align-items-center justify-content-between">
+                            <label for="batch-urls" class="text-xs font-bold text-mono mb-0 fs-8">Danh sách URL (tối đa 50 bài / lô)</label>
+                            <details class="bt-subreddit-inline-details relative">
+                              <summary class="text-xs font-semibold text-primary cursor-pointer fs-8">＋ Từ Subreddit</summary>
+                              <div class="bt-subreddit-popover kt-card card card-body p-4 mt-2 grid gap-3 d-grid shadow-lg">
+                                <label class="grid gap-1 text-xs font-semibold text-secondary-foreground fs-8">Subreddit<input id="discover-community" name="bt_admin_discover_community" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" placeholder="Ví dụ: redditdev" /></label>
+                                <div class="grid grid-cols-2 gap-2 row g-2">
+                                  <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 fs-8">Sắp xếp<select id="discover-sort" class="kt-select form-select form-select-sm form-select-solid mt-1"><option value="new">Mới nhất</option><option value="hot">Hot</option><option value="top">Top</option></select></label>
+                                  <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-6 fs-8">Thời gian<select id="discover-time" class="kt-select form-select form-select-sm form-select-solid mt-1"><option value="day">Ngày</option><option value="week">Tuần</option><option value="month">Tháng</option><option value="all">Tất cả</option></select></label>
+                                </div>
+                                <div class="flex flex-wrap gap-2 d-flex">
+                                  <button id="discover-button" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Lấy 25 bài</button>
+                                  <button id="discover-next" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn" disabled>Trang tiếp</button>
+                                </div>
+                                <p id="discover-result" class="hint text-xs text-muted-foreground mb-0"></p>
+                              </div>
+                            </details>
+                          </div>
+                          <textarea id="batch-urls" rows="3" class="kt-textarea form-control form-control-sm form-control-solid py-2" placeholder="Mỗi dòng 1 URL (tối đa 50)…"></textarea>
+                          <div id="crawl-import-tools" class="bt-crawl-import-inline"></div>
+                          <div class="flex flex-wrap items-center gap-2.5 d-flex align-items-center">
+                            <button id="crawl-preview-button" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Kiểm tra danh sách</button>
+                            <button id="batch-button" type="button" class="kt-btn kt-btn-sm kt-btn-primary btn btn-sm btn-primary fw-bold bt-compact-btn">Đưa danh sách vào hàng đợi</button>
+                            <p id="batch-result" role="status" class="text-xs font-semibold text-mono mb-0 fs-8"></p>
+                          </div>
+                          <div id="crawl-url-preview" class="text-xs"></div>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+
+                  <div class="col-lg-6 min-w-0 grid gap-5 d-flex flex-column">
+                    <section class="panel scheduled-collection kt-card">
+                      <div class="kt-card-header py-3.5 px-5 border-b border-border flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                          <span class="inline-flex items-center justify-center size-9 rounded-lg bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 shrink-0" aria-hidden="true">
+                            <i class="ki-filled ki-calendar-8 text-base"></i>
+                          </span>
+                          <h2 class="kt-card-title text-base font-bold text-mono mb-0">Lịch quét kho nền</h2>
+                        </div>
+                        <button id="schedules-refresh" type="button" class="kt-btn kt-btn-sm kt-btn-icon kt-btn-outline secondary bt-compact-btn" aria-label="Cập nhật lịch" title="Cập nhật lịch"><i class="ki-filled ki-arrows-circle text-base" aria-hidden="true"></i></button>
+                      </div>
+                      <div class="kt-card-content card-body p-5 grid gap-3">
+                        <p id="schedule-engine" class="hint text-xs text-muted-foreground mb-1 fs-8" role="status">Đang kiểm tra bộ lập lịch…</p>
+                        <details class="rounded-lg border border-dashed border-input bg-muted/30 p-3.5 bt-schedule-details">
+                          <summary class="text-sm font-semibold text-mono cursor-pointer fw-semibold fs-7">＋ Tạo / chỉnh lịch quét kho nền</summary>
+                          <form id="schedule-form" autocomplete="off" class="mt-3 pt-3 border-t border-border grid gap-3 border-top">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 row g-2 mb-2">
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Tên lịch<input id="schedule-name" name="bt_admin_schedule_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" required maxlength="120" placeholder="Ví dụ: Phản hồi FPT Internet" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Chế độ
+                                <select id="schedule-mode" class="kt-select form-select form-select-sm form-select-solid mt-1">
+                                  <option value="topic">Tìm bài theo chủ đề</option>
+                                  <option value="listing">Theo dõi danh sách / subreddit</option>
+                                </select>
+                              </label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-4 fs-8">Nguồn theo dõi<select id="schedule-source" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground sm:col-span-2 col-md-6 fs-8">Chủ đề / từ khóa<input id="schedule-query" name="bt_admin_schedule_query" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" maxlength="250" required placeholder="Ví dụ: FPT Internet mất kết nối" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Thứ tự bài<select id="schedule-sort" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Thời gian đăng<select id="schedule-time" class="kt-select form-select form-select-sm form-select-solid mt-1"></select></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Subreddit<input id="schedule-community" name="bt_admin_schedule_community" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" class="kt-input form-control form-control-sm form-control-solid mt-1" disabled maxlength="32" placeholder="Ví dụ: aws" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-md-3 fs-8">Lặp lại sau
+                                <select id="schedule-interval" class="kt-select form-select form-select-sm form-select-solid mt-1">
+                                  <option value="60">Mỗi giờ</option>
+                                  <option value="120">Mỗi 2 giờ</option>
+                                  <option value="360" selected>Mỗi 6 giờ</option>
+                                  <option value="720">Mỗi 12 giờ</option>
+                                  <option value="1440">Mỗi ngày</option>
+                                  <option value="10080">Mỗi tuần</option>
+                                </select>
+                              </label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-4 fs-8">Tác vụ<input id="schedule-posts" class="kt-input form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="10" required value="2" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-4 fs-8">Comment<input id="schedule-comments" class="kt-input form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="200" required value="50" /></label>
+                              <label class="grid gap-1 text-xs font-semibold text-secondary-foreground col-4 fs-8">Request<input id="schedule-requests" class="kt-input form-control form-control-sm form-control-solid mt-1" type="number" min="1" max="100" required value="30" /></label>
+                            </div>
+                            <p id="schedule-source-help" class="hint text-xs text-muted-foreground mb-1 fs-8"></p>
+                            <div class="flex flex-wrap gap-2 d-flex">
+                              <button id="schedule-save" type="submit" class="kt-btn kt-btn-sm kt-btn-primary btn btn-sm btn-primary fw-bold">Bật lịch thu thập</button>
+                              <button id="schedule-cancel-edit" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn" hidden>Hủy chỉnh sửa</button>
+                            </div>
+                          </form>
+                        </details>
+                        <p id="schedule-status" role="status" class="text-xs font-medium text-mono mb-1 fs-8"></p>
+                        <div id="schedule-list" class="schedule-list bt-scroll-box-md max-h-[420px] overflow-y-auto"></div>
+                      </div>
+                    </section>
+                    <div id="bt-sources-recovery-slot"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 bt-sources-secondary-grid">
+                  <section class="panel kt-card w-full min-w-0 bt-sources-queue-card">
+                    <div class="kt-card-header py-3.5 px-5 border-b border-border flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center size-9 rounded-lg bg-primary/10 text-primary shrink-0" aria-hidden="true">
+                          <i class="ki-filled ki-time text-base"></i>
+                        </span>
+                        <h2 class="kt-card-title text-base font-bold text-mono mb-0">Hàng đợi gần đây</h2>
+                      </div>
+                      <button id="refresh-runs" type="button" class="kt-btn kt-btn-sm kt-btn-icon kt-btn-outline secondary bt-compact-btn" aria-label="Cập nhật hàng đợi" title="Cập nhật hàng đợi"><i class="ki-filled ki-arrows-circle text-base" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="kt-card-content p-5 min-w-0 bt-sources-queue-body">
+                      <div id="run-list" class="min-w-0"></div>
+                    </div>
+                  </section>
+
+                  <div class="w-full min-w-0" id="bt-sources-health-slot"></div>
+                </div>
+
+                <dialog id="bt-sources-tools-modal" class="bt-admin-portal v95-modal bt-auto-modal" aria-label="Công cụ dữ liệu và API Key">
+                  <div class="kt-card bt-auto-modal-box bt-auto-modal-lg w-full">
+                    <div class="kt-card-header py-3.5 px-5 flex items-center justify-between gap-3 border-b border-border">
+                      <div>
+                        <h3 class="kt-card-title text-base font-bold text-mono mb-1">Công cụ dữ liệu &amp; Kết nối API Key</h3>
+                        <p class="text-xs text-muted-foreground mb-0">Tiện ích kiểm thử dữ liệu mô phỏng, nhập JSON/NDJSON gốc và khóa phiên làm việc.</p>
+                      </div>
+                      <button type="button" id="bt-close-sources-tools-modal" class="kt-btn kt-btn-sm kt-btn-outline secondary">Đóng</button>
+                    </div>
+                    <div class="kt-card-content p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <section class="panel kt-card border h-full">
+                          <div class="kt-card-content p-4 flex flex-col justify-between gap-3">
+                            <div>
+                              <h4 class="text-sm font-bold text-mono mb-1">Dữ liệu mô phỏng nhanh</h4>
+                              <p class="text-xs text-muted-foreground mb-0">Tạo mẫu hội thoại kiểm thử gồm phản hồi, giải pháp và phản biện.</p>
+                            </div>
+                            <div><button id="demo" type="button" class="kt-btn kt-btn-sm kt-btn-outline w-full secondary">Tạo dữ liệu mô phỏng</button></div>
+                          </div>
+                        </section>
+                      </div>
+                      <div>
+                        <section class="panel kt-card border h-full">
+                          <div class="kt-card-content p-4 grid gap-2.5">
+                            <h4 class="text-sm font-bold text-mono mb-0">Nhập JSON / NDJSON gốc</h4>
+                            <input type="file" id="import-file" accept=".json,.jsonl,.ndjson" class="kt-input py-1.5" />
+                            <label class="flex items-center gap-2 text-xs text-secondary-foreground"><input id="rights" type="checkbox" class="kt-checkbox" /> Tôi có quyền lưu và xử lý dữ liệu này.</label>
+                            <div class="flex flex-wrap gap-2">
+                              <button id="import-preview" type="button" class="kt-btn kt-btn-sm kt-btn-outline secondary bt-compact-btn">Kiểm tra file</button>
+                              <button id="import-save" type="button" class="kt-btn kt-btn-sm kt-btn-primary">Nhập dữ liệu</button>
+                            </div>
+                            <pre id="import-result" class="mb-0 text-xs font-mono whitespace-pre-wrap"></pre>
+                          </div>
+                        </section>
+                      </div>
+                      <div>
+                        <section class="panel kt-card border h-full">
+                          <form id="bt-admin-apikey-form" autocomplete="off" onsubmit="return false" class="kt-card-content p-4 grid gap-2.5">
+                            <h4 class="text-sm font-bold text-mono mb-0">Kết nối bằng API Key</h4>
+                            <label class="grid gap-1 text-xs font-semibold text-secondary-foreground">API key (nếu server yêu cầu)<input id="api-key" name="bt_admin_session_api_key" type="password" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="kt-input mt-1" /></label>
+                            <div><button id="connect" type="button" class="kt-btn kt-btn-sm kt-btn-outline w-full secondary">Kết nối</button></div>
+                            <p class="hint text-xs text-muted-foreground mb-0">Key chỉ giữ trong bộ nhớ của tab hiện tại.</p>
+                          </form>
+                        </section>
+                      </div>
+                    </div>
+                  </div>
+                </dialog>
+              </section>
+  </main>
+
+  <script src="/web/core/skeleton-ui.js?v=20261129-modular1" defer></script>
+  <script src="/web/core/workspace-routes.js?v=20261129-modular1" defer></script>
+  <script src="/admin/admin.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/admin-standalone.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/source-collection.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/crawl-url-import.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/schedules.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/source-health-model.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/source-health-view.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/source-health-controller.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/crawl-recovery-view.js?v=20261129-modular1" defer></script>
+  <script src="/web/collection/crawl-recovery-controller.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/admin-records.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/business-operations.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/research-measurement.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/provider-calls.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/studio-analytics.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/data-recovery.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/admin-workspace.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/system-config-view.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/system-config-controller.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/recovery-operations-controller.js?v=20261129-modular1" defer></script>
+  <script src="/admin/runtime/crawl-vault-controller.js?v=20261129-modular1" defer></script>
+</body>
+</html>

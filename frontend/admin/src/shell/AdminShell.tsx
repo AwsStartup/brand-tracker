@@ -47,7 +47,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { AdminPage, AdminShellProps } from './contracts';
+import type { AdminPage, AdminShellProps } from '../records/contracts';
 import { AdminTemplateShowcase } from './AdminTemplateShowcase';
 
 interface NavItemConfig {
@@ -161,11 +161,11 @@ const NAV_GROUPS: readonly NavGroupConfig[] = [
     items: [
       {
         id: 'system-config',
-        label: 'Thông số & Nội dung (CMS)',
+        label: 'Cấu hình, AWS & Nội dung',
         href: '/admin/system-config',
         groupId: 'operations',
         groupLabel: 'Cấu hình, Nội dung & AI',
-        keywords: 'cau hinh du lieu ai system config chinh sach policy model noi dung cms trang chu banner bedrock aws oauth google github pipeline onnx pheu 5 tang tinh nang co ban nang cao feature catalog an hien',
+        keywords: 'cau hinh du lieu ai system config chinh sach policy model noi dung cms trang chu banner bedrock aws cloudfront waf ecs fargate crawl rds s3 ses sns cloudwatch budgets kms cloudtrail oauth google github pipeline onnx pheu 5 tang tinh nang co ban nang cao feature catalog an hien',
         kiClass: 'ki-setting-2',
         icon: IconSettings,
       },
@@ -643,6 +643,10 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                     <IconHome size={15} />
                     <span>Tổng quan hệ thống</span>
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => handleJumpConfig('aws-service-hub')}>
+                    <IconCpu size={15} />
+                    <span>Kiến trúc AWS &amp; Công tắc Dịch vụ</span>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => handleJumpConfig('ui-feature-catalog')}>
                     <IconList size={15} />
                     <span>Phân loại &amp; Ẩn/Hiện Tính năng</span>
@@ -716,10 +720,25 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
           </div>
 
           <div className="bt-admin-sidebar-search">
-            <div className="bt-metronic-admin-search">
+            <form
+              role="search"
+              autoComplete="off"
+              onSubmit={(e) => e.preventDefault()}
+              className="bt-metronic-admin-search"
+            >
               <IconSearch size={15} aria-hidden="true" />
               <input
+                id="bt-admin-nav-filter"
+                name="bt_admin_nav_filter"
                 type="text"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                data-form-type="other"
                 value={navQuery}
                 onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                   setNavQuery(event.target.value);
@@ -741,7 +760,7 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                   <IconX size={14} aria-hidden="true" />
                 </button>
               )}
-            </div>
+            </form>
           </div>
         </div>
 
@@ -1070,13 +1089,14 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                   onClick={handleRefresh}
                   disabled={isBusy}
                   aria-label="Làm mới dữ liệu trang hiện tại"
-                  className="kt-btn kt-btn-outline bg-background"
+                  title={isBusy ? 'Đang tải lại dữ liệu...' : 'Làm mới dữ liệu trang hiện tại'}
+                  className="kt-btn kt-btn-icon kt-btn-outline bg-background"
                 >
                   <IconRefresh
-                    size={14}
+                    size={15}
+                    aria-hidden="true"
                     className={isBusy ? 'bt-admin-icon-spin' : undefined}
                   />
-                  <span>{isBusy ? 'Đang tải...' : 'Làm mới'}</span>
                 </button>
               )}
 
@@ -1154,7 +1174,7 @@ export function AdminShell(props: AdminShellProps): React.ReactElement {
                   hidden={!isPageActive}
                   aria-hidden={!isPageActive ? 'true' : undefined}
                   aria-labelledby="bt-admin-page-heading"
-                  className="min-w-0"
+                  className={`min-w-0 ${isPageActive ? 'bt-v95-fade-in' : ''}`}
                 >
                   {pageId === 'widgets' ? (
                     <AdminTemplateShowcase onNavigate={onNavigate} />

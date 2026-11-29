@@ -8,7 +8,7 @@ import {
   Save as IconSave,
 } from 'lucide-react';
 import type { OAuthGatewayStatus, OAuthGatewayUpdateInput } from './configuration-contracts';
-import { V95HexBadge } from './V95HexBadge';
+import { V95HexBadge } from '../shell/V95HexBadge';
 
 export interface OAuthGatewaysPanelProps {
   status: OAuthGatewayStatus;
@@ -114,7 +114,7 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
       setClearGoogleClientSecret(false);
       setClearGitHubClientSecret(false);
       setLocalNotice(
-        `Đã lưu cấu hình OAuth (Phiên bản #${updated.revision}). Google: ${
+        `Đã lưu cấu hình OAuth. Google: ${
           updated.googleReady ? 'Sẵn sàng' : 'Chưa bật'
         } · GitHub: ${updated.gitHubReady ? 'Sẵn sàng' : 'Chưa bật'}.`,
       );
@@ -130,7 +130,7 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid" noValidate>
+    <form onSubmit={handleSubmit} autoComplete="off" className="grid" noValidate>
       <div className="kt-card-content grid gap-5">
         {/* Status Summary Strip */}
         <div className="rounded-xl border border-border bg-muted/30 p-4 flex items-center justify-between flex-wrap gap-3">
@@ -141,12 +141,6 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
                 <h3 className="text-sm font-bold text-mono">
                   Cổng Đăng nhập OAuth 2.0 + PKCE S256 (Google &amp; GitHub)
                 </h3>
-                <span
-                  data-slot="badge"
-                  className="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary tabular-nums"
-                >
-                  Phiên bản #{status.revision}
-                </span>
               </div>
               <p className="text-xs text-secondary-foreground mt-0.5">
                 Sao chép Callback URL bên dưới vào Google Cloud Console / GitHub OAuth Apps. Client Secret được mã hóa DataProtection trên SQL.
@@ -205,7 +199,12 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
           </p>
           <input
             id={`${baseId}-base-url`}
+            name="bt_oauth_public_base_url"
             type="url"
+            autoComplete="off"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-form-type="other"
             className="kt-input"
             maxLength={240}
             disabled={isBusy}
@@ -295,7 +294,13 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
                 </label>
                 <input
                   id={`${baseId}-google-client-id`}
+                  name="bt_oauth_google_client_id"
                   type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
                   className="kt-input font-mono text-xs"
                   maxLength={200}
                   disabled={isBusy}
@@ -327,10 +332,15 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
                 </div>
                 <input
                   id={`${baseId}-google-secret`}
+                  name="bt_oauth_google_client_secret"
                   type="password"
                   className="kt-input"
                   autoComplete="new-password"
                   spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
                   maxLength={512}
                   disabled={isBusy || clearGoogleClientSecret}
                   value={googleClientSecret}
@@ -440,7 +450,13 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
                 </label>
                 <input
                   id={`${baseId}-github-client-id`}
+                  name="bt_oauth_github_client_id"
                   type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
                   className="kt-input font-mono text-xs"
                   maxLength={200}
                   disabled={isBusy}
@@ -472,10 +488,15 @@ export function OAuthGatewaysPanel(props: OAuthGatewaysPanelProps) {
                 </div>
                 <input
                   id={`${baseId}-github-secret`}
+                  name="bt_oauth_github_client_secret"
                   type="password"
                   className="kt-input"
                   autoComplete="new-password"
                   spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-form-type="other"
                   maxLength={512}
                   disabled={isBusy || clearGitHubClientSecret}
                   value={gitHubClientSecret}

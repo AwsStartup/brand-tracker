@@ -364,7 +364,7 @@ const mime = {
     assert.equal(await gwForm.locator('[name="bankName"]').inputValue(), 'MBBank');
     await gwForm.locator('[name="bankName"]').fill('Vietcombank Enterprise');
     await gwForm.getByRole('button', { name: 'Lưu cổng thanh toán' }).click();
-    await page.waitForFunction(() => document.getElementById('billing-gateways-summary')?.textContent.includes('Phiên bản #4'));
+    await page.waitForFunction(() => document.getElementById('billing-gateways-summary')?.textContent.includes('VietQR SePay:'));
     assert.equal(writes.some((w) => w.path === '/api/admin/billing-gateways' && w.body.bankName === 'Vietcombank Enterprise'), true);
     await page.screenshot({ path: path.join(out, '04-plans-gateways-light.png') });
 
@@ -375,17 +375,15 @@ const mime = {
     await configRoot.getByLabel('Tên hệ thống').fill('BrandTracker Cloud');
     await configRoot.getByLabel('Bật thanh thông báo toàn hệ thống').click();
     await configRoot.getByLabel('Nội dung thông báo').fill('Thông báo từ Admin CMS: Đã kích hoạt gói Business 10 ghế!');
-    await configRoot.getByRole('button', { name: 'Xuất bản', exact: true }).click();
-    await configRoot.getByRole('dialog').getByRole('button', { name: 'Xác nhận xuất bản', exact: true }).click();
-    await configRoot.getByText('Đã xuất bản. Đã áp dụng trực tiếp lên toàn hệ thống.').waitFor();
+    await configRoot.getByRole('button', { name: 'Lưu cấu hình', exact: true }).click();
+    await configRoot.getByText('Đã lưu và áp dụng trực tiếp lên toàn hệ thống.').waitFor();
     await page.screenshot({ path: path.join(out, '05-system-cms-light.png') });
 
     // Also edit Landing Hero Title in landing-content group
     await configRoot.locator('#bt-tab-landing-content').click();
     await configRoot.getByLabel('Tiêu đề chính Trang chủ').fill('Quản Trị Rủi Ro Thương Hiệu Toàn Diện');
-    await configRoot.getByRole('button', { name: 'Xuất bản', exact: true }).click();
-    await configRoot.getByRole('dialog').getByRole('button', { name: 'Xác nhận xuất bản', exact: true }).click();
-    await configRoot.getByText('Đã xuất bản. Đã áp dụng trực tiếp lên toàn hệ thống.').waitFor();
+    await configRoot.getByRole('button', { name: 'Lưu cấu hình', exact: true }).click();
+    await configRoot.getByText('Đã lưu và áp dụng trực tiếp lên toàn hệ thống.').waitFor();
 
     // Mobile 390x844 check on Admin
     await page.setViewportSize({ width: 390, height: 844 });

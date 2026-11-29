@@ -5,7 +5,7 @@ import type {
   PipelinePreviewResult,
   PipelinePreviewRow,
 } from './configuration-contracts';
-import { V95HexBadge } from './V95HexBadge';
+import { V95HexBadge } from '../shell/V95HexBadge';
 
 export interface PipelineSimulatorProps {
   revision: number;
@@ -134,16 +134,10 @@ export function PipelineSimulator(props: PipelineSimulatorProps) {
               </span>
             </div>
             <p className="text-xs text-secondary-foreground mt-0.5">
-              Kiểm thử ngay toàn bộ tham số đang chỉnh ở Tầng 1 → Tầng 5 trên các bình luận mẫu trước khi xuất bản.
+              Kiểm thử ngay toàn bộ tham số đang chỉnh ở Tầng 1 → Tầng 5 trên các bình luận mẫu trước khi lưu.
             </p>
           </div>
         </div>
-        <span
-          data-slot="badge"
-          className="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary tabular-nums"
-        >
-          Phiên bản gốc #{revision}
-        </span>
       </header>
 
       <form className="grid gap-4" onSubmit={handleRunSimulation} noValidate>
