@@ -50,15 +50,16 @@ public sealed class CommercialService(ProblemDbContext db)
         if(await reservations.AnyAsync(x=>x.UserId==userId,ct))throw new BusinessException(409,"Tài khoản đã dùng hoặc đang giữ chỗ mã này. Kiểm tra đơn đang chờ.");
         if(await reservations.CountAsync(ct)>=discount.MaxRedemptions)throw new BusinessException(409,"Ưu đãi đã hết lượt hoặc các lượt còn lại đang được giữ trong đơn chờ.");
         var reduction=plan.PriceVnd*discount.Percent/100;
-        if(plan.PriceVnd-reduction<1000)throw new BusinessException(400,"Giá sau ưu đãi phải từ 1.000đ.");
-        return new(plan.Id,plan.Name,plan.PriceVnd,reduction,plan.PriceVnd-reduction,code,discount.Id,discount.EndsUtc);
+        var finalAmount=plan.PriceVnd-reduction;
+        if(finalAmount is >0 and <1000)throw new BusinessException(400,"Giá sau ưu đãi phải bằng 0đ hoặc từ 1.000đ.");
+        return new(plan.Id,plan.Name,plan.PriceVnd,reduction,finalAmount,code,discount.Id,discount.EndsUtc);
     }
     public async Task<BusinessDiscount> CreateDiscount(Guid actor,DiscountInput input,CancellationToken ct)
     {
         var code=NormalizeCode(input.Code)??throw new ArgumentException("Cần mã ưu đãi.");
-        if(string.IsNullOrWhiteSpace(input.Name)||input.Name.Length>100||input.Percent is <1 or >40||input.MaxRedemptions is <1 or >10000||
+        if(string.IsNullOrWhiteSpace(input.Name)||input.Name.Length>100||input.Percent is <1 or >100||input.MaxRedemptions is <1 or >10000||
             input.EndsUtc<=input.StartsUtc||input.EndsUtc<=DateTimeOffset.UtcNow||input.EndsUtc-input.StartsUtc>TimeSpan.FromDays(366)||input.EligibleEmail?.Length>254)
-            throw new ArgumentException("Kiểm tra tên, mức giảm 1–40%, số lượt 1–10.000 và thời gian không quá 366 ngày.");
+            throw new ArgumentException("Kiểm tra tên, mức giảm 1–100%, số lượt 1–10.000 và thời gian không quá 366 ngày.");
         await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);await BillingLock(ct);
         if(await db.Set<BusinessDiscount>().AnyAsync(x=>x.Code==code,ct))throw new BusinessException(409,"Mã ưu đãi đã tồn tại.");
         if(input.PlanId.HasValue&&!await db.BusinessPlans.AnyAsync(x=>x.Id==input.PlanId,ct))throw new ArgumentException("Không tìm thấy gói áp dụng.");

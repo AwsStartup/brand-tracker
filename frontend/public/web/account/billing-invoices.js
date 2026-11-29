@@ -316,7 +316,8 @@
     const amountVnd = Number(o.amountVnd) || 0;
     const isSeatAddon = o.orderKind === "SeatAddon";
     const seatsCount = Number(o.seatsCount) || 1;
-    const methodLabel = gateways.sepay && gateways.vnpay ? "VietQR (SePay) / VNPay" : gateways.vnpay ? "Cổng thanh toán VNPay" : "Chuyển khoản ngân hàng VietQR (SePay)";
+    const isFreeDiscount = amountVnd === 0 && discountVnd > 0;
+    const methodLabel = isFreeDiscount ? "Kích hoạt miễn phí 100% qua mã ưu đãi" : gateways.sepay && gateways.vnpay ? "VietQR (SePay) / VNPay" : gateways.vnpay ? "Cổng thanh toán VNPay" : "Chuyển khoản ngân hàng VietQR (SePay)";
     return `
       <!--begin::Invoice 1 main (template-dashboard/demo10/dist/apps/invoices/view/invoice-1.html)-->
       <div class="card bt-invoice1-card mb-6" id="bt-invoice-view">
@@ -497,7 +498,7 @@
                   <div class="fw-bold fs-6">${esc(methodLabel)}</div>
                 </div>
 
-                ${bank.bankAccount ? `
+                ${!isFreeDiscount && bank.bankAccount ? `
                   <div class="mb-5">
                     <div class="fw-semibold text-muted fs-7 mb-1">Tài khoản nhận chuyển khoản:</div>
                     <div class="fw-bold fs-7 mb-2">${esc(bank.bankName || "Ngân hàng thụ hưởng")}${bank.bankAccountName ? ` · ${esc(bank.bankAccountName)}` : ""}</div>

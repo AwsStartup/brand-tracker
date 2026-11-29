@@ -96,11 +96,39 @@ public class CommercialTests
         var input=new DiscountInput("student30_alex","Student",30,1,now,now.AddDays(30),EligibleEmail:u.Email,PlanId:p.Id);
         var d=await service.CreateDiscount(u.Id,input,default);Assert.False(d.Enabled);Assert.Equal(u.Id,d.EligibleUserId);Assert.Equal("STUDENT30_ALEX",d.Code);
         await Assert.ThrowsAsync<BusinessException>(()=>service.CreateDiscount(u.Id,input,default));
-        await Assert.ThrowsAsync<ArgumentException>(()=>service.CreateDiscount(u.Id,input with{Code="BAD40",Percent=41},default));
+        await Assert.ThrowsAsync<ArgumentException>(()=>service.CreateDiscount(u.Id,input with{Code="BAD101",Percent=101},default));
+        await Assert.ThrowsAsync<ArgumentException>(()=>service.CreateDiscount(u.Id,input with{Code="BAD0",Percent=0},default));
+        var d100=await service.CreateDiscount(u.Id,input with{Code="VIP100",Percent=100},default);Assert.Equal(100,d100.Percent);
         await Assert.ThrowsAsync<ArgumentException>(()=>service.CreateDiscount(u.Id,input with{Code="NOUSER",EligibleEmail="missing@test.example"},default));
         await service.SetEnabled(u.Id,d.Id,true,default);Assert.True(d.Enabled);
         Assert.Equal(279300,(await service.Quote(u.Id,p.Id,d.Code,default)).AmountVnd);
         Assert.Equal(2,await f.Db.BusinessAudit.CountAsync(x=>x.Target==d.Code));
+    }
+
+    [SqlFact]
+    public async Task HundredPercentDiscountQuotesZeroAndActivatesPlanImmediatelyWithoutPayment()
+    {
+        await using var f=await SqlTestDb.CreateAsync();var db=f.Db;var(u,p,_)=await Seed(db);var pricing=new CommercialService(db);var now=DateTimeOffset.UtcNow;
+        var smallPlan=new BusinessPlan{Name="Mini",PriceVnd=50000,SearchLimit=10,Published=true};db.BusinessPlans.Add(smallPlan);await db.SaveChangesAsync();
+        var d99=await pricing.CreateDiscount(u.Id,new("NEAR99","Near Full",99,5,now.AddMinutes(-5),now.AddDays(5),PlanId:smallPlan.Id),default);
+        await pricing.SetEnabled(u.Id,d99.Id,true,default);
+        Assert.Equal(400,(await Assert.ThrowsAsync<BusinessException>(()=>pricing.Quote(u.Id,smallPlan.Id,d99.Code,default))).Status);
+
+        var d100=await pricing.CreateDiscount(u.Id,new("FREE100","Free 100%",100,1,now.AddMinutes(-5),now.AddDays(5),EligibleEmail:u.Email,PlanId:p.Id),default);
+        await pricing.SetEnabled(u.Id,d100.Id,true,default);
+        var quote=await pricing.Quote(u.Id,p.Id,d100.Code,default);
+        Assert.Equal(399000,quote.ListPriceVnd);Assert.Equal(399000,quote.DiscountVnd);Assert.Equal(0,quote.AmountVnd);
+
+        // Even before payment gateways (SePay/VNPay) are configured, CheckoutEnabled=true allows instant 0-VND activation.
+        var noGatewayOptions=new BusinessOptions{CheckoutEnabled=true};
+        var s=new BusinessService(db,noGatewayOptions);
+        var order=await s.CreateOrder(u.Id,p.Id,default,d100.Code);
+        Assert.Equal("Paid",order.State);Assert.Equal(0,order.AmountVnd);Assert.Equal(399000,order.DiscountVnd);Assert.NotNull(order.PaidUtc);
+        Assert.Equal(100,(await s.Entitlements(u.Id,default)).Limit);
+        Assert.Equal(409,(await Assert.ThrowsAsync<BusinessException>(()=>s.CreateOrder(u.Id,p.Id,default,d100.Code))).Status);
+
+        var other=new BusinessUser{Email="other@test.example"};db.Add(other);await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<BusinessException>(()=>s.CreateOrder(other.Id,p.Id,default,d100.Code));
     }
 
     [SqlFact]

@@ -40,7 +40,7 @@
           </button>
 
           <button id="bt-open-user-guide" type="button" class="bt-d10-topbtn" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng" hidden>
-            ${ki('question-2', 'fs-3 text-white', 2)}
+            ${ki("question-2", "fs-3 text-white", 2)}
             <span class="bt-hide-mobile">Hướng dẫn</span>
           </button>
 
