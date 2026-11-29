@@ -44,21 +44,22 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
-      - name: Push web, worker and sentiment images and resolve their digests
+      - name: Push web, worker, sentiment and crawl-gateway images and resolve their digests
         id: images
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           set -euo pipefail
           tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          for component in web worker sentiment; do
+          for component in web worker sentiment crawl-gateway; do
             repository="brandtracker-$component"
             image="$REGISTRY/$repository:$tag"
             docker build -f "infra/docker/Dockerfile.$component" -t "$image" .
             docker push "$image"
             digest=$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-            echo "$component=$REGISTRY/$repository@$digest" >> "$GITHUB_OUTPUT"
+            key="${component//-/_}"
+            echo "$key=$REGISTRY/$repository@$digest" >> "$GITHUB_OUTPUT"
           done
       - name: Migrate and roll out the verified revisions
         env:

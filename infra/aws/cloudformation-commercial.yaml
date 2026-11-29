@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  BrandTracker Commercial AWS Stack (2-AZ VPC, HTTPS ALB,
-  ECS Fargate Split Web & Worker Services, RDS SQL Server Express, Private S3 Artifact Store,
-  Secrets Manager, and IAM Bedrock Least-Privilege Roles).
+  BrandTracker Commercial AWS Stack (2-AZ VPC with Public/Private-App/Isolated-DB Subnets,
+  CloudFront + WAFv2, HTTPS ALB, ECS Fargate Web + Worker + Crawl Primary/Backup Services,
+  Multi-AZ RDS SQL Server, Private S3 Artifact Store + S3 VPC Endpoint, Secrets Manager,
+  KMS CMK, CloudWatch + SNS + AWS Budgets, and AWS CloudTrail).
 
 Parameters:
   EnvironmentName:
@@ -18,12 +19,16 @@ Parameters:
   SentimentImageUri:
     Type: String
     Description: ECR URI for BrandTracker ONNX INT8 Local Sentiment sidecar image (infra/docker/Dockerfile.sentiment)
+  CrawlGatewayImageUri:
+    Type: String
+    Default: ''
+    Description: Optional ECR URI for BrandTracker ECS Crawl Primary/Backup image (infra/docker/Dockerfile.crawl-gateway)
   CertificateArn:
     Type: String
     Description: ACM certificate in the stack region for the public application hostname
   BedrockModelId:
     Type: String
-    Default: anthropic.claude-3-5-sonnet-20241022-v2:0
+    Default: apac.anthropic.claude-3-5-sonnet-20241022-v2:0
   BedrockEmbeddingModelId:
     Type: String
     Default: amazon.titan-embed-text-v2:0
@@ -38,6 +43,34 @@ Parameters:
     Default: 0
     MinValue: 0
     MaxValue: 6
+  CrawlDesiredCount:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    MaxValue: 4
+  EnableCloudFront:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+  OriginCustomDomain:
+    Type: String
+    Default: ''
+    Description: Optional DNS hostname pointing to ALB that matches CertificateArn (used by CloudFront HTTPS origin)
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 200
+    MinValue: 10
+    MaxValue: 100000
+  AlertNotificationEmail:
+    Type: String
+    Default: ''
+
+Conditions:
+  IsProd: !Equals [!Ref EnvironmentName, prod]
+  HasCrawlImage: !Not [!Equals [!Ref CrawlGatewayImageUri, '']]
+  UseCloudFront: !Equals [!Ref EnableCloudFront, 'true']
+  HasOriginCustomDomain: !Not [!Equals [!Ref OriginCustomDomain, '']]
+  HasAlertEmail: !Not [!Equals [!Ref AlertNotificationEmail, '']]
 
 Resources:
   Vpc:
@@ -89,6 +122,37 @@ Resources:
       AvailabilityZone: !Select [1, !GetAZs '']
       CidrBlock: 10.20.12.0/24
 
+  PrivateDbSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.20.21.0/24
+
+  PrivateDbSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.20.22.0/24
+
+  IsolatedDbRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  PrivateDbSubnetARouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateDbSubnetA
+      RouteTableId: !Ref IsolatedDbRouteTable
+
+  PrivateDbSubnetBRouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateDbSubnetB
+      RouteTableId: !Ref IsolatedDbRouteTable
+
   NatEip:
     Type: AWS::EC2::EIP
     DependsOn: VpcGatewayAttachment
@@ -100,6 +164,20 @@ Resources:
     Properties:
       AllocationId: !GetAtt NatEip.AllocationId
       SubnetId: !Ref PublicSubnetA
+
+  NatEipB:
+    Type: AWS::EC2::EIP
+    Condition: IsProd
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      Domain: vpc
+
+  NatGatewayB:
+    Type: AWS::EC2::NatGateway
+    Condition: IsProd
+    Properties:
+      AllocationId: !GetAtt NatEipB.AllocationId
+      SubnetId: !Ref PublicSubnetB
 
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
@@ -138,6 +216,18 @@ Resources:
       DestinationCidrBlock: 0.0.0.0/0
       NatGatewayId: !Ref NatGateway
 
+  PrivateRouteTableB:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+
+  PrivateDefaultRouteB:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTableB
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !If [IsProd, !Ref NatGatewayB, !Ref NatGateway]
+
   PrivateSubnetARouteAssoc:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
@@ -148,7 +238,17 @@ Resources:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
       SubnetId: !Ref PrivateSubnetB
-      RouteTableId: !Ref PrivateRouteTable
+      RouteTableId: !Ref PrivateRouteTableB
+
+  S3VpcEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
+      VpcEndpointType: Gateway
+      RouteTableIds:
+        - !Ref PrivateRouteTable
+        - !Ref PrivateRouteTableB
 
   AlbSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -187,13 +287,38 @@ Resources:
           ToPort: 1433
           SourceSecurityGroupId: !Ref EcsSecurityGroup
 
+  BrandTrackerKmsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: BrandTracker CMK for Secrets Manager, S3 Artifact Store, and EFS DataProtection keyring
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnableAccountRootAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'
+            Action: 'kms:*'
+            Resource: '*'
+
+  BrandTrackerKmsAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub alias/brandtracker-${EnvironmentName}
+      TargetKeyId: !Ref BrandTrackerKmsKey
+
   ArtifactsBucket:
     Type: AWS::S3::Bucket
     Properties:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
-              SSEAlgorithm: AES256
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt BrandTrackerKmsKey.Arn
+            BucketKeyEnabled: true
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -211,7 +336,10 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       Encrypted: true
+      KmsKeyId: !GetAtt BrandTrackerKmsKey.Arn
       PerformanceMode: generalPurpose
+      BackupPolicy:
+        Status: ENABLED
       FileSystemTags:
         - Key: Name
           Value: !Sub brandtracker-${EnvironmentName}-keys
@@ -253,25 +381,29 @@ Resources:
   DbSubnetGroup:
     Type: AWS::RDS::DBSubnetGroup
     Properties:
-      DBSubnetGroupDescription: Private subnets for BrandTracker SQL Server
-      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+      DBSubnetGroupDescription: Isolated private DB subnets for BrandTracker SQL Server Primary/Standby
+      SubnetIds: [!Ref PrivateDbSubnetA, !Ref PrivateDbSubnetB]
 
   SqlDatabase:
     Type: AWS::RDS::DBInstance
     DeletionPolicy: Snapshot
     UpdateReplacePolicy: Snapshot
     Properties:
-      Engine: sqlserver-ex
-      DBInstanceClass: db.t3.small
-      AllocatedStorage: 30
+      Engine: !If [IsProd, sqlserver-se, sqlserver-ex]
+      LicenseModel: license-included
+      MultiAZ: !If [IsProd, true, false]
+      DBInstanceClass: !If [IsProd, db.m6i.large, db.t3.small]
+      AllocatedStorage: !If [IsProd, 100, 30]
       StorageType: gp3
       StorageEncrypted: true
+      KmsKeyId: !GetAtt BrandTrackerKmsKey.Arn
+      DeletionProtection: !If [IsProd, true, false]
       MasterUsername: btadmin
       MasterUserPassword: !Sub '{{resolve:secretsmanager:${AppSecrets}:SecretString:password}}'
       DBSubnetGroupName: !Ref DbSubnetGroup
       VPCSecurityGroups: [!Ref RdsSecurityGroup]
       PubliclyAccessible: false
-      BackupRetentionPeriod: 7
+      BackupRetentionPeriod: !If [IsProd, 14, 7]
 
   AppSecrets:
     Type: AWS::SecretsManager::Secret
@@ -279,6 +411,7 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       Name: !Sub /brandtracker/${EnvironmentName}/app-secrets
+      KmsKeyId: !Ref BrandTrackerKmsKey
       GenerateSecretString:
         SecretStringTemplate: '{"username":"btadmin"}'
         GenerateStringKey: password
@@ -291,11 +424,52 @@ Resources:
     UpdateReplacePolicy: Retain
     Properties:
       Name: !Sub /brandtracker/${EnvironmentName}/sentiment-secrets
+      KmsKeyId: !Ref BrandTrackerKmsKey
       GenerateSecretString:
         SecretStringTemplate: '{"service":"local-sentiment"}'
         GenerateStringKey: token
         PasswordLength: 40
         ExcludeCharacters: '"/@ '
+
+  CrawlSecrets:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub /brandtracker/${EnvironmentName}/crawl-gateway-secrets
+      KmsKeyId: !Ref BrandTrackerKmsKey
+      GenerateSecretString:
+        SecretStringTemplate: '{"service":"crawl-gateway"}'
+        GenerateStringKey: apiKey
+        PasswordLength: 40
+        ExcludeCharacters: '"/@ '
+
+  OriginVerifySecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub /brandtracker/${EnvironmentName}/origin-verify-secret
+      KmsKeyId: !Ref BrandTrackerKmsKey
+      GenerateSecretString:
+        SecretStringTemplate: '{"header":"X-Origin-Verify"}'
+        GenerateStringKey: secret
+        PasswordLength: 40
+        ExcludeCharacters: '"/@ '
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub brandtracker-${EnvironmentName}-ops-alerts
+      KmsMasterKeyId: !Ref BrandTrackerKmsKey
+
+  AlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertNotificationEmail
 
   AppLogGroup:
     Type: AWS::Logs::LogGroup
@@ -325,6 +499,11 @@ Resources:
                 Resource:
                   - !Ref AppSecrets
                   - !Ref SentimentSecrets
+                  - !Ref CrawlSecrets
+                  - !Ref OriginVerifySecret
+              - Effect: Allow
+                Action: [kms:Decrypt]
+                Resource: !GetAtt BrandTrackerKmsKey.Arn
 
   EcsTaskRole:
     Type: AWS::IAM::Role
@@ -345,6 +524,9 @@ Resources:
                 Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
                 Resource: !Sub ${ArtifactsBucket.Arn}/*
               - Effect: Allow
+                Action: [kms:Decrypt, kms:GenerateDataKey]
+                Resource: !GetAtt BrandTrackerKmsKey.Arn
+              - Effect: Allow
                 Action:
                   - bedrock:InvokeModel
                   - bedrock:InvokeModelWithResponseStream
@@ -357,6 +539,15 @@ Resources:
                   - bedrock:ApplyGuardrail
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:guardrail/*'
+              - Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricData
+                  - ses:SendEmail
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource: !Ref AlertsTopic
 
   EcsCluster:
     Type: AWS::ECS::Cluster
@@ -412,6 +603,87 @@ Resources:
         - Type: forward
           TargetGroupArn: !Ref WebTargetGroup
 
+  AlbWebAcl:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: !Sub brandtracker-${EnvironmentName}-waf
+      Scope: REGIONAL
+      DefaultAction:
+        Allow: {}
+      VisibilityConfig:
+        CloudWatchMetricsEnabled: true
+        MetricName: !Sub brandtracker-${EnvironmentName}-waf
+        SampledRequestsEnabled: true
+      Rules:
+        - Name: AWSManagedCommonRules
+          Priority: 1
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesCommonRuleSet
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: !Sub brandtracker-${EnvironmentName}-common
+            SampledRequestsEnabled: true
+        - Name: RateLimitPerIp
+          Priority: 2
+          Action:
+            Block: {}
+          Statement:
+            RateBasedStatement:
+              Limit: 1500
+              AggregateKeyType: IP
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: !Sub brandtracker-${EnvironmentName}-ratelimit
+            SampledRequestsEnabled: true
+
+  AlbWebAclAssociation:
+    Type: AWS::WAFv2::WebACLAssociation
+    Properties:
+      ResourceArn: !Ref LoadBalancer
+      WebACLArn: !GetAtt AlbWebAcl.Arn
+
+  Alb5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub brandtracker-${EnvironmentName}-alb-5xx
+      AlarmDescription: Elevated HTTP 5xx errors on BrandTracker ALB
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt LoadBalancer.LoadBalancerFullName
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 10
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  UnhealthyHostsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub brandtracker-${EnvironmentName}-unhealthy-targets
+      AlarmDescription: Unhealthy ECS Web targets behind BrandTracker ALB
+      Namespace: AWS/ApplicationELB
+      MetricName: UnHealthyHostCount
+      Dimensions:
+        - Name: TargetGroup
+          Value: !GetAtt WebTargetGroup.TargetGroupFullName
+        - Name: LoadBalancer
+          Value: !GetAtt LoadBalancer.LoadBalancerFullName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
   WebTaskDefinition:
     Type: AWS::ECS::TaskDefinition
     Properties:
@@ -461,12 +733,26 @@ Resources:
               Value: !Ref ArtifactsBucket
             - Name: ArtifactStorage__Region
               Value: !Ref AWS::Region
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+            - Name: Security__HeadersEnabled
+              Value: 'true'
+            - Name: Intelligence__Enabled
+              Value: 'true'
             - Name: Intelligence__Extraction__Provider
               Value: Bedrock
+            - Name: Intelligence__Extraction__Region
+              Value: !Ref AWS::Region
+            - Name: Intelligence__Extraction__ApiKey
+              Value: iam
             - Name: Intelligence__Extraction__Model
               Value: !Ref BedrockModelId
             - Name: Intelligence__Embedding__Provider
               Value: Bedrock
+            - Name: Intelligence__Embedding__Region
+              Value: !Ref AWS::Region
+            - Name: Intelligence__Embedding__ApiKey
+              Value: iam
             - Name: Intelligence__Embedding__Model
               Value: !Ref BedrockEmbeddingModelId
           Secrets:
@@ -518,6 +804,16 @@ Resources:
               Value: '2'
             - Name: Jobs__QueuePollIntervalSeconds
               Value: '5'
+            - Name: Jobs__MaintenanceCron
+              Value: '*/2 * * * *'
+            - Name: Jobs__ScheduledCollectionCron
+              Value: '*/5 * * * *'
+            - Name: Jobs__EmailCron
+              Value: '*/2 * * * *'
+            - Name: Jobs__TopicFollowCron
+              Value: '*/5 * * * *'
+            - Name: Jobs__SessionSyncCron
+              Value: '*/2 * * * *'
             - Name: Business__DataProtectionPath
               Value: /app/state/dataprotection
             - Name: ArtifactStorage__Provider
@@ -526,12 +822,26 @@ Resources:
               Value: !Ref ArtifactsBucket
             - Name: ArtifactStorage__Region
               Value: !Ref AWS::Region
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+            - Name: Security__HeadersEnabled
+              Value: 'true'
+            - Name: Intelligence__Enabled
+              Value: 'true'
             - Name: Intelligence__Extraction__Provider
               Value: Bedrock
+            - Name: Intelligence__Extraction__Region
+              Value: !Ref AWS::Region
+            - Name: Intelligence__Extraction__ApiKey
+              Value: iam
             - Name: Intelligence__Extraction__Model
               Value: !Ref BedrockModelId
             - Name: Intelligence__Embedding__Provider
               Value: Bedrock
+            - Name: Intelligence__Embedding__Region
+              Value: !Ref AWS::Region
+            - Name: Intelligence__Embedding__ApiKey
+              Value: iam
             - Name: Intelligence__Embedding__Model
               Value: !Ref BedrockEmbeddingModelId
             - Name: LocalSentiment__Enabled
@@ -608,12 +918,248 @@ Resources:
           Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
           SecurityGroups: [!Ref EcsSecurityGroup]
 
+  CrawlSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: HasCrawlImage
+    Properties:
+      GroupDescription: Allow internal HTTP from ECS API/Worker tasks to Crawl Primary/Backup
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8091
+          ToPort: 8091
+          SourceSecurityGroupId: !Ref EcsSecurityGroup
+
+  InternalDnsNamespace:
+    Type: AWS::ServiceDiscovery::PrivateDnsNamespace
+    Condition: HasCrawlImage
+    Properties:
+      Name: brandtracker.internal
+      Vpc: !Ref Vpc
+
+  CrawlPrimaryDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Condition: HasCrawlImage
+    Properties:
+      Name: crawl-primary
+      DnsConfig:
+        NamespaceId: !Ref InternalDnsNamespace
+        DnsRecords:
+          - Type: A
+            TTL: 15
+      HealthCheckCustomConfig:
+        FailureThreshold: 1
+
+  CrawlBackupDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Condition: HasCrawlImage
+    Properties:
+      Name: crawl-backup
+      DnsConfig:
+        NamespaceId: !Ref InternalDnsNamespace
+        DnsRecords:
+          - Type: A
+            TTL: 15
+      HealthCheckCustomConfig:
+        FailureThreshold: 1
+
+  CrawlTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Condition: HasCrawlImage
+    Properties:
+      Family: !Sub brandtracker-${EnvironmentName}-crawl
+      Cpu: '1024'
+      Memory: '2048'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      ExecutionRoleArn: !GetAtt EcsExecutionRole.Arn
+      TaskRoleArn: !GetAtt EcsTaskRole.Arn
+      ContainerDefinitions:
+        - Name: crawl-gateway
+          Image: !Ref CrawlGatewayImageUri
+          Essential: true
+          PortMappings:
+            - ContainerPort: 8091
+          LinuxParameters:
+            InitProcessEnabled: true
+          Secrets:
+            - Name: CRAWL_GATEWAY_API_KEY
+              ValueFrom: !Sub '${CrawlSecrets}:apiKey::'
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AppLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: crawl
+
+  CrawlPrimaryService:
+    Type: AWS::ECS::Service
+    Condition: HasCrawlImage
+    Properties:
+      Cluster: !Ref EcsCluster
+      ServiceName: !Sub brandtracker-${EnvironmentName}-crawl-primary
+      TaskDefinition: !Ref CrawlTaskDefinition
+      DesiredCount: !Ref CrawlDesiredCount
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetA]
+          SecurityGroups: [!Ref CrawlSecurityGroup]
+      ServiceRegistries:
+        - RegistryArn: !GetAtt CrawlPrimaryDiscovery.Arn
+
+  CrawlBackupService:
+    Type: AWS::ECS::Service
+    Condition: HasCrawlImage
+    Properties:
+      Cluster: !Ref EcsCluster
+      ServiceName: !Sub brandtracker-${EnvironmentName}-crawl-backup
+      TaskDefinition: !Ref CrawlTaskDefinition
+      DesiredCount: !Ref CrawlDesiredCount
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetB]
+          SecurityGroups: [!Ref CrawlSecurityGroup]
+      ServiceRegistries:
+        - RegistryArn: !GetAtt CrawlBackupDiscovery.Arn
+
+  CloudFrontDistribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: UseCloudFront
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: BrandTrackerAlbOrigin
+            DomainName: !If [HasOriginCustomDomain, !Ref OriginCustomDomain, !GetAtt LoadBalancer.DNSName]
+            OriginCustomHeaders:
+              - HeaderName: X-Origin-Verify
+                HeaderValue: !Sub '{{resolve:secretsmanager:${OriginVerifySecret}:SecretString:secret}}'
+            CustomOriginConfig:
+              HTTPPort: 80
+              HTTPSPort: 443
+              OriginProtocolPolicy: !If [HasOriginCustomDomain, https-only, http-only]
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: BrandTrackerAlbOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+        CacheBehaviors:
+          - PathPattern: /assets/*
+            TargetOriginId: BrandTrackerAlbOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          - PathPattern: /admin-v95/*
+            TargetOriginId: BrandTrackerAlbOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+
+  MonthlyCostBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub brandtracker-${EnvironmentName}-monthly-cost
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetUsd
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref AlertsTopic
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref AlertsTopic
+
+  CloudTrailBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldAuditLogs
+            Status: Enabled
+            ExpirationInDays: 365
+
+  CloudTrailBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref CloudTrailBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AWSCloudTrailAclCheck
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt CloudTrailBucket.Arn
+          - Sid: AWSCloudTrailWrite
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub ${CloudTrailBucket.Arn}/AWSLogs/${AWS::AccountId}/*
+            Condition:
+              StringEquals:
+                s3:x-amz-acl: bucket-owner-full-control
+
+  AuditTrail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: CloudTrailBucketPolicy
+    Properties:
+      TrailName: !Sub brandtracker-${EnvironmentName}-audit-trail
+      S3BucketName: !Ref CloudTrailBucket
+      IsLogging: true
+      EnableLogFileValidation: true
+      IncludeGlobalServiceEvents: true
+      IsMultiRegionTrail: false
+
 Outputs:
   AlbDnsName:
     Description: Public ALB DNS endpoint for BrandTracker Web
     Value: !GetAtt LoadBalancer.DNSName
+  CloudFrontDomainName:
+    Condition: UseCloudFront
+    Description: Amazon CloudFront edge domain for BrandTracker
+    Value: !GetAtt CloudFrontDistribution.DomainName
   ArtifactsBucketName:
     Description: Private S3 bucket for BrandTracker crawl and report artifacts
     Value: !Ref ArtifactsBucket
+  AlertsTopicArn:
+    Description: Amazon SNS operational & budget alert topic ARN
+    Value: !Ref AlertsTopic
   ClusterName:
     Value: !Ref EcsCluster

@@ -107,8 +107,22 @@ BrandTracker synthesizes five proven design traditions onto the **Metronic Demo 
 
 ---
 
-## 5. Pre-Completion Verification Checklist
+## 5. Anti-Duplication & Inline Same-Page Result Rules (Mandatory UX Architecture)
+
+1. **Single Canonical Control — Zero Duplicate Forms or Stacked Widgets:**
+   - **One Field = One Input:** Never place a "Quick Preset / Model Catalog" card above a second form that displays the exact same fields (model ID, region, dimensions, IAM/API key mode) again. Integrate catalog presets directly into the canonical `<select>` field (with an inline custom-ID input only when `"Tùy chỉnh..."` is selected), and hide provider-specific inputs whenever a different provider is active.
+   - **One Management Module = One Route:** Never mount the same operational panel across two Admin routes (keep Crawl API & Cookie Session Vault exclusively on `/admin/collection`, Payment Gateways exclusively on `/admin/plans`, and Recovery Operations scoped to the `recovery` tab instead of stacked beneath unrelated CMS/AI settings).
+   - **Non-Overlapping Dashboard Telemetry:** Never repeat the same revenue, subscription, or readiness indicators across 2–3 stacked bands on `/admin` Overview.
+
+2. **Inline Same-Page Action-to-Result Execution — Zero Separate "Results" Pages:**
+   - When a user triggers an analysis (`/explore`), manual platform collection (`/collect`), or thread insight (`#thread`), display real-time progress and the completed findings/evidence **directly inline on that same page** without navigating away to a separate "Results" route.
+   - Do not add `"Kết quả phân tích"` (`/problems`) or `"Kết quả thu thập"` (`/collected`) as separate sidebar links or sub-tabs. Maintain `/problems` and `/collected` solely as backward-compatible route aliases resolving onto `/explore` and `/collect` with their inline output containers visible.
+
+---
+
+## 6. Pre-Completion Verification Checklist
 
 1. Confirm every new/updated widget reuses an authentic Metronic Demo 10 or Twenty pattern and has an appropriate `.symbol` `ki-duotone` icon or `/assets/media/svg/*` visual anchor (no plain-text-only boxes).
-2. Check above-the-fold layout at `1440x1000` (Light & Dark) and mobile `390x844` (`>= 44px` hit targets, zero horizontal scroll).
-3. Run `node frontend/tests/enterprise-pages-ui.cjs` (132 states) plus route-specific E2E suites.
+2. Confirm zero duplicate forms/widgets exist for the same setting or metric, and confirm all form-triggered analyses/collections render results inline on the originating page.
+3. Check above-the-fold layout at `1440x1000` (Light & Dark) and mobile `390x844` (`>= 44px` hit targets, zero horizontal scroll).
+4. Run `node frontend/tests/enterprise-pages-ui.cjs` plus route-specific E2E suites.
