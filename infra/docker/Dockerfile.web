@@ -29,6 +29,12 @@ RUN dotnet publish backend/src/TopProblem.Api/TopProblem.Api.csproj -c Release -
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
+    curl -fsSL --retry 3 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o /tmp/rds-global-bundle.pem && \
+    awk 'BEGIN{c=0} /BEGIN CERTIFICATE/{c++; f=sprintf("/usr/local/share/ca-certificates/aws-rds-%03d.crt", c)} f{print > f} /END CERTIFICATE/{close(f); f=""}' /tmp/rds-global-bundle.pem && \
+    rm -f /tmp/rds-global-bundle.pem && \
+    update-ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
 COPY --from=dotnet-build /app/publish .
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     Jobs__Enabled=false \

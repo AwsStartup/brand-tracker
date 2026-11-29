@@ -15,6 +15,12 @@ FROM node:24-bookworm-slim AS native-node
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=native-node /usr/local/ /usr/local/
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
+    curl -fsSL --retry 3 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o /tmp/rds-global-bundle.pem && \
+    awk 'BEGIN{c=0} /BEGIN CERTIFICATE/{c++; f=sprintf("/usr/local/share/ca-certificates/aws-rds-%03d.crt", c)} f{print > f} /END CERTIFICATE/{close(f); f=""}' /tmp/rds-global-bundle.pem && \
+    rm -f /tmp/rds-global-bundle.pem && \
+    update-ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/brandtracker-browsers
 ENV LiveResearch__BrowserScript=/app/tools/native-search/search.cjs \
     LiveResearch__SessionDirectory=/app/state/native-search
