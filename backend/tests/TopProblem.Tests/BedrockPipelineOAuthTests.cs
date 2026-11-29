@@ -396,16 +396,16 @@ public sealed class BedrockPipelineOAuthTests
             {
                 enabled = true,
                 extractionProvider = "Bedrock",
-                extractionModel = "apac.anthropic.claude-3-5-sonnet-20241022-v2:0",
+                extractionModel = "global.anthropic.claude-sonnet-4-6",
                 extractionRegion = "ap-southeast-1",
                 extractionApiKeyMode = "keep",
                 extractionApiKey = "",
                 embeddingProvider = "Bedrock",
-                embeddingModel = "amazon.titan-embed-text-v2:0",
+                embeddingModel = "cohere.embed-multilingual-v3",
                 embeddingRegion = "ap-southeast-1",
                 embeddingApiKeyMode = "replace",
                 embeddingApiKey = "  Bearer ABSK-explicit-key-123  ",
-                embeddingDimensions = 512,
+                embeddingDimensions = 1024,
                 jevEnabled = false,
                 jevModel = "",
                 jevMinConfidence = 0.7,
@@ -423,29 +423,49 @@ public sealed class BedrockPipelineOAuthTests
             Assert.True(normalized.VectorReady);
 
             // Region-prefix mismatch (us.* model on ap-southeast-1) throws clear ArgumentException
-            values["extractionModel"] = JsonSerializer.SerializeToElement("us.anthropic.claude-3-7-sonnet-20250219-v1:0");
+            values["extractionModel"] = JsonSerializer.SerializeToElement("us.anthropic.claude-sonnet-4-5-20250929-v1:0");
             var mismatchEx = Assert.Throws<ArgumentException>(() => IntelligenceConfigurationService.Normalize(values, currentOpenAi));
             Assert.Contains("us.*", mismatchEx.Message, StringComparison.Ordinal);
 
-            // Verify ambient AWS_BEARER_TOKEN_BEDROCK sends Authorization: Bearer header
+            // Titan Embed V2 is unavailable in ap-southeast-1 and throws clear ArgumentException
+            values["extractionModel"] = JsonSerializer.SerializeToElement("global.anthropic.claude-sonnet-4-6");
+            values["embeddingModel"] = JsonSerializer.SerializeToElement("amazon.titan-embed-text-v2:0");
+            values["embeddingDimensions"] = JsonSerializer.SerializeToElement(512);
+            var titanSgEx = Assert.Throws<ArgumentException>(() => IntelligenceConfigurationService.Normalize(values, currentOpenAi));
+            Assert.Contains("ap-southeast-1", titanSgEx.Message, StringComparison.Ordinal);
+
+            // Cohere Embed v4 works on ap-southeast-1 with embedding_types=['float'] and output_dimension=512
+            values["embeddingModel"] = JsonSerializer.SerializeToElement("global.cohere.embed-v4:0");
+            var normalizedV4 = IntelligenceConfigurationService.Normalize(values, currentOpenAi);
+            Assert.Equal(512, normalizedV4.Bedrock.EmbeddingDimensions);
+
+            // Verify ambient AWS_BEARER_TOKEN_BEDROCK sends Authorization: Bearer header & Cohere v4 payload
             string? capturedAuth = null;
-            var handler = new DelegateHttpHandler(req =>
+            string? capturedEmbedBody = null;
+            var handler = new DelegateHttpHandler(async req =>
             {
                 capturedAuth = req.Headers.Authorization?.ToString();
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                capturedEmbedBody = await req.Content!.ReadAsStringAsync();
+                return new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = new StringContent("""{"embedding":[1.0,0.0]}""", Encoding.UTF8, "application/json")
-                });
+                    Content = new StringContent("""{"embeddings":{"float":[[1.0,0.0]]}}""", Encoding.UTF8, "application/json")
+                };
             });
             var ai = new AiProvider(new HttpClient(handler), new IntelligenceOptions
             {
                 Enabled = true,
                 Extraction = normalized.Extraction,
-                Embedding = new AiModelOptions { Provider = "Bedrock", Region = "ap-southeast-1", Model = "amazon.titan-embed-text-v2:0", ApiKey = "iam" }
+                Embedding = new AiModelOptions { Provider = "Bedrock", Region = "ap-southeast-1", Model = "global.cohere.embed-v4:0", ApiKey = "iam" },
+                Bedrock = new BedrockRuntimeOptions { EmbeddingDimensions = 512 }
             });
             var vec = await ai.EmbedAsync("test bearer", true, CancellationToken.None);
             Assert.Equal(2, vec.Length);
             Assert.Equal("Bearer ABSK-ambient-token-xyz987", capturedAuth);
+            using (var parsedEmbed = JsonDocument.Parse(capturedEmbedBody!))
+            {
+                Assert.Equal(512, parsedEmbed.RootElement.GetProperty("output_dimension").GetInt32());
+                Assert.Equal("float", parsedEmbed.RootElement.GetProperty("embedding_types")[0].GetString());
+            }
         }
         finally
         {

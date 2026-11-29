@@ -57,7 +57,7 @@
     "src/configuration/AwsServiceHubPanel.tsx": "6238f8e64f94cf4fad856a962c4b53d1334914e81c8d39a488d0c0ee0b406254",
     "src/configuration/BedrockAssistantPanel.tsx": "a92aaee2a70df7994c361b4add42ab058385609a543d3e03a9824ba43b077f06",
     "src/configuration/configuration-contracts.ts": "c39cb35cf121231007e780f03dde69730d22d8111f4ea1774b75d708662ce235",
-    "src/configuration/ConfigurationCenter.tsx": "9bc3d78f5c0c1ca86f3957c11cc7e9558c7db9b6ed08db5fa3f1b98a6cc59a1d",
+    "src/configuration/ConfigurationCenter.tsx": "09f0110eecbe3551d7778f852d064cf7f235034b5f071f4c56146d9bb82dbd0c",
     "src/configuration/FeatureCatalogPanel.tsx": "62f6618430303ea5b372887cf8eee098b12a9ddde4f613c02f08151227a37e50",
     "src/configuration/OAuthGatewaysPanel.tsx": "8940609fe046b9b05168edc2a01bc22b90c19c551b2b90d97bb45b20690a8169",
     "src/configuration/PipelineSimulator.tsx": "9c36fa3f105693957d7b29c59c30e9d0d8a4c77b39ea4c8588028f82e795b2a7",
@@ -100,7 +100,7 @@
     "build.mjs": "ce456b76525bbebb327a2e6cec5affd7c7c7b66ad08677bfa8640c3778c8777c"
   },
   "outputs": {
-    "admin.js": "ea21724a679b55e7bdeec407d632489775cdc415a7b30260755b4dba77b2ebb2",
+    "admin.js": "ff28ca9a4dfdd39756fb9afb83e935c31a7e1f0ae93fa7e08409d3d371e923bd",
     "admin.css": "7a19873136f38ac56c097c117acb365dceb9e6eee9c791b09969f191c3c1ac74",
     "workspace.js": "8c2ac9fe5e1d2cb82d5a97aee9fa7deac8d3d395c97145e3af89921d0271ae68",
     "workspace.css": "d0016194bb87d1a0b9f72106aee9c899a15d003459902c201462bec0a1f3ccd2",

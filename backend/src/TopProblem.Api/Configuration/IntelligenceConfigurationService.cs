@@ -233,10 +233,11 @@ public sealed class IntelligenceConfigurationService(
             ("Bedrock", "UnrecognizedClientException") => "Token/Access Key AWS không hợp lệ hoặc đã hết hạn (kiểm tra AKIA.../ASIA... hoặc Bedrock API Key ABSK...).",
             ("Bedrock", "InvalidSignatureException") => "Chữ ký AWS SigV4 không khớp (kiểm tra SecretAccessKey hoặc đồng hồ hệ thống).",
             ("Bedrock", "AccessDeniedException") => "Tài khoản/IAM Role thiếu quyền bedrock:InvokeModel hoặc chưa bật quyền truy cập model trong vùng AWS này.",
-            ("Bedrock", "InferenceProfileRequired") => "Model này yêu cầu mã Cross-Region Inference Profile (ví dụ thêm tiền tố apac. hoặc us. trước tên model).",
-            ("Bedrock", "ValidationException" or "InvalidModelIdentifier") => "Mã model, vùng AWS Region hoặc tham số Guardrail không khớp trên Bedrock.",
+            ("Bedrock", "ModelEndOfLife") => "Model Bedrock này đã ngừng vòng đời (End-of-Life). Hãy chuyển sang model đang hoạt động như global.anthropic.claude-sonnet-4-6, global.anthropic.claude-haiku-4-5-20251001-v1:0 hoặc apac.amazon.nova-pro-v1:0.",
+            ("Bedrock", "InferenceProfileRequired") => "Model này yêu cầu mã Cross-Region Inference Profile (ví dụ thêm tiền tố global., apac. hoặc us. trước tên model).",
+            ("Bedrock", "ValidationException" or "InvalidModelIdentifier") => "Mã model, vùng AWS Region hoặc tham số Guardrail không khớp trên Bedrock. Lưu ý: tại ap-southeast-1 (Singapore) hãy dùng cohere.embed-multilingual-v3 hoặc global.cohere.embed-v4:0 cho Embedding (Titan Embed v2 không khả dụng ở Singapore).",
             ("Bedrock", "ResourceNotFoundException") => "Không tìm thấy model hoặc Inference Profile tại vùng AWS đã chọn.",
-            ("Bedrock", "ThrottlingException") => "Vượt hạn mức tốc độ gọi Bedrock (Throttling); thử lại sau ít giây.",
+            ("Bedrock", "ThrottlingException") => "Bedrock từ chối vì giới hạn token/lượt gọi (ThrottlingException / Too many tokens per day). Nếu tài khoản AWS mới hoặc hạn mức Service Quotas đang = 0, hãy gửi yêu cầu tăng quota trên AWS Service Quotas Console (Amazon Bedrock).",
             ("OpenAI", "invalid_api_key") => "OpenAI API Key không hợp lệ hoặc đã bị thu hồi (kiểm tra khóa sk-proj-... / sk-... trên platform.openai.com/api-keys).",
             ("OpenAI", "insufficient_quota" or "billing_not_active") => "Tài khoản OpenAI Platform đã hết hạn mức tín dụng (Credits/Billing); hãy nạp thêm trên platform.openai.com.",
             ("OpenAI", "model_not_found") => "Mã model OpenAI không tồn tại hoặc dự án chưa được cấp quyền truy cập model này.",
@@ -255,17 +256,20 @@ public sealed class IntelligenceConfigurationService(
     {
         var bedrockExtraction = new[]
         {
-            new { id = "apac.anthropic.claude-3-5-sonnet-20241022-v2:0", family = "Anthropic Claude", label = "Claude 3.5 Sonnet v2 (APAC Cross-Region — Chính xác cao nhất)", supportsCaching = true, structuredMode = "tool-strict", recommendedRegion = "ap-southeast-1" },
+            new { id = "global.anthropic.claude-sonnet-4-6", family = "Anthropic Claude", label = "Claude Sonnet 4.6 (Global Cross-Region — Chính xác cao nhất)", supportsCaching = true, structuredMode = "tool-strict", recommendedRegion = "ap-southeast-1" },
+            new { id = "global.anthropic.claude-haiku-4-5-20251001-v1:0", family = "Anthropic Claude", label = "Claude Haiku 4.5 (Global Cross-Region — Nhanh & tiết kiệm)", supportsCaching = true, structuredMode = "tool-strict", recommendedRegion = "ap-southeast-1" },
             new { id = "apac.amazon.nova-pro-v1:0", family = "Amazon Nova", label = "Amazon Nova Pro (APAC — Đa ngôn ngữ Việt/Anh tối ưu chi phí)", supportsCaching = true, structuredMode = "tool-any", recommendedRegion = "ap-southeast-1" },
             new { id = "apac.amazon.nova-lite-v1:0", family = "Amazon Nova", label = "Amazon Nova Lite (APAC — Tốc độ nhanh & siêu tiết kiệm)", supportsCaching = true, structuredMode = "tool-any", recommendedRegion = "ap-southeast-1" },
-            new { id = "apac.anthropic.claude-3-haiku-20240307-v1:0", family = "Anthropic Claude", label = "Claude 3 Haiku (APAC — Phản hồi tức thì, chi phí thấp)", supportsCaching = false, structuredMode = "tool-strict", recommendedRegion = "ap-southeast-1" },
-            new { id = "us.anthropic.claude-3-7-sonnet-20250219-v1:0", family = "Anthropic Claude", label = "Claude 3.7 Sonnet (US Cross-Region — Yêu cầu us-east-1 / us-west-2)", supportsCaching = true, structuredMode = "tool-strict", recommendedRegion = "us-east-1" },
+            new { id = "global.amazon.nova-2-lite-v1:0", family = "Amazon Nova", label = "Amazon Nova 2 Lite (Global — Thế hệ mới)", supportsCaching = true, structuredMode = "tool-any", recommendedRegion = "ap-southeast-1" },
+            new { id = "global.anthropic.claude-sonnet-4-5-20250929-v1:0", family = "Anthropic Claude", label = "Claude Sonnet 4.5 (Global Cross-Region)", supportsCaching = true, structuredMode = "tool-strict", recommendedRegion = "ap-southeast-1" },
+            new { id = "us.anthropic.claude-sonnet-4-5-20250929-v1:0", family = "Anthropic Claude", label = "Claude Sonnet 4.5 (US Cross-Region — Yêu cầu us-east-1 / us-west-2)", supportsCaching = true, structuredMode = "tool-strict", recommendedRegion = "us-east-1" },
             new { id = "us.meta.llama3-3-70b-instruct-v1:0", family = "Meta Llama", label = "Llama 3.3 70B Instruct (US — Yêu cầu us-east-1 / us-west-2)", supportsCaching = false, structuredMode = "json-schema", recommendedRegion = "us-east-1" }
         };
         var bedrockEmbedding = new[]
         {
-            new { id = "amazon.titan-embed-text-v2:0", label = "Amazon Titan Text Embeddings V2 (1024 / 512 / 256 chiều)", dimensions = new[] { 1024, 512, 256 } },
-            new { id = "cohere.embed-multilingual-v3", label = "Cohere Embed Multilingual v3 (1024 chiều — Hỗ trợ tiếng Việt rất mạnh)", dimensions = new[] { 1024 } }
+            new { id = "cohere.embed-multilingual-v3", label = "Cohere Embed Multilingual v3 (1024 chiều — Khả dụng tại ap-southeast-1, hỗ trợ tiếng Việt)", dimensions = new[] { 1024 } },
+            new { id = "global.cohere.embed-v4:0", label = "Cohere Embed v4 (Global — 1536 / 1024 / 512 / 256 chiều, khả dụng tại ap-southeast-1)", dimensions = new[] { 1536, 1024, 512, 256 } },
+            new { id = "amazon.titan-embed-text-v2:0", label = "Amazon Titan Text Embeddings V2 (1024 / 512 / 256 chiều — Yêu cầu us-east-1 / ap-northeast-1)", dimensions = new[] { 1024, 512, 256 } }
         };
         var openAiExtraction = new[]
         {
@@ -344,8 +348,8 @@ public sealed class IntelligenceConfigurationService(
                     portalLabel = "Amazon Bedrock Console",
                     keyPlaceholder = "Nhập AKIA...:Secret[:SessionToken] hoặc Bedrock API Key (ABSK...)...",
                     envVarHint = "IAM Role / AWS_PROFILE / AWS_BEARER_TOKEN_BEDROCK",
-                    defaultExtractionModel = "apac.anthropic.claude-3-5-sonnet-20241022-v2:0",
-                    defaultEmbeddingModel = "amazon.titan-embed-text-v2:0",
+                    defaultExtractionModel = "global.anthropic.claude-sonnet-4-6",
+                    defaultEmbeddingModel = "cohere.embed-multilingual-v3",
                     extractionModels = bedrockExtraction,
                     embeddingModels = bedrockEmbedding
                 }
@@ -541,8 +545,15 @@ public sealed class IntelligenceConfigurationService(
         {
             if (model.StartsWith("cohere.", StringComparison.Ordinal) || model.Contains(".cohere.", StringComparison.Ordinal))
             {
-                if (dims != 1024)
+                if (model.Contains("embed-v4", StringComparison.Ordinal))
+                {
+                    if (dims is not (256 or 512 or 1024 or 1536))
+                        throw new ArgumentException("Mô hình Cohere Embed v4 hỗ trợ 256, 512, 1024 hoặc 1536 chiều — hoặc chọn 'Mặc định của mô hình'.");
+                }
+                else if (dims != 1024)
+                {
                     throw new ArgumentException("Mô hình Cohere Embed v3 cố định 1024 chiều — hãy chọn 'Mặc định của mô hình' hoặc 1024.");
+                }
             }
             else if (dims is not (256 or 512 or 1024))
             {
@@ -582,6 +593,8 @@ public sealed class IntelligenceConfigurationService(
             throw new ArgumentException($"Inference Profile {roleLabel} '{modelOptions.Model}' (tiền tố us.*) yêu cầu AWS Region Hoa Kỳ (ví dụ us-east-1 hoặc us-west-2), hiện đang chọn '{modelOptions.EffectiveRegion}'.");
         if (model.StartsWith("eu.", StringComparison.Ordinal) && !region.StartsWith("eu-", StringComparison.Ordinal))
             throw new ArgumentException($"Inference Profile {roleLabel} '{modelOptions.Model}' (tiền tố eu.*) yêu cầu AWS Region Châu Âu (ví dụ eu-central-1), hiện đang chọn '{modelOptions.EffectiveRegion}'.");
+        if (model.StartsWith("amazon.titan-embed-", StringComparison.Ordinal) && region == "ap-southeast-1")
+            throw new ArgumentException("Mô hình Amazon Titan Text Embeddings không khả dụng tại vùng ap-southeast-1 (Singapore). Hãy chọn cohere.embed-multilingual-v3 hoặc global.cohere.embed-v4:0 cho ap-southeast-1, hoặc chuyển Embedding Region sang us-east-1 / ap-northeast-1.");
     }
 
     private static string DescribeBedrockAuth(string? apiKey)

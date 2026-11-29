@@ -89,19 +89,22 @@ const FALLBACK_PROVIDER_CATALOGS: Record<'OpenAI' | 'Gemini' | 'Bedrock', Provid
     portalLabel: 'Amazon Bedrock Console',
     keyPlaceholder: 'Nhập AKIA...:Secret[:SessionToken] hoặc Bedrock API Key (ABSK...)...',
     envVarHint: 'IAM Role / AWS_PROFILE / AWS_BEARER_TOKEN_BEDROCK',
-    defaultExtractionModel: 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0',
-    defaultEmbeddingModel: 'amazon.titan-embed-text-v2:0',
+    defaultExtractionModel: 'global.anthropic.claude-sonnet-4-6',
+    defaultEmbeddingModel: 'cohere.embed-multilingual-v3',
     extractionModels: [
-      { id: 'apac.anthropic.claude-3-5-sonnet-20241022-v2:0', family: 'Anthropic Claude', label: 'Claude 3.5 Sonnet v2 (APAC Cross-Region — Chính xác cao nhất)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'ap-southeast-1' },
+      { id: 'global.anthropic.claude-sonnet-4-6', family: 'Anthropic Claude', label: 'Claude Sonnet 4.6 (Global Cross-Region — Chính xác cao nhất)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'ap-southeast-1' },
+      { id: 'global.anthropic.claude-haiku-4-5-20251001-v1:0', family: 'Anthropic Claude', label: 'Claude Haiku 4.5 (Global Cross-Region — Nhanh & tiết kiệm)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'ap-southeast-1' },
       { id: 'apac.amazon.nova-pro-v1:0', family: 'Amazon Nova', label: 'Amazon Nova Pro (APAC — Đa ngôn ngữ Việt/Anh tối ưu chi phí)', supportsCaching: true, structuredMode: 'tool-any', recommendedRegion: 'ap-southeast-1' },
       { id: 'apac.amazon.nova-lite-v1:0', family: 'Amazon Nova', label: 'Amazon Nova Lite (APAC — Tốc độ nhanh & siêu tiết kiệm)', supportsCaching: true, structuredMode: 'tool-any', recommendedRegion: 'ap-southeast-1' },
-      { id: 'apac.anthropic.claude-3-haiku-20240307-v1:0', family: 'Anthropic Claude', label: 'Claude 3 Haiku (APAC — Phản hồi tức thì, chi phí thấp)', supportsCaching: false, structuredMode: 'tool-strict', recommendedRegion: 'ap-southeast-1' },
-      { id: 'us.anthropic.claude-3-7-sonnet-20250219-v1:0', family: 'Anthropic Claude', label: 'Claude 3.7 Sonnet (US Cross-Region — Yêu cầu us-east-1 / us-west-2)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'us-east-1' },
+      { id: 'global.amazon.nova-2-lite-v1:0', family: 'Amazon Nova', label: 'Amazon Nova 2 Lite (Global — Thế hệ mới)', supportsCaching: true, structuredMode: 'tool-any', recommendedRegion: 'ap-southeast-1' },
+      { id: 'global.anthropic.claude-sonnet-4-5-20250929-v1:0', family: 'Anthropic Claude', label: 'Claude Sonnet 4.5 (Global Cross-Region)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'ap-southeast-1' },
+      { id: 'us.anthropic.claude-sonnet-4-5-20250929-v1:0', family: 'Anthropic Claude', label: 'Claude Sonnet 4.5 (US Cross-Region — Yêu cầu us-east-1 / us-west-2)', supportsCaching: true, structuredMode: 'tool-strict', recommendedRegion: 'us-east-1' },
       { id: 'us.meta.llama3-3-70b-instruct-v1:0', family: 'Meta Llama', label: 'Llama 3.3 70B Instruct (US — Yêu cầu us-east-1 / us-west-2)', supportsCaching: false, structuredMode: 'json-schema', recommendedRegion: 'us-east-1' },
     ],
     embeddingModels: [
-      { id: 'amazon.titan-embed-text-v2:0', label: 'Amazon Titan Text Embeddings V2 (1024 / 512 / 256 chiều)', dimensions: [1024, 512, 256] },
-      { id: 'cohere.embed-multilingual-v3', label: 'Cohere Embed Multilingual v3 (1024 chiều — Hỗ trợ tiếng Việt rất mạnh)', dimensions: [1024] },
+      { id: 'cohere.embed-multilingual-v3', label: 'Cohere Embed Multilingual v3 (1024 chiều — Khả dụng tại ap-southeast-1, hỗ trợ tiếng Việt)', dimensions: [1024] },
+      { id: 'global.cohere.embed-v4:0', label: 'Cohere Embed v4 (Global — 1536 / 1024 / 512 / 256 chiều, khả dụng tại ap-southeast-1)', dimensions: [1536, 1024, 512, 256] },
+      { id: 'amazon.titan-embed-text-v2:0', label: 'Amazon Titan Text Embeddings V2 (1024 / 512 / 256 chiều — Yêu cầu us-east-1 / ap-northeast-1)', dimensions: [1024, 512, 256] },
     ],
   },
 };
@@ -1777,7 +1780,7 @@ export function ConfigurationCenter(props: ConfigurationCenterProps) {
                                       : '';
                                     const customPlaceholder =
                                       embProvider === 'Bedrock'
-                                        ? 'amazon.titan-embed-text-v2:0'
+                                        ? 'cohere.embed-multilingual-v3'
                                         : embProvider === 'Gemini'
                                           ? 'gemini-embedding-001'
                                           : 'text-embedding-3-small';
