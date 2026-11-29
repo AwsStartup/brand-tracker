@@ -548,6 +548,13 @@ Resources:
                 Action:
                   - sns:Publish
                 Resource: !Ref AlertsTopic
+              - Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: '*'
 
   EcsCluster:
     Type: AWS::ECS::Cluster
