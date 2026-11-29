@@ -29,25 +29,23 @@ Write-Host "Account: $ACCOUNT_ID | Registry: $ECR_REGISTRY"
 ```
 
 ### 1.1. Yêu cầu chứng chỉ SSL (AWS Certificate Manager — ACM)
-1. Yêu cầu chứng chỉ công khai tại vùng **`ap-southeast-1`** cho tên miền của bạn (ví dụ `*.yourdomain.com` và `yourdomain.com`):
+1. Yêu cầu chứng chỉ công khai tại vùng **`ap-southeast-1`** cho đúng subdomain **`brandtracker.zill.vn`** (không cần wildcard nếu chỉ chạy 1 subdomain này):
    ```powershell
    $CERT_ARN = (aws acm request-certificate `
      --region ap-southeast-1 `
-     --domain-name "app.yourdomain.com" `
-     --subject-alternative-names "*.yourdomain.com" `
+     --domain-name "brandtracker.zill.vn" `
      --validation-method DNS `
      --query CertificateArn --output text).Trim()
    Write-Host "CertificateArn: $CERT_ARN"
    ```
-2. Mở **AWS Console -> Certificate Manager (`ap-southeast-1`)**, lấy bản ghi `CNAME` xác thực DNS thêm vào Cloudflare (hoặc nhà cung cấp DNS khác) cho đến khi trạng thái chuyển sang **`Issued`**.
-   - **Nếu dùng Cloudflare:** bản ghi `CNAME` xác thực ACM (`_xxxx.app -> _yyyy.acm-validations.aws.`) **bắt buộc để `DNS only` (mây xám ⬜)**, nếu bật mây cam ☁️ chứng chỉ sẽ kẹt ở trạng thái `Pending validation`.
-   *(Chỉ cần tạo thêm chứng chỉ ACM thứ hai ở `us-east-1` nếu bạn không dùng Cloudflare Proxy mà muốn gắn Custom Domain trực tiếp lên CloudFront).*
+2. Mở **AWS Console -> Certificate Manager (`ap-southeast-1`)**, bấm vào chứng chỉ vừa tạo để lấy thông tin bản ghi `CNAME` xác thực, rồi vào **Cloudflare (zone `zill.vn`) -> DNS -> Records** thêm bản ghi đó (lưu ý `Name` trên Cloudflare chỉ cần dán phần tiền tố trước `.zill.vn`, ví dụ `_xxxx.brandtracker`, và **bắt buộc để `DNS only` — Mây xám ⬜**) cho đến khi AWS báo trạng thái **`Issued`**.
+   *(Nếu bạn không dùng Cloudflare Proxy mà muốn gắn Custom Domain trực tiếp lên CloudFront, mới cần tạo thêm 1 chứng chỉ ACM thứ hai tại vùng `us-east-1`).*
 
 ### 1.2. Mở quyền truy cập mô hình Amazon Bedrock & Amazon SES
 - **Amazon Bedrock (`ap-southeast-1`):** Vào **Bedrock Console -> Model access**, đảm bảo tài khoản đã kích hoạt quyền gọi:
   - Extraction: `apac.anthropic.claude-3-5-sonnet-20241022-v2:0` (hoặc Claude Sonnet 4 / Amazon Nova Pro).
   - Embedding: `amazon.titan-embed-text-v2:0`.
-- **Amazon SES (`ap-southeast-1`):** Vào **SES Console -> Verified identities**, xác thực tên miền gửi thư (ví dụ `yourdomain.com` với DKIM) và xin thoát chế độ Sandbox (**Request production access**) để gửi email hóa đơn/khôi phục mật khẩu tới mọi khách hàng.
+- **Amazon SES (`ap-southeast-1`):** Vào **SES Console -> Verified identities**, xác thực tên miền gửi thư `zill.vn` (hoặc `brandtracker.zill.vn`), dán các bản ghi DKIM `CNAME` vào Cloudflare ở chế độ **DNS only (Mây xám ⬜)** và xin thoát chế độ Sandbox (**Request production access**) để gửi email hóa đơn/khôi phục mật khẩu tới mọi khách hàng.
 
 ---
 
@@ -223,14 +221,20 @@ aws ecs wait tasks-stopped --cluster $CLUSTER --tasks $BOOT_TASK --region $env:A
    ```
    *(Nếu không dùng Cloudflare Proxy mà muốn chạy `CloudFront -> ALB`, đặt `EnableCloudFront=true`, thêm `OriginCustomDomain="origin.yourdomain.com"`, trỏ `origin.yourdomain.com` `DNS only ⬜` vào `AlbDnsName`, gắn chứng chỉ ACM `us-east-1` + CNAME trên CloudFront rồi trỏ tên miền chính vào `CloudFrontDomainName` ở trạng thái `DNS only ⬜`).*
 
-2. **Trỏ & cấu hình Cloudflare theo Phương án A (Cloudflare Proxy ☁️ → AWS ALB):**
-   - **DNS -> Records:**
-     - Tạo bản ghi `CNAME` cho tên miền chính (`app` hoặc `@`) → trỏ vào **`AlbDnsName`** (từ Output CloudFormation), bật **Proxy status = Proxied (Mây cam ☁️)**.
-     - Giữ các bản ghi xác thực **ACM SSL (`_xxxx.app`)** và **Amazon SES (DKIM/SPF/DMARC)** ở trạng thái **DNS only (Mây xám ⬜)**.
-   - **SSL/TLS -> Overview:** Chọn chế độ **`Full (strict)`** *(bắt buộc — tuyệt đối không chọn `Flexible` để tránh lỗi vòng lặp `ERR_TOO_MANY_REDIRECTS` khi ALB chuyển hướng `80 -> 443`)*.
-   - **Caching -> Cache Rules:** Tạo rule **`Bypass cache`** khi `URI Path starts with /api` hoặc `URI Path starts with /admin` để không cache API, phiên đăng nhập, OAuth và webhook thanh toán SePay/VNPay.
-   - **Network:** Đảm bảo bật **HTTP/2**, **HTTP/3** và **WebSockets** để kết nối SSE `/api/events/stream` không bị đứt quãng.
-   - *(Khóa bypass ALB bằng Transform Rule)*: Trong **Cloudflare -> Rules -> Transform Rules -> Modify Request Header**, thêm rule **Set static** header `X-Origin-Verify` với giá trị `secret` lấy từ `/brandtracker/$ENV_NAME/origin-verify-secret` trước khi bật nút khóa trên `/admin/cloud` (hoặc giới hạn Security Group `AlbSecurityGroup` trên AWS chỉ mở cổng `80`/`443` cho dải IP Cloudflare).
+2. **Trỏ & cấu hình Cloudflare cho subdomain `brandtracker.zill.vn` (Phương án A → AWS ALB):**
+   - **DNS -> Records (zone `zill.vn`):**
+     - Tạo bản ghi `CNAME`:
+       - **Type:** `CNAME`
+       - **Name:** `brandtracker` *(tương ứng `brandtracker.zill.vn`)*
+       - **Target:** `<AlbDnsName từ CloudFormation Outputs>`
+       - **Proxy status:**
+         - Chọn **Proxied (Mây cam ☁️)** nếu muốn dùng Cloudflare CDN/DDoS/Caching, hoặc
+         - Chọn **DNS only (Mây xám ⬜)** nếu chỉ dùng Cloudflare để trỏ DNS trực tiếp vào AWS ALB + AWS WAF *(cách đơn giản nhất: giữ nguyên HTTPS end-to-end từ trình duyệt thẳng tới ALB, không cần cấu hình Transform Rule, Cache Rule hay chỉnh Rate Limit bên dưới)*.
+     - Giữ bản ghi xác thực **ACM SSL (`_xxxx.brandtracker`)** và **Amazon SES (DKIM/SPF/DMARC)** ở trạng thái **DNS only (Mây xám ⬜)**.
+   - **Chỉ áp dụng 3 mục sau nếu bạn bật `Proxied (Mây cam ☁️)`:**
+     - **SSL/TLS -> Overview:** Chọn chế độ **`Full (strict)`** *(bắt buộc — tuyệt đối không chọn `Flexible` để tránh lỗi vòng lặp `ERR_TOO_MANY_REDIRECTS` khi ALB chuyển hướng `80 -> 443`)*.
+     - **Caching -> Cache Rules:** Tạo rule **`Bypass cache`** khi `URI Path starts with /api` hoặc `URI Path starts with /admin` để không cache API, phiên đăng nhập, OAuth và webhook thanh toán SePay/VNPay. Bật **WebSockets** + **HTTP/2** + **HTTP/3** ở mục **Network** để giữ kết nối SSE `/api/events/stream`.
+     - *(Tùy chọn khóa bypass ALB bằng Transform Rule)*: Trong **Cloudflare -> Rules -> Transform Rules -> Modify Request Header**, thêm rule **Set static** header `X-Origin-Verify` với giá trị `secret` lấy từ `/brandtracker/$ENV_NAME/origin-verify-secret` trước khi bật nút khóa trên `/admin/cloud` (hoặc giới hạn Security Group `AlbSecurityGroup` trên AWS chỉ mở cổng `80`/`443` cho dải IP Cloudflare).
 
 3. **Đọc mật khẩu Admin khởi tạo lần đầu và xóa tệp tạm trên EFS:**
    - Bật ECS Exec hoặc đọc nhanh từ container `worker` (có sẵn `/bin/sh`) và xóa tệp ngay sau khi đổi mật khẩu tại `/account`:
@@ -244,17 +248,17 @@ aws ecs wait tasks-stopped --cluster $CLUSTER --tasks $BOOT_TASK --region $env:A
 
 ## Bước 6 — Cấu hình Hậu Triển khai trên Giao diện `/admin/cloud`
 
-Sau khi đăng nhập tài khoản Admin và đổi mật khẩu tại `/account`, truy cập **`https://app.yourdomain.com/admin/cloud`** (hoặc mục **Cấu hình, AWS & Nội dung -> Kiến trúc AWS & Công tắc Dịch vụ**):
+Sau khi đăng nhập tài khoản Admin và đổi mật khẩu tại `/account`, truy cập **`https://brandtracker.zill.vn/admin/cloud`** (hoặc mục **Cấu hình, AWS & Nội dung -> Kiến trúc AWS & Công tắc Dịch vụ**):
 
 1. **Khóa bảo vệ tầng biên & Rate Limit cho Cloudflare (`CloudFront CDN, AWS WAF & ALB Shield` + `Chính sách HTTP Security`):**
    - Lấy giá trị khóa `secret` từ Secrets Manager `/brandtracker/<env>/origin-verify-secret`:
      ```powershell
      aws secretsmanager get-secret-value --secret-id "/brandtracker/$ENV_NAME/origin-verify-secret" --query SecretString --output text --region $env:AWS_REGION
      ```
-   - **Chỉ bật** nút **Bắt buộc header X-Origin-Verify** (và dán giá trị `secret` vào) **sau khi** bạn đã tạo Transform Rule chèn header `X-Origin-Verify` trên Cloudflare (hoặc khi đang bật CloudFront); nếu chưa cấu hình Transform Rule trên Cloudflare thì giữ công tắc này **Tắt** để tránh lỗi `403`.
-   - Bấm nút **Chính sách HTTP Security →** trên cùng thẻ để mở cấu hình chi tiết và nâng **Giới hạn đăng nhập/phút (`authPermitPerMinute`)** từ `10` lên **`50–60`** (vì khi bật Cloudflare mây cam ☁️, nhiều người dùng có thể dùng chung IP edge Cloudflare khi gọi `/api/account/login`), đồng thời bật **WAF Rate Limiting Rules** ngay trên Cloudflare theo IP thật của khách hàng.
+   - Nếu trỏ **DNS only (Mây xám ⬜)** hoặc bật **Proxied (Mây cam ☁️)** nhưng **chưa** tạo Transform Rule trên Cloudflare, hãy giữ công tắc **Bắt buộc header X-Origin-Verify = Tắt** để tránh lỗi `403` toàn trang. Chỉ bật khi đã cấu hình Transform Rule trên Cloudflare hoặc dùng CloudFront.
+   - Nếu bật **Proxied (Mây cam ☁️)**: bấm **Chính sách HTTP Security →** trên cùng thẻ và nâng **Giới hạn đăng nhập/phút (`authPermitPerMinute`)** từ `10` lên **`50–60`** (vì nhiều người dùng có thể đi chung IP edge Cloudflare khi gọi `/api/account/login`), đồng thời bật **WAF Rate Limiting Rules** ngay trên Cloudflare theo IP thật của khách hàng. *(Nếu dùng **DNS only ⬜** thì giữ mặc định `10` bình thường).*
 2. **OAuth 2.0 (nếu dùng Google & GitHub Login):**
-   - Bấm **Cấu hình OAuth Gateways →** trên thẻ `Đăng nhập OAuth 2.0`, đặt `PublicBaseUrl` thành **`https://app.yourdomain.com`** để khớp Callback URL dưới Cloudflare.
+   - Bấm **Cấu hình OAuth Gateways →** trên thẻ `Đăng nhập OAuth 2.0`, đặt `PublicBaseUrl` thành **`https://brandtracker.zill.vn`** để khớp Callback URL dưới Cloudflare.
 3. **Kết nối Cụm ECS Crawl Primary & Backup (`Cụm ECS Crawl Gateway Primary & Backup`):**
    - Lấy `apiKey` từ Secrets Manager `/brandtracker/<env>/crawl-gateway-secrets`, bấm **Cấu hình** trên thẻ **Cụm ECS Crawl Gateway Primary & Backup**:
      - Primary Endpoint: `http://crawl-primary.brandtracker.internal:8091`
@@ -262,7 +266,7 @@ Sau khi đăng nhập tài khoản Admin và đổi mật khẩu tại `/account
      - Dán `apiKey` vào cả hai trường Bearer Token và lưu lại -> Bấm **Kiểm tra** để xác nhận kết nối nội bộ qua AWS Cloud Map.
 4. **Kích hoạt Cảnh báo & Email (`Amazon SNS`, `Amazon CloudWatch`, `Amazon SES v2`):**
    - Dán `AlertsTopicArn` (từ CloudFormation Outputs) vào thẻ **Amazon SNS Cảnh Báo Vận Hành & Webhook**, bấm **Kiểm tra**.
-   - Mở thẻ **Amazon SES v2 & Transactional Email**, chọn chế độ `Amazon SES v2 HTTPS API (SigV4)`, nhập địa chỉ gửi đã xác thực (ví dụ `noreply@yourdomain.com`) và bấm **Gửi Email thử**.
+   - Mở thẻ **Amazon SES v2 & Transactional Email**, chọn chế độ `Amazon SES v2 HTTPS API (SigV4)`, nhập địa chỉ gửi đã xác thực (ví dụ `noreply@zill.vn`) và bấm **Gửi Email thử**.
 5. **Đặt Cầu chì Ngân sách AI (`AWS Budgets & Cầu Chì Ngân Sách AI`):**
    - Nhập trần chi phí ngày/tháng bằng VNĐ và bật `Hard-Stop` để bảo vệ hóa đơn Bedrock tuyệt đối.
 6. **Mở bán Gói Dịch vụ (`Cổng Thanh Toán Thương Mại`):**
