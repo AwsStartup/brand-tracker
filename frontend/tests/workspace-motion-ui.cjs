@@ -41,8 +41,12 @@ const post={id:postId,postId,kind:'Post',source:'fixture',title:'[MÔ PHỎNG] H
   assert.equal(await motion.locator('[aria-valuenow]').count(),0,'Unknown duration has no invented percentage');assert.doesNotMatch(await motion.innerText(),/\d+\s*%/);
   assert.equal(await page.locator('#query').isEnabled(),true,'Loading animation does not block other work');
   await page.screenshot({path:path.join(out,'search-working-light.png'),fullPage:true});
-  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(50);
-  assert.equal(await motion.evaluate(e=>e.getAnimations({subtree:true}).filter(a=>a.playState==='running').length),0,'Reduced motion is static');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>{
+    const operation=document.querySelector('#feedback-search-motion .wm-operation');
+    return matchMedia('(prefers-reduced-motion: reduce)').matches && operation?.dataset.motion==='paused' &&
+      operation.getAnimations({subtree:true}).every(animation=>animation.playState!=='running');
+  });
   assert.match(await motion.innerText(),/Đang tìm phản hồi/);await page.emulateMedia({reducedMotion:'no-preference'});
   await search('Kết quả mới');await fresh.ready.promise;assert.equal(await motion.count(),1,'One operation per host');
   old.release.resolve();await page.waitForTimeout(100);assert.equal(await motion.getAttribute('aria-busy'),'true','Old response cannot end the current operation');
@@ -96,8 +100,12 @@ const post={id:postId,postId,kind:'Post',source:'fixture',title:'[MÔ PHỎNG] H
   await page.evaluate(()=>{__motionSession.dispose();BrandTrackerMotion.reveal(document.querySelector('[data-page=conversations] .page-heading'));BrandTrackerMotion.disposeAll();});
   assert.equal(await page.locator('[data-page=conversations] .page-heading').evaluate(e=>e.getAnimations().filter(a=>a.playState==='running').length),0,'Explicit cleanup ends finite reveal animation');
   await page.evaluate(()=>BrandTrackerMotion.reveal(document.querySelector('[data-page=conversations] .page-heading')));
-  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(30);
-  assert.equal(await page.locator('[data-page=conversations] .page-heading').evaluate(e=>e.getAnimations().filter(a=>a.playState==='running').length),0,'Reduced motion cancels an in-flight reveal');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>{
+    const heading=document.querySelector('[data-page=conversations] .page-heading');
+    return matchMedia('(prefers-reduced-motion: reduce)').matches && heading &&
+      heading.getAnimations().every(animation=>animation.playState!=='running');
+  });
   assert.equal(await page.locator('[data-page=conversations] .page-heading').evaluate(e=>getComputedStyle(e).opacity),'1','Cancelled reveal leaves content visible');
   checks.push('Terminal replacement, logout, reduced-motion resume, offscreen resume and finite reveal cleanup');
 
